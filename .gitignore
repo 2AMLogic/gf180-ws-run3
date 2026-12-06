@@ -97,3 +97,6 @@ generated_defines.svh
 
 # Repo Skills Codex-side machine-local install metadata (never committed)
 .agents/skills/repo/.install-local.json
+
+# layout/: Spot-job scratch (staged tarballs, collected outputs, upstream clones)
+layout/_work/
