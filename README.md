@@ -17,8 +17,12 @@ Area (measured, post-layout): not yet measured
 Design stage: spec
 ```
 
-Nothing is assembled yet. The repository holds the unmodified template. GDS is
-due **2026-12-16**.
+Nothing is assembled yet: the RTL, the pad ring and the slot are the unmodified
+template at `64eb55c`. The pad table and the floorplan are proposed in
+[`docs/pad-table.md`](docs/pad-table.md) and [`docs/floorplan.md`](docs/floorplan.md).
+The template build and the wafer.space precheck run through the flow under
+[`layout/`](layout/README.md), taken from `gf180-cryo-char`. GDS is due
+**2026-12-16**.
 
 ## What goes on the die, in priority order
 

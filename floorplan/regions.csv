@@ -1,0 +1,6 @@
+region,block,x0,y0,x1,y1,placement,status,note
+antifuse,antifuse,1748,0,3048,1400,planned,provisional,"South-east, beside its east supply pads and the south serial pads. Includes the reserved site for the current converter."
+cryo-char,cryo-char,0,2434,3048,4234,planned,provisional,"Along the north edge, next to its measurement bus pads. Asks the block to compact or shed structures to fit."
+rf-char,rf-char,0,0,1748,2434,planned,provisional,"West and south-west."
+charge-pump,charge-pump,2198,1400,3048,2434,if-room,provisional,"Next to the antifuse, which it could supply on die. Returned to rf-char or cryo-char if not placed."
+efuse-otp,efuse-otp,1748,1400,2198,2434,if-room,provisional,"Returned to rf-char if not placed."

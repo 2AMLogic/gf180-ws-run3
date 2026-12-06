@@ -16,13 +16,8 @@ The first form regenerates the CSV. The second only checks that the committed
 CSV is current and fails when the pad table changed without a regeneration.
 CI runs the same check through `tests/test_board_pinmap.py`.
 
-Until `floorplan/pads.csv` exists, both the check and the committed CSV use
-`tests/fixtures/board_pinmap/pads.csv`, a verbatim copy of the proposed pad
-table. The first generation from the real table is
-
-```
-python3 scripts/board_pinmap.py --write
-```
+`floorplan/pads.csv` is the pad table ([pad-table.md](../pad-table.md)); the
+`--pads` argument is only for another table.
 
 ## Columns
 
