@@ -253,6 +253,34 @@ class RecordTest(unittest.TestCase):
                     self.assertEqual(entry["size"], record["gds"]["bytes"])
                     self.assertEqual(entry["name"], record["artifact"]["name"])
 
+    def test_every_evidence_file_is_tracked_by_git(self):
+        """An evidence file that .gitignore drops is on disk for the collector
+        and missing from every clone: the record reads intact here and fails
+        in CI. Fail here instead."""
+        import subprocess
+
+        bundles = record_bundles()
+        if not bundles:
+            self.skipTest("no record is committed yet")
+        root = REPO_ROOT.resolve()
+        for _stage, bundle in bundles:
+            relative = bundle.resolve().relative_to(root).as_posix()
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", relative],
+                capture_output=True,
+                check=False,
+            )
+            if listed.returncode != 0:
+                self.skipTest("not a git checkout")
+            tracked = set(listed.stdout.decode().split("\0"))
+            for entry in records.load_record(bundle)["evidence"]:
+                with self.subTest(record=bundle.name, path=entry["path"]):
+                    self.assertIn(
+                        f"{relative}/{entry['path']}",
+                        tracked,
+                        f"{entry['path']} is on disk but not tracked by git",
+                    )
+
     def test_a_tampered_record_is_reported(self):
         import shutil
         import tempfile
