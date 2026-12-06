@@ -18,7 +18,7 @@ south,16,bidir[12],bidir,spare,,unassigned
 south,17,bidir[13],bidir,spare,,unassigned
 east,1,dvdd_pads[0],power,template,DVDD,fixed by the template
 east,2,dvss_pads[1],power,template,DVSS,fixed by the template
-east,3,bidir[14],bidir,antifuse,VPP,"program supply; needs a bare high-voltage pad, not the template's clamped pad (open: precheck acceptance)"
+east,3,bidir[14],bidir,antifuse,VPP,program supply; bare HV pad at the template position (operator 2026-12-06)
 east,4,bidir[15],bidir,antifuse,VDDH_I,Region I high-side rail
 east,5,bidir[16],bidir,antifuse,VDDH_II,Region II rail; freed if Region I only
 east,6,bidir[17],bidir,antifuse,VDDH_III,Region III rail; freed if Region I only
@@ -27,7 +27,7 @@ east,8,bidir[19],bidir,antifuse,IREF,read-leg reference current
 east,9,dvdd_pads[1],power,template,DVDD,fixed by the template
 east,10,dvss_pads[2],power,template,DVSS,fixed by the template
 east,11,bidir[20],bidir,efuse-otp,VPROG,5 V program island (if placed)
-east,12,bidir[21],bidir,charge-pump,PUMP_OUT,high-voltage output monitor; bare pad (if placed)
+east,12,bidir[21],bidir,charge-pump,PUMP_OUT,high-voltage output monitor; bare HV pad at the template position (operator 2026-12-06)
 east,13,bidir[22],bidir,spare,,unassigned
 east,14,bidir[23],bidir,spare,,unassigned
 east,15,bidir[24],bidir,spare,,unassigned

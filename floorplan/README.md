@@ -47,9 +47,15 @@ positions. Three shared subsystems bring the total to 28, leaving 28 spare.
 What cannot share: the antifuse **high-voltage** supplies (`VPP`, about
 9.5–10 V, and the `VDDH` rails). The template's analog pad clamps to `DVDD`,
 which a program voltage would forward-bias, so `VPP` and the pump output need
-a bare pad. Whether the wafer.space precheck accepts a pad type outside the
-template's set is **open**. If Region I only is built, `VDDH_II` and `VDDH_III`
-are freed.
+a bare pad. Operator decision (2026-12-06): keep all 74 template pad positions
+and their pad openings (layer 37/0), and the power and ground pads, exactly as
+the template places them, so the chip-on-board check still passes (precheck in
+COB mode, #13). Only `VPP` (east 3) and `PUMP_OUT` (east 12) change: their
+template cells are replaced by bare high-voltage bond pads with the same
+footprint and opening, no clamp or ESD devices, routed straight to the
+antifuse program node and the pump output. The bare pads have no ESD
+protection; the test board (#9) handles that at the bench. If Region I only is
+built, `VDDH_II` and `VDDH_III` are freed.
 
 ## Pad budget
 
