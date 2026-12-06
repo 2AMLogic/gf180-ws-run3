@@ -221,7 +221,7 @@ class RecordTest(unittest.TestCase):
                 self.assertRegex(record["repo_commit"], SHA40)
                 self.assertRegex(record["record_id"], r"\d{8}-\d{6}-[0-9a-f]{7}-[a-z0-9][a-z0-9-]*\Z")
                 self.assertEqual(record["repo_commit"][:7], record["record_id"].split("-")[2])
-                self.assertEqual(stage, record["schema"].split(".")[2].removesuffix("-record"))
+                self.assertEqual(stage, record["schema"].split(".")[2].split("/")[0].removesuffix("-record"))
 
     def test_every_record_ran_under_the_pinned_commits(self):
         bundles = record_bundles()
