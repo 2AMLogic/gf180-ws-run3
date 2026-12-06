@@ -54,6 +54,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from kicad_sexp import block, find_all, parse_sexp, value  # noqa: E402
+
 PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
 NETLIST_FILE = REPO_ROOT / "board/build/board.net"
 SYMBOL_LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
@@ -156,75 +160,9 @@ PART = {
     "ldo": "LT3045xDD",
 }
 
-TOKEN = re.compile(r'\s*(?:"((?:[^"\\]|\\.)*)"|([()])|([^\s()"]+))', re.DOTALL)
-
 
 class NetlistError(Exception):
     pass
-
-
-def parse_sexp(text):
-    """Parse into nested lists; a list's first element is its keyword."""
-    stack = [[]]
-    pos = 0
-    size = len(text)
-    while pos < size:
-        match = TOKEN.match(text, pos)
-        if not match:
-            break
-        pos = match.end()
-        if match.group(1) is not None:
-            stack[-1].append(match.group(1).replace('\\"', '"').replace("\\\\", "\\"))
-        elif match.group(2) == "(":
-            stack.append([])
-        elif match.group(2) == ")":
-            node = stack.pop()
-            stack[-1].append(node)
-        else:
-            stack[-1].append(match.group(3))
-    return stack[0]
-
-
-def find_all(node, head):
-    found = []
-    if isinstance(node, list):
-        if node and node[0] == head:
-            found.append(node)
-        for child in node:
-            found.extend(find_all(child, head))
-    return found
-
-
-def value(node, head):
-    for child in node:
-        if isinstance(child, list) and child and child[0] == head:
-            return child[1] if len(child) > 1 else None
-    return None
-
-
-def values(node, head):
-    """All arguments of the first ``head`` node: (at x y a) -> ["x", "y", "a"]."""
-    for child in node:
-        if isinstance(child, list) and child and child[0] == head:
-            return child[1:]
-    return []
-
-
-def block(text, start):
-    """Return the balanced s-expression that begins at ``start``."""
-    depth = 0
-    pos = start
-    while True:
-        char = text[pos]
-        if char == "(":
-            depth += 1
-        elif char == ")":
-            depth -= 1
-            if depth == 0:
-                return text[start : pos + 1]
-            if depth < 0:
-                raise NetlistError("unbalanced parentheses")
-        pos += 1
 
 
 @dataclass
@@ -275,7 +213,7 @@ def read_netlist(path):
         raise NetlistError(
             f"netlist not found: {path}; run kicad-cli sch export netlist (see board/README.md)"
         )
-    root = parse_sexp(path.read_text(encoding="utf-8"))
+    root = parse_sexp(path.read_text(encoding="utf-8"), path)
     if len(root) != 1 or root[0][0] != "export":
         raise NetlistError(f"{path}: not a KiCad s-expression netlist")
     netlist = Netlist()
@@ -334,7 +272,7 @@ def read_pinmap(path):
 
 def ground_pins(sch_text):
     """Pins named GND on the board-side mezzanine symbol of the vendored upstream schematic."""
-    root = parse_sexp(sch_text)[0]
+    root = parse_sexp(sch_text, "motherboards.kicad_sch")[0]
     libraries = find_all(root, "lib_symbols")
     if len(libraries) != 1:
         raise NetlistError("motherboards.kicad_sch: expected one lib_symbols block")
@@ -359,7 +297,7 @@ def library_footprint(lib_text):
     for match in re.finditer(r'\n\t\(symbol "([^"]+)"\n', lib_text):
         if match.group(1) != MEZZANINE_PART:
             continue
-        symbol = parse_sexp(block(lib_text, match.start() + 2))[0]
+        symbol = parse_sexp(block(lib_text, match.start() + 2), SYMBOL_LIB_FILE.name)[0]
         return next(
             (p[2] for p in find_all(symbol, "property") if p[1] == "Footprint"), ""
         )

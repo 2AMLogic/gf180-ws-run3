@@ -35,6 +35,10 @@ import uuid
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
+
 PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
 LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
 BOARD_DIR = REPO_ROOT / "board"
@@ -146,75 +150,9 @@ FP = {
     "triax": "board:Triax_PTFE",
 }
 
-TOKEN = re.compile(r'\s*(?:"((?:[^"\\]|\\.)*)"|([()])|([^\s()"]+))', re.DOTALL)
-
 
 class SchematicError(Exception):
     pass
-
-
-def parse_sexp(text):
-    """Parse into nested lists; a list's first element is its keyword."""
-    stack = [[]]
-    pos = 0
-    size = len(text)
-    while pos < size:
-        match = TOKEN.match(text, pos)
-        if not match:
-            break
-        pos = match.end()
-        if match.group(1) is not None:
-            stack[-1].append(match.group(1).replace('\\"', '"').replace("\\\\", "\\"))
-        elif match.group(2) == "(":
-            stack.append([])
-        elif match.group(2) == ")":
-            node = stack.pop()
-            stack[-1].append(node)
-        else:
-            stack[-1].append(match.group(3))
-    return stack[0]
-
-
-def find_all(node, head):
-    found = []
-    if isinstance(node, list):
-        if node and node[0] == head:
-            found.append(node)
-        for child in node:
-            found.extend(find_all(child, head))
-    return found
-
-
-def value(node, head):
-    for child in node:
-        if isinstance(child, list) and child and child[0] == head:
-            return child[1] if len(child) > 1 else None
-    return None
-
-
-def values(node, head):
-    """All arguments of the first ``head`` node: (at x y a) -> ["x", "y", "a"]."""
-    for child in node:
-        if isinstance(child, list) and child and child[0] == head:
-            return child[1:]
-    return []
-
-
-def block(text, start):
-    """Return the balanced s-expression that begins at ``start``."""
-    depth = 0
-    pos = start
-    while True:
-        char = text[pos]
-        if char == "(":
-            depth += 1
-        elif char == ")":
-            depth -= 1
-            if depth == 0:
-                return text[start : pos + 1]
-            if depth < 0:
-                raise SchematicError("unbalanced parentheses")
-        pos += 1
 
 
 def uid(key):
@@ -249,7 +187,7 @@ def rotate(dx, dy, rot):
 class SymbolDef:
     def __init__(self, text):
         self.text = text
-        tree = parse_sexp(text)[0]
+        tree = parse_sexp(text, LIB_FILE.name)[0]
         self.name = tree[1]
         self.reference = next(
             (p[2] for p in find_all(tree, "property") if p[1] == "Reference"), "U"
@@ -308,7 +246,7 @@ def read_pinmap(path):
 
 def ground_pins(sch_text):
     """Board-side symbol pins named GND, from the vendored upstream schematic."""
-    root = parse_sexp(sch_text)[0]
+    root = parse_sexp(sch_text, "motherboards.kicad_sch")[0]
     libraries = find_all(root, "lib_symbols")
     if len(libraries) != 1:
         raise SchematicError("motherboards.kicad_sch: expected one lib_symbols block")
@@ -1586,7 +1524,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         files = generate()
-    except (SchematicError, OSError) as error:
+    except (SchematicError, SexpError, OSError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     stale = []

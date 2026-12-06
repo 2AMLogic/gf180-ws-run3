@@ -68,6 +68,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from kicad_sexp import SexpError, find_all, parse_sexp, value  # noqa: E402
 
 TEMPLATE_REPO = "https://github.com/wafer-space/gf180mcu-project-template"
 TEMPLATE_COMMIT = "64eb55cdb1455d970d25f417206f8b1a102a71e8"
@@ -368,53 +371,9 @@ def cob_bond_map(netlist_text):
     return CobMap(rings[0], connectors[0], bond_net, net_pins, sorted(connector_pins))
 
 
-def parse_sexp(text):
-    token = re.compile(r'\s*(?:"((?:[^"\\]|\\.)*)"|([()])|([^\s()"]+))', re.DOTALL)
-    stack = [[]]
-    position = 0
-    while position < len(text):
-        if not text[position:].strip():
-            break
-        match = token.match(text, position)
-        if not match:
-            raise PinmapError("motherboards.kicad_sch: not a valid s-expression file")
-        position = match.end()
-        if match.group(1) is not None:
-            stack[-1].append(match.group(1).replace('\\"', '"').replace("\\\\", "\\"))
-        elif match.group(2) == "(":
-            stack.append([])
-        elif match.group(2) == ")":
-            node = stack.pop()
-            if not stack:
-                raise PinmapError("motherboards.kicad_sch: unbalanced parentheses")
-            stack[-1].append(node)
-        else:
-            stack[-1].append(match.group(3))
-    if len(stack) != 1:
-        raise PinmapError("motherboards.kicad_sch: unbalanced parentheses")
-    return stack[0]
-
-
-def find_all(node, head):
-    found = []
-    if isinstance(node, list):
-        if node and node[0] == head:
-            found.append(node)
-        for child in node:
-            found.extend(find_all(child, head))
-    return found
-
-
-def value(node, head):
-    for child in node:
-        if isinstance(child, list) and child and child[0] == head:
-            return child[1]
-    return None
-
-
 def motherboard_pins(sch_text):
     """Return pin number to pin name for the example motherboards' mezzanine symbol."""
-    libraries = find_all(parse_sexp(sch_text), "lib_symbols")
+    libraries = find_all(parse_sexp(sch_text, "motherboards.kicad_sch"), "lib_symbols")
     if len(libraries) != 1:
         raise PinmapError("motherboards.kicad_sch: expected one lib_symbols block")
     matches = []
@@ -896,7 +855,7 @@ def main(argv=None):
         if not args.pads.is_file():
             raise PinmapError(f"pad table not found: {args.pads}; pass --pads PATH")
         pinmap = generate(args.pads, args.upstream, args.slot)
-    except PinmapError as error:
+    except (PinmapError, SexpError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     if not args.quiet:
