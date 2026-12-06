@@ -1,0 +1,75 @@
+side,order,template_instance,template_type,owner,net,note
+south,1,clk_pad,clock,shared,CLK,one clock for every digital block
+south,2,rst_n_pad,reset,shared,RST_N,one reset for every digital block
+south,3,bidir[0],bidir,cryo-char,RO_OUT,
+south,4,bidir[1],bidir,cryo-char,READY,
+south,5,bidir[2],bidir,shared,SPI_SCLK,shared serial bus
+south,6,bidir[3],bidir,shared,SPI_MOSI,shared serial bus
+south,7,bidir[4],bidir,shared,SPI_MISO,shared serial bus; each block tri-states unless selected
+south,8,bidir[5],bidir,antifuse,CS_N_AF,antifuse controller select
+south,9,dvss_pads[0],power,template,DVSS,fixed by the template
+south,10,bidir[6],bidir,efuse-otp,CS_N_EF,eFuse controller select (if placed)
+south,11,bidir[7],bidir,charge-pump / current-adc,CS_N_AUX,pump enable and converter control (if placed)
+south,12,bidir[8],bidir,spare,,unassigned
+south,13,bidir[9],bidir,spare,,unassigned
+south,14,bidir[10],bidir,spare,,unassigned
+south,15,bidir[11],bidir,spare,,unassigned
+south,16,bidir[12],bidir,spare,,unassigned
+south,17,bidir[13],bidir,spare,,unassigned
+east,1,dvdd_pads[0],power,template,DVDD,fixed by the template
+east,2,dvss_pads[1],power,template,DVSS,fixed by the template
+east,3,bidir[14],bidir,antifuse,VPP,"program supply; needs a bare high-voltage pad, not the template's clamped pad (open: precheck acceptance)"
+east,4,bidir[15],bidir,antifuse,VDDH_I,Region I high-side rail
+east,5,bidir[16],bidir,antifuse,VDDH_II,Region II rail; freed if Region I only
+east,6,bidir[17],bidir,antifuse,VDDH_III,Region III rail; freed if Region I only
+east,7,bidir[18],bidir,antifuse,VCLAMP,read-leg clamp bias
+east,8,bidir[19],bidir,antifuse,IREF,read-leg reference current
+east,9,dvdd_pads[1],power,template,DVDD,fixed by the template
+east,10,dvss_pads[2],power,template,DVSS,fixed by the template
+east,11,bidir[20],bidir,efuse-otp,VPROG,5 V program island (if placed)
+east,12,bidir[21],bidir,charge-pump,PUMP_OUT,high-voltage output monitor; bare pad (if placed)
+east,13,bidir[22],bidir,spare,,unassigned
+east,14,bidir[23],bidir,spare,,unassigned
+east,15,bidir[24],bidir,spare,,unassigned
+east,16,bidir[25],bidir,spare,,unassigned
+east,17,vss_pads[0],power,template,VSS,fixed by the template
+east,18,vdd_pads[0],power,template,VDD,fixed by the template
+east,19,dvss_pads[3],power,template,DVSS,fixed by the template
+east,20,dvdd_pads[2],power,template,DVDD,fixed by the template
+north,1,analog[1],analog,shared-bus,S1,"Kelvin sense, terminal 1"
+north,2,analog[0],analog,shared-bus,F1,"force, terminal 1"
+north,3,bidir[39],bidir,shared-bus,F2,retyped to analog
+north,4,bidir[38],bidir,shared-bus,S2,retyped to analog
+north,5,bidir[37],bidir,shared-bus,F3,retyped to analog
+north,6,bidir[36],bidir,shared-bus,S3,retyped to analog
+north,7,bidir[35],bidir,shared-bus,F4,retyped to analog
+north,8,bidir[34],bidir,shared-bus,S4,retyped to analog
+north,9,dvss_pads[4],power,template,DVSS,fixed by the template
+north,10,bidir[33],bidir,shared-bus,GUARD,driven shield for the selected bus; retyped to analog
+north,11,bidir[32],bidir,spare,,unassigned
+north,12,bidir[31],bidir,spare,,unassigned
+north,13,bidir[30],bidir,spare,,unassigned
+north,14,bidir[29],bidir,spare,,unassigned
+north,15,bidir[28],bidir,spare,,unassigned
+north,16,bidir[27],bidir,spare,,unassigned
+north,17,bidir[26],bidir,spare,,unassigned
+west,1,dvdd_pads[5],power,template,DVDD,fixed by the template
+west,2,dvss_pads[7],power,template,DVSS,fixed by the template
+west,3,vdd_pads[1],power,template,VDD,fixed by the template
+west,4,vss_pads[1],power,template,VSS,fixed by the template
+west,5,inputs[11],inputs,cryo-char,RO_EN,
+west,6,inputs[10],inputs,cryo-char,MEAS_EN,
+west,7,inputs[9],inputs,cryo-char,ADDR[9],selection code bit; shared-bus codes for other blocks use the same address space
+west,8,inputs[8],inputs,cryo-char,ADDR[8],selection code bit; shared-bus codes for other blocks use the same address space
+west,9,inputs[7],inputs,cryo-char,ADDR[7],selection code bit; shared-bus codes for other blocks use the same address space
+west,10,inputs[6],inputs,cryo-char,ADDR[6],selection code bit; shared-bus codes for other blocks use the same address space
+west,11,dvdd_pads[4],power,template,DVDD,fixed by the template
+west,12,dvss_pads[6],power,template,DVSS,fixed by the template
+west,13,inputs[5],inputs,cryo-char,ADDR[5],selection code bit; shared-bus codes for other blocks use the same address space
+west,14,inputs[4],inputs,cryo-char,ADDR[4],selection code bit; shared-bus codes for other blocks use the same address space
+west,15,inputs[3],inputs,cryo-char,ADDR[3],selection code bit; shared-bus codes for other blocks use the same address space
+west,16,inputs[2],inputs,cryo-char,ADDR[2],selection code bit; shared-bus codes for other blocks use the same address space
+west,17,dvdd_pads[3],power,template,DVDD,fixed by the template
+west,18,dvss_pads[5],power,template,DVSS,fixed by the template
+west,19,inputs[1],inputs,cryo-char,ADDR[1],selection code bit; shared-bus codes for other blocks use the same address space
+west,20,inputs[0],inputs,cryo-char,ADDR[0],selection code bit; shared-bus codes for other blocks use the same address space
