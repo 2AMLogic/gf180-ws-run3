@@ -77,14 +77,14 @@ Positions run along each side as the template's slot file lists them: south and 
 | east 1 | `dvdd_pads[0]` | power | `supply` | template (fixed) | DVDD | fixed by the template |
 | east 2 | `dvss_pads[1]` | power | `ground` | template (fixed) | DVSS | fixed by the template |
 | east 3 | `bidir[14]` | bidir | `high_voltage` | `antifuse` | VPP | program supply; bare HV pad at the template position (operator 2026-12-06) |
-| east 4 | `bidir[15]` | bidir | `analog` | `antifuse` | VDDH_I | Region I high-side rail |
-| east 5 | `bidir[16]` | bidir | `analog` | `antifuse` | VDDH_II | Region II rail; freed if Region I only |
-| east 6 | `bidir[17]` | bidir | `analog` | `antifuse` | VDDH_III | Region III rail; freed if Region I only |
+| east 4 | `bidir[15]` | bidir | `analog` | `antifuse` | VDDH_I | Region I high-side rail; class analog to be confirmed by the antifuse owner |
+| east 5 | `bidir[16]` | bidir | `analog` | `antifuse` | VDDH_II | Region II rail; freed if Region I only; class analog to be confirmed by the antifuse owner |
+| east 6 | `bidir[17]` | bidir | `analog` | `antifuse` | VDDH_III | Region III rail; freed if Region I only; class analog to be confirmed by the antifuse owner |
 | east 7 | `bidir[18]` | bidir | `analog` | `antifuse` | VCLAMP | read-leg clamp bias |
 | east 8 | `bidir[19]` | bidir | `analog` | `antifuse` | IREF | read-leg reference current |
 | east 9 | `dvdd_pads[1]` | power | `supply` | template (fixed) | DVDD | fixed by the template |
 | east 10 | `dvss_pads[2]` | power | `ground` | template (fixed) | DVSS | fixed by the template |
-| east 11 | `bidir[20]` | bidir | `analog` | `efuse-otp` | VPROG | 5 V program island (if placed) |
+| east 11 | `bidir[20]` | bidir | `analog` | `efuse-otp` | VPROG | 5 V program island (if placed): 4.5–5.5 V on a template cell rated to 5.5 V; class analog to be confirmed by the eFuse owner |
 | east 12 | `bidir[21]` | bidir | `high_voltage` | `charge-pump` | PUMP_OUT | high-voltage output monitor; bare HV pad at the template position (operator 2026-12-06) |
 | east 13 | `bidir[22]` | bidir | `digital` | `spare` | — | unassigned |
 | east 14 | `bidir[23]` | bidir | `digital` | `spare` | — | unassigned |

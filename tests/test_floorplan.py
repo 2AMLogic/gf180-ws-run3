@@ -171,6 +171,7 @@ class FloorplanTest(unittest.TestCase):
         header, block_rows = floorplan_docs.read_table(REPO_ROOT / floorplan_docs.BLOCKS_FILE)
         cls.core = floorplan_docs.rect(slot_text(), "CORE_AREA")
         cls.blocks = floorplan_docs.check_blocks(header, block_rows)
+        cls.priorities = {block["block"]: block["priority"] for block in cls.blocks}
         cls.regions = floorplan_docs.check_regions(_header, rows, cls.blocks, cls.core)
 
     def test_core_is_the_slots_core_area(self):
@@ -208,10 +209,22 @@ class FloorplanTest(unittest.TestCase):
             self.assertGreater(len(block["measures"]), 40)
             self.assertRegex(block["block"], r"[a-z0-9][a-z0-9-]*\Z")
 
-    def test_every_region_names_a_known_block(self):
+    def test_every_region_names_a_known_block_or_none(self):
         known = {block["block"] for block in self.blocks}
-        self.assertTrue({region["block"] for region in self.regions} <= known)
+        self.assertTrue({region["block"] for region in self.regions} - {None} <= known)
         self.assertEqual(len({region["region"] for region in self.regions}), len(self.regions))
+        unowned = sorted(region["region"] for region in self.regions if region["block"] is None)
+        self.assertEqual(unowned, ["reserve", "sel-reg", "shared-instruments"])
+        for region in self.regions:
+            if region["block"] is None:
+                self.assertTrue(region["note"], region["region"])
+            else:
+                self.assertEqual(region["priority"], self.priorities[region["block"]])
+
+    def test_regions_tile_the_core(self):
+        covered = sum(region["width"] * region["height"] for region in self.regions)
+        self.assertEqual(covered, CORE_UM[0] * CORE_UM[1])
+        self.assertIn("reserved", {region["placement"] for region in self.regions})
 
     def test_bad_region_tables_fail(self):
         header, base_rows = floorplan_docs.read_table(REPO_ROOT / floorplan_docs.REGIONS_FILE)
@@ -229,10 +242,13 @@ class FloorplanTest(unittest.TestCase):
             "an unknown placement": ("efuse-otp", dict(placement="maybe")),
             "an unknown status": ("efuse-otp", dict(status="draft")),
             "a malformed edge": ("rf-char", dict(y1="tall")),
+            "a region whose note does not say what it is for": ("sel-reg", dict(note="")),
         }
         for name, (region, changes) in cases.items():
             with self.subTest(case=name), self.assertRaises(floorplan_docs.FloorplanError):
                 table(region, **changes)
+        with self.assertRaisesRegex(floorplan_docs.FloorplanError, "in no region"):
+            table("rf-char", y1="2000")
         rows = base_rows
         overlapping = [dict(row) for row in rows]
         next(row for row in overlapping if row["region"] == "efuse-otp").update(x0="2200", x1="2600")

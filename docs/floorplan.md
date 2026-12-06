@@ -21,17 +21,22 @@ Space and pads are given out in this order. A lower-priority block is cut before
 
 ## Core regions
 
-**Provisional.** The regions below are placeholders until the RF structure list exists; `antifuse`, `charge-pump`, `cryo-char`, `efuse-otp`, `rf-char` are not final.
+**Provisional.** The regions below are placeholders until the RF structure list exists; `antifuse`, `charge-pump`, `cryo-char`, `efuse-otp`, `reserve`, `rf-char`, `sel-reg`, `shared-instruments` are not final.
+
+A region with no block is shared infrastructure or the reserve; its note says which.
 
 | Region | Block | Priority | x (µm) | y (µm) | Size (µm) | Area (mm²) | Placed | Status | Note |
 |---|---|---|---|---|---|---|---|---|---|
-| `antifuse` | `antifuse` | 1 | 1748–3048 | 0–1400 | 1300 × 1400 | 1.82 | placed | provisional | South-east, beside its east supply pads and the south serial pads. Includes the reserved site for the current converter. |
-| `cryo-char` | `cryo-char` | 2 | 0–3048 | 2434–4234 | 3048 × 1800 | 5.49 | placed | provisional | Along the north edge, next to its measurement bus pads. Asks the block to compact or shed structures to fit. |
-| `rf-char` | `rf-char` | 2 | 0–1748 | 0–2434 | 1748 × 2434 | 4.25 | placed | provisional | West and south-west. |
-| `charge-pump` | `charge-pump` | 3 | 2198–3048 | 1400–2434 | 850 × 1034 | 0.88 | only if room remains | provisional | Next to the antifuse, which it could supply on die. Returned to rf-char or cryo-char if not placed. |
-| `efuse-otp` | `efuse-otp` | 4 | 1748–2198 | 1400–2434 | 450 × 1034 | 0.47 | only if room remains | provisional | Returned to rf-char if not placed. |
+| `antifuse` | `antifuse` | 1 | 1748–3048 | 0–1400 | 1300 × 1400 | 1.82 | placed | provisional | South-east, beside its east supply pads and the south serial pads. Includes the reserved site for the current converter. The row governs: the antifuse is priority 1, so its region grows to hold `af-core` (1.86 mm² with the converter site) and the lower-priority regions beside it give way first. |
+| `cryo-char` | `cryo-char` | 2 | 0–3048 | 3238–4238 | 3048 × 1000 | 3.05 | placed | provisional | Along the north edge, next to its measurement bus pads. Sized to the optimizer's 2.53 mm² (specimens 0.53 plus estimated infrastructure 2.0) with margin. Its current block uses a 2887 × 2760 µm region about half open; this asks it to compact or shed structures. |
+| `rf-char` | `rf-char` | 2 | 0–1748 | 0–2100 | 1748 × 2100 | 3.67 | placed | provisional | West and south-west. Holds the cut-10 base set (3.58 mm²). |
+| `charge-pump` | `charge-pump` | 3 | 2198–3048 | 1400–2434 | 850 × 1034 | 0.88 | only if room remains | provisional | Next to the antifuse, which it could supply on die. Returned to rf-char or cryo-char if not placed. The macro governs: its routed high-voltage macro, 831 × 1014 µm, fits; `cp-hv`'s 0.99 mm² is the experiment row's estimate. |
+| `efuse-otp` | `efuse-otp` | 4 | 1748–2198 | 1400–2434 | 450 × 1034 | 0.47 | only if room remains | provisional | Returned to rf-char if not placed. The region governs: the eFuse is priority 4 and placed only if room remains, so it fits 0.47 mm² with a smaller demonstrator or is not placed; `ef-2x2` at 0.93 mm² does not fit as estimated. |
+| `sel-reg` | — | — | 1748–2398 | 2434–3238 | 650 × 804 | 0.52 | placed | provisional | Select register (#7): its own block, sized from `sel-reg` (0.50 mm²) with its routing channel. |
+| `shared-instruments` | — | — | 2398–3048 | 2434–3238 | 650 × 804 | 0.52 | placed | provisional | Shared instruments (#17): placeholder for the frequency counter, charge-based capacitance drive and current measurement; #17 sizes it. |
+| `reserve` | — | — | 0–1748 | 2100–3238 | 1748 × 1138 | 1.99 | unassigned | provisional | Left unassigned: the measurement bus, power straps and routing between blocks. |
 
-The regions use 12.91 of the core's 12.92 mm² and do not overlap.
+The regions tile the core without overlapping: 10.93 mm² assigned and 1.99 mm² in reserve (15.4%).
 
 ## What each block repository supplies
 

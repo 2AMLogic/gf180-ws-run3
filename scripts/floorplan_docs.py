@@ -13,7 +13,9 @@ three tables this repository owns:
 ``floorplan/regions.csv``
     The core regions: one rectangle per block, in µm with the origin at the
     core's lower-left corner, with the block's priority in ``floorplan/
-    blocks.csv``.
+    blocks.csv``. A rectangle that is no block's (shared infrastructure, or
+    the reserve, which stays unassigned) has an empty ``block``; its note
+    says what it is for. Together the rectangles cover the core.
 
 ``floorplan/blocks.csv``
     The blocks in priority order, each with what it measures.
@@ -67,7 +69,8 @@ SUPPLY_CLASS = {"dvdd_pads": "supply", "vdd_pads": "supply", "dvss_pads": "groun
 SUPPLY_NET = {"dvdd_pads": "DVDD", "vdd_pads": "VDD", "dvss_pads": "DVSS", "vss_pads": "VSS"}
 FIXED_NOTE = "fixed by the template"
 SPARE_OWNER = "spare"
-PLACEMENTS = {"planned": "placed", "if-room": "only if room remains"}
+PLACEMENTS = {"planned": "placed", "if-room": "only if room remains", "reserved": "unassigned"}
+RESERVED = "reserved"
 STATUSES = ("provisional", "final")
 SIDES = ("south", "east", "north", "west")
 BLOCK_REQUEST = (
@@ -180,7 +183,8 @@ def check_blocks(header, rows):
 
 
 def check_regions(header, rows, blocks, core):
-    """Fail unless the regions lie in the core, do not overlap and name a block."""
+    """Fail unless the regions lie in the core, do not overlap, cover it and
+    name a block or no block."""
     for column in ("region", "block", "x0", "y0", "x1", "y1", "placement", "status"):
         if column not in header:
             raise FloorplanError(f"{REGIONS_FILE}: no {column} column")
@@ -196,8 +200,10 @@ def check_regions(header, rows, blocks, core):
         if not name or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
             raise FloorplanError(f"{where}: region name {name!r} must be lower-case letters, digits and hyphens")
         names.append(name)
-        if row["block"] not in known:
+        if row["block"] and row["block"] not in known:
             raise FloorplanError(f"{where}: block {row['block']!r} is not in {BLOCKS_FILE}")
+        if not row["block"] and not row.get("note"):
+            raise FloorplanError(f"{where}: a region with no block needs a note saying what it is for")
         if row["placement"] not in PLACEMENTS or row["status"] not in STATUSES:
             raise FloorplanError(
                 f"{where}: placement {row['placement']!r} and status {row['status']!r} must be one of "
@@ -217,8 +223,8 @@ def check_regions(header, rows, blocks, core):
         regions.append(
             {
                 "region": name,
-                "block": row["block"],
-                "priority": known[row["block"]]["priority"],
+                "block": row["block"] or None,
+                "priority": known[row["block"]]["priority"] if row["block"] else None,
                 "x0": x0, "y0": y0, "x1": x1, "y1": y1,
                 "width": x1 - x0, "height": y1 - y0,
                 "area_mm2": (x1 - x0) * (y1 - y0) / 1e6,
@@ -238,6 +244,14 @@ def check_regions(header, rows, blocks, core):
                 raise FloorplanError(
                     f"{REGIONS_FILE}: regions {first['region']} and {second['region']} overlap"
                 )
+    core_area = core_width * core_height
+    covered = sum(region["width"] * region["height"] for region in regions)
+    if covered != core_area:
+        raise FloorplanError(
+            f"{REGIONS_FILE}: the regions cover {covered / 1e6:.2f} of the core's "
+            f"{core_area / 1e6:.2f} mm², leaving {(core_area - covered) / 1e6:.2f} mm² in no "
+            "region: give it to a region or to the reserve"
+        )
     return regions
 
 
@@ -327,16 +341,39 @@ def render_pad_table(table, ring, blocks, regions):
     return "\n".join(lines) + "\n"
 
 
+def region_order(region):
+    """Sort key: blocks by priority, then shared sites, then the reserve."""
+    return (
+        region["priority"] is None,
+        region["priority"] or 0,
+        region["placement"] == RESERVED,
+        region["region"],
+    )
+
+
 def render_floorplan(core, die, blocks, regions):
     cx0, cy0, cx1, cy1 = core
     width, height = cx1 - cx0, cy1 - cy0
     die_width, die_height = die[2] - die[0], die[3] - die[1]
-    ordered = sorted(regions, key=lambda region: (region["priority"], region["region"]))
-    used = sum(region["area_mm2"] for region in regions)
+    ordered = sorted(regions, key=region_order)
+    core_mm2 = width * height / 1e6
+    assigned = sum(r["area_mm2"] for r in regions if r["placement"] != RESERVED)
+    held = sum(r["area_mm2"] for r in regions if r["placement"] == RESERVED)
     provisional = sorted({region["region"] for region in regions if region["status"] == "provisional"})
     region_of = {}
     for region in ordered:
-        region_of.setdefault(region["block"], region)
+        if region["block"]:
+            region_of.setdefault(region["block"], region)
+    table = []
+    for region in ordered:
+        block = f"`{region['block']}`" if region["block"] else "—"
+        priority = region["priority"] if region["priority"] is not None else "—"
+        table.append(
+            f"| `{region['region']}` | {block} | {priority} | {region['x0']}–{region['x1']} | "
+            f"{region['y0']}–{region['y1']} | {region['width']} × {region['height']} | "
+            f"{region['area_mm2']:.2f} | {PLACEMENTS[region['placement']]} | {region['status']} | "
+            f"{region['note']} |"
+        )
     lines = [
         "# Floorplan",
         "",
@@ -370,17 +407,17 @@ def render_floorplan(core, die, blocks, regions):
             f"exists; {', '.join(f'`{name}`' for name in provisional)} are not final.",
             "",
         ]
+    total = f"The regions tile the core without overlapping: {assigned:.2f} mm² assigned"
+    if held:
+        total += f" and {held:.2f} mm² in reserve ({held / core_mm2:.1%})"
     lines += [
+        "A region with no block is shared infrastructure or the reserve; its note says which.",
+        "",
         "| Region | Block | Priority | x (µm) | y (µm) | Size (µm) | Area (mm²) | Placed | Status | Note |",
         "|---|---|---|---|---|---|---|---|---|---|",
-        *(
-            f"| `{region['region']}` | `{region['block']}` | {region['priority']} | {region['x0']}–{region['x1']} | "
-            f"{region['y0']}–{region['y1']} | {region['width']} × {region['height']} | {region['area_mm2']:.2f} | "
-            f"{PLACEMENTS[region['placement']]} | {region['status']} | {region['note']} |"
-            for region in ordered
-        ),
+        *table,
         "",
-        f"The regions use {used:.2f} of the core's {width * height / 1e6:.2f} mm² and do not overlap.",
+        total + ".",
         "",
         "## What each block repository supplies",
         "",
