@@ -3,7 +3,7 @@ __pycache__/
 gf180mcu/
 gf180_drc.lyrdb
 sim_build/
-final/
+/final/
 img/
 *.lyrdb
 generated_defines.svh
@@ -100,3 +100,6 @@ board/*-backups/
 
 # Repo Skills Codex-side machine-local install metadata (never committed)
 .agents/skills/repo/.install-local.json
+
+# layout/: Spot-job scratch (staged tarballs, collected outputs, upstream clones)
+layout/_work/

@@ -79,25 +79,22 @@ the select register), or give them to a block that needs more pads.
 
 ## Core regions
 
-Core coordinates in µm, origin at the core's lower-left corner.
+Core coordinates in µm, origin at the core's lower-left corner. The regions are
+[`regions.csv`](regions.csv): `scripts/floorplan_docs.py` checks them against
+the core and renders them in [`docs/floorplan.md`](../docs/floorplan.md). That
+is the only copy of the table, so a region is changed in the CSV and nowhere
+else.
 
 **Provisional until rf-char's structure list exists** (operator, 2026-12-06:
 rf-char is prioritized, and the die is floorplanned once its needs are known).
-The regions below are placeholders; rf-char's instrumented structure list sets them.
+The regions are placeholders; rf-char's instrumented structure list sets them.
 
-| Region | x | y | Size | Area | Notes |
-|---|---|---|---|---|---|
-| cryo-char | 0–3048 | 3238–4238 | 3048 × 1000 | 3.05 mm² | Along the north edge, next to its measurement pads. Sized to the optimizer's 2.53 mm² (specimens 0.53 plus estimated infrastructure 2.0) with margin. Its current block uses a 2887 × 2760 µm region about half open; this asks it to compact or shed structures. |
-| rf-char | 0–1748 | 0–2100 | 1748 × 2100 | 3.67 mm² | West and south-west. Holds the cut-10 base set (3.58 mm²). |
-| antifuse | 1748–3048 | 0–1400 | 1300 × 1400 | 1.82 mm² | South-east, beside its east supply pads and the south serial pads. Includes the reserved site for gf180-current-adc. |
-| charge pump, if placed | 2198–3048 | 1400–2434 | 850 × 1034 | 0.88 mm² | Its routed high-voltage macro is 831 × 1014 µm. Next to the antifuse, which it could supply on die. Returned to rf-char or cryo-char if not placed. |
-| eFuse, if placed | 1748–2198 | 1400–2434 | 450 × 1034 | 0.47 mm² | Returned to rf-char if not placed. |
-| select register (#7) | 1748–2398 | 2434–3238 | 650 × 804 | 0.52 mm² | Its own block, sized from `sel-reg` (0.50 mm²) with its routing channel. |
-| shared instruments (#17) | 2398–3048 | 2434–3238 | 650 × 804 | 0.52 mm² | Placeholder for the frequency counter, charge-based capacitance drive and current measurement; #17 sizes it. |
-| **Reserve** | 0–1748 | 2100–3238 | 1748 × 1138 | 1.99 mm² | Left unassigned: the measurement bus, power straps and routing between blocks. |
+Where a region and its experiment row in `experiments.csv` disagree in area,
+the priority order decides, and the region's note says which figure governs. A
+higher-priority block's row governs and its region grows. A block placed only
+if room remains gets the region it is given and fits it, or is not placed.
 
-The assigned regions total 10.93 mm² of the 12.92 mm² core (84.6%). The
-reserve is 15.4%, matching the 15% that `optimize.py` holds back (`FILL`).
+The reserve is held back at the 15% that `optimize.py` holds back (`FILL`).
 
 The measurement bus runs from the north pads across the cryo-char region; the
 blocks that join it should keep their bus taps on their north side.
@@ -179,7 +176,8 @@ Two consequences:
 ## Open, for the block repositories
 
 - Each block: confirm its macro outline and pad needs, or say what it needs instead.
-- cryo-char: whether its structures fit 3048 × 1800, and the bus-loading bounds with the other branches added.
+- cryo-char: whether its structures fit 3048 × 1000, and the bus-loading bounds with the other branches added.
 - antifuse: replace `af-core` with its experiments (gf180-antifuse#779), marking which scale; Region I only or the full 32 × 32 (sets two pads).
+- antifuse and eFuse: confirm the `analog` class of `VDDH_I`, `VDDH_II` and `VDDH_III`, and of `VPROG`, whose 4.5–5.5 V sits at the top of the template cell's 5.5 V rating. Until then the class is this repository's judgement.
 - rf-char: own its rows in `experiments.csv` for the instrumented design: each structure with its method, on-die reference, readout path and area.
 - cryo-char: own its rows: break `cc-infra` down, and say how small it can be for the specimens kept.

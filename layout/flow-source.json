@@ -1,0 +1,106 @@
+{
+  "schema": "gf180-ws-run3.layout.flow-source/1",
+  "source_repo": "https://github.com/2AMLogic/gf180-cryo-char",
+  "source_commit": "27d645433bd93fdac887f85fba709f882ed0adee",
+  "copied_on": "2026-12-06",
+  "_comment": [
+    "Provenance of layout/: the build and precheck flow gf180-cryo-char proved for an empty wafer.space template die, copied at source_commit (its default-branch HEAD on copied_on). No new flow is written here.",
+    "Each entry names one file, its sha256 in this repository and the sha256 of the file it came from at source_commit. kind is comments (the source repository's name prefixed to its issue references in comments and docstrings, and nothing else) or edited (comment text reworded and code removed, never code added at the copy: change says what, and names any line added after the copy).",
+    "tests/test_layout_flow.py holds every file to its sha256, so a later edit is a deliberate change to this record, not a silent drift.",
+    "Not copied, because their inputs live only in the source repository: the die-check, fill and re-route stages (layout/diecheck/, layout/fill.sh, layout/reroute/), layout/jobs/diecheck.sh, reroute.sh, fill.sh, and the macro, carrier and release modules."
+  ],
+  "kinds": {
+    "comments": "the source repository's name prefixed to its issue references, and nothing else",
+    "edited": "comment text reworded and code removed; code added after the copy only where change says so"
+  },
+  "files": [
+    {
+      "path": "layout/__init__.py",
+      "source_path": "layout/__init__.py",
+      "kind": "edited",
+      "change": "module docstring only: it names the evidence this repository keeps",
+      "source_sha256": "db151b8e54aefe9579487a6155815d0d0f954ec89da22be8708a2217b335c2ab",
+      "sha256": "792fe50fad44902693b6044292991c4601c25dcccdaef96cb97ba3a594134622"
+    },
+    {
+      "path": "layout/build.sh",
+      "source_path": "layout/build.sh",
+      "kind": "comments",
+      "change": "comment text only: the source repository's issue reference is prefixed with its name",
+      "source_sha256": "b3c320213424d966839b5cb7eeb531b4a360e645241a5b7341544f4b7bdaf442",
+      "sha256": "a3e97eba86d8fad30a8140701fed15ced2662f821a0b138f3f2781292a0fdc47"
+    },
+    {
+      "path": "layout/precheck/run.sh",
+      "source_path": "layout/precheck/run.sh",
+      "kind": "comments",
+      "change": "comment text only: the source repository's issue reference is prefixed with its name",
+      "source_sha256": "3067a0d7b065dad40d11f615339b6236c695adeb139761b3ab7d2f545d1fadac",
+      "sha256": "6918cfacbac22ec041ea8790d1fbe105932bd3fdaaee2b5f5fe382f0dff0a222"
+    },
+    {
+      "path": "layout/jobs/nix-env.sh",
+      "source_path": "layout/jobs/nix-env.sh",
+      "kind": "comments",
+      "change": "comment text only: the source repository's issue reference is prefixed with its name",
+      "source_sha256": "51c9f93fe971bdbbe15672a7b0bc3256e63ddde97f3bda9891c0e2f1665ffff3",
+      "sha256": "674fd4604214aaa2b8951af957795ea3ba4fd59a75165ae289a1f2debb44fc20"
+    },
+    {
+      "path": "layout/jobs/precheck.sh",
+      "source_path": "layout/jobs/precheck.sh",
+      "kind": "comments",
+      "change": "comment text only: the source repository's issue reference is prefixed with its name",
+      "source_sha256": "b03839bb4d0c0fa5a362d99541c07724afc01583273295cfd998e91e940e3293",
+      "sha256": "c521fb33d03be814f4955a1ad77aa8ba13d2274bff4d3781740fd3c0b0c27f06"
+    },
+    {
+      "path": "layout/jobs/build.sh",
+      "source_path": "layout/jobs/build.sh",
+      "kind": "edited",
+      "change": "the source repository's pad-plan variant (--north-analog) is removed with its patch digest; comments as above",
+      "source_sha256": "ca0ea7c58ea2eda6442805edec935e53c34753db70d8ccfd07ea37d166613f05",
+      "sha256": "d0fbc7c5c7a02ca36f7abd3123fae102bcafd76113ec63db3123d3551c7d2b96"
+    },
+    {
+      "path": "layout/jobs/summary.py",
+      "source_path": "layout/jobs/summary.py",
+      "kind": "edited",
+      "change": "the die-check and re-route summaries and the pad-plan digest are removed with an import they alone used; comments as above",
+      "source_sha256": "1aa0d9571948b220279d04f3b396eebcb4ca28393cfbba7727d496e125ead46a",
+      "sha256": "f3b7405d12aa10e540f00ededc7172f08817af14d65b1bb24e15f6119eb198f2"
+    },
+    {
+      "path": "layout/records.py",
+      "source_path": "layout/records.py",
+      "kind": "edited",
+      "change": "record schemas are named for this repository; the die-check, fill and re-route schemas and the source repository's template-die digest are removed; comments as above",
+      "source_sha256": "200cd862dc179d3264cac9189fad1f8abc0b7267d8f998b40fcc95807b4f2c1c",
+      "sha256": "5724a660efaafacb5e909ac995f1d7e8192b2cf23ab89d50243cb94efc90a63d"
+    },
+    {
+      "path": "layout/toolchain_pin.py",
+      "source_path": "layout/toolchain_pin.py",
+      "kind": "edited",
+      "change": "the re-route, macro and die-check pins are no longer validated (closed key set: klt, die, wafer_space, nix) and the historical-format switch is removed; comments as above",
+      "source_sha256": "09bcc0b9514ad00baa0f94b372e09bd27d8e286f591ae14dd50a93e619f70925",
+      "sha256": "455fad846741bc1f88c48e60ac0e36fe27be1eb314cee4f0edf3efe4bdea7302"
+    },
+    {
+      "path": "layout/spot.py",
+      "source_path": "layout/spot.py",
+      "kind": "edited",
+      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes",
+      "source_sha256": "e71fc1ef1848b52a1894f43908fe005e802f1ebef9f0b86e6d0de006e23455f9",
+      "sha256": "bb4f427ae71353238bf12e4b338309ba4595a9723fe3382985d41474a22bc08b"
+    },
+    {
+      "path": "layout/spot_record.py",
+      "source_path": "layout/spot_record.py",
+      "kind": "edited",
+      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above",
+      "source_sha256": "dc7ec0a6964160b36b9738d7a53a6cb4e654c588fdc4fa0d3ffb638b4d7171fc",
+      "sha256": "97791146c96f1fa90f952d4f9917fafaf899753b60ff03761ea59b128159acf6"
+    }
+  ]
+}

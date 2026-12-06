@@ -1,0 +1,7 @@
+block,priority,measures
+antifuse,1,"Breakdown voltage and programmed resistance of antifuse devices across an array, with its digital control, program and read legs"
+current-adc,1,"A low current as a digital count: the current-to-digital converter that reads the measurement bus, if ready in time"
+cryo-char,2,"Device characterization structures: transistors, resistors, capacitors and diodes of the process across temperature, a port of a published SKY130 test tile"
+rf-char,2,"RF devices and passive structures with de-embedding, and defect-density arrays"
+charge-pump,3,"A high-voltage charge pump: output voltage, regulation and load behavior on the 10 V devices"
+efuse-otp,4,"An eFuse array: programming yield, read margin and the sense margin of a small demonstrator"
