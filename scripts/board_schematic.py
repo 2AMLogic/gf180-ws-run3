@@ -1,0 +1,1543 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Generate the test board's KiCad schematic from ``docs/board/pinmap.csv``.
+
+The schematic under ``board/`` is generated, never edited by hand: every
+mezzanine pin's net comes from the pin map at generation time, so a change to
+the pin map cannot leave the schematic on a stale pad list. The result is a
+label-per-pin schematic: each symbol pin is wired to a short stub that carries
+one global label, and nets join by label name across sheets.
+
+Usage, from the repository root::
+
+    python3 scripts/board_schematic.py --write
+    python3 scripts/board_schematic.py
+
+The first form (re)writes ``board/*.kicad_sch``; the second only checks that
+the committed files are current and fails when they are not. Then, where
+``kicad-cli`` is installed::
+
+    cd board && kicad-cli sch export netlist --format kicadsexpr -o build/board.net
+    cd board && kicad-cli sch erc --format report --severity-all -o build/board-erc.rpt
+    cd board && kicad-cli sch export pdf -o build/board-sch.pdf
+
+All UUIDs are derived from stable names, so the output is byte-for-byte
+reproducible. Symbols come from ``board/lib/board.kicad_sym``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import re
+import sys
+import uuid
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
+LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
+BOARD_DIR = REPO_ROOT / "board"
+UPSTREAM_SCH = REPO_ROOT / "docs/board/upstream/motherboards.kicad_sch"
+
+MEZZANINE_SYMBOL = "board:70pin_ws_default_mezzanine_motherboard"
+MEZZANINE_FOOTPRINT = (
+    "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+)
+MEZZANINE_REF = "J1"
+MEZZANINE_PIN_COUNT = 70
+GROUND_NET = "GND"
+SPARE_PREFIX = "SPARE_P"
+
+PROJECT = "board"
+SHEET_VERSION = "20260306"
+GRID = 1.27
+STUB = 2.54
+UUID_NAMESPACE = uuid.UUID("3f7a1c9e-5b2d-4e8f-a6c4-1d3e9b7f2a60")
+
+GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
+BUS_SHIELD_PREFIX = "SHIELD_"
+PROGRAM_SHORTED = ("VPP", "PUMP_OUT")
+PROGRAM_DRIVEN = ("VPP", "VPROG")
+
+DIE_SUPPLY_IO = "DVDD"
+DIE_SUPPLY_CORE = "VDD"
+
+ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
+
+CONTROL_LINES = (
+    ("CLK", "out", "6"),
+    ("RST_N", "out", "8"),
+    ("SPI_SCLK", "out", "13"),
+    ("SPI_MOSI", "out", "11"),
+    ("SPI_MISO", "in", "12"),
+    ("CS_N_AF", "out", "10"),
+    ("CS_N_EF", "out", "20"),
+    ("CS_N_AUX", "out", "21"),
+    ("CS_N_SEL", "out", "22"),
+    ("RO_OUT", "in", "9"),
+    ("READY", "in", "7"),
+)
+PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL")
+PULL_DOWN_NETS = ("RST_N",)
+CONTROLLER_NET_PREFIX = "CTRL_"
+JUMPER_NET_PREFIX = "T_"
+HEADER_NET_SUFFIX = "_H"
+
+PROGRAM_MONITORS = (("VPP_MON", "14"), ("VPROG_MON", "15"), ("PUMP_MON", "16"))
+SWITCH_OUTPUTS = (("VPP_EN", "2"), ("VPROG_EN", "3"), ("PUMP_SW", "4"), ("DIE_EN", "5"))
+SUPPLY_INPUTS = (("DIE_PG", "23"), ("VDIE_MON", "17"))
+I2C_NETS = (("SDA0", "18"), ("SCL0", "19"))
+HOST_LINK = (("UART_TX1", "1"), ("UART_RX1", "0"))
+TEENSY_UNUSED = tuple(str(n) for n in range(24, 42))
+
+R_VPP_SERIES = "10k"
+R_VPROG_SERIES = "1R"
+R_PUMP_DIV_TOP = "1.6M"
+R_PUMP_DIV_BOTTOM = "400k"
+R_VPP_DIV_TOP = "1.6M"
+R_VPP_DIV_BOTTOM = "240k"
+R_VPROG_DIV_TOP = "10k"
+R_VPROG_DIV_BOTTOM = "12k"
+R_VDIE_DIV_TOP = "10k"
+R_VDIE_DIV_BOTTOM = "10k"
+R_SHUNT = "0R082"
+R_HEADER_SERIES = "100R"
+R_PULL = "10k"
+R_GATE = "100k"
+R_I2C_PULLUP = "4.7k"
+
+FP = {
+    "r": "Resistor_SMD:R_0603_1608Metric",
+    "r_big": "Resistor_SMD:R_0805_2012Metric",
+    "c": "Capacitor_SMD:C_0603_1608Metric",
+    "c_big": "Capacitor_SMD:C_1206_3216Metric",
+    "esd": "Diode_SMD:D_SOD-323",
+    "tvs": "Diode_SMD:D_SMA",
+    "schottky": "Diode_SMD:D_SMA",
+    "nfet": "Package_TO_SOT_SMD:SOT-23",
+    "pfet": "Package_TO_SOT_SMD:SOT-23",
+    "relay": "Relay_THT:Relay_1-Form-C_Schrack-RYII_RM3.2mm",
+    "term2": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
+    "term9": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal",
+    "hdr_2x5": "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
+    "hdr_2x12": "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
+    "hdr_2x16": "Connector_PinHeader_2.54mm:PinHeader_2x16_P2.54mm_Vertical",
+    "hdr_2x17": "Connector_PinHeader_2.54mm:PinHeader_2x17_P2.54mm_Vertical",
+    "hdr_2x18": "Connector_PinHeader_2.54mm:PinHeader_2x18_P2.54mm_Vertical",
+    "hdr_1x2": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "hdr_1x3": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+    "tp": "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm",
+    "buck": "Package_TO_SOT_SMD:SOT-23-6",
+    "ldo": "Package_DFN_QFN:DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm",
+    "ina": "Package_SO:TSSOP-10_3x3mm_P0.5mm",
+    "opamp": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "temp": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "lvc": "Package_TO_SOT_SMD:SOT-23-6",
+    "inductor": "Inductor_SMD:L_Bourns_SRN6045TA",
+    "teensy": "board:Teensy_4.1_Socket",
+    "triax": "board:Triax_PTFE",
+}
+
+TOKEN = re.compile(r'\s*(?:"((?:[^"\\]|\\.)*)"|([()])|([^\s()"]+))', re.DOTALL)
+
+
+class SchematicError(Exception):
+    pass
+
+
+def parse_sexp(text):
+    """Parse into nested lists; a list's first element is its keyword."""
+    stack = [[]]
+    pos = 0
+    size = len(text)
+    while pos < size:
+        match = TOKEN.match(text, pos)
+        if not match:
+            break
+        pos = match.end()
+        if match.group(1) is not None:
+            stack[-1].append(match.group(1).replace('\\"', '"').replace("\\\\", "\\"))
+        elif match.group(2) == "(":
+            stack.append([])
+        elif match.group(2) == ")":
+            node = stack.pop()
+            stack[-1].append(node)
+        else:
+            stack[-1].append(match.group(3))
+    return stack[0]
+
+
+def find_all(node, head):
+    found = []
+    if isinstance(node, list):
+        if node and node[0] == head:
+            found.append(node)
+        for child in node:
+            found.extend(find_all(child, head))
+    return found
+
+
+def value(node, head):
+    for child in node:
+        if isinstance(child, list) and child and child[0] == head:
+            return child[1] if len(child) > 1 else None
+    return None
+
+
+def values(node, head):
+    """All arguments of the first ``head`` node: (at x y a) -> ["x", "y", "a"]."""
+    for child in node:
+        if isinstance(child, list) and child and child[0] == head:
+            return child[1:]
+    return []
+
+
+def block(text, start):
+    """Return the balanced s-expression that begins at ``start``."""
+    depth = 0
+    pos = start
+    while True:
+        char = text[pos]
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start : pos + 1]
+            if depth < 0:
+                raise SchematicError("unbalanced parentheses")
+        pos += 1
+
+
+def uid(key):
+    return str(uuid.uuid5(UUID_NAMESPACE, key))
+
+
+def wrap(text, width):
+    """Greedy word wrap; a schematic note is one text item per line."""
+    lines, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}" if line else word
+    return lines + [line]
+
+
+def num(value_):
+    """Grid-snap a float to 1.27 mm and print it without trailing zeros."""
+    snapped = round(float(value_) / GRID) * GRID
+    return f"{snapped:.10g}"
+
+
+def rotate(dx, dy, rot):
+    """Rotate a display-frame offset by the symbol rotation (KiCad: CCW on screen)."""
+    for _ in range((rot // 90) % 4):
+        dx, dy = dy, -dx
+    return dx, dy
+
+
+class SymbolDef:
+    def __init__(self, text):
+        self.text = text
+        tree = parse_sexp(text)[0]
+        self.name = tree[1]
+        self.reference = next(
+            (p[2] for p in find_all(tree, "property") if p[1] == "Reference"), "U"
+        )
+        self.pins = {}
+        self.units = set()
+        for sub in tree:
+            if not (isinstance(sub, list) and sub and sub[0] == "symbol"):
+                continue
+            unit = int(sub[1].rsplit("_", 2)[1]) or 1
+            self.units.add(unit)
+            for pin in find_all(sub, "pin"):
+                number = value(pin, "number")
+                if number is None:
+                    continue
+                at = values(pin, "at")
+                px, py, angle = float(at[0]), float(at[1]), int(float(at[2]))
+                outward = {
+                    0: (-1.0, 0.0),
+                    180: (1.0, 0.0),
+                    90: (0.0, 1.0),
+                    270: (0.0, -1.0),
+                }[angle]
+                self.pins.setdefault(unit, {})[number] = (
+                    px,
+                    -py,
+                    outward,
+                    pin[1],
+                    value(pin, "name"),
+                )
+        if not self.pins:
+            raise SchematicError(f"symbol {self.name} has no pins")
+
+
+def load_library(path):
+    text = path.read_text(encoding="utf-8")
+    symbols = {}
+    for match in re.finditer(r'\n\t\(symbol "([^"]+)"\n', text):
+        start = match.start() + 2
+        body = block(text, start)
+        symbols[match.group(1)] = SymbolDef(body)
+    return symbols
+
+
+def read_pinmap(path):
+    """Return (rows, pin_to_net): pin_to_net maps each mezzanine pin to its net."""
+    rows = []
+    with path.open(encoding="utf-8", newline="") as handle:
+        lines = [line for line in handle if not line.startswith("#")]
+    for row in csv.DictReader(lines):
+        if row.get("board_mezzanine_pin"):
+            row["board_mezzanine_pin"] = int(row["board_mezzanine_pin"])
+        rows.append(row)
+    return rows
+
+
+def ground_pins(sch_text):
+    """Board-side symbol pins named GND, from the vendored upstream schematic."""
+    root = parse_sexp(sch_text)[0]
+    libraries = find_all(root, "lib_symbols")
+    if len(libraries) != 1:
+        raise SchematicError("motherboards.kicad_sch: expected one lib_symbols block")
+    for symbol in libraries[0]:
+        if not (isinstance(symbol, list) and symbol and symbol[0] == "symbol"):
+            continue
+        if not symbol[1].endswith("70pin_ws_default_mezzanine_motherboard"):
+            continue
+        return {
+            int(value(pin, "number"))
+            for pin in find_all(symbol, "pin")
+            if (value(pin, "name") or "").upper() == GROUND_NET
+        }
+    raise SchematicError(
+        "motherboards.kicad_sch: board-side mezzanine symbol not found"
+    )
+
+
+def mezzanine_nets(rows, grounds):
+    """Mezzanine pin -> net name: the pin map's net, or the pin number for a spare."""
+    pin_to_net = {}
+    for row in rows:
+        pin = row.get("board_mezzanine_pin")
+        if not pin:
+            continue
+        if pin in pin_to_net:
+            raise SchematicError(f"pin map: mezzanine pin {pin} on two pads")
+        pin_to_net[pin] = row["net"].strip() or f"{SPARE_PREFIX}{pin}"
+    for pin in sorted(grounds):
+        if pin in pin_to_net:
+            raise SchematicError(f"pin map puts a pad on shared ground pin {pin}")
+        pin_to_net[pin] = GROUND_NET
+    missing = sorted(set(range(1, MEZZANINE_PIN_COUNT + 1)) - set(pin_to_net))
+    if missing or len(pin_to_net) != MEZZANINE_PIN_COUNT:
+        raise SchematicError(f"mezzanine pins unaccounted for: {missing}")
+    return pin_to_net
+
+
+class Sheet:
+    def __init__(self, name, paper, title, columns):
+        self.name = name
+        self.paper = paper
+        self.title = title
+        self.uuid = uid(f"sheet:{name}")
+        self.columns = columns
+        self.cursor = [30.48] * len(columns)
+        self.libs = {}
+        self.body = []
+        self.net_pins = {}
+
+    def use(self, lib_id):
+        name = lib_id.split(":", 1)[1]
+        if name not in self.libs:
+            self.libs[name] = LIBRARY[name]
+
+    def wire(self, a, b):
+        self.body.append(
+            f"\t(wire\n\t\t(pts\n\t\t\t(xy {num(a[0])} {num(a[1])}) (xy {num(b[0])} {num(b[1])})\n\t\t)\n"
+            f"\t\t(stroke\n\t\t\t(width 0)\n\t\t\t(type default)\n\t\t)\n"
+            f'\t\t(uuid "{uid(f"{self.name}:wire:{len(self.body)}")}")\n\t)'
+        )
+
+    def label(self, net, at, angle):
+        self.body.append(
+            f'\t(global_label "{net}"\n\t\t(shape bidirectional)\n\t\t(at {num(at[0])} {num(at[1])} {angle})\n'
+            f"\t\t(fields_autoplaced yes)\n\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1.27 1.27)\n\t\t\t)\n"
+            f'\t\t\t(justify left)\n\t\t)\n\t\t(uuid "{uid(f"{self.name}:label:{len(self.body)}")}")\n'
+            f'\t\t(property "Intersheetrefs" "${{INTERSHEET_REFS}}"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n'
+            f"\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t)"
+        )
+
+    def no_connect(self, at):
+        self.body.append(
+            f'\t(no_connect\n\t\t(at {num(at[0])} {num(at[1])})\n\t\t(uuid "{uid(f"{self.name}:nc:{len(self.body)}")}")\n\t)'
+        )
+
+    def text(self, text, at, justify="left bottom", size=1.27):
+        self.body.append(
+            f'\t(text "{text}"\n\t\t(exclude_from_sim no)\n\t\t(at {num(at[0])} {num(at[1])} 0)\n'
+            f"\t\t(effects\n\t\t\t(font\n\t\t\t\t(size {size:g} {size:g})\n\t\t\t)\n\t\t\t(justify {justify})\n\t\t)\n"
+            f'\t\t(uuid "{uid(f"{self.name}:text:{len(self.body)}")}")\n\t)'
+        )
+
+    def ref(self, prefix):
+        """Next reference for ``prefix``; counted across all sheets so references stay unique."""
+        COUNTERS[prefix] = COUNTERS.get(prefix, 0) + 1
+        return f"{prefix}{COUNTERS[prefix]}"
+
+    def column(self):
+        index = self.cursor.index(min(self.cursor))
+        return index, self.columns[index]
+
+    def heading(self, text):
+        index, x = self.column()
+        for line in wrap(text, 84):
+            self.text(line, (x - 38.1, self.cursor[index]), size=1.0)
+            self.cursor[index] += 1.5
+        self.cursor[index] += 3.58
+
+    def symbol(
+        self,
+        lib_id,
+        ref,
+        value,
+        footprint,
+        pins,
+        rot=0,
+        unit=1,
+        dnp=False,
+        datasheet="",
+        description="",
+        x=None,
+        y=None,
+        function="",
+    ):
+        """Place a symbol and wire each of its pins to a global label.
+
+        ``pins`` maps pin number to net name; None marks a pin left open. ``ref`` None
+        takes the next reference of the library symbol's prefix (references must end in a
+        number for KiCad's annotator); ``function`` is a user field naming the part's role.
+        Returns {pin: (x, y)} of pin connection points.
+        """
+        self.use(lib_id)
+        definition = self.libs[lib_id.split(":", 1)[1]]
+        prefix = re.sub(r"[^A-Za-z#]", "", definition.reference)
+        if ref is None:
+            ref = self.ref(prefix)
+        else:
+            claim(ref)
+        unit_pins = definition.pins.get(unit, {})
+        unknown = set(pins) - set(unit_pins)
+        if unknown:
+            raise SchematicError(
+                f"{ref}: {lib_id} unit {unit} has no pins {sorted(unknown)}"
+            )
+        placed = {}
+        for number, (px, py, outward, _type, _name) in unit_pins.items():
+            dx, dy = rotate(px, py, rot)
+            ox, oy = rotate(*outward, rot)
+            placed[number] = (dx, dy, ox, oy)
+        placed = {
+            number: (dx, dy, ox, oy, self._stub(number, placed, oy))
+            for number, (dx, dy, ox, oy) in placed.items()
+        }
+        if x is None:
+            index, x = self.column()
+            top = min(dy + oy * stub for dx, dy, ox, oy, stub in placed.values()) - 1.5
+            bottom = (
+                max(dy + oy * stub for dx, dy, ox, oy, stub in placed.values()) + 1.5
+            )
+            y = self.cursor[index] - top
+            self.cursor[index] = y + bottom + 5.08
+        for number, (dx, dy, ox, oy, stub) in placed.items():
+            self._connect(
+                ref, number, pins.get(number, ""), x + dx, y + dy, ox, oy, stub
+            )
+        self._emit(
+            lib_id,
+            ref,
+            value,
+            footprint,
+            unit,
+            dnp,
+            x,
+            y,
+            rot,
+            unit_pins,
+            datasheet,
+            description,
+            function,
+        )
+        return {
+            number: (x + dx, y + dy)
+            for number, (dx, dy, _ox, _oy, _stub) in placed.items()
+        }
+
+    @staticmethod
+    def _stub(number, placed, oy):
+        """Vertical pins: stagger the stub (left to right) so neighbouring labels do not share a row."""
+        if not oy:
+            return STUB
+        rank = sorted(
+            n for n, (_dx, _dy, _ox, oy2) in placed.items() if oy2 == oy
+        ).index(number)
+        return STUB * (rank + 1)
+
+    def _connect(self, ref, number, net, px, py, ox, oy, stub):
+        if net is None:
+            self.no_connect((px, py))
+            return
+        if net == "":
+            raise SchematicError(
+                f"{ref} pin {number} has no net and is not marked open"
+            )
+        end = (px + ox * stub, py + oy * stub)
+        self.wire((px, py), end)
+        if ox:
+            self.label(net, end, 0 if ox > 0 else 180)
+        else:
+            corner = (end[0] - 5.08, end[1])
+            self.wire(end, corner)
+            self.label(net, corner, 180)
+        self.net_pins.setdefault(net, []).append((ref, number))
+
+    def _emit(
+        self,
+        lib_id,
+        ref,
+        value,
+        footprint,
+        unit,
+        dnp,
+        x,
+        y,
+        rot,
+        unit_pins,
+        datasheet,
+        description,
+        function,
+    ):
+        def prop(name, text, dy, hide=False, justify="left"):
+            hidden = "\n\t\t\t(hide yes)" if hide else ""
+            return (
+                f'\t\t(property "{name}" "{text}"\n\t\t\t(at {num(x + 2.54)} {num(y + dy)} 0)\n'
+                f"\t\t\t(show_name no)\n\t\t\t(do_not_autoplace no){hidden}\n"
+                f"\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n"
+                f"\t\t\t\t(justify {justify})\n\t\t\t)\n\t\t)"
+            )
+
+        pins = "".join(
+            f'\t\t(pin "{number}"\n\t\t\t(uuid "{uid(f"{self.name}:{ref}:{number}")}")\n\t\t)\n'
+            for number in unit_pins
+        )
+        self.body.append(
+            f'\t(symbol\n\t\t(lib_id "{lib_id}")\n\t\t(at {num(x)} {num(y)} {rot})\n\t\t(unit {unit})\n'
+            f"\t\t(exclude_from_sim no)\n\t\t(in_bom {'no' if dnp else 'yes'})\n\t\t(on_board yes)\n"
+            f"\t\t(dnp {'yes' if dnp else 'no'})\n\t\t(fields_autoplaced yes)\n"
+            f'\t\t(uuid "{uid(f"{self.name}:symbol:{ref}:{unit}")}")\n'
+            + prop("Reference", ref, -2.54)
+            + prop("Value", value, 0)
+            + prop("Footprint", footprint, 2.54, hide=True)
+            + prop("Datasheet", datasheet, 3.81, hide=True)
+            + prop("Description", description, 5.08, hide=True)
+            + (prop("Function", function, 6.35, hide=True) if function else "")
+            + pins
+            + f'\t\t(instances\n\t\t\t(project "{PROJECT}"\n\t\t\t\t(path "/{ROOT_UUID}/{self.uuid}"\n'
+            f'\t\t\t\t\t(reference "{ref}")\n\t\t\t\t\t(unit {unit})\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)'
+        )
+
+    def two(self, lib_id, ref, value, footprint, a, b, rot=90, **kwargs):
+        return self.symbol(
+            lib_id, ref, value, footprint, {"1": a, "2": b}, rot=rot, **kwargs
+        )
+
+    def resistor(self, a, b, value, function, footprint=FP["r"]):
+        return self.two("board:R", None, value, footprint, a, b, function=function)
+
+    def capacitor(self, a, b, value, function, footprint=FP["c"]):
+        return self.two("board:C", None, value, footprint, a, b, function=function)
+
+    def diode(self, lib_id, value, a, b, function, footprint=FP["esd"], description=""):
+        return self.two(
+            lib_id,
+            None,
+            value,
+            footprint,
+            a,
+            b,
+            rot=0,
+            function=function,
+            description=description,
+        )
+
+    def test_point(self, net):
+        return self.symbol(
+            "board:TestPoint",
+            None,
+            net,
+            FP["tp"],
+            {"1": net},
+            function=f"Test point {net}",
+        )
+
+    def power_flag(self, net):
+        return self.symbol(
+            "board:PWR_FLAG",
+            None,
+            f"PWR_FLAG-{net}",
+            "",
+            {"1": net},
+            function=f"Power flag {net}",
+        )
+
+    def jumper2(self, a, b, function, ref=None):
+        return self.two(
+            "board:Jumper_2_Open",
+            ref,
+            "Jumper_2.54mm",
+            FP["hdr_1x2"],
+            a,
+            b,
+            rot=0,
+            function=function,
+        )
+
+    def jumper3(self, a, common, b, function):
+        return self.symbol(
+            "board:Jumper_3_Open",
+            None,
+            "Jumper_3x2.54mm",
+            FP["hdr_1x3"],
+            {"1": a, "2": common, "3": b},
+            rot=0,
+            function=function,
+        )
+
+    def connector(self, lib_id, ref, value, footprint, nets, function=""):
+        return self.symbol(
+            lib_id,
+            ref,
+            value,
+            footprint,
+            {str(i + 1): net for i, net in enumerate(nets)},
+            function=function,
+        )
+
+    def render(self, is_root):
+        libs = "".join(
+            "\n".join("\t" + line for line in text.split("\n")) + "\n"
+            for text in (
+                self.libs[k].text.replace(f'(symbol "{k}"', f'(symbol "board:{k}"', 1)
+                for k in sorted(self.libs)
+            )
+        )
+        header = (
+            f'(kicad_sch\n\t(version {SHEET_VERSION})\n\t(generator "eeschema")\n'
+            f'\t(generator_version "10.0")\n\t(uuid "{self.uuid}")\n\t(paper "{self.paper}")\n'
+            f'\t(title_block\n\t\t(title "{self.title}")\n\t\t(date "2026-12-06")\n'
+            f'\t\t(rev "A")\n\t\t(company "wafer.space GF180MCU Run 3 shuttle")\n'
+            f'\t\t(comment 1 "Generated by scripts/board_schematic.py from docs/board/pinmap.csv; do not edit by hand")\n\t)\n'
+        )
+        sheets = ""
+        if is_root:
+            sheets = '\t(sheet_instances\n\t\t(path "/"\n\t\t\t(page "1")\n\t\t)\n\t)\n'
+        return (
+            header
+            + "\t(lib_symbols\n"
+            + libs
+            + "\t)\n"
+            + "\n".join(self.body)
+            + "\n"
+            + sheets
+            + "\t(embedded_fonts no)\n)\n"
+        )
+
+
+LIBRARY = {}
+ROOT_UUID = uid("sheet:root")
+COUNTERS = {}
+
+
+def claim(ref):
+    """Reserve an explicit reference so no counter-assigned reference collides with it."""
+    match = re.fullmatch(r"([^0-9]+)([0-9]+)", ref)
+    if not match:
+        raise SchematicError(f"reference {ref!r} must end in a number")
+    prefix, number = match.group(1), int(match.group(2))
+    COUNTERS[prefix] = max(COUNTERS.get(prefix, 0), number)
+
+
+SPARE_HEADER_SIZES = (16, 12, 5)
+
+
+def split_header_positions(count, sizes):
+    """Split ``count`` signals over the largest headers that leave no position nearly empty."""
+    chosen = []
+    remaining = count
+    while remaining:
+        for size in sizes:
+            if remaining - size == 0 or remaining - size >= 4:
+                break
+        else:
+            size = sizes[0]
+        chosen.append((size, min(size, remaining)))
+        remaining -= size
+    return chosen
+
+
+def header_connector(sheet, ref, value, lib_id, footprint, signals, function=""):
+    """Two-row header with a ground pin opposite each signal pin."""
+    nets = []
+    for net in signals:
+        nets.extend((net, GROUND_NET))
+    return sheet.connector(lib_id, ref, value, footprint, nets, function)
+
+
+def build(rows, grounds):
+    pin_to_net = mezzanine_nets(rows, grounds)
+    all_nets = set(pin_to_net.values())
+    for required in (
+        GUARDED_BUS
+        + PROGRAM_SHORTED
+        + PROGRAM_DRIVEN
+        + ANTIFUSE_HEADER_NETS
+        + tuple(line[0] for line in CONTROL_LINES)
+        + (DIE_SUPPLY_IO, DIE_SUPPLY_CORE)
+    ):
+        if required not in all_nets:
+            raise SchematicError(f"pin map has no net {required}")
+    spares = sorted(
+        (int(net[len(SPARE_PREFIX) :]), net)
+        for net in all_nets
+        if net.startswith(SPARE_PREFIX)
+    )
+
+    root = Sheet("board", "A2", "Test board: mezzanine", [180.34])
+    controller = Sheet(
+        "controller",
+        "A3",
+        "Controller (Teensy 4.1 in a socket) and host link",
+        [76.2, 170.18, 264.16],
+    )
+    control = Sheet(
+        "control",
+        "A3",
+        "Digital control lines: translator footprints, bridges, safe defaults",
+        [76.2, 170.18, 264.16],
+    )
+    headers = Sheet(
+        "headers", "A3", "Bench headers and test points", [76.2, 170.18, 264.16]
+    )
+    power = Sheet(
+        "power",
+        "A3",
+        "Die supply, current monitor and board input",
+        [76.2, 170.18, 264.16],
+    )
+    program = Sheet(
+        "program", "A3", "High-voltage program paths", [76.2, 170.18, 264.16]
+    )
+    bus = Sheet(
+        "guarded_bus",
+        "A3",
+        "Guarded low-current bus: triaxial connectors",
+        [66.04, 139.7, 213.36, 287.02],
+    )
+    monitor = Sheet(
+        "monitor",
+        "A3",
+        "Monitor bus (I2C) and temperature sensor position",
+        [76.2, 170.18],
+    )
+
+    root.heading(
+        "J1: board side of the 70-pin 0.4 mm mezzanine (70DS receptacle). Board pin n is COB pin 71 - n."
+    )
+    root.symbol(
+        MEZZANINE_SYMBOL,
+        MEZZANINE_REF,
+        "70pin_mezzanine_motherboard",
+        MEZZANINE_FOOTPRINT,
+        {**{str(pin): net for pin, net in pin_to_net.items()}, "MP": GROUND_NET},
+        x=180.34,
+        y=101.6,
+        function="70-pin mezzanine to the COB assembly, board side",
+        datasheet="https://www.lcsc.com/product-detail/C19089262.html",
+        description="Board side of the 70-pin 0.4 mm mezzanine, 70DS receptacle; pin n is COB pin 71 - n",
+    )
+    root.power_flag(GROUND_NET)
+
+    teensy = {
+        "1": GROUND_NET,
+        "48": GROUND_NET,
+        "26": "3V3",
+        "27": GROUND_NET,
+        "28": "5V_RAIL",
+        "29": "5V_RAIL",
+    }
+    teensy_name_to_number = {
+        name.split("/")[0]: str(i + 1) for i, name in enumerate(TEENSY_LEFT_NAMES)
+    }
+    teensy_name_to_number.update(
+        {name.split("/")[0]: str(i + 25) for i, name in enumerate(TEENSY_RIGHT_NAMES)}
+    )
+    for net, _direction, pin in CONTROL_LINES:
+        driven = _direction == "out"
+        teensy[teensy_name_to_number[pin]] = (
+            f"{JUMPER_NET_PREFIX}{net}" if driven else f"{CONTROLLER_NET_PREFIX}{net}"
+        )
+    for net, pin in (
+        PROGRAM_MONITORS + SWITCH_OUTPUTS + SUPPLY_INPUTS + I2C_NETS + HOST_LINK
+    ):
+        teensy[teensy_name_to_number[pin]] = net
+    for name in TEENSY_UNUSED:
+        teensy[teensy_name_to_number[name]] = f"AUX_{name}"
+    controller.heading(
+        "U1: Teensy 4.1, socketed. The only master of the die's serial bus. 3.3 V; not 5 V tolerant."
+    )
+    controller.symbol(
+        "board:Teensy_4.1",
+        "U1",
+        "Teensy_4.1",
+        FP["teensy"],
+        teensy,
+        function="Controller in a socket: the only master of the die's serial bus",
+        datasheet="https://www.pjrc.com/store/teensy41.html",
+        description="Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins",
+    )
+    controller.heading(
+        "J2: host link to a Raspberry Pi over UART (transmit, receive, ground). Never on the die's serial bus."
+    )
+    controller.connector(
+        "board:Conn_01x03",
+        "J2",
+        "Host_UART",
+        FP["hdr_1x3"],
+        ["UART_TX1", "UART_RX1", GROUND_NET],
+        function="Host link: UART to a Raspberry Pi (transmit, receive, ground)",
+    )
+    controller.heading(
+        "J12: unused controller lines, with a ground pin opposite each, for later firmware needs."
+    )
+    header_connector(
+        controller,
+        "J12",
+        "Aux_controller",
+        "board:Conn_02x18_Odd_Even",
+        FP["hdr_2x18"],
+        [f"AUX_{name}" for name in TEENSY_UNUSED],
+        "Unused controller lines, ground opposite each",
+    )
+
+    control.heading(
+        "Level-translator footprints rated for 5 V, bridged at 3.3 V. A = controller side (VCCA = 3.3 V), "
+        "B = die side (VCCB = die I/O supply). Fit the translator and remove its 0R bridge when the die I/O supply is 5 V."
+    )
+    for index, (net, direction, pin) in enumerate(CONTROL_LINES):
+        driven = direction == "out"
+        if driven:
+            control.heading(
+                f"{net}: controller drives the die. JP opens the controller so the bench can drive the header pin."
+            )
+            control.jumper2(
+                f"{JUMPER_NET_PREFIX}{net}",
+                f"{CONTROLLER_NET_PREFIX}{net}",
+                f"Bench-drive jumper {net}",
+            )
+        else:
+            control.heading(f"{net}: die drives the controller.")
+        control.symbol(
+            "board:SN74LVC1T45",
+            f"U{10 + index}",
+            "SN74LVC1T45",
+            FP["lvc"],
+            {
+                "1": "3V3",
+                "2": GROUND_NET,
+                "3": f"{CONTROLLER_NET_PREFIX}{net}",
+                "4": net,
+                "5": DIE_SUPPLY_IO if driven else GROUND_NET,
+                "6": DIE_SUPPLY_IO,
+            },
+            dnp=True,
+            function=f"{net} level-translator footprint, not fitted while the die I/O supply is 3.3 V",
+            datasheet="https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf",
+            description="Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V",
+        )
+        control.resistor(
+            f"{CONTROLLER_NET_PREFIX}{net}",
+            net,
+            "0R",
+            f"3.3 V bridge across the {net} translator footprint",
+        )
+        if net in PULL_UP_NETS:
+            control.resistor(net, DIE_SUPPLY_IO, R_PULL, f"Safe-default pull-up {net}")
+        if net in PULL_DOWN_NETS:
+            control.resistor(net, GROUND_NET, R_PULL, f"Safe-default pull-down {net}")
+        control.resistor(
+            net,
+            f"{net}{HEADER_NET_SUFFIX}",
+            R_HEADER_SERIES,
+            f"Series resistor {net} to header",
+        )
+        control.diode(
+            "board:D_TVS",
+            "PESD5V0S1BA",
+            f"{net}{HEADER_NET_SUFFIX}",
+            GROUND_NET,
+            f"ESD protection {net} where the line leaves the board",
+            description="Bidirectional low-capacitance ESD protection diode",
+        )
+
+    headers.heading(
+        "J8: the 11 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply."
+    )
+    header_connector(
+        headers,
+        "J8",
+        "Control_header",
+        "board:Conn_02x12_Odd_Even",
+        FP["hdr_2x12"],
+        [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES] + [None],
+        "The 11 control lines, ground opposite each, at the die's I/O voltage",
+    )
+    headers.heading(
+        "J9, J10: every unassigned signal pad. Spares carry no ESD part or series resistor until the pad table names them."
+    )
+    spare_nets = [net for _pin, net in spares]
+    start = 0
+    for index, (size, count) in enumerate(
+        split_header_positions(len(spare_nets), SPARE_HEADER_SIZES)
+    ):
+        header_connector(
+            headers,
+            f"J{9 + index}",
+            f"Spare_header_{index + 1}",
+            f"board:Conn_02x{size:02d}_Odd_Even",
+            FP[f"hdr_2x{size}"],
+            spare_nets[start : start + count] + [None] * (size - count),
+            f"Unassigned signal pads {start + 1} to {start + count}, labelled by mezzanine pin",
+        )
+        start += count
+    headers.heading(
+        "J11: antifuse bias and rail pads (pending antifuse block record): bench-supplied, a ground pin opposite, a test point each."
+    )
+    header_connector(
+        headers,
+        "J11",
+        "Antifuse_header",
+        "board:Conn_02x05_Odd_Even",
+        FP["hdr_2x5"],
+        list(ANTIFUSE_HEADER_NETS),
+        "Antifuse bias and rail pads, bench-supplied, ground opposite each (pending antifuse block record)",
+    )
+    for net in ANTIFUSE_HEADER_NETS:
+        headers.test_point(net)
+    headers.heading(
+        "Test points on each supply net, on ground and on each program path."
+    )
+    for net in (
+        "VIN",
+        "5V_RAIL",
+        "3V3",
+        "VDIE_REG",
+        "VDIE_SRC",
+        "VDIE_DIE",
+        DIE_SUPPLY_IO,
+        DIE_SUPPLY_CORE,
+        GROUND_NET,
+        "VPP",
+        "VPROG",
+        "PUMP_OUT",
+    ):
+        headers.test_point(net)
+
+    power.heading(
+        "Board input: 5 V from USB through the Teensy (VUSB), or 6-12 V from a bench supply by link JP9."
+    )
+    power.connector(
+        "board:Conn_01x02",
+        "J6",
+        "Bench_6-12V",
+        FP["term2"],
+        ["BENCH_VIN", GROUND_NET],
+        function="Bench input, 6-12 V",
+    )
+    power.jumper2(
+        "BENCH_VIN", "BENCH_FUSED", "Bench input link: 6-12 V from a bench supply"
+    )
+    power.diode(
+        "board:D_Schottky",
+        "SS34",
+        "VIN",
+        "BENCH_FUSED",
+        "Reverse-polarity protection, bench input",
+        FP["schottky"],
+        description="Reverse-polarity protection Schottky for the bench input",
+    )
+    power.capacitor(
+        "VIN", GROUND_NET, "10u/25V", "Input capacitor, bench input", FP["c_big"]
+    )
+    power.heading(
+        "U2: switching pre-regulator, 5 V, only used when the input is above 5 V. USB alone runs the 3.3 V setting from the rail as is."
+    )
+    power.symbol(
+        "board:LMR16006YQ5",
+        "U2",
+        "LMR16006YQ5",
+        FP["buck"],
+        {
+            "1": "BOOT",
+            "2": GROUND_NET,
+            "3": "5V_RAIL",
+            "4": "VIN",
+            "5": "VIN",
+            "6": "SW",
+        },
+        function="Switching pre-regulator in front of the linear regulator, 5 V",
+        datasheet="https://www.ti.com/lit/ds/symlink/lmr16006yq5.pdf",
+        description="60 V, 600 mA step-down regulator, fixed 5 V output",
+    )
+    power.capacitor(
+        "BOOT", "SW", "100n", "Bootstrap capacitor, switching pre-regulator"
+    )
+    power.two(
+        "board:L",
+        "L1",
+        "22uH",
+        FP["inductor"],
+        "SW",
+        "5V_RAIL",
+        rot=0,
+        function="Buck inductor",
+    )
+    power.capacitor(
+        "5V_RAIL", GROUND_NET, "22u/10V", "Output capacitor, 5 V rail", FP["c_big"]
+    )
+    power.heading(
+        "U3: low-noise linear regulator making the die supply. 3.3 V by default; the SET link gives 5 V when the input allows. "
+        "Enabled by the controller (DIE_EN); power-good goes back on DIE_PG."
+    )
+    power.symbol(
+        "board:LT3045xDD",
+        "U3",
+        "LT3045",
+        FP["ldo"],
+        {
+            "1": "5V_RAIL",
+            "2": "5V_RAIL",
+            "3": "DIE_EN",
+            "4": "DIE_PG",
+            "5": None,
+            "6": "VDIE_REG",
+            "7": "VDIE_SET",
+            "8": GROUND_NET,
+            "9": "VDIE_REG",
+            "10": "VDIE_REG",
+            "11": GROUND_NET,
+        },
+        function="Die supply regulator: 3.3 V by default, 5 V by link, enabled by the controller",
+        datasheet="https://www.analog.com/en/products/lt3045.html",
+        description="Ultralow-noise LDO, 500 mA, Vout = 100 uA x R_SET",
+    )
+    power.resistor(
+        "DIE_EN",
+        GROUND_NET,
+        R_GATE,
+        "Die supply enable pull-down: off when the controller is unpowered",
+    )
+    power.resistor("DIE_PG", "3V3", R_GATE, "Power-good pull-up")
+    power.jumper3(
+        "VDIE_SET_3V3", "VDIE_SET", "VDIE_SET_5V", "Die supply SET link: 3.3 V or 5 V"
+    )
+    power.resistor(
+        "VDIE_SET_3V3", GROUND_NET, "33k", "SET resistor, 3.3 V (100 uA x 33 kOhm)"
+    )
+    power.resistor(
+        "VDIE_SET_5V", GROUND_NET, "50k", "SET resistor, 5 V (100 uA x 50 kOhm)"
+    )
+    power.capacitor(
+        "VDIE_REG", GROUND_NET, "10u", "Output capacitor, die supply regulator"
+    )
+    power.heading(
+        "Die supply source: the regulator (default), a bench source through J7 (enters before the enable switch), "
+        "or the 5 V rail by link JP_V5DIE for the 5 V setting."
+    )
+    power.connector(
+        "board:Conn_01x02",
+        "J7",
+        "Bench_die_supply",
+        FP["term2"],
+        ["VDIE_BENCH", GROUND_NET],
+        function="Bench source for the die supply; enters before the enable switch, a bench meter in series",
+    )
+    power.jumper3(
+        "VDIE_REG",
+        "VDIE_SRC",
+        "VDIE_BENCH",
+        "Die supply source link: regulator or bench source",
+    )
+    power.jumper2(
+        "5V_RAIL",
+        "VDIE_SRC",
+        "Die supply 5 V link: the 5 V rail in place of the regulator",
+    )
+    power.heading(
+        "Enable switch: a P-FET after the source select, so the controller still sequences a bench source. "
+        "Unpowered controller: gate pull-up holds it off."
+    )
+    power.symbol(
+        "board:Q_PMOS_GSD",
+        "Q1",
+        "AO3401A",
+        FP["pfet"],
+        {"1": "VDIE_SW_G", "2": "VDIE_SRC", "3": "VDIE_DIE"},
+        function="Die supply enable switch",
+    )
+    power.symbol(
+        "board:Q_NMOS_GSD",
+        "Q2",
+        "2N7002",
+        FP["nfet"],
+        {"1": "DIE_EN", "2": GROUND_NET, "3": "VDIE_SW_G"},
+        function="Die supply enable switch driver",
+    )
+    power.resistor(
+        "VDIE_SRC",
+        "VDIE_SW_G",
+        R_GATE,
+        "Load-switch gate pull-up: off when the controller is unpowered",
+    )
+    power.resistor("DIE_EN", GROUND_NET, R_GATE, "Load-switch driver gate pull-down")
+    power.heading(
+        "Current monitor: shunt from the switched supply to the die supply net; one monitor sees the whole die. "
+        "U4: 20-bit monitor on I2C, 0.95 uA per LSB in the 40.96 mV range."
+    )
+    power.resistor(
+        "VDIE_DIE",
+        DIE_SUPPLY_IO,
+        R_SHUNT,
+        "Current-sense shunt: 0.95 uA per LSB in the 40.96 mV range",
+        FP["r_big"],
+    )
+    power.symbol(
+        "board:INA228",
+        "U4",
+        "INA228",
+        FP["ina"],
+        {
+            "1": GROUND_NET,
+            "2": GROUND_NET,
+            "3": None,
+            "4": "SDA0",
+            "5": "SCL0",
+            "6": "3V3",
+            "7": GROUND_NET,
+            "8": "VDIE_DIE",
+            "9": DIE_SUPPLY_IO,
+            "10": "VDIE_DIE",
+        },
+        function="High-side current monitor on the die supply, I2C address 0x40",
+        datasheet="https://www.ti.com/lit/ds/symlink/ina228.pdf",
+        description="85 V, 20-bit power monitor with I2C; A0 and A1 low give address 0x40",
+    )
+    power.resistor(
+        "VDIE_DIE", "VDIE_MON", R_VDIE_DIV_TOP, "Die supply monitor divider, top"
+    )
+    power.resistor(
+        "VDIE_MON", GROUND_NET, R_VDIE_DIV_BOTTOM, "Die supply monitor divider, bottom"
+    )
+    power.heading(
+        "Die supply pins: the COB keeps the eight supply pads apart; with the template's default pad library the "
+        "board joins core and I/O supplies at the regulator through one 0R link."
+    )
+    power.resistor(
+        DIE_SUPPLY_IO,
+        DIE_SUPPLY_CORE,
+        "0R",
+        "Link joining core and I/O supplies at the regulator",
+    )
+    power.capacitor(
+        DIE_SUPPLY_IO, GROUND_NET, "10u", "Bulk decoupling, die I/O supply", FP["c_big"]
+    )
+    power.capacitor(DIE_SUPPLY_IO, GROUND_NET, "100n", "Decoupling, die I/O supply")
+    power.capacitor(DIE_SUPPLY_CORE, GROUND_NET, "100n", "Decoupling, die core supply")
+    for net in ("VIN", "5V_RAIL", DIE_SUPPLY_IO, DIE_SUPPLY_CORE):
+        power.power_flag(net)
+
+    for index, (net, en_net, series) in enumerate(
+        (("VPP", "VPP_EN", R_VPP_SERIES), ("VPROG", "VPROG_EN", R_VPROG_SERIES))
+    ):
+        relay = f"K{index + 1}"
+        fet = f"Q{index + 3}"
+        program.heading(
+            f"{net}: external source only through J{3 + index}, a series resistor, then a changeover relay. "
+            f"Disarmed (unpowered) is the shorted state: common to ground, source input open."
+        )
+        program.connector(
+            "board:Conn_01x02",
+            f"J{3 + index}",
+            f"{net}_source",
+            FP["term2"],
+            [f"{net}_SRC", GROUND_NET],
+            function=f"{net} source connector: external source with its own current limit",
+        )
+        program.resistor(
+            f"{net}_SRC",
+            f"{net}_R",
+            series,
+            f"{net} series resistor: program path and connector protection in one part",
+            FP["r_big"] if net == "VPP" else FP["r"],
+        )
+        program.symbol(
+            "board:Relay_SPDT",
+            relay,
+            f"Relay_SPDT_5V_{net}",
+            FP["relay"],
+            {
+                "11": net,
+                "12": GROUND_NET,
+                "14": f"{net}_R",
+                "A1": "5V_RAIL",
+                "A2": f"{net}_COIL",
+            },
+            description="1 Form C (SPDT) relay: common 11, normally closed 12, normally open 14",
+            function=f"{net} shorting switch and source enable",
+        )
+        program.symbol(
+            "board:Q_NMOS_GSD",
+            fet,
+            "2N7002",
+            FP["nfet"],
+            {"1": en_net, "2": GROUND_NET, "3": f"{net}_COIL"},
+            function=f"{net} relay driver",
+        )
+        program.resistor(
+            en_net,
+            GROUND_NET,
+            R_GATE,
+            f"{net} relay driver gate pull-down: disarmed when the controller is unpowered",
+        )
+        program.diode(
+            "board:D_Schottky",
+            "1N4148",
+            "5V_RAIL",
+            f"{net}_COIL",
+            f"{net} relay coil flyback diode",
+        )
+    program.heading(
+        "PUMP_OUT: monitored only, never driven. The relay shorts it to ground unless the controller is measuring; "
+        "the divider takes 5 uA at 10 V, under the pump's 250 uA rated load."
+    )
+    program.symbol(
+        "board:Relay_SPDT",
+        "K3",
+        "Relay_SPDT_5V_PUMP",
+        FP["relay"],
+        {
+            "11": "PUMP_OUT",
+            "12": GROUND_NET,
+            "14": "PUMP_DIV_IN",
+            "A1": "5V_RAIL",
+            "A2": "PUMP_COIL",
+        },
+        function="PUMP_OUT shorting switch: ground unless the controller is measuring",
+    )
+    program.symbol(
+        "board:Q_NMOS_GSD",
+        "Q5",
+        "2N7002",
+        FP["nfet"],
+        {"1": "PUMP_SW", "2": GROUND_NET, "3": "PUMP_COIL"},
+        function="PUMP_OUT relay driver",
+    )
+    program.resistor(
+        "PUMP_SW",
+        GROUND_NET,
+        R_GATE,
+        "PUMP_OUT relay driver gate pull-down: shorted when the controller is unpowered",
+    )
+    program.diode(
+        "board:D_Schottky",
+        "1N4148",
+        "5V_RAIL",
+        "PUMP_COIL",
+        "PUMP_OUT relay coil flyback diode",
+    )
+    program.connector(
+        "board:Conn_01x02",
+        "J5",
+        "PUMP_OUT_monitor",
+        FP["term2"],
+        ["PUMP_OUT", GROUND_NET],
+        function="PUMP_OUT monitor connector for a bench instrument; never driven",
+    )
+    program.heading(
+        "ESD protection for the bare high-voltage pads: a low-leakage TVS from VPP and PUMP_OUT to ground, "
+        "standoff just above the 16 V maximum program voltage."
+    )
+    program.diode(
+        "board:D_TVS",
+        "SMAJ18A",
+        "VPP",
+        GROUND_NET,
+        "Low-leakage TVS on VPP at the board connector",
+        FP["tvs"],
+        description="Low-leakage TVS diode, 18 V standoff",
+    )
+    program.diode(
+        "board:D_TVS",
+        "SMAJ18A",
+        "PUMP_OUT",
+        GROUND_NET,
+        "Low-leakage TVS on PUMP_OUT at the board connector",
+        FP["tvs"],
+        description="Low-leakage TVS diode, 18 V standoff",
+    )
+    program.heading(
+        "Monitors: each path has a divided-down monitor into a controller analogue input and a test point."
+    )
+    program.resistor(
+        "VPP", "VPP_DIV", R_VPP_DIV_TOP, "VPP monitor divider, top: 2.61 V at 20 V"
+    )
+    program.resistor(
+        "VPP_DIV", GROUND_NET, R_VPP_DIV_BOTTOM, "VPP monitor divider, bottom"
+    )
+    program.resistor(
+        "VPROG",
+        "VPROG_MON",
+        R_VPROG_DIV_TOP,
+        "VPROG monitor divider, top: 3.0 V at 5.5 V",
+    )
+    program.resistor(
+        "VPROG_MON", GROUND_NET, R_VPROG_DIV_BOTTOM, "VPROG monitor divider, bottom"
+    )
+    program.resistor(
+        "PUMP_DIV_IN",
+        "PUMP_DIV",
+        R_PUMP_DIV_TOP,
+        "PUMP_OUT monitor divider, top: 5 uA at 10 V",
+    )
+    program.resistor(
+        "PUMP_DIV", GROUND_NET, R_PUMP_DIV_BOTTOM, "PUMP_OUT monitor divider, bottom"
+    )
+    program.heading(
+        "U5: unity-gain buffers for the two high-impedance dividers (pA input bias), so the ADC sees a low source impedance."
+    )
+    program.symbol(
+        "board:TLV9062xD",
+        "U5",
+        "TLV9062",
+        FP["opamp"],
+        {"1": "VPP_MON", "2": "VPP_MON", "3": "VPP_DIV"},
+        unit=1,
+        function="Monitor buffer A: VPP divider",
+        datasheet="https://www.ti.com/lit/ds/symlink/tlv9062.pdf",
+        description="Dual rail-to-rail operational amplifier",
+    )
+    program.symbol(
+        "board:TLV9062xD",
+        "U5",
+        "TLV9062",
+        FP["opamp"],
+        {"5": "PUMP_DIV", "6": "PUMP_MON", "7": "PUMP_MON"},
+        unit=2,
+        function="Monitor buffer B: PUMP_OUT divider",
+    )
+    program.symbol(
+        "board:TLV9062xD",
+        "U5",
+        "TLV9062",
+        FP["opamp"],
+        {"4": GROUND_NET, "8": "3V3"},
+        unit=3,
+        function="Monitor buffers: supply",
+    )
+
+    bus.heading(
+        "Nine triaxial connectors, one per line, mounted in PTFE. Between the mezzanine pin and the centre "
+        "conductor a line has only its trace, its guard ring and the connector: nothing else is on these nets."
+    )
+    for index, net in enumerate(GUARDED_BUS):
+        bus.symbol(
+            "board:Conn_Triax",
+            f"J{20 + index}",
+            f"Triax_{net}",
+            FP["triax"],
+            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}", "3": GROUND_NET},
+            function=f"Triaxial connector {net}, PTFE",
+        )
+    bus.heading(
+        "J13: the nine shields stay separate and meet here, to be strapped together at the bench."
+    )
+    bus.connector(
+        "board:Conn_01x09",
+        "J13",
+        "Shield_strap_block",
+        FP["term9"],
+        [f"{BUS_SHIELD_PREFIX}{net}" for net in GUARDED_BUS],
+        "The nine triaxial shields, to be strapped together at the bench",
+    )
+
+    monitor.heading(
+        "I2C monitor bus: the current monitor (address 0x40) and the temperature sensor position (0x48). "
+        "The sensor sits next to the COB connector."
+    )
+    monitor.resistor("SDA0", "3V3", R_I2C_PULLUP, "I2C bus pull-up, data")
+    monitor.resistor("SCL0", "3V3", R_I2C_PULLUP, "I2C bus pull-up, clock")
+    monitor.symbol(
+        "board:LM75B",
+        "U6",
+        "LM75B",
+        FP["temp"],
+        {
+            "1": "SDA0",
+            "2": "SCL0",
+            "3": None,
+            "4": GROUND_NET,
+            "5": GROUND_NET,
+            "6": GROUND_NET,
+            "7": GROUND_NET,
+            "8": "3V3",
+        },
+        function="Temperature sensor position next to the COB connector, I2C address 0x48",
+        datasheet="https://www.ti.com/lit/ds/symlink/lm75b.pdf",
+        description="Digital temperature sensor and thermostat, I2C, SOIC-8",
+    )
+
+    sheets = [controller, control, headers, power, program, bus, monitor]
+    for page, sheet in enumerate(sheets, start=2):
+        x = 330.2 + ((page - 2) % 2) * 110
+        y = 40.64 + ((page - 2) // 2) * 50.8
+        root.body.append(
+            f"\t(sheet\n\t\t(at {num(x)} {num(y)})\n\t\t(size 76.2 25.4)\n\t\t(fields_autoplaced yes)\n"
+            f"\t\t(stroke\n\t\t\t(width 0.1524)\n\t\t\t(type solid)\n\t\t)\n"
+            f'\t\t(fill\n\t\t\t(color 0 0 0 0.0000)\n\t\t)\n\t\t(uuid "{uid(f"root:sheetbox:{sheet.name}")}")\n'
+            f'\t\t(property "Sheetname" "{sheet.name}"\n\t\t\t(at {num(x)} {num(y - 0.762)} 0)\n'
+            f"\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left bottom)\n\t\t\t)\n\t\t)\n"
+            f'\t\t(property "Sheetfile" "{sheet.name}.kicad_sch"\n\t\t\t(at {num(x)} {num(y + 25.4 + 0.762)} 0)\n'
+            f"\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify left top)\n\t\t\t)\n\t\t)\n"
+            f'\t\t(instances\n\t\t\t(project "{PROJECT}"\n\t\t\t\t(path "/{ROOT_UUID}"\n\t\t\t\t\t(page "{page}")\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)'
+        )
+    return root, sheets
+
+
+TEENSY_LEFT_NAMES = [
+    "GND",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14/A0",
+    "15/A1",
+    "16/A2",
+    "17/A3",
+    "18/A4",
+    "19/A5",
+    "20/A6",
+    "21/A7",
+    "22/A8",
+]
+TEENSY_RIGHT_NAMES = [
+    "23/A9",
+    "3.3V",
+    "AGND",
+    "VIN",
+    "VUSB",
+    "24/A10",
+    "25/A11",
+    "26/A12",
+    "27/A13",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
+    "38/A14",
+    "39/A15",
+    "40/A16",
+    "41/A17",
+    "GND",
+]
+
+
+def generate():
+    global LIBRARY
+    LIBRARY = load_library(LIB_FILE)
+    COUNTERS.clear()
+    rows = read_pinmap(PINMAP_FILE)
+    grounds = ground_pins(UPSTREAM_SCH.read_text(encoding="utf-8"))
+    root, sheets = build(rows, grounds)
+    files = {f"{root.name}.kicad_sch": root.render(True)}
+    for sheet in sheets:
+        files[f"{sheet.name}.kicad_sch"] = sheet.render(False)
+    return files
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate the test board schematic from the pin map, or check it is current."
+    )
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="write board/*.kicad_sch; by default only check",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=BOARD_DIR,
+        help="directory of the schematic files",
+    )
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        files = generate()
+    except (SchematicError, OSError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    stale = []
+    for name, text in files.items():
+        path = args.output / name
+        if args.write:
+            args.output.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        elif not path.is_file() or path.read_bytes().decode("utf-8") != text:
+            stale.append(name)
+    if args.write:
+        if not args.quiet:
+            print(f"wrote {len(files)} schematic files to {args.output}")
+        return 0
+    if stale:
+        print(
+            f"stale or missing: {', '.join(stale)}; run python3 scripts/board_schematic.py --write",
+            file=sys.stderr,
+        )
+        return 1
+    if not args.quiet:
+        print(f"{len(files)} schematic files are current")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,775 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for scripts/board_netlist_check.py and the committed test board netlist.
+
+Run from the repository root with:
+
+    python3 -m unittest discover -s tests -p "test_*.py" -v
+
+Only the standard library is used; KiCad is not needed. The netlist under
+test, board/build/board.net, is the kicad-cli export of board/board.kicad_sch,
+which scripts/board_schematic.py generates from docs/board/pinmap.csv.
+"""
+
+import importlib.util
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = REPO_ROOT / "scripts" / "board_netlist_check.py"
+GENERATOR = REPO_ROOT / "scripts" / "board_schematic.py"
+NETLIST = REPO_ROOT / "board/build/board.net"
+PINMAP = REPO_ROOT / "docs/board/pinmap.csv"
+UPSTREAM = REPO_ROOT / "docs/board/upstream/motherboards.kicad_sch"
+LIBRARY = REPO_ROOT / "board/lib/board.kicad_sym"
+BOARD_DIR = REPO_ROOT / "board"
+
+_spec = importlib.util.spec_from_file_location("board_netlist_check", SCRIPT)
+check = importlib.util.module_from_spec(_spec)
+sys.modules["board_netlist_check"] = check
+_spec.loader.exec_module(check)
+
+
+def load_inputs(netlist_path=NETLIST):
+    netlist = check.read_netlist(Path(netlist_path))
+    rows = check.read_pinmap(PINMAP)
+    grounds = check.ground_pins(UPSTREAM.read_text(encoding="utf-8"))
+    lib_fp = check.library_footprint(LIBRARY.read_text(encoding="utf-8"))
+    return netlist, rows, grounds, lib_fp
+
+
+def run_check(netlist_path=NETLIST, **kwargs):
+    """Return (report, netlist) for a netlist, or (None, error) when the input is rejected."""
+    try:
+        netlist, rows, grounds, lib_fp = load_inputs(netlist_path)
+    except (check.NetlistError, OSError, KeyError, IndexError, ValueError) as error:
+        return None, error
+    return check.check_all(
+        netlist, rows, grounds, kwargs.get("lib_fp", lib_fp)
+    ), netlist
+
+
+def node(ref, pin):
+    """The text of a netlist node, as kicad-cli writes it."""
+    return f'(node (ref "{ref}") (pin "{pin}")'
+
+
+class NetlistParsingTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+
+    def test_committed_netlist_is_readable_and_annotated(self):
+        refs = set(self.netlist.components)
+        self.assertTrue(
+            all(re.fullmatch(r"[A-Za-z#]+\d+", ref) for ref in refs), sorted(refs)[:5]
+        )
+        self.assertGreater(len(refs), 100)
+        self.assertGreater(len(self.netlist.nets), 100)
+
+    def test_every_component_has_a_library_part_and_footprint(self):
+        bare = [
+            ref for ref, c in self.netlist.components.items() if not c.lib or not c.part
+        ]
+        self.assertEqual(bare, [])
+        no_footprint = [
+            ref
+            for ref, c in self.netlist.components.items()
+            if not c.footprint and c.part != "PWR_FLAG"
+        ]
+        self.assertEqual(no_footprint, [])
+
+    def test_user_field_names_each_part_role(self):
+        missing = [
+            ref
+            for ref, c in self.netlist.components.items()
+            if not c.function
+            and c.part not in ("PWR_FLAG", "Conn_Triax")
+            and not c.footprint.startswith("TestPoint")
+        ]
+        self.assertEqual(missing, [])
+
+
+class MezzanineTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+        self.rows = check.read_pinmap(PINMAP)
+        self.grounds = check.ground_pins(UPSTREAM.read_text(encoding="utf-8"))
+
+    def test_all_checks_pass_on_the_committed_netlist(self):
+        self.assertEqual(self.report.failures, [])
+        self.assertGreaterEqual(len(self.report.passes), 100)
+
+    def test_mezzanine_is_the_70ds_receptacle_in_netlist_and_library(self):
+        comp = self.netlist.components[check.MEZZANINE_REF]
+        self.assertIn("70DS", comp.footprint)
+        self.assertNotIn("70DP", comp.footprint)
+        self.assertEqual(comp.part, check.MEZZANINE_PART)
+        lib_fp = check.library_footprint(LIBRARY.read_text(encoding="utf-8"))
+        self.assertIn("70DS", lib_fp)
+        self.assertNotIn("70DP", lib_fp)
+
+    def test_64_pin_map_pins_match_their_board_net(self):
+        expected = {
+            row["board_mezzanine_pin"]: row["net"].strip()
+            or f"{check.SPARE_PREFIX}{row['board_mezzanine_pin']}"
+            for row in self.rows
+        }
+        self.assertEqual(len(expected), 64)
+        for pin, net in expected.items():
+            self.assertEqual(
+                self.netlist.net_of(check.MEZZANINE_REF, str(pin)), net, f"pin {pin}"
+            )
+
+    def test_the_six_shared_ground_pins_are_on_ground(self):
+        self.assertEqual(sorted(self.grounds), [10, 18, 26, 46, 53, 61])
+        for pin in self.grounds:
+            self.assertEqual(
+                self.netlist.net_of(check.MEZZANINE_REF, str(pin)), "GND", f"pin {pin}"
+            )
+
+    def test_all_70_pins_accounted_for(self):
+        present = {
+            int(pin)
+            for _net, pin in self.netlist.of_part(check.MEZZANINE_REF)
+            if pin.isdigit()
+        }
+        self.assertEqual(present, set(range(1, 71)))
+        self.assertFalse(
+            {row["board_mezzanine_pin"] for row in self.rows} & self.grounds
+        )
+
+    def test_spares_are_labelled_by_mezzanine_pin_number(self):
+        spares = [row for row in self.rows if not row["net"].strip()]
+        self.assertEqual(len(spares), 28)
+        for row in spares:
+            self.assertEqual(
+                self.netlist.net_of(
+                    check.MEZZANINE_REF, str(row["board_mezzanine_pin"])
+                ),
+                f"{check.SPARE_PREFIX}{row['board_mezzanine_pin']}",
+            )
+
+    def test_die_supply_pins_keep_their_pin_map_nets(self):
+        for row in self.rows:
+            if row["voltage_class"] == "supply":
+                self.assertIn(
+                    self.netlist.net_of(
+                        check.MEZZANINE_REF, str(row["board_mezzanine_pin"])
+                    ),
+                    ("DVDD", "VDD"),
+                )
+        links = check.two_pin_between(self.netlist, "R", "DVDD", "VDD", value="0R")
+        self.assertEqual(len(links), 1)
+
+
+class GuardedBusTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+
+    def test_each_bus_line_is_only_mezzanine_and_one_triax(self):
+        for net in check.GUARDED_BUS:
+            nodes = self.netlist.pins(net)
+            self.assertEqual(len(nodes), 2, net)
+            connector = [ref for ref, _pin in nodes if ref != check.MEZZANINE_REF]
+            self.assertEqual(len(connector), 1, net)
+            self.assertEqual(
+                self.netlist.components[connector[0]].footprint, check.TRIAX_FOOTPRINT
+            )
+            self.assertEqual(
+                [(ref, pin) for ref, pin in nodes if ref == connector[0]],
+                [(connector[0], "1")],
+            )
+
+    def test_no_esd_test_point_header_or_controller_on_the_bus(self):
+        forbidden = ("D_TVS", "TestPoint", "Teensy_4.1", "SN74LVC1T45", "Jumper_2_Open")
+        for net in check.GUARDED_BUS:
+            parts = {
+                self.netlist.components[ref].part
+                for ref, _pin in self.netlist.pins(net)
+            }
+            self.assertFalse(parts & set(forbidden), net)
+            footprints = {
+                self.netlist.components[ref].footprint
+                for ref, _pin in self.netlist.pins(net)
+            }
+            self.assertFalse(any("PinHeader" in f for f in footprints), net)
+
+    def test_nine_shields_meet_at_the_strap_block(self):
+        triax = self.netlist.find(footprint=check.TRIAX_FOOTPRINT)
+        self.assertEqual(len(triax), 9)
+        blocks = [
+            ref
+            for ref in self.netlist.find(footprint="TerminalBlock")
+            if len(
+                [
+                    n
+                    for n, _p in self.netlist.of_part(ref)
+                    if n.startswith(check.SHIELD_PREFIX)
+                ]
+            )
+            == 9
+        ]
+        self.assertEqual(len(blocks), 1)
+        for ref in triax:
+            shield = self.netlist.net_of(ref, "2")
+            self.assertTrue(shield.startswith(check.SHIELD_PREFIX))
+            nodes = self.netlist.pins(shield)
+            self.assertEqual([n for n in nodes if n[0] == ref], [(ref, "2")])
+            self.assertEqual(len(nodes), 2)
+            self.assertEqual(
+                nodes[0][0] if nodes[0][0] != ref else nodes[1][0], blocks[0]
+            )
+            self.assertEqual(self.netlist.net_of(ref, "3"), "GND")
+
+
+class ProgramPathTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+
+    def test_each_program_path_is_shorted_to_ground_when_unpowered(self):
+        for net in ("VPP", "VPROG", "PUMP_OUT"):
+            relay = check.relay_of(self.netlist, net, "11")
+            self.assertEqual(len(relay), 1, net)
+            self.assertEqual(self.netlist.net_of(relay[0], "12"), "GND", net)
+            coil = self.netlist.net_of(relay[0], "A2")
+            gate = next(
+                self.netlist.net_of(ref, "1")
+                for ref in self.netlist.find(part="Q_NMOS_GSD")
+                if self.netlist.net_of(ref, "3") == coil
+            )
+            self.assertEqual(
+                len(check.two_pin_between(self.netlist, "R", gate, "GND")), 1
+            )
+            self.assertEqual(
+                len(
+                    [
+                        ref
+                        for ref, _pin in self.netlist.pins(gate)
+                        if self.netlist.components[ref].part == "Teensy_4.1"
+                    ]
+                ),
+                1,
+            )
+
+    def test_vpp_and_vprog_have_a_series_resistor_from_their_own_connector(self):
+        for net in ("VPP", "VPROG"):
+            relay = check.relay_of(self.netlist, net, "11")[0]
+            source_side = self.netlist.net_of(relay, "14")
+            resistors = [
+                ref
+                for ref in self.netlist.find(part="R")
+                if source_side in {n for n, _p in self.netlist.of_part(ref)}
+            ]
+            self.assertEqual(len(resistors), 1, net)
+            other = next(
+                n for n, _p in self.netlist.of_part(resistors[0]) if n != source_side
+            )
+            connectors = [
+                ref
+                for ref in self.netlist.find(part="Conn_01x02")
+                if self.netlist.net_of(ref, "1") == other
+            ]
+            self.assertEqual(len(connectors), 1, net)
+            self.assertIn(
+                "TerminalBlock", self.netlist.components[connectors[0]].footprint
+            )
+
+    def test_vpp_and_pump_out_carry_a_tvs(self):
+        for net in ("VPP", "PUMP_OUT"):
+            self.assertEqual(
+                len(check.two_pin_between(self.netlist, "D_TVS", net, "GND")), 1, net
+            )
+
+    def test_pump_out_is_monitored_through_a_divider_and_never_driven(self):
+        self.assertEqual(
+            len(check.two_pin_between(self.netlist, "R", "PUMP_OUT", "PUMP_DIV_IN")), 0
+        )
+        self.assertEqual(
+            len(
+                [
+                    r
+                    for r in self.netlist.find(part="Conn_01x02")
+                    if self.netlist.net_of(r, "1") == "PUMP_DIV_IN"
+                ]
+            ),
+            0,
+        )
+        self.assertEqual(
+            len(check.two_pin_between(self.netlist, "R", "PUMP_DIV_IN", "PUMP_DIV")), 1
+        )
+        self.assertEqual(
+            len(check.two_pin_between(self.netlist, "R", "PUMP_DIV", "GND")), 1
+        )
+
+    def test_monitors_reach_controller_analogue_inputs(self):
+        teensy = self.netlist.find(part="Teensy_4.1")[0]
+        for pad, monitor in (
+            ("16", "VPP_MON"),
+            ("17", "VPROG_MON"),
+            ("18", "PUMP_MON"),
+            ("19", "VDIE_MON"),
+        ):
+            self.assertEqual(self.netlist.net_of(teensy, pad), monitor)
+
+    def test_monitor_divider_values(self):
+        values = {
+            ref: self.netlist.components[ref].value
+            for ref in self.netlist.find(part="R")
+        }
+        top = check.two_pin_between(self.netlist, "R", "PUMP_DIV_IN", "PUMP_DIV")[0]
+        bottom = check.two_pin_between(self.netlist, "R", "PUMP_DIV", "GND")[0]
+        self.assertEqual((values[top], values[bottom]), ("1.6M", "400k"))
+
+
+class ControlLineTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+
+    def test_every_control_line_has_translator_bridge_series_and_esd(self):
+        for net, _driven in check.CONTROL_LINES:
+            ctrl, hdr = f"{check.CTRL_PREFIX}{net}", f"{net}{check.HEADER_SUFFIX}"
+            self.assertEqual(
+                len(
+                    [
+                        r
+                        for r in self.netlist.find(part="SN74LVC1T45")
+                        if self.netlist.net_of(r, "3") == ctrl
+                        and self.netlist.net_of(r, "4") == net
+                    ]
+                ),
+                1,
+                net,
+            )
+            self.assertEqual(
+                len(check.two_pin_between(self.netlist, "R", ctrl, net, value="0R")),
+                1,
+                net,
+            )
+            self.assertEqual(
+                len(check.two_pin_between(self.netlist, "R", net, hdr)), 1, net
+            )
+            self.assertEqual(
+                len(check.two_pin_between(self.netlist, "D_TVS", hdr, "GND")), 1, net
+            )
+
+    def test_selects_are_pulled_up_and_reset_down(self):
+        for net in check.PULL_UP_NETS:
+            self.assertEqual(
+                len(check.two_pin_between(self.netlist, "R", net, "DVDD")), 1, net
+            )
+        self.assertEqual(
+            len(check.two_pin_between(self.netlist, "R", "RST_N", "GND")), 1
+        )
+
+    def test_controller_driven_lines_have_a_bench_drive_jumper(self):
+        for net, driven in check.CONTROL_LINES:
+            jumpers = check.two_pin_between(
+                self.netlist,
+                "Jumper_2_Open",
+                f"{check.JUMPER_PREFIX}{net}",
+                f"{check.CTRL_PREFIX}{net}",
+            )
+            self.assertEqual(len(jumpers), 1 if driven else 0, net)
+
+
+class ControllerTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+        self.teensy = self.netlist.find(part="Teensy_4.1")[0]
+
+    def test_24_lines_on_their_teensy_41_pads(self):
+        self.assertEqual(check.CONTROLLER_LINE_COUNT, 24)
+        for pad, net in check.CONTROLLER_TABLE.items():
+            self.assertEqual(self.netlist.net_of(self.teensy, pad), net, f"pad {pad}")
+
+    def test_lines_with_a_specific_function_are_on_that_function_s_pad(self):
+        self.assertEqual(self.netlist.net_of(self.teensy, "15"), "T_SPI_SCLK")
+        self.assertEqual(self.netlist.net_of(self.teensy, "13"), "T_SPI_MOSI")
+        self.assertEqual(self.netlist.net_of(self.teensy, "14"), "CTRL_SPI_MISO")
+        self.assertEqual(self.netlist.net_of(self.teensy, "11"), "CTRL_RO_OUT")
+        self.assertEqual(self.netlist.net_of(self.teensy, "3"), "UART_TX1")
+        self.assertEqual(self.netlist.net_of(self.teensy, "2"), "UART_RX1")
+        self.assertEqual(self.netlist.net_of(self.teensy, "20"), "SDA0")
+        self.assertEqual(self.netlist.net_of(self.teensy, "21"), "SCL0")
+
+    def test_teensy_41_has_48_pads_and_the_3v3_output(self):
+        self.assertEqual(len([p for _n, p in self.netlist.of_part(self.teensy)]), 48)
+        self.assertEqual(self.netlist.net_of(self.teensy, "26"), "3V3")
+        self.assertEqual(self.netlist.net_of(self.teensy, "1"), "GND")
+        self.assertEqual(self.netlist.net_of(self.teensy, "48"), "GND")
+
+
+class PowerTest(unittest.TestCase):
+    def setUp(self):
+        self.report, self.netlist = run_check()
+
+    def test_current_monitor_sees_the_whole_die(self):
+        ina = self.netlist.find(part="INA228")
+        self.assertEqual(len(ina), 1)
+        self.assertEqual(self.netlist.net_of(ina[0], "10"), "VDIE_DIE")
+        self.assertEqual(self.netlist.net_of(ina[0], "9"), "DVDD")
+        shunt = check.two_pin_between(self.netlist, "R", "VDIE_DIE", "DVDD")[0]
+        self.assertEqual(self.netlist.components[shunt].value, "0R082")
+
+    def test_one_die_supply_regulator_enabled_by_the_controller(self):
+        ldo = self.netlist.find(part="LT3045xDD")
+        self.assertEqual(len(ldo), 1)
+        self.assertEqual(self.netlist.net_of(ldo[0], "3"), "DIE_EN")
+        self.assertEqual(self.netlist.net_of(ldo[0], "4"), "DIE_PG")
+        self.assertEqual(
+            len(check.two_pin_between(self.netlist, "R", "DIE_EN", "GND")), 2
+        )
+        source_links = [
+            ref
+            for ref in self.netlist.find(part="Jumper_3_Open")
+            if self.netlist.net_of(ref, "1") == "VDIE_REG"
+            and self.netlist.net_of(ref, "3") == "VDIE_BENCH"
+        ]
+        self.assertEqual(len(source_links), 1)
+        self.assertEqual(self.netlist.net_of(source_links[0], "2"), "VDIE_SRC")
+
+    def test_temperature_sensor_is_on_the_monitor_bus(self):
+        temp = self.netlist.find(part="LM75B")
+        self.assertEqual(len(temp), 1)
+        self.assertEqual(self.netlist.net_of(temp[0], "1"), "SDA0")
+        self.assertEqual(self.netlist.net_of(temp[0], "2"), "SCL0")
+
+
+class FailureTest(unittest.TestCase):
+    """Each fault is injected into a copy of the netlist and must fail the named check."""
+
+    def setUp(self):
+        self.text = NETLIST.read_text(encoding="utf-8")
+
+    def write(self, text):
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
+        path = Path(directory) / "board.net"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def failures(self, text, **kwargs):
+        report, _netlist = run_check(self.write(text), **kwargs)
+        self.assertIsNotNone(report)
+        return report.failures
+
+    def assertFails(self, text, fragment, **kwargs):
+        failures = self.failures(text, **kwargs)
+        self.assertTrue(
+            any(fragment in f for f in failures),
+            f"expected a failure containing {fragment!r}, got {failures}",
+        )
+
+    def node_block(self, ref, pin):
+        """A netlist node as kicad-cli writes it: one node over five lines."""
+        match = re.search(
+            r'\n\t\t\t\(node\n\t\t\t\t\(ref "'
+            + re.escape(ref)
+            + r'"\)\n\t\t\t\t\(pin "'
+            + re.escape(pin)
+            + r'"\)(?:.|\n)*?\n\t\t\t\)',
+            self.text,
+        )
+        self.assertIsNotNone(match, (ref, pin))
+        return match.group(0)
+
+    def remove_node(self, text, ref, pin):
+        block_ = self.node_block(ref, pin)
+        self.assertIn(block_, text)
+        return text.replace(block_, "", 1)
+
+    def move_node(self, text, ref, pin, to_net):
+        block_ = self.node_block(ref, pin)
+        text = text.replace(block_, "", 1)
+        target = re.search(
+            r'\(name "' + re.escape(to_net) + r'"\)\n\t\t\t\(class "Default"\)', text
+        )
+        self.assertIsNotNone(target, to_net)
+        return text[: target.end()] + block_ + text[target.end() :]
+
+    def add_node(self, text, net, ref, pin, pintype="passive"):
+        target = re.search(
+            r'\(name "' + re.escape(net) + r'"\)\n\t\t\t\(class "Default"\)', text
+        )
+        self.assertIsNotNone(target, net)
+        block_ = (
+            f'\n\t\t\t\\(node\n\t\t\t\t\\(ref "{ref}")\n\t\t\t\t\\(pin "{pin}")'
+            f'\n\t\t\t\t\\(pintype "{pintype}")\n\t\t\t)'
+        )
+        return text[: target.end()] + block_ + text[target.end() :]
+
+    def test_rewired_mezzanine_pin_fails(self):
+        self.assertFails(
+            self.move_node(self.text, "J1", "4", "CLK"), "match their board net"
+        )
+
+    def test_mezzanine_footprint_back_to_the_plug_fails(self):
+        text = self.text.replace("70DS-0.4V-3.0-02", "70DP-0.4V-02")
+        self.assertNotEqual(text, self.text)
+        self.assertFails(text, "70DS receptacle footprint")
+
+    def test_library_symbol_with_the_plug_footprint_fails(self):
+        lib = LIBRARY.read_text(encoding="utf-8").replace(
+            "70DS-0.4V-3.0-02", "70DP-0.4V-02"
+        )
+        self.assertFails(
+            self.text,
+            "project library symbol names the 70DS",
+            lib_fp=check.library_footprint(lib),
+        )
+
+    def test_ground_pin_off_ground_fails(self):
+        self.assertFails(
+            self.move_node(self.text, "J1", "10", "CLK"),
+            "shared ground pins are on GND",
+        )
+
+    def test_missing_mezzanine_pin_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "J1", "44"), "70 mezzanine pins accounted for"
+        )
+
+    def test_esd_part_on_a_guarded_line_fails(self):
+        self.assertFails(self.add_node(self.text, "F1", "D1", "2"), "guarded bus F1")
+
+    def test_test_point_on_a_guarded_line_fails(self):
+        self.assertFails(self.add_node(self.text, "S2", "TP1", "1"), "guarded bus S2")
+
+    def test_controller_pin_on_a_guarded_line_fails(self):
+        self.assertFails(
+            self.add_node(self.text, "S3", "U1", "1", "bidirectional"), "guarded bus S3"
+        )
+
+    def test_tvs_removed_from_vpp_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "D16", "1"), "VPP: low-leakage TVS"
+        )
+
+    def test_relay_normally_closed_contact_off_ground_fails(self):
+        self.assertFails(
+            self.move_node(self.text, "K1", "12", "VPP_R"),
+            "normally-closed contact is GND",
+        )
+
+    def test_relay_driver_without_pull_down_fails(self):
+        _report, netlist = run_check()
+        coil = netlist.net_of("K1", "A2")
+        gate = next(
+            netlist.net_of(ref, "1")
+            for ref in netlist.find(part="Q_NMOS_GSD")
+            if netlist.net_of(ref, "3") == coil
+        )
+        pulldown = check.two_pin_between(netlist, "R", gate, "GND")[0]
+        self.assertFails(self.remove_node(self.text, pulldown, "1"), "gate pulled down")
+
+    def test_series_resistor_removed_from_vprog_fails(self):
+        _report, netlist = run_check()
+        resistor = check.two_pin_between(netlist, "R", "VPROG_R", "VPROG_SRC")[0]
+        self.assertFails(
+            self.remove_node(self.text, resistor, "1"), "VPROG: series resistor"
+        )
+
+    def test_bridge_removed_from_a_control_line_fails(self):
+        self.assertFails(self.remove_node(self.text, "R1", "2"), "CLK: 0 ohm bridge")
+
+    def test_bridge_value_not_zero_fails(self):
+        text = self.text.replace('(value "0R")', '(value "10k")', 1)
+        self.assertFails(text, "0 ohm bridge")
+
+    def test_esd_part_removed_from_a_header_branch_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "D1", "1"), "CLK: series resistor and ESD part"
+        )
+
+    def test_pull_up_removed_from_a_select_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "R13", "2"), "CS_N_AF: safe-default pull-up"
+        )
+
+    def test_bench_drive_jumper_removed_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "JP1", "2"), "CLK: bench-drive jumper"
+        )
+
+    def test_dangling_net_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "J13", "1"), "every net joins at least two pins"
+        )
+
+    def test_controller_line_on_the_wrong_pad_fails(self):
+        self.assertFails(
+            self.move_node(self.text, "U1", "15", "T_SPI_MOSI"),
+            "controller lines are on their Teensy 4.1 pads",
+        )
+
+    def test_antifuse_net_without_test_point_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "TP5", "1"), "IREF: bench-supplied"
+        )
+
+    def test_unparseable_netlist_is_rejected(self):
+        report, error = run_check(self.write('(export (version "E") (nets'))
+        self.assertIsNone(report)
+        self.assertIsInstance(error, check.NetlistError)
+
+    def test_missing_netlist_is_rejected(self):
+        report, error = run_check(REPO_ROOT / "board/build/does-not-exist.net")
+        self.assertIsNone(report)
+        self.assertIsInstance(error, check.NetlistError)
+
+    def test_tampered_upstream_file_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            upstream = Path(tmp) / "motherboards.kicad_sch"
+            upstream.write_text(
+                UPSTREAM.read_text(encoding="utf-8") + "\n", encoding="utf-8"
+            )
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--upstream", str(upstream)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("sha256", result.stderr)
+
+
+class CliTest(unittest.TestCase):
+    def test_cli_passes_on_the_committed_netlist(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT)], capture_output=True, text=True, check=False
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 failed", result.stdout)
+
+    def test_cli_fails_on_a_bad_netlist(self):
+        text = NETLIST.read_text(encoding="utf-8").replace(
+            "70DS-0.4V-3.0-02", "70DP-0.4V-02"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "board.net"
+            bad.write_text(text, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--netlist", str(bad), "--quiet"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("70DS", result.stdout)
+
+    def test_committed_netlist_is_not_a_stale_export(self):
+        """The export carries the sheet names of the committed schematic files."""
+        for sheet in (
+            "board",
+            "controller",
+            "control",
+            "headers",
+            "power",
+            "program",
+            "guarded_bus",
+            "monitor",
+        ):
+            self.assertIn(
+                f'(value "{sheet}.kicad_sch")',
+                NETLIST.read_text(encoding="utf-8"),
+                sheet,
+            )
+
+
+class SchematicCurrentTest(unittest.TestCase):
+    """board/*.kicad_sch is generated from the pin map; the committed files must be current."""
+
+    SHEETS = (
+        "board",
+        "controller",
+        "control",
+        "headers",
+        "power",
+        "program",
+        "guarded_bus",
+        "monitor",
+    )
+
+    def test_committed_schematic_is_current(self):
+        result = subprocess.run(
+            [sys.executable, str(GENERATOR)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("8 schematic files are current", result.stdout)
+
+    def test_generator_reproduces_the_committed_schematic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [sys.executable, str(GENERATOR), "--write", "--output", tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for sheet in self.SHEETS:
+                generated = (Path(tmp) / f"{sheet}.kicad_sch").read_bytes()
+                self.assertEqual(
+                    generated, (BOARD_DIR / f"{sheet}.kicad_sch").read_bytes(), sheet
+                )
+
+    def test_generator_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outputs = []
+            for run in ("a", "b"):
+                subprocess.run(
+                    [
+                        sys.executable,
+                        str(GENERATOR),
+                        "--write",
+                        "--output",
+                        f"{tmp}/{run}",
+                        "--quiet",
+                    ],
+                    check=True,
+                )
+                outputs.append((Path(tmp) / run / "board.kicad_sch").read_bytes())
+            self.assertEqual(outputs[0], outputs[1])
+
+    def test_generated_sheets_use_project_libraries_only(self):
+        libs = set()
+        for sheet in self.SHEETS:
+            text = (BOARD_DIR / f"{sheet}.kicad_sch").read_text(encoding="utf-8")
+            self.assertEqual(text.count("("), text.count(")"), sheet)
+            self.assertIn('(generator_version "10.0")', text)
+            libs.update(re.findall(r'\(lib_id "([^"]+)"', text))
+        self.assertTrue(libs)
+        self.assertTrue(all(lib.startswith("board:") for lib in libs), libs)
+
+    def test_library_symbols_used_are_all_in_the_project_library(self):
+        library = LIBRARY.read_text(encoding="utf-8")
+        names = set(re.findall(r'\n\t\(symbol "([^"]+)"\n', library))
+        used = set()
+        for sheet in self.SHEETS:
+            used.update(
+                lib.split(":", 1)[1]
+                for lib in re.findall(
+                    r'\(lib_id "([^"]+)"',
+                    (BOARD_DIR / f"{sheet}.kicad_sch").read_text(encoding="utf-8"),
+                )
+            )
+        self.assertTrue(used <= names, used - names)
+
+    def test_footprint_libraries_of_the_board_are_registered(self):
+        table = (BOARD_DIR / "fp-lib-table").read_text(encoding="utf-8")
+        for name in ("Connector_Mezzanine", "board"):
+            self.assertIn(f'(name "{name}")', table)
+            self.assertTrue((BOARD_DIR / "lib" / f"{name}.pretty").is_dir())
+        self.assertIn(
+            '(name "board")', (BOARD_DIR / "sym-lib-table").read_text(encoding="utf-8")
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
