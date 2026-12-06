@@ -1,7 +1,7 @@
 # gf180-ws-run3 — agent instructions
 
 The shared die for the wafer.space GF180MCU Run 3 shuttle: one full `1x1` slot
-(die 3932 × 5122 µm, core 3048 × 4238 µm, 72 pads) on the wafer.space project
+(die 3932 × 5122 µm, core 3048 × 4238 µm, 74 pads) on the wafer.space project
 template. GDS is due **2026-12-16**; we submit it.
 
 - **Assemble, don't design.** Blocks are designed in their own repositories
@@ -14,7 +14,13 @@ template. GDS is due **2026-12-16**; we submit it.
   and `gf180-rf-char`, (3) `gf180-charge-pump` only if room remains, (4)
   `gf180-efuse-otp`. A lower item is cut before a higher one is shrunk. Pads,
   not core area, are the likeliest limit: keep a pad table that assigns every
-  one of the 72 and names its owner.
+  one of the 74 and names its owner.
+- **The ring has 74 pads: 56 signal and 18 power and ground.**
+  `librelane/slots/slot_1x1.yaml` lists them, 17 south, 20 east, 17 north and
+  20 west, and the chip-on-board bond map has the same 74. The `NUM_*_PADS`
+  defines in `src/slot_defines.svh` sum to 72 only because they leave out the
+  clock and reset pads, which `src/chip_top.sv` instantiates separately. Count
+  the ring, not the defines.
 - **`main` always holds a precheck-clean die.** Every integration PR re-runs
   the wafer.space precheck on the whole die and commits the log. A block that
   is not clean at its pinned commit is not integrated. Do not waive a
