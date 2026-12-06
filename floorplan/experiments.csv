@@ -9,15 +9,15 @@ cc-diode,cryo-char,area diode bank,0.103,0,0,2,2,2,0.9,cc-infra,placement.json
 cc-via,cryo-char,meander and via-chain bank,0.033,0,0,2,2,2,0.9,cc-infra,placement.json
 cc-isofet,cryo-char,isolated-body FET bank,0.011,0,0,2,3,1,0.9,cc-infra,placement.json
 cc-pres,cryo-char,precision resistor bank,0.013,0,0,2,2,2,0.9,cc-infra,placement.json
-rf-base,rf-char,cut-10 set: 3.3 V RF transistors; one inductor; one MIM; 50 um substrate pair; defect arrays one site; frames and dummies,3.58,0,31,3,3,2,0.6,cc-infra,gf180-rf-char#5 spec/0003-die-plan.md cut 10
-rf-sub,rf-char,RF-SUB 500 um substrate pair (cut 10),1.04,0,5,2,2,1,0.6,rf-base,cut table row 10
-rf-tl,rf-char,RF-TL 1 mm lines both metals (cut 9),1.88,0,10,2,2,1,0.6,rf-base,cut table row 9
-rf-lm,rf-char,inductor and MIM variants (cut 8),0.54,0,6,2,2,1,0.6,rf-base,cut table row 8
-rf-vsr,rf-char,RF-V; RF-S; RF-R (cut 7),1.52,0,17,2,2,1,0.6,rf-base,cut table row 7
-rf-hv,rf-char,RF-T 6 V devices with their sets (cut 6),1.61,0,18,3,3,1,0.6,rf-base,cut table row 6
-rf-gate2,rf-char,RF-T both-side gate-contact points (cut 5),0.72,0,8,1,2,1,0.6,rf-base,cut table row 5
-rf-defrep,rf-char,defect arrays at 3 sites instead of 1 (cut 4),1.56,0,0,1,1,2,0.6,rf-base,cut table row 4
-rf-tl3,rf-char,RF-TL 3 mm lines (cut 3),3.59,0,4,1,1,1,0.6,rf-base,cut table row 3
-rf-sub2,rf-char,RF-SUB further lengths (cut 2),0.79,0,7,1,1,1,0.6,rf-base,cut table row 2
+rf-base,rf-char,cut-10 set: 3.3 V RF transistors; one inductor; one MIM; 50 um substrate pair; defect arrays one site; frames and dummies,3.58,0,31,3,3,2,0.6,cc-infra,gf180-PROBE-FRAME PLAN, superseded: gf180-rf-char#5 cut 10
+rf-sub,rf-char,RF-SUB 500 um substrate pair (cut 10),1.04,0,5,2,2,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 10
+rf-tl,rf-char,RF-TL 1 mm lines both metals (cut 9),1.88,0,10,2,2,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 9
+rf-lm,rf-char,inductor and MIM variants (cut 8),0.54,0,6,2,2,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 8
+rf-vsr,rf-char,RF-V; RF-S; RF-R (cut 7),1.52,0,17,2,2,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 7
+rf-hv,rf-char,RF-T 6 V devices with their sets (cut 6),1.61,0,18,3,3,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 6
+rf-gate2,rf-char,RF-T both-side gate-contact points (cut 5),0.72,0,8,1,2,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 5
+rf-defrep,rf-char,defect arrays at 3 sites instead of 1 (cut 4),1.56,0,0,1,1,2,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 4
+rf-tl3,rf-char,RF-TL 3 mm lines (cut 3),3.59,0,4,1,1,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 3
+rf-sub2,rf-char,RF-SUB further lengths (cut 2),0.79,0,7,1,1,1,0.6,rf-base,PROBE-FRAME PLAN superseded: cut table row 2
 cp-hv,charge-pump,HV pump supplying the antifuse on die,0.99,2,0,2,2,1,0.6,af-core,gf180-charge-pump README
 ef-2x2,efuse-otp,2x2 eFuse demonstrator,0.93,2,0,1,1,1,0.5,,gf180-efuse-otp
