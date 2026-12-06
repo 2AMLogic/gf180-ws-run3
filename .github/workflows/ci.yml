@@ -122,3 +122,10 @@ jobs:
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
+  board-pinmap:
+    runs-on: ubuntu-latest
+    name: Board pin map
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the generated board pin map is current
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
