@@ -273,6 +273,19 @@ class RecordTest(unittest.TestCase):
             self.assertTrue(any("not named by the record" in problem for problem in records.check_intact(copy)))
 
 
+class CommandLineTest(unittest.TestCase):
+    """Both runners take ``is-die``: a build recorded without ``--as-die``
+    names the die once its precheck has passed."""
+
+    def test_both_runners_take_is_die_for_a_record_committed_earlier(self):
+        from layout import spot
+
+        for stage in ("build", "precheck"):
+            with self.subTest(stage=stage):
+                args = spot.build_parser().parse_args([stage, "is-die", "20261206-142341-eaf967b-template"])
+                self.assertEqual((args.stage, args.action), (stage, "is-die"))
+
+
 class DieGateTest(unittest.TestCase):
     """``layout/die.json`` only ever names a precheck-clean GDS."""
 

@@ -88,8 +88,11 @@ STAGES = {
     },
 }
 
-# The stages whose record ``record --is-die`` / ``is-die`` points the die at.
+# The stages whose record ``record --is-die`` points the die at.
 IS_DIE_STAGES = tuple(stage for stage, spec in STAGES.items() if spec["die"] == "is_die")
+# The stages whose record names the die, so that ``is-die`` can name it for a
+# record committed without ``--as-die`` / ``--is-die``.
+DIE_STAGES = tuple(stage for stage, spec in STAGES.items() if spec["die"])
 ARCHIVE_PATHS = ("layout",)
 CLEAN_PATHS = ("layout",)
 
@@ -418,6 +421,7 @@ def build_parser() -> argparse.ArgumentParser:
             record_p.add_argument("--as-die", action="store_true")
         elif stage in IS_DIE_STAGES:
             record_p.add_argument("--is-die", action="store_true")
+        if stage in DIE_STAGES:
             is_die_p = stage_sub.add_parser(
                 "is-die",
                 help="point layout/die.json at a record committed earlier",

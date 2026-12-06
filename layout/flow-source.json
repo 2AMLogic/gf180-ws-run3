@@ -5,13 +5,13 @@
   "copied_on": "2026-12-06",
   "_comment": [
     "Provenance of layout/: the build and precheck flow gf180-cryo-char proved for an empty wafer.space template die, copied at source_commit (its default-branch HEAD on copied_on). No new flow is written here.",
-    "Each entry names one file, its sha256 in this repository and the sha256 of the file it came from at source_commit. kind is comments (the source repository's name prefixed to its issue references in comments and docstrings, and nothing else) or edited (comment text reworded and code removed, never code added: change says what).",
+    "Each entry names one file, its sha256 in this repository and the sha256 of the file it came from at source_commit. kind is comments (the source repository's name prefixed to its issue references in comments and docstrings, and nothing else) or edited (comment text reworded and code removed, never code added at the copy: change says what, and names any line added after the copy).",
     "tests/test_layout_flow.py holds every file to its sha256, so a later edit is a deliberate change to this record, not a silent drift.",
     "Not copied, because their inputs live only in the source repository: the die-check, fill and re-route stages (layout/diecheck/, layout/fill.sh, layout/reroute/), layout/jobs/diecheck.sh, reroute.sh, fill.sh, and the macro, carrier and release modules."
   ],
   "kinds": {
     "comments": "the source repository's name prefixed to its issue references, and nothing else",
-    "edited": "comment text reworded and code removed, never code added"
+    "edited": "comment text reworded and code removed; code added after the copy only where change says so"
   },
   "files": [
     {
@@ -90,9 +90,9 @@
       "path": "layout/spot.py",
       "source_path": "layout/spot.py",
       "kind": "edited",
-      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's",
+      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes",
       "source_sha256": "e71fc1ef1848b52a1894f43908fe005e802f1ebef9f0b86e6d0de006e23455f9",
-      "sha256": "c06cee60afcb329e625ad8d6b1cc25e9f8eae6dab8bc45854f34676d5ecc293f"
+      "sha256": "bb4f427ae71353238bf12e4b338309ba4595a9723fe3382985d41474a22bc08b"
     },
     {
       "path": "layout/spot_record.py",
