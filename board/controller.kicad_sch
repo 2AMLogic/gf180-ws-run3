@@ -3211,7 +3211,7 @@
 		)
 		(uuid "c286a923-1cd1-50fd-8ae2-d793ae702b7b")
 	)
-	(global_label "5V_RAIL"
+	(global_label "VUSB"
 		(shape bidirectional)
 		(at 195.58 82.55 0)
 		(fields_autoplaced yes)

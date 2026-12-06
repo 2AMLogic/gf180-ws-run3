@@ -29,7 +29,7 @@ or the library files under `lib/`, and regenerate.
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
 
-The netlist has 151 components on 158 nets. It is a label-per-pin schematic:
+The netlist has 153 components on 160 nets. It is a label-per-pin schematic:
 every symbol pin carries a short wire to one global label, and nets join by
 label name across sheets. That is deliberate. It makes the generated result
 exactly checkable against the pin map, which a hand-drawn schematic is not.
@@ -121,7 +121,7 @@ Delete it before exporting if the editor has saved a different annotation.
 
 `scripts/board_netlist_check.py` finds parts by their library symbol, footprint
 and connections, never by reference designator. On the committed netlist it
-passes 135 assertions:
+passes 140 assertions:
 
 - All 64 pads the pin map puts on a mezzanine pin are on that pin's net; an
   unassigned pad is on `SPARE_P<n>`, *n* its mezzanine pin number.
@@ -135,11 +135,17 @@ passes 135 assertions:
 - Each program path passes through a changeover relay whose normally-closed
   contact is ground, with its coil off when the controller is unpowered;
   `VPP` and `PUMP_OUT` carry a TVS diode; `VPP` and `VPROG` a series resistor
-  from their own source connector; `PUMP_OUT` has none.
+  from their own source connector; `PUMP_OUT` has none, and instead a series
+  resistor at the mezzanine connector: its die net holds only the mezzanine
+  pin and that resistor, with the switch, the TVS, the test point and the
+  monitor connector behind it.
 - Each control line has its translator footprint with a 0 Ω bridge, its series
   resistor and ESD part to a header pin with ground opposite, its safe-default
   pull resistor, and, where the controller drives it, a bench-drive jumper.
 - The 24 controller lines are on their Teensy 4.1 pads.
+- USB power reaches the 5 V rail through one Schottky diode with its cathode
+  on the rail, and nothing but the controller pad and that diode is on the
+  USB net.
 - Every net joins at least two pins: no label that connects to nothing.
 
 ## Controller lines against the Teensy 4.1 pinout
@@ -186,6 +192,7 @@ of the records are proposals or simulations and may change.
 | ESD on header branches `D1`–`D11` | `PESD5V0S1BA`, SOD-323 | generic low-capacitance 5 V part; series resistor 100 Ω |
 | Safe defaults | 10 kΩ: four selects to `DVDD`, `RST_N` to ground | `requirements.md` "Safe defaults without firmware" |
 | Pre-regulator `U2` | `LMR16006YQ5`, 5 V, SOT-23-6, 22 µH | "a switcher in front when the input is above 5 V"; 60 V input rating covers 6–12 V |
+| USB input diode `D13` | `SS34`, SMA | USB power into the 5 V rail with its cathode on the rail; see "Die supply" |
 | Die supply `U3` | `LT3045`, DFN-10 | low-noise linear, 500 mA; 3.3 V with a 33 kΩ SET resistor, 5 V with 50 kΩ, by link `JP10` |
 | Enable switch `Q1`, `Q2` | `AO3401A` P-FET and `2N7002` | after the source select, so the controller still sequences a bench source; gate pull-up holds it off unpowered |
 | Current monitor `U4` | `INA228`, VSSOP-10, shunt 0.082 Ω | 20-bit: in the ±40.96 mV range one LSB is 78 nV, so 0.95 µA per LSB and ±499 mA full scale, against the 1 µA target and the 500 mA provisional rating. Address 0x40 |
@@ -193,18 +200,20 @@ of the records are proposals or simulations and may change.
 | Temperature sensor `U6` | `LM75B`, SOIC-8, position next to the mezzanine | I²C, address 0x48; **pending open item 5** |
 | Program relays `K1`–`K3` | 1 Form C plug-in relay, 5 V coil, driven by a `2N7002` | the shorting switch and the source enable in one changeover contact |
 | TVS on `VPP` and `PUMP_OUT` | `SMAJ18A`, SMA | 18 V standoff, just above the 16 V maximum program voltage; the exact part is to be confirmed from its data sheet (see the leakage budget) |
+| `PUMP_OUT` series resistor `R43` | 10 kΩ, 0603 | `requirements.md` "ESD protection", item 2: at the connector, on the die side of the switch and the TVS (see "Program paths") |
 
 ### Program paths
 
 ```
 VPP:    J3 ── 10 kΩ ── K1 NO (14)       K1 common (11) ── VPP ── mezz pin 11
-                        K1 NC (12) ── GND          ├── D16 TVS to GND
+                        K1 NC (12) ── GND          ├── D17 TVS to GND
                                                    ├── 1.6 MΩ / 240 kΩ ── U5A ── VPP_MON
                                                    └── TP15
 VPROG:  J4 ── 1 Ω ── K2 NO               K2 common ── VPROG ── mezz pin 19, TP16
                         K2 NC ── GND               └── 10 kΩ / 12 kΩ ── VPROG_MON
-PUMP_OUT:  mezz pin 20 ── K3 common      K3 NC ── GND    K3 NO ── 1.6 MΩ / 400 kΩ ── U5B ── PUMP_MON
-                        ├── D17 TVS to GND, TP17, J5 (monitor connector)
+PUMP_OUT:  mezz pin 20 ── 10 kΩ ── PUMP_PROT ── K3 common (11)    K3 NC (12) ── GND
+                                                      K3 NO (14) ── 1.6 MΩ / 400 kΩ ── U5B ── PUMP_MON
+                        PUMP_PROT ├── D18 TVS to GND, TP17, J5 (monitor connector)
 ```
 
 - **Unpowered state.** Each relay coil hangs from the 5 V rail through a
@@ -216,7 +225,26 @@ PUMP_OUT:  mezz pin 20 ── K3 common      K3 NC ── GND    K3 NO ── 1.
 - **`VPP` series resistor: 10 kΩ.** The antifuse record's bench-side value. It
   is a placeholder there (its OPEN-B1), so it is one here. One part serves as
   the program-path resistor and the connector resistor, as `requirements.md`
-  allows; it is an 0805 for the voltage.
+  allows; it is an 0805 for the voltage. It sits in the source path, ahead of
+  the relay: every path current has into this pad from the source goes through
+  it. The divider, the TVS and the test point sit on the die net, so the
+  monitor reads the die's voltage and not the source's; with the relay at rest
+  they are grounded, and while programming the source reaches them only through
+  the 10 kΩ and the relay contact. The test point is the one conductor there
+  that a bench lead can touch.
+- **`PUMP_OUT` series resistor: 10 kΩ.** `requirements.md` "ESD protection",
+  item 2 asks for a series resistor at the connector on each of the two bare
+  pads, on the die side of the protection. `PUMP_OUT` has no source, so the
+  only way current can reach the die from outside is through what is connected
+  to it: the monitor connector `J5`, the test point, the switch and the TVS.
+  The 10 kΩ part puts all of them behind it. The die net holds only the
+  mezzanine pin and the resistor, which the netlist check enforces. The
+  divider's 5 µA at 10 V drops 50 mV across it, a 0.5 % gain factor on the
+  monitor (2 MΩ against 10 kΩ) that #12 can divide out; with the relay at rest
+  the pin sits at ground through the resistor with no current flowing. The
+  value is the `VPP` resistor's, so both bare pads see the same order of
+  current limit: 0.9 mA into a junction breaking down at 11 V with 20 V on
+  the connector.
 - **`VPP` levels.** About 8–16 V today, 17.6 V (16 V plus 10 % bench
   overshoot) in the record's worst corner, under the 20 V provisional maximum.
   The record's third program candidate drives the plate **negative**, to about
@@ -243,7 +271,7 @@ PUMP_OUT:  mezz pin 20 ── K3 common      K3 NC ── GND    K3 NO ── 1.
 
 ```
 J6 bench 6–12 V ── JP9 ── SS34 ── VIN ── U2 buck ──┐
-Teensy VUSB (USB, about 4.6 V) ─────────────────────┴── 5V_RAIL ── U3 LT3045 ── VDIE_REG
+Teensy VUSB (USB, about 4.6 V) ── SS34 ─────────────┴── 5V_RAIL ── U3 LT3045 ── VDIE_REG
                                                                  │
         J7 bench die supply ── VDIE_BENCH ── JP11 ── VDIE_SRC ── Q1 load switch ── VDIE_DIE ── 0.082 Ω ── DVDD ── 0 Ω ── VDD
                                    (regulator or bench)          (DIE_EN)
@@ -260,19 +288,29 @@ Teensy VUSB (USB, about 4.6 V) ────────────────�
 - **5 V by link, with a limit.** The linear regulator cannot make 5 V from a
   5 V rail. The 5 V setting therefore takes the rail directly, through `JP12`
   with `JP11` open. It is not low-noise and it needs the bench input, since
-  USB alone gives about 4.6 V. `requirements.md` says "3.3 V by default, 5 V
-  by link, low noise and linear"; the 5 V setting as drawn is linear only in
-  the sense that the rail is the switcher's output. **If a low-noise 5 V die
-  supply is needed, change the pre-regulator's feedback to 5.5 V (one
-  resistor) and use the `JP10` SET link instead.** That is left for #20 and
-  for the die's I/O decision, open item 2.
+  USB alone gives about 4.3 V on the rail. `requirements.md` says "3.3 V by
+  default, 5 V by link, low noise and linear"; the 5 V setting as drawn is
+  linear only in the sense that the rail is the switcher's output. **If a
+  low-noise 5 V die supply is needed, change the pre-regulator's feedback to
+  5.5 V (one resistor) and use the `JP10` SET link instead.** That is left for
+  #20 and for the die's I/O decision, open item 2.
 - **Bench source.** `JP11` selects the regulator or `J7`. The bench source
   enters before the enable switch, so the controller still sequences the die,
   and a bench meter goes in series with it outside the board. `VDIE_MON` reads
   the switched supply in that mode, where the regulator's power-good says
   nothing about the die.
 - **USB alone** runs the controller and the 3.3 V setting: the Teensy's `VUSB`
-  feeds the 5 V rail and the linear regulator drops from about 4.6 V.
+  feeds the 5 V rail through `D13`, a Schottky, and the linear regulator drops
+  from the rail, about 4.3 V after the cable and the diode.
+- **One source at a time, unless the Teensy is cut.** `D13` has its cathode on
+  the rail, so nothing on this board can carry the bench input back into the
+  USB cable. An unmodified Teensy 4.1 joins `VUSB` and `VIN` inside (PJRC: "VIN
+  & VUSB are connected"), so with the bench input and USB both connected the
+  rail reaches the USB cable through the Teensy whatever this board does. PJRC's
+  remedy applies: cut the pair of pads apart on the Teensy before using the
+  bench input with USB connected. With the pads cut, `D13` completes the
+  separation. The netlist check verifies the diode's orientation and that
+  nothing but the controller pad and the diode is on the USB net.
 - **Monitor.** One high-side shunt after the enable switch sees the whole die,
   not one block. The blocks have not published supply currents; the 500 mA
   rating and the shunt value are provisional until they do. Above 499 mA the
@@ -365,7 +403,9 @@ ESD part: an unassigned pad may turn out to be analogue or high-voltage, and
 a 5 V clamp on it would be the wrong protection.
 
 Test points: `VIN`, `5V_RAIL`, `3V3`, `VDIE_REG`, `VDIE_SRC`, `VDIE_DIE`,
-`DVDD`, `VDD`, `GND`, `VPP`, `VPROG`, `PUMP_OUT`, and one per antifuse net.
+`DVDD`, `VDD`, `GND`, `VPP`, `VPROG`, `PUMP_OUT` and one per antifuse net.
+The `PUMP_OUT` point sits behind its series resistor, on `PUMP_PROT`, so the
+die net stays free of conductors.
 
 ## Leakage budget
 
@@ -378,7 +418,7 @@ change.
 | Board surface and triaxial connector | this board | **Not yet measured.** Target: at most a tenth of the smallest current to resolve, which the blocks have not published. Measure per line with the COB unplugged; a source-measure unit on each triaxial connector then reads the board's own floor |
 | Mezzanine plug and receptacle | wafer.space parts | not characterised by us; part of the floor measured with the COB fitted |
 | COB PCB | wafer.space | same |
-| TVS diode on `VPP` and on `PUMP_OUT` | this board | **Not stated.** The data sheet of the bought part gives its leakage at 18 V; the part named (`SMAJ18A`) has not been confirmed. Constraint: it loads `VPP` through the 10 kΩ series resistor, and `PUMP_OUT`, whose pump is rated for 250 µA; it must be small against both. Neither diode is on the guarded bus |
+| TVS diode on `VPP` and on `PUMP_OUT` | this board | **Not stated.** The data sheet of the bought part gives its leakage at 18 V; the part named (`SMAJ18A`) has not been confirmed. Constraint: it loads `VPP` through the 10 kΩ series resistor, and `PUMP_OUT`, whose pump is rated for 250 µA, through its own 10 kΩ series resistor; it must be small against both. Neither diode is on the guarded bus |
 
 The die pads behind these nets have their own leakage, measured picoamps to
 nanoamps in the antifuse record's unpowered simulation; that is the die, not

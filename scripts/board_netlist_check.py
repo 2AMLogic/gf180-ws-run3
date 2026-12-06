@@ -22,12 +22,16 @@ Program paths
     whose normally-closed contact is ground and whose coil is off when the
     controller is unpowered, so the unpowered state shorts them and opens each
     source input. ``VPP`` and ``PUMP_OUT`` carry a TVS diode; ``VPP`` and
-    ``VPROG`` a series resistor from their source connector.
+    ``VPROG`` a series resistor from their source connector. ``PUMP_OUT`` also
+    has a series resistor at the mezzanine connector, on the die side of the
+    switch and the TVS, so nothing else conducts onto its die net.
 
-Control lines and controller
+Control lines, controller and board input
     Each control line has its translator footprint with a 0 ohm bridge, its
     series resistor and ESD part to the header, its safe-default pull resistor,
-    and the controller pin the design assigns it.
+    and the controller pin the design assigns it. USB power reaches the 5 V
+    rail through one diode, cathode on the rail, so the bench input has no path
+    on the board back into the USB cable.
 
 Parts are found by their library part, footprint and connections, never by
 reference designator, so re-annotating the schematic cannot hide a mistake.
@@ -65,10 +69,17 @@ GROUND_NET = "GND"
 SPARE_PREFIX = "SPARE_P"
 DIE_SUPPLY_IO = "DVDD"
 CONTROLLER_3V3 = "3V3"
+RAIL_NET = "5V_RAIL"
+USB_NET = "VUSB"
+TEENSY_VIN_PAD = "28"
+TEENSY_VUSB_PAD = "29"
 
 GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
 TRIAX_FOOTPRINT = "board:Triax_PTFE"
 SHIELD_PREFIX = "SHIELD_"
+
+PUMP_NET = "PUMP_OUT"
+PUMP_PROTECTED = "PUMP_PROT"
 
 ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
 
@@ -498,18 +509,22 @@ def relay_of(netlist, net, contact):
     ]
 
 
-def check_relay_short(report, netlist, net, no_net_expected=None):
-    """A changeover relay shorts ``net`` to ground when its coil is off, and the coil is off unpowered."""
+def check_relay_short(report, netlist, net, no_net_expected=None, label=None):
+    """A changeover relay shorts ``net`` to ground when its coil is off, and the coil is off unpowered.
+
+    ``label`` names the line in the messages when ``net`` is not the die net itself.
+    """
+    name = label or net
     relays = relay_of(netlist, net, "11")
     if not report.check(
         len(relays) == 1,
-        f"{net}: one shorting relay with its common contact on the net",
+        f"{name}: one shorting relay with its common contact on {net}",
     ):
         return None
     relay = relays[0]
     report.check(
         netlist.net_of(relay, "12") == GROUND_NET,
-        f"{net}: the relay's normally-closed contact is {GROUND_NET}, "
+        f"{name}: the relay's normally-closed contact is {GROUND_NET}, "
         f"so the unpowered state shorts the net to ground",
     )
     coil_low = netlist.net_of(relay, "A2")
@@ -519,7 +534,7 @@ def check_relay_short(report, netlist, net, no_net_expected=None):
         if netlist.net_of(ref, "3") == coil_low
     ]
     report.check(
-        len(drivers) == 1, f"{net}: the relay coil's low side is on one N-FET drain"
+        len(drivers) == 1, f"{name}: the relay coil's low side is on one N-FET drain"
     )
     if drivers:
         gate = netlist.net_of(drivers[0], "1")
@@ -533,25 +548,43 @@ def check_relay_short(report, netlist, net, no_net_expected=None):
             netlist.net_of(drivers[0], "2") == GROUND_NET
             and len(pulldowns) == 1
             and len(teensy) == 1,
-            f"{net}: coil driver source on {GROUND_NET}, gate pulled down (coil off when the controller is "
+            f"{name}: coil driver source on {GROUND_NET}, gate pulled down (coil off when the controller is "
             f"unpowered) and driven from the controller on {gate}",
         )
     coil_high = netlist.net_of(relay, "A1")
     report.check(
         len(two_pin_between(netlist, PART["d_schottky"], coil_high, coil_low)) == 1,
-        f"{net}: flyback diode across the relay coil",
+        f"{name}: flyback diode across the relay coil",
     )
     no = netlist.net_of(relay, "14")
     if no_net_expected is not None:
         report.check(
             no == no_net_expected,
-            f"{net}: the normally-open contact (source input) is on {no_net_expected}, "
+            f"{name}: the normally-open contact (source input) is on {no_net_expected}, "
             f"open in the unpowered state",
         )
     return relay
 
 
-def check_program_paths(report, netlist):
+def check_pump_series(report, netlist, mezz_ref, pump_pin):
+    """The PUMP_OUT series resistor at the connector: nothing else conducts onto the die net."""
+    series = two_pin_between(netlist, PART["r"], PUMP_NET, PUMP_PROTECTED)
+    report.check(
+        len(series) == 1,
+        f"{PUMP_NET}: series resistor at the connector between the die net and {PUMP_PROTECTED}",
+    )
+    if not series:
+        return
+    on_die = netlist.pins(PUMP_NET)
+    others = [n for n in on_die if n[0] not in (mezz_ref, series[0])]
+    report.check(
+        (mezz_ref, str(pump_pin)) in on_die and len(on_die) == 2 and not others,
+        f"{PUMP_NET}: the die net holds only mezzanine pin {pump_pin} and the series resistor; "
+        f"the switch, the TVS, the test point and the monitor connector are behind it (found {on_die})",
+    )
+
+
+def check_program_paths(report, netlist, mezz_ref, pump_pin):
     vpp_relays = check_relay_short(report, netlist, "VPP")
     if vpp_relays:
         series = two_pin_between(netlist, PART["r"], "VPP_R", "VPP_SRC")
@@ -592,19 +625,32 @@ def check_program_paths(report, netlist):
             "VPROG: its own source connector, none of it on a 0.1 inch header",
         )
 
-    check_relay_short(report, netlist, "PUMP_OUT", no_net_expected="PUMP_DIV_IN")
-    report.check(
-        len(two_pin_between(netlist, PART["d_tvs"], "PUMP_OUT", GROUND_NET)) == 1,
-        "PUMP_OUT: low-leakage TVS to ground",
+    check_pump_series(report, netlist, mezz_ref, pump_pin)
+    check_relay_short(
+        report, netlist, PUMP_PROTECTED, no_net_expected="PUMP_DIV_IN", label=PUMP_NET
     )
     report.check(
-        not two_pin_between(netlist, PART["r"], "PUMP_OUT", "PUMP_R")
+        len(two_pin_between(netlist, PART["d_tvs"], PUMP_PROTECTED, GROUND_NET)) == 1,
+        f"{PUMP_NET}: low-leakage TVS to ground behind the series resistor",
+    )
+    meters = [
+        ref
+        for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+        if netlist.net_of(ref, "1") == PUMP_PROTECTED
+        and netlist.net_of(ref, "2") == GROUND_NET
+    ]
+    report.check(
+        len(meters) == 1,
+        f"{PUMP_NET}: its own monitor connector behind the series resistor, none of it on a 0.1 inch header",
+    )
+    report.check(
+        not two_pin_between(netlist, PART["r"], PUMP_PROTECTED, "PUMP_R")
         and not [
             r
             for r in netlist.find(part=PART["conn_1x2"])
             if netlist.net_of(r, "1") == "PUMP_R"
         ],
-        "PUMP_OUT: never driven: no series resistor from a source connector",
+        f"{PUMP_NET}: never driven: no series resistor from a source connector",
     )
     buffers = netlist.find(part=PART["opamp"])
     for net, top, div, monitor, plus, minus, out in (
@@ -630,13 +676,13 @@ def check_program_paths(report, netlist):
         and len(two_pin_between(netlist, PART["r"], "VPROG_MON", GROUND_NET)) == 1,
         "VPROG: monitor divider into the controller's analogue input",
     )
-    for net in ("VPP", "VPROG", "PUMP_OUT"):
+    for net, label in (("VPP", "VPP"), ("VPROG", "VPROG"), (PUMP_PROTECTED, PUMP_NET)):
         tps = [
             ref
             for ref, pin in netlist.pins(net)
             if netlist.components[ref].footprint.startswith("TestPoint")
         ]
-        report.check(len(tps) == 1, f"{net}: a test point for a bench meter")
+        report.check(len(tps) == 1, f"{label}: a test point for a bench meter")
     for net in ("VPP_MON", "VPROG_MON", "PUMP_MON"):
         teensy = [
             ref
@@ -736,6 +782,37 @@ def check_controller(report, netlist):
     )
 
 
+def check_board_input(report, netlist):
+    """USB power enters the 5 V rail through one diode; the rail has no board path back into USB."""
+    teensy = netlist.find(part=PART["teensy"])
+    usb_diodes = [
+        ref
+        for ref in netlist.find(part=PART["d_schottky"])
+        if netlist.net_of(ref, "2") == USB_NET and netlist.net_of(ref, "1") == RAIL_NET
+    ]
+    controller_ok = len(teensy) == 1 and (
+        netlist.net_of(teensy[0], TEENSY_VUSB_PAD) == USB_NET
+        and netlist.net_of(teensy[0], TEENSY_VIN_PAD) == RAIL_NET
+    )
+    report.check(
+        len(usb_diodes) == 1 and controller_ok,
+        f"{USB_NET}: the controller's USB power reaches {RAIL_NET} through one Schottky diode, "
+        f"cathode on the rail, so the bench input has no path on the board back into the USB cable",
+    )
+    if not (usb_diodes and teensy):
+        return
+    expected = {(teensy[0], TEENSY_VUSB_PAD), (usb_diodes[0], "2")}
+    others = [
+        n
+        for n in netlist.pins(USB_NET)
+        if netlist.components[n[0]].part != "PWR_FLAG" and n not in expected
+    ]
+    report.check(
+        not others,
+        f"{USB_NET}: nothing but the controller pad and the diode is on the USB net (found {others})",
+    )
+
+
 def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
     for net in ANTIFUSE_HEADER_NETS:
         nodes = netlist.pins(net)
@@ -798,9 +875,10 @@ def check_all(netlist, rows, grounds, lib_fp):
     if mezz_ref:
         check_guarded_bus(report, netlist, mezz_ref, pin_of_net)
         check_antifuse_nets(report, netlist, mezz_ref, pin_of_net)
-    check_program_paths(report, netlist)
+    check_program_paths(report, netlist, mezz_ref, pin_of_net.get(PUMP_NET))
     check_control_lines(report, netlist)
     check_controller(report, netlist)
+    check_board_input(report, netlist)
     check_no_dangling(report, netlist)
     return report
 

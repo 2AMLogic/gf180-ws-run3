@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/home/ubuntu/GitHub/gf180-ws-run3/.loom/worktrees/issue-11/board/board.kicad_sch")
-		(date "2026-12-06T12:29:37")
+		(date "2026-12-06T13:18:27")
 		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -2528,7 +2528,7 @@
 			)
 		)
 		(comp
-			(ref "D13")
+			(ref "D14")
 			(value "1N4148")
 			(footprint "Diode_SMD:D_SOD-323")
 			(fields
@@ -2572,7 +2572,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "79f604f2-e509-5989-a520-aedb774bdfb0")
+			(tstamps "7485f7e1-52a0-571f-ba04-ba825391c9f0")
 			(units
 				(unit
 					(name "A")
@@ -2588,7 +2588,7 @@
 			)
 		)
 		(comp
-			(ref "D14")
+			(ref "D15")
 			(value "1N4148")
 			(footprint "Diode_SMD:D_SOD-323")
 			(fields
@@ -2632,7 +2632,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "7485f7e1-52a0-571f-ba04-ba825391c9f0")
+			(tstamps "2ebd4f32-ec39-591b-b4fc-b53b89905be8")
 			(units
 				(unit
 					(name "A")
@@ -2648,7 +2648,7 @@
 			)
 		)
 		(comp
-			(ref "D15")
+			(ref "D16")
 			(value "1N4148")
 			(footprint "Diode_SMD:D_SOD-323")
 			(fields
@@ -2692,7 +2692,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "2ebd4f32-ec39-591b-b4fc-b53b89905be8")
+			(tstamps "61d0ee9e-31ae-56fb-bbae-1a198d784fc9")
 			(units
 				(unit
 					(name "A")
@@ -2708,7 +2708,7 @@
 			)
 		)
 		(comp
-			(ref "D16")
+			(ref "D17")
 			(value "SMAJ18A")
 			(footprint "Diode_SMD:D_SMA")
 			(description "Low-leakage TVS diode, 18 V standoff")
@@ -2752,7 +2752,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "61d0ee9e-31ae-56fb-bbae-1a198d784fc9")
+			(tstamps "aea60ee7-1471-5804-9858-69bb57e4ff7a")
 			(units
 				(unit
 					(name "A")
@@ -2768,7 +2768,7 @@
 			)
 		)
 		(comp
-			(ref "D17")
+			(ref "D18")
 			(value "SMAJ18A")
 			(footprint "Diode_SMD:D_SMA")
 			(description "Low-leakage TVS diode, 18 V standoff")
@@ -2812,7 +2812,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "aea60ee7-1471-5804-9858-69bb57e4ff7a")
+			(tstamps "cc52e416-509a-5f54-abb7-5d1a71d02d77")
 			(units
 				(unit
 					(name "A")
@@ -2953,7 +2953,7 @@
 			(footprint "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal")
 			(fields
 				(field
-					(name "Function") "PUMP_OUT monitor connector for a bench instrument; never driven")
+					(name "Function") "PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven")
 				(field
 					(name "Footprint") "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal")
 				(field
@@ -2970,7 +2970,7 @@
 			)
 			(property
 				(name "Function")
-				(value "PUMP_OUT monitor connector for a bench instrument; never driven")
+				(value "PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven")
 			)
 			(property
 				(name "Sheetname")
@@ -3693,6 +3693,66 @@
 		)
 		(comp
 			(ref "R43")
+			(value "10k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "PUMP_OUT series resistor at the connector: the die net holds only the mezzanine pin and this part")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "PUMP_OUT series resistor at the connector: the die net holds only the mezzanine pin and this part")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "ac5e3a18-3b98-56c6-b3b2-c2934362bba2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R44")
 			(value "1.6M")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -3736,7 +3796,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "ac5e3a18-3b98-56c6-b3b2-c2934362bba2")
+			(tstamps "936db5bb-974d-5aef-8ac3-262c531626e5")
 			(units
 				(unit
 					(name "A")
@@ -3752,7 +3812,7 @@
 			)
 		)
 		(comp
-			(ref "R44")
+			(ref "R45")
 			(value "240k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -3796,7 +3856,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "936db5bb-974d-5aef-8ac3-262c531626e5")
+			(tstamps "b9a8088a-68d1-5f7e-bb36-aeee414e08dc")
 			(units
 				(unit
 					(name "A")
@@ -3812,7 +3872,7 @@
 			)
 		)
 		(comp
-			(ref "R45")
+			(ref "R46")
 			(value "10k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -3856,7 +3916,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "b9a8088a-68d1-5f7e-bb36-aeee414e08dc")
+			(tstamps "cb6e5659-1e03-5f68-8f91-9242f85577ba")
 			(units
 				(unit
 					(name "A")
@@ -3872,7 +3932,7 @@
 			)
 		)
 		(comp
-			(ref "R46")
+			(ref "R47")
 			(value "12k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -3916,7 +3976,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "cb6e5659-1e03-5f68-8f91-9242f85577ba")
+			(tstamps "d875d6d5-9425-529a-98e6-b2517803bc51")
 			(units
 				(unit
 					(name "A")
@@ -3932,7 +3992,7 @@
 			)
 		)
 		(comp
-			(ref "R47")
+			(ref "R48")
 			(value "1.6M")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -3976,7 +4036,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "d875d6d5-9425-529a-98e6-b2517803bc51")
+			(tstamps "b74c4ea7-c4c6-5047-a263-2249b8243707")
 			(units
 				(unit
 					(name "A")
@@ -3992,7 +4052,7 @@
 			)
 		)
 		(comp
-			(ref "R48")
+			(ref "R49")
 			(value "400k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4036,7 +4096,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "b74c4ea7-c4c6-5047-a263-2249b8243707")
+			(tstamps "19013487-5852-5f27-b09b-390b250a2721")
 			(units
 				(unit
 					(name "A")
@@ -4096,7 +4156,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "b6adbb6d-058b-51da-be19-76c2ee400cae" "bb0a4c5a-3576-57e1-b7d2-4602aa0d7c9f"
+			(tstamps "bb0a4c5a-3576-57e1-b7d2-4602aa0d7c9f" "b6adbb6d-058b-51da-be19-76c2ee400cae"
 				"5615e693-6aa7-509e-bedc-3d6e048c292d"
 			)
 			(units
@@ -4142,7 +4202,7 @@
 			)
 		)
 		(comp
-			(ref "R49")
+			(ref "R50")
 			(value "4.7k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4186,7 +4246,7 @@
 				(names "/monitor/")
 				(tstamps "/a0fb5a67-b860-59a0-812b-75472dbef01d/")
 			)
-			(tstamps "04b98371-cb6c-5e8f-b2d3-82798d05c79c")
+			(tstamps "db103220-5786-53cd-b47f-053a7a8ec277")
 			(units
 				(unit
 					(name "A")
@@ -4202,7 +4262,7 @@
 			)
 		)
 		(comp
-			(ref "R50")
+			(ref "R51")
 			(value "4.7k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4246,7 +4306,7 @@
 				(names "/monitor/")
 				(tstamps "/a0fb5a67-b860-59a0-812b-75472dbef01d/")
 			)
-			(tstamps "db103220-5786-53cd-b47f-053a7a8ec277")
+			(tstamps "040a89bb-f47c-55ae-86f5-bdebe1b4dea8")
 			(units
 				(unit
 					(name "A")
@@ -8335,6 +8395,66 @@
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
 			(tstamps "9cc49970-cd6e-5095-9fa3-a7cfe8405fd5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D13")
+			(value "SS34")
+			(footprint "Diode_SMD:D_SMA")
+			(description "Schottky diode from the controller's VUSB pad into the 5 V rail")
+			(fields
+				(field
+					(name "Function") "USB power into the 5 V rail; blocks the bench input from the USB connector")
+				(field
+					(name "Footprint") "Diode_SMD:D_SMA")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Schottky diode from the controller's VUSB pad into the 5 V rail")
+			)
+			(libsource
+				(lib "board")
+				(part "D_Schottky")
+				(description "Schottky diode")
+			)
+			(property
+				(name "Function")
+				(value "USB power into the 5 V rail; blocks the bench input from the USB connector")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode Schottky")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "0b5cfb2b-3eb0-557c-be22-ca4ad7747ab1")
 			(units
 				(unit
 					(name "A")
@@ -12548,12 +12668,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R49")
+				(ref "R50")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R50")
+				(ref "R51")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -12682,6 +12802,12 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "D16")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "JP12")
 				(pin "1")
 				(pinfunction "A_1")
@@ -12721,12 +12847,6 @@
 				(ref "U1")
 				(pin "28")
 				(pinfunction "VIN_28")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U1")
-				(pin "29")
-				(pinfunction "VUSB_29")
 				(pintype "power_in")
 			)
 			(node
@@ -13994,13 +14114,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "D16")
+				(ref "D17")
 				(pin "2")
 				(pinfunction "A2_2")
 				(pintype "passive")
 			)
 			(node
-				(ref "D17")
+				(ref "D18")
 				(pin "2")
 				(pinfunction "A2_2")
 				(pintype "passive")
@@ -14651,17 +14771,17 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R44")
+				(ref "R45")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R46")
+				(ref "R47")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R48")
+				(ref "R49")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -14885,7 +15005,7 @@
 			(name "PUMP_COIL")
 			(class "Default")
 			(node
-				(ref "D15")
+				(ref "D16")
 				(pin "2")
 				(pinfunction "A_2")
 				(pintype "passive")
@@ -14908,12 +15028,12 @@
 			(name "PUMP_DIV")
 			(class "Default")
 			(node
-				(ref "R47")
+				(ref "R48")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R48")
+				(ref "R49")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -14935,7 +15055,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R47")
+				(ref "R48")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -14967,15 +15087,25 @@
 			(name "PUMP_OUT")
 			(class "Default")
 			(node
-				(ref "D17")
-				(pin "1")
-				(pinfunction "A1_1")
-				(pintype "passive")
-			)
-			(node
 				(ref "J1")
 				(pin "20")
 				(pinfunction "pad_28_20")
+				(pintype "passive")
+			)
+			(node
+				(ref "R43")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "60")
+			(name "PUMP_PROT")
+			(class "Default")
+			(node
+				(ref "D18")
+				(pin "1")
+				(pinfunction "A1_1")
 				(pintype "passive")
 			)
 			(node
@@ -14991,6 +15121,11 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "R43")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
 				(ref "TP17")
 				(pin "1")
 				(pinfunction "1_1")
@@ -14998,7 +15133,7 @@
 			)
 		)
 		(net
-			(code "60")
+			(code "61")
 			(name "PUMP_SW")
 			(class "Default")
 			(node
@@ -15020,7 +15155,7 @@
 			)
 		)
 		(net
-			(code "61")
+			(code "62")
 			(name "READY")
 			(class "Default")
 			(node
@@ -15047,7 +15182,7 @@
 			)
 		)
 		(net
-			(code "62")
+			(code "63")
 			(name "READY_H")
 			(class "Default")
 			(node
@@ -15069,7 +15204,7 @@
 			)
 		)
 		(net
-			(code "63")
+			(code "64")
 			(name "RO_OUT")
 			(class "Default")
 			(node
@@ -15096,7 +15231,7 @@
 			)
 		)
 		(net
-			(code "64")
+			(code "65")
 			(name "RO_OUT_H")
 			(class "Default")
 			(node
@@ -15118,7 +15253,7 @@
 			)
 		)
 		(net
-			(code "65")
+			(code "66")
 			(name "RST_N")
 			(class "Default")
 			(node
@@ -15150,7 +15285,7 @@
 			)
 		)
 		(net
-			(code "66")
+			(code "67")
 			(name "RST_N_H")
 			(class "Default")
 			(node
@@ -15172,7 +15307,7 @@
 			)
 		)
 		(net
-			(code "67")
+			(code "68")
 			(name "S1")
 			(class "Default")
 			(node
@@ -15189,7 +15324,7 @@
 			)
 		)
 		(net
-			(code "68")
+			(code "69")
 			(name "S2")
 			(class "Default")
 			(node
@@ -15206,7 +15341,7 @@
 			)
 		)
 		(net
-			(code "69")
+			(code "70")
 			(name "S3")
 			(class "Default")
 			(node
@@ -15223,7 +15358,7 @@
 			)
 		)
 		(net
-			(code "70")
+			(code "71")
 			(name "S4")
 			(class "Default")
 			(node
@@ -15240,11 +15375,11 @@
 			)
 		)
 		(net
-			(code "71")
+			(code "72")
 			(name "SCL0")
 			(class "Default")
 			(node
-				(ref "R50")
+				(ref "R51")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -15268,11 +15403,11 @@
 			)
 		)
 		(net
-			(code "72")
+			(code "73")
 			(name "SDA0")
 			(class "Default")
 			(node
-				(ref "R49")
+				(ref "R50")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -15296,7 +15431,7 @@
 			)
 		)
 		(net
-			(code "73")
+			(code "74")
 			(name "SHIELD_F1")
 			(class "Default")
 			(node
@@ -15313,7 +15448,7 @@
 			)
 		)
 		(net
-			(code "74")
+			(code "75")
 			(name "SHIELD_F2")
 			(class "Default")
 			(node
@@ -15330,7 +15465,7 @@
 			)
 		)
 		(net
-			(code "75")
+			(code "76")
 			(name "SHIELD_F3")
 			(class "Default")
 			(node
@@ -15347,7 +15482,7 @@
 			)
 		)
 		(net
-			(code "76")
+			(code "77")
 			(name "SHIELD_F4")
 			(class "Default")
 			(node
@@ -15364,7 +15499,7 @@
 			)
 		)
 		(net
-			(code "77")
+			(code "78")
 			(name "SHIELD_GUARD")
 			(class "Default")
 			(node
@@ -15381,7 +15516,7 @@
 			)
 		)
 		(net
-			(code "78")
+			(code "79")
 			(name "SHIELD_S1")
 			(class "Default")
 			(node
@@ -15398,7 +15533,7 @@
 			)
 		)
 		(net
-			(code "79")
+			(code "80")
 			(name "SHIELD_S2")
 			(class "Default")
 			(node
@@ -15415,7 +15550,7 @@
 			)
 		)
 		(net
-			(code "80")
+			(code "81")
 			(name "SHIELD_S3")
 			(class "Default")
 			(node
@@ -15432,7 +15567,7 @@
 			)
 		)
 		(net
-			(code "81")
+			(code "82")
 			(name "SHIELD_S4")
 			(class "Default")
 			(node
@@ -15449,7 +15584,7 @@
 			)
 		)
 		(net
-			(code "82")
+			(code "83")
 			(name "SPARE_P4")
 			(class "Default")
 			(node
@@ -15466,7 +15601,7 @@
 			)
 		)
 		(net
-			(code "83")
+			(code "84")
 			(name "SPARE_P5")
 			(class "Default")
 			(node
@@ -15483,7 +15618,7 @@
 			)
 		)
 		(net
-			(code "84")
+			(code "85")
 			(name "SPARE_P6")
 			(class "Default")
 			(node
@@ -15500,7 +15635,7 @@
 			)
 		)
 		(net
-			(code "85")
+			(code "86")
 			(name "SPARE_P7")
 			(class "Default")
 			(node
@@ -15517,7 +15652,7 @@
 			)
 		)
 		(net
-			(code "86")
+			(code "87")
 			(name "SPARE_P8")
 			(class "Default")
 			(node
@@ -15534,7 +15669,7 @@
 			)
 		)
 		(net
-			(code "87")
+			(code "88")
 			(name "SPARE_P21")
 			(class "Default")
 			(node
@@ -15551,7 +15686,7 @@
 			)
 		)
 		(net
-			(code "88")
+			(code "89")
 			(name "SPARE_P22")
 			(class "Default")
 			(node
@@ -15568,7 +15703,7 @@
 			)
 		)
 		(net
-			(code "89")
+			(code "90")
 			(name "SPARE_P23")
 			(class "Default")
 			(node
@@ -15585,7 +15720,7 @@
 			)
 		)
 		(net
-			(code "90")
+			(code "91")
 			(name "SPARE_P24")
 			(class "Default")
 			(node
@@ -15602,7 +15737,7 @@
 			)
 		)
 		(net
-			(code "91")
+			(code "92")
 			(name "SPARE_P28")
 			(class "Default")
 			(node
@@ -15619,7 +15754,7 @@
 			)
 		)
 		(net
-			(code "92")
+			(code "93")
 			(name "SPARE_P29")
 			(class "Default")
 			(node
@@ -15636,7 +15771,7 @@
 			)
 		)
 		(net
-			(code "93")
+			(code "94")
 			(name "SPARE_P30")
 			(class "Default")
 			(node
@@ -15653,7 +15788,7 @@
 			)
 		)
 		(net
-			(code "94")
+			(code "95")
 			(name "SPARE_P31")
 			(class "Default")
 			(node
@@ -15670,7 +15805,7 @@
 			)
 		)
 		(net
-			(code "95")
+			(code "96")
 			(name "SPARE_P32")
 			(class "Default")
 			(node
@@ -15687,7 +15822,7 @@
 			)
 		)
 		(net
-			(code "96")
+			(code "97")
 			(name "SPARE_P33")
 			(class "Default")
 			(node
@@ -15704,7 +15839,7 @@
 			)
 		)
 		(net
-			(code "97")
+			(code "98")
 			(name "SPARE_P34")
 			(class "Default")
 			(node
@@ -15721,7 +15856,7 @@
 			)
 		)
 		(net
-			(code "98")
+			(code "99")
 			(name "SPARE_P44")
 			(class "Default")
 			(node
@@ -15738,7 +15873,7 @@
 			)
 		)
 		(net
-			(code "99")
+			(code "100")
 			(name "SPARE_P45")
 			(class "Default")
 			(node
@@ -15755,7 +15890,7 @@
 			)
 		)
 		(net
-			(code "100")
+			(code "101")
 			(name "SPARE_P48")
 			(class "Default")
 			(node
@@ -15772,7 +15907,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "102")
 			(name "SPARE_P49")
 			(class "Default")
 			(node
@@ -15789,7 +15924,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "103")
 			(name "SPARE_P50")
 			(class "Default")
 			(node
@@ -15806,7 +15941,7 @@
 			)
 		)
 		(net
-			(code "103")
+			(code "104")
 			(name "SPARE_P51")
 			(class "Default")
 			(node
@@ -15823,7 +15958,7 @@
 			)
 		)
 		(net
-			(code "104")
+			(code "105")
 			(name "SPARE_P54")
 			(class "Default")
 			(node
@@ -15840,7 +15975,7 @@
 			)
 		)
 		(net
-			(code "105")
+			(code "106")
 			(name "SPARE_P55")
 			(class "Default")
 			(node
@@ -15857,7 +15992,7 @@
 			)
 		)
 		(net
-			(code "106")
+			(code "107")
 			(name "SPARE_P56")
 			(class "Default")
 			(node
@@ -15874,7 +16009,7 @@
 			)
 		)
 		(net
-			(code "107")
+			(code "108")
 			(name "SPARE_P57")
 			(class "Default")
 			(node
@@ -15891,7 +16026,7 @@
 			)
 		)
 		(net
-			(code "108")
+			(code "109")
 			(name "SPARE_P58")
 			(class "Default")
 			(node
@@ -15908,7 +16043,7 @@
 			)
 		)
 		(net
-			(code "109")
+			(code "110")
 			(name "SPARE_P59")
 			(class "Default")
 			(node
@@ -15925,7 +16060,7 @@
 			)
 		)
 		(net
-			(code "110")
+			(code "111")
 			(name "SPI_MISO")
 			(class "Default")
 			(node
@@ -15952,7 +16087,7 @@
 			)
 		)
 		(net
-			(code "111")
+			(code "112")
 			(name "SPI_MISO_H")
 			(class "Default")
 			(node
@@ -15974,7 +16109,7 @@
 			)
 		)
 		(net
-			(code "112")
+			(code "113")
 			(name "SPI_MOSI")
 			(class "Default")
 			(node
@@ -16001,7 +16136,7 @@
 			)
 		)
 		(net
-			(code "113")
+			(code "114")
 			(name "SPI_MOSI_H")
 			(class "Default")
 			(node
@@ -16023,7 +16158,7 @@
 			)
 		)
 		(net
-			(code "114")
+			(code "115")
 			(name "SPI_SCLK")
 			(class "Default")
 			(node
@@ -16050,7 +16185,7 @@
 			)
 		)
 		(net
-			(code "115")
+			(code "116")
 			(name "SPI_SCLK_H")
 			(class "Default")
 			(node
@@ -16072,7 +16207,7 @@
 			)
 		)
 		(net
-			(code "116")
+			(code "117")
 			(name "SW")
 			(class "Default")
 			(node
@@ -16094,7 +16229,7 @@
 			)
 		)
 		(net
-			(code "117")
+			(code "118")
 			(name "T_CLK")
 			(class "Default")
 			(node
@@ -16111,7 +16246,7 @@
 			)
 		)
 		(net
-			(code "118")
+			(code "119")
 			(name "T_CS_N_AF")
 			(class "Default")
 			(node
@@ -16128,7 +16263,7 @@
 			)
 		)
 		(net
-			(code "119")
+			(code "120")
 			(name "T_CS_N_AUX")
 			(class "Default")
 			(node
@@ -16145,7 +16280,7 @@
 			)
 		)
 		(net
-			(code "120")
+			(code "121")
 			(name "T_CS_N_EF")
 			(class "Default")
 			(node
@@ -16162,7 +16297,7 @@
 			)
 		)
 		(net
-			(code "121")
+			(code "122")
 			(name "T_CS_N_SEL")
 			(class "Default")
 			(node
@@ -16179,7 +16314,7 @@
 			)
 		)
 		(net
-			(code "122")
+			(code "123")
 			(name "T_RST_N")
 			(class "Default")
 			(node
@@ -16196,7 +16331,7 @@
 			)
 		)
 		(net
-			(code "123")
+			(code "124")
 			(name "T_SPI_MOSI")
 			(class "Default")
 			(node
@@ -16213,7 +16348,7 @@
 			)
 		)
 		(net
-			(code "124")
+			(code "125")
 			(name "T_SPI_SCLK")
 			(class "Default")
 			(node
@@ -16230,7 +16365,7 @@
 			)
 		)
 		(net
-			(code "125")
+			(code "126")
 			(name "UART_RX1")
 			(class "Default")
 			(node
@@ -16247,7 +16382,7 @@
 			)
 		)
 		(net
-			(code "126")
+			(code "127")
 			(name "UART_TX1")
 			(class "Default")
 			(node
@@ -16264,7 +16399,7 @@
 			)
 		)
 		(net
-			(code "127")
+			(code "128")
 			(name "VCLAMP")
 			(class "Default")
 			(node
@@ -16287,7 +16422,7 @@
 			)
 		)
 		(net
-			(code "128")
+			(code "129")
 			(name "VDD")
 			(class "Default")
 			(node
@@ -16320,7 +16455,7 @@
 			)
 		)
 		(net
-			(code "129")
+			(code "130")
 			(name "VDDH_I")
 			(class "Default")
 			(node
@@ -16343,7 +16478,7 @@
 			)
 		)
 		(net
-			(code "130")
+			(code "131")
 			(name "VDDH_II")
 			(class "Default")
 			(node
@@ -16366,7 +16501,7 @@
 			)
 		)
 		(net
-			(code "131")
+			(code "132")
 			(name "VDDH_III")
 			(class "Default")
 			(node
@@ -16389,7 +16524,7 @@
 			)
 		)
 		(net
-			(code "132")
+			(code "133")
 			(name "VDIE_BENCH")
 			(class "Default")
 			(node
@@ -16406,7 +16541,7 @@
 			)
 		)
 		(net
-			(code "133")
+			(code "134")
 			(name "VDIE_DIE")
 			(class "Default")
 			(node
@@ -16445,7 +16580,7 @@
 			)
 		)
 		(net
-			(code "134")
+			(code "135")
 			(name "VDIE_MON")
 			(class "Default")
 			(node
@@ -16466,7 +16601,7 @@
 			)
 		)
 		(net
-			(code "135")
+			(code "136")
 			(name "VDIE_REG")
 			(class "Default")
 			(node
@@ -16506,7 +16641,7 @@
 			)
 		)
 		(net
-			(code "136")
+			(code "137")
 			(name "VDIE_SET")
 			(class "Default")
 			(node
@@ -16523,7 +16658,7 @@
 			)
 		)
 		(net
-			(code "137")
+			(code "138")
 			(name "VDIE_SET_3V3")
 			(class "Default")
 			(node
@@ -16539,7 +16674,7 @@
 			)
 		)
 		(net
-			(code "138")
+			(code "139")
 			(name "VDIE_SET_5V")
 			(class "Default")
 			(node
@@ -16555,7 +16690,7 @@
 			)
 		)
 		(net
-			(code "139")
+			(code "140")
 			(name "VDIE_SRC")
 			(class "Default")
 			(node
@@ -16589,7 +16724,7 @@
 			)
 		)
 		(net
-			(code "140")
+			(code "141")
 			(name "VDIE_SW_G")
 			(class "Default")
 			(node
@@ -16611,7 +16746,7 @@
 			)
 		)
 		(net
-			(code "141")
+			(code "142")
 			(name "VIN")
 			(class "Default")
 			(node
@@ -16645,11 +16780,11 @@
 			)
 		)
 		(net
-			(code "142")
+			(code "143")
 			(name "VPP")
 			(class "Default")
 			(node
-				(ref "D16")
+				(ref "D17")
 				(pin "1")
 				(pinfunction "A1_1")
 				(pintype "passive")
@@ -16667,7 +16802,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R43")
+				(ref "R44")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -16679,11 +16814,11 @@
 			)
 		)
 		(net
-			(code "143")
+			(code "144")
 			(name "VPP_COIL")
 			(class "Default")
 			(node
-				(ref "D13")
+				(ref "D14")
 				(pin "2")
 				(pinfunction "A_2")
 				(pintype "passive")
@@ -16702,16 +16837,16 @@
 			)
 		)
 		(net
-			(code "144")
+			(code "145")
 			(name "VPP_DIV")
 			(class "Default")
 			(node
-				(ref "R43")
+				(ref "R44")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R44")
+				(ref "R45")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -16723,7 +16858,7 @@
 			)
 		)
 		(net
-			(code "145")
+			(code "146")
 			(name "VPP_EN")
 			(class "Default")
 			(node
@@ -16745,7 +16880,7 @@
 			)
 		)
 		(net
-			(code "146")
+			(code "147")
 			(name "VPP_MON")
 			(class "Default")
 			(node
@@ -16767,7 +16902,7 @@
 			)
 		)
 		(net
-			(code "147")
+			(code "148")
 			(name "VPP_R")
 			(class "Default")
 			(node
@@ -16783,7 +16918,7 @@
 			)
 		)
 		(net
-			(code "148")
+			(code "149")
 			(name "VPP_SRC")
 			(class "Default")
 			(node
@@ -16799,7 +16934,7 @@
 			)
 		)
 		(net
-			(code "149")
+			(code "150")
 			(name "VPROG")
 			(class "Default")
 			(node
@@ -16815,7 +16950,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R45")
+				(ref "R46")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -16827,11 +16962,11 @@
 			)
 		)
 		(net
-			(code "150")
+			(code "151")
 			(name "VPROG_COIL")
 			(class "Default")
 			(node
-				(ref "D14")
+				(ref "D15")
 				(pin "2")
 				(pinfunction "A_2")
 				(pintype "passive")
@@ -16850,7 +16985,7 @@
 			)
 		)
 		(net
-			(code "151")
+			(code "152")
 			(name "VPROG_EN")
 			(class "Default")
 			(node
@@ -16872,16 +17007,16 @@
 			)
 		)
 		(net
-			(code "152")
+			(code "153")
 			(name "VPROG_MON")
 			(class "Default")
 			(node
-				(ref "R45")
+				(ref "R46")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R46")
+				(ref "R47")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -16893,7 +17028,7 @@
 			)
 		)
 		(net
-			(code "153")
+			(code "154")
 			(name "VPROG_R")
 			(class "Default")
 			(node
@@ -16909,7 +17044,7 @@
 			)
 		)
 		(net
-			(code "154")
+			(code "155")
 			(name "VPROG_SRC")
 			(class "Default")
 			(node
@@ -16925,7 +17060,24 @@
 			)
 		)
 		(net
-			(code "155")
+			(code "156")
+			(name "VUSB")
+			(class "Default")
+			(node
+				(ref "D13")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "29")
+				(pinfunction "VUSB_29")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "157")
 			(name "unconnected-(J8-Pin_23-Pad23)")
 			(class "Default")
 			(node
@@ -16936,7 +17088,7 @@
 			)
 		)
 		(net
-			(code "156")
+			(code "158")
 			(name "unconnected-(U3-ILIM-Pad5)")
 			(class "Default")
 			(node
@@ -16947,7 +17099,7 @@
 			)
 		)
 		(net
-			(code "157")
+			(code "159")
 			(name "unconnected-(U4-~{Alert}-Pad3)")
 			(class "Default")
 			(node
@@ -16958,7 +17110,7 @@
 			)
 		)
 		(net
-			(code "158")
+			(code "160")
 			(name "unconnected-(U6-O.S.-Pad3)")
 			(class "Default")
 			(node

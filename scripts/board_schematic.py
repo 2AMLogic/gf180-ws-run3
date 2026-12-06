@@ -59,9 +59,12 @@ GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
 BUS_SHIELD_PREFIX = "SHIELD_"
 PROGRAM_SHORTED = ("VPP", "PUMP_OUT")
 PROGRAM_DRIVEN = ("VPP", "VPROG")
+PUMP_PROTECTED = "PUMP_PROT"
 
 DIE_SUPPLY_IO = "DVDD"
 DIE_SUPPLY_CORE = "VDD"
+RAIL_NET = "5V_RAIL"
+USB_NET = "VUSB"
 
 ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
 
@@ -93,6 +96,7 @@ TEENSY_UNUSED = tuple(str(n) for n in range(24, 42))
 
 R_VPP_SERIES = "10k"
 R_VPROG_SERIES = "1R"
+R_PUMP_SERIES = "10k"
 R_PUMP_DIV_TOP = "1.6M"
 R_PUMP_DIV_BOTTOM = "400k"
 R_VPP_DIV_TOP = "1.6M"
@@ -575,14 +579,16 @@ class Sheet:
             description=description,
         )
 
-    def test_point(self, net):
+    def test_point(self, net, label=None):
+        """A test point on ``net``; ``label`` names it on the board when that differs from the net."""
+        label = label or net
         return self.symbol(
             "board:TestPoint",
             None,
-            net,
+            label,
             FP["tp"],
             {"1": net},
-            function=f"Test point {net}",
+            function=f"Test point {label}",
         )
 
     def power_flag(self, net):
@@ -777,8 +783,8 @@ def build(rows, grounds):
         "48": GROUND_NET,
         "26": "3V3",
         "27": GROUND_NET,
-        "28": "5V_RAIL",
-        "29": "5V_RAIL",
+        "28": RAIL_NET,
+        "29": USB_NET,
     }
     teensy_name_to_number = {
         name.split("/")[0]: str(i + 1) for i, name in enumerate(TEENSY_LEFT_NAMES)
@@ -939,7 +945,7 @@ def build(rows, grounds):
     for net in ANTIFUSE_HEADER_NETS:
         headers.test_point(net)
     headers.heading(
-        "Test points on each supply net, on ground and on each program path."
+        "Test points on each supply net, on ground and on each program path. The PUMP_OUT test point sits behind its series resistor."
     )
     for net in (
         "VIN",
@@ -953,9 +959,9 @@ def build(rows, grounds):
         GROUND_NET,
         "VPP",
         "VPROG",
-        "PUMP_OUT",
     ):
         headers.test_point(net)
+    headers.test_point(PUMP_PROTECTED, label="PUMP_OUT")
 
     power.heading(
         "Board input: 5 V from USB through the Teensy (VUSB), or 6-12 V from a bench supply by link JP9."
@@ -1018,6 +1024,19 @@ def build(rows, grounds):
     )
     power.capacitor(
         "5V_RAIL", GROUND_NET, "22u/10V", "Output capacitor, 5 V rail", FP["c_big"]
+    )
+    power.heading(
+        "USB power comes in through one Schottky diode, so the bench input has no path on this board back into the USB cable. "
+        "An unmodified Teensy 4.1 joins VUSB and VIN inside: to run the bench input with USB connected, cut the two pads apart on the Teensy (PJRC)."
+    )
+    power.diode(
+        "board:D_Schottky",
+        "SS34",
+        RAIL_NET,
+        USB_NET,
+        "USB power into the 5 V rail; blocks the bench input from the USB connector",
+        FP["schottky"],
+        description="Schottky diode from the controller's VUSB pad into the 5 V rail",
     )
     power.heading(
         "U3: low-noise linear regulator making the die supply. 3.3 V by default; the SET link gives 5 V when the input allows. "
@@ -1167,7 +1186,7 @@ def build(rows, grounds):
     )
     power.capacitor(DIE_SUPPLY_IO, GROUND_NET, "100n", "Decoupling, die I/O supply")
     power.capacitor(DIE_SUPPLY_CORE, GROUND_NET, "100n", "Decoupling, die core supply")
-    for net in ("VIN", "5V_RAIL", DIE_SUPPLY_IO, DIE_SUPPLY_CORE):
+    for net in ("VIN", "5V_RAIL", USB_NET, DIE_SUPPLY_IO, DIE_SUPPLY_CORE):
         power.power_flag(net)
 
     for index, (net, en_net, series) in enumerate(
@@ -1232,7 +1251,8 @@ def build(rows, grounds):
         )
     program.heading(
         "PUMP_OUT: monitored only, never driven. The relay shorts it to ground unless the controller is measuring; "
-        "the divider takes 5 uA at 10 V, under the pump's 250 uA rated load."
+        "the divider takes 5 uA at 10 V, under the pump's 250 uA rated load. A series resistor at the connector keeps "
+        "the switch, the TVS, the test point and the monitor connector off the die net."
     )
     program.symbol(
         "board:Relay_SPDT",
@@ -1240,7 +1260,7 @@ def build(rows, grounds):
         "Relay_SPDT_5V_PUMP",
         FP["relay"],
         {
-            "11": "PUMP_OUT",
+            "11": PUMP_PROTECTED,
             "12": GROUND_NET,
             "14": "PUMP_DIV_IN",
             "A1": "5V_RAIL",
@@ -1274,12 +1294,13 @@ def build(rows, grounds):
         "J5",
         "PUMP_OUT_monitor",
         FP["term2"],
-        ["PUMP_OUT", GROUND_NET],
-        function="PUMP_OUT monitor connector for a bench instrument; never driven",
+        [PUMP_PROTECTED, GROUND_NET],
+        function="PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven",
     )
     program.heading(
         "ESD protection for the bare high-voltage pads: a low-leakage TVS from VPP and PUMP_OUT to ground, "
-        "standoff just above the 16 V maximum program voltage."
+        "standoff just above the 16 V maximum program voltage, and on PUMP_OUT a series resistor at the connector, "
+        "on the die side of the switch and the TVS."
     )
     program.diode(
         "board:D_TVS",
@@ -1293,11 +1314,17 @@ def build(rows, grounds):
     program.diode(
         "board:D_TVS",
         "SMAJ18A",
-        "PUMP_OUT",
+        PUMP_PROTECTED,
         GROUND_NET,
         "Low-leakage TVS on PUMP_OUT at the board connector",
         FP["tvs"],
         description="Low-leakage TVS diode, 18 V standoff",
+    )
+    program.resistor(
+        "PUMP_OUT",
+        PUMP_PROTECTED,
+        R_PUMP_SERIES,
+        "PUMP_OUT series resistor at the connector: the die net holds only the mezzanine pin and this part",
     )
     program.heading(
         "Monitors: each path has a divided-down monitor into a controller analogue input and a test point."
