@@ -43,7 +43,7 @@ def sha256_file(path: Path) -> str:
 
 
 def record_id(when: dt.datetime, short_sha: str, label: str) -> str:
-    """``<YYYYMMDD>-<HHMMSS>-<short-sha>-<label>``, as under ``sim/``."""
+    """``<YYYYMMDD>-<HHMMSS>-<short-sha>-<label>``."""
     if not LABEL_RE.fullmatch(label):
         raise ValueError(f"label {label!r} must match {LABEL_RE.pattern}")
     return f"{when:%Y%m%d-%H%M%S}-{short_sha}-{label}"

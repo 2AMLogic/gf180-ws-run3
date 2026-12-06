@@ -1,0 +1,130 @@
+# layout
+
+The empty wafer.space template die and its precheck: build, precheck, and the
+records that hold the evidence. Nothing here runs a heavy job on the host you
+type on: `build.sh` and `precheck/run.sh` submit the work to the Spot batch
+fleet and bring the evidence back.
+
+| Path | What it is |
+|---|---|
+| `flow-source.json` | Where the flow came from: the repository and commit it was copied from, and the sha256 of every file here and of its source. |
+| `toolchain.json` | The pins: the wafer.space template, precheck and PDK commits, the Nix installer, the slot's die, and the `klt` commands the collectors call. |
+| `build.sh` | The pinned template to `chip_top.gds`, on Spot. |
+| `precheck/run.sh` | One GDS through the wafer.space precheck, on Spot. |
+| `jobs/` | What the Spot instance runs. `nix-env.sh` is the bootstrap every job shares. |
+| `spot.py`, `spot_record.py`, `records.py`, `toolchain_pin.py` | The submit, collect and record driver; the record format; the one pin check every runner shares. |
+| `build/records/`, `precheck/records/` | Evidence records, append-only. |
+| `die.json` | The die `main` holds: its GDS by sha256 and the records behind it. Written by the first passing precheck. |
+| `artifacts.json` | Every GDS this repository has stored, by sha256. |
+| `_work/` | Scratch, never committed: staged tarballs and collected job outputs. |
+
+## Where the flow came from
+
+The flow is the one `gf180-cryo-char` proved for the same template, copied at
+commit `27d645433bd93fdac887f85fba709f882ed0adee` (its default-branch HEAD on
+2026-12-06). No new flow is written. [`flow-source.json`](flow-source.json)
+lists every file, its kind (`comments` or `edited`) and both hashes; `tests/test_layout_flow.py` holds the files to those hashes. Issue
+numbers in the copied files' comments, written `gf180-cryo-char#N`, are that
+repository's.
+
+Only the build and precheck stages are brought over. The source's die check,
+fill and re-route stages read inputs that exist only there; they come with the
+integration work that needs them.
+
+## Pins
+
+| Pin | Value | Why |
+|---|---|---|
+| Template | wafer-space/gf180mcu-project-template `64eb55cdb1455d970d25f417206f8b1a102a71e8` | The commit this repository was seeded from (README). |
+| PDK | gf180mcuD, open_pdks `90e033ba34bd5ee3091c8ea0d61c04c5f038fd74` | What that template's Makefile pins. |
+| Precheck | wafer-space/gf180mcu-precheck `2b68a0be44a27d319cd87eb17259a815968503af` | Its Makefile pins the same open_pdks, so one PDK pin serves both jobs. |
+| Nix | 2.28.4, sha256-pinned installer | The job's bootstrap. |
+| klt | klayout-tools `7ccd868794371c038f08a74a40a7c06de809e774` | Carried from the source; `stats`, `cells` and `artifact` are what the collectors call. |
+
+Change a pin only on purpose, as a new paragraph in `toolchain.json`. A moved
+precheck or PDK pin needs a new precheck record: a verdict belongs to the
+precheck tree and the PDK it ran.
+
+## Run a job
+
+```
+layout/build.sh check
+layout/build.sh submit [--group ID] [--probe] [--timeout SECONDS] [--on-demand] [--dry-run]
+layout/build.sh collect GROUP [--wait SECONDS]
+layout/build.sh record layout/_work/runs/GROUP/s00 [--as-die]
+```
+
+`precheck/run.sh` takes the same four steps, with
+`submit --gds FILE --label NAME [--cob] [--id HEX8] [--threads N] [--workers N]`
+and `record SHARD_DIR --is-die`. Both also take `is-die RECORD_ID`, which
+points `layout/die.json` at a record committed earlier.
+
+- `check` validates `toolchain.json` and looks every pinned `klt` command up
+  in `klt --help`.
+- `submit` refuses a tree with uncommitted `layout/` changes, because the job
+  runs the committed tree. It archives `layout/` at HEAD, adds the upstream
+  repository at its pinned commit under `layout/vendor/` (`git archive`, so git
+  verifies it and the job clones nothing), and for a precheck the GDS under
+  test. `--dry-run` stages the tarball and touches no AWS.
+- `collect` pulls the shard's outputs into `layout/_work/runs/GROUP/s00/`.
+- `record` verifies what came back and writes one record, or refuses to.
+
+`submit` always passes `--wait-for-capacity 600`: a full Spot budget is waited
+out, not failed. A shard Spot reclaims is relaunched by the fleet's reconcile
+pass; `collect` keeps polling through it. The build takes about 1 h 50 min and
+the precheck about 1 h 30 min on the fleet's heavy instances.
+
+**After two reclaims, submit on-demand.** `--on-demand` needs a submit identity
+allowed `ec2:RunInstances`, which a loom-worker is refused; hand that submit to
+an attended session.
+
+## What the job does
+
+Each job runs as a `repo-script` shard on the batch fleet's heavy image:
+
+1. installs Nix at the sha256-pinned release in `toolchain.json`;
+2. runs `make clone-pdk` in the upstream tree, so Ciel delivers gf180mcuD at
+   the open_pdks commit that tree's Makefile pins;
+3. refuses to continue unless `$PDK_ROOT/gf180mcuD/SOURCES` names that commit;
+4. records the tool versions of the upstream flake's dev shell (`tools.json`);
+5. runs the flow.
+
+The build runs the template's own `librelane-condensed` target with the
+Makefile variables pinned in `toolchain.json`. The precheck runs
+`precheck.py --top chip_top --slot 1x1` from the pinned precheck tree; its exit
+code is the verdict. `--probe` stops a build after step 4, to prove the
+environment in minutes.
+
+## Records
+
+A record is a directory `layout/<stage>/records/<UTC stamp>-<commit>-<label>/`
+holding `record.json`, the same record rendered as `record.md`, and the
+evidence files it names, each by sha256. It is written once, has one of three
+statuses (`pass`, `fail`, `error`) and is never edited: a later run is a new
+record. Cloud identifiers come back as numbered placeholders (`AWS_ACCOUNT_n`,
+`EC2_INSTANCE_n`, `EC2_IMAGE_n`). `tests/test_layout_flow.py` re-hashes every
+committed record's evidence.
+
+The GDS itself (about 178 MB) goes to the fleet artifact store; git keeps its
+name in `artifacts.json`:
+
+```
+klt artifact get layout/artifacts.json#<entry name> -o chip_top.gds
+```
+
+## Keeping `main` precheck-clean
+
+The die `die.json` names must have a passing precheck record of the same
+sha256, run under the precheck and PDK commits `toolchain.json` pins now, and
+be in `artifacts.json`. CI fails when it does not. So a build and its precheck
+land together:
+
+```
+layout/build.sh submit && layout/build.sh collect GROUP
+layout/build.sh record layout/_work/runs/GROUP/s00 --as-die
+layout/precheck/run.sh submit --gds layout/_work/runs/GROUP/s00/files/build/out/chip_top.gds --label die
+layout/precheck/run.sh collect GROUP && layout/precheck/run.sh record layout/_work/runs/GROUP/s00 --is-die
+```
+
+A die that fails its precheck is recorded, not pointed at: `record --is-die`
+refuses a record that did not pass, and no finding is waived.
