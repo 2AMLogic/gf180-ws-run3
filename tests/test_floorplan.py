@@ -144,7 +144,7 @@ class PadTableTest(unittest.TestCase):
         def changed(edit):
             rows = [dict(row) for row in self.table.rows]
             edit(rows)
-            return type(self.table)(self.table.path, "", rows, True, True)
+            return type(self.table)(self.table.path, "", rows)
 
         def edit_row(rows, instance, **changes):
             next(row for row in rows if row["instance"] == instance).update(changes)
