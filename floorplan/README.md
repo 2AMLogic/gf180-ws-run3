@@ -2,7 +2,8 @@
 
 A first block-out of the shared Run 3 die, to be corrected by each block as its
 macro and pad needs firm up. Nothing here is drawn yet. Template slot `1x1`:
-die 3932 × 5122 µm, core 3048 × 4234 µm after grid snapping, 74 pad positions of
+die 3932 × 5122 µm, core 3048 × 4238 µm (`CORE_AREA` in
+`librelane/slots/slot_1x1.yaml`), 74 pad positions of
 which 18 are fixed power and ground. [`pads.csv`](pads.csv) assigns every one.
 
 ## Pads are the limit, so the die shares three subsystems
@@ -45,7 +46,9 @@ positions. Three shared subsystems bring the total to 28, leaving 28 spare.
    and every packaged die can be measured, including cold.
 
 What cannot share: the antifuse **high-voltage** supplies (`VPP`, about
-9.5–10 V, and the `VDDH` rails). The template's analog pad clamps to `DVDD`,
+8–16 V with a design maximum of 20 V, provisional, and the `VDDH` rails; the
+pump's 10 V-device output sits at about 8.0–8.5 V, see
+[`docs/board/requirements.md`](../docs/board/requirements.md)). The template's analog pad clamps to `DVDD`,
 which a program voltage would forward-bias, so `VPP` and the pump output need
 a bare pad. Operator decision (2026-12-06): keep all 74 template pad positions
 and their pad openings (layer 37/0), and the power and ground pads, exactly as
@@ -84,11 +87,17 @@ The regions below are placeholders; rf-char's instrumented structure list sets t
 
 | Region | x | y | Size | Area | Notes |
 |---|---|---|---|---|---|
-| cryo-char | 0–3048 | 2434–4234 | 3048 × 1800 | 5.49 mm² | Along the north edge, next to its measurement pads. Its current block uses a 2887 × 2760 µm region about half open; this asks it to compact or shed structures. |
-| rf-char | 0–1748 | 0–2434 | 1748 × 2434 | 4.25 mm² | West and south-west. |
+| cryo-char | 0–3048 | 3238–4238 | 3048 × 1000 | 3.05 mm² | Along the north edge, next to its measurement pads. Sized to the optimizer's 2.53 mm² (specimens 0.53 plus estimated infrastructure 2.0) with margin. Its current block uses a 2887 × 2760 µm region about half open; this asks it to compact or shed structures. |
+| rf-char | 0–1748 | 0–2100 | 1748 × 2100 | 3.67 mm² | West and south-west. Holds the cut-10 base set (3.58 mm²). |
 | antifuse | 1748–3048 | 0–1400 | 1300 × 1400 | 1.82 mm² | South-east, beside its east supply pads and the south serial pads. Includes the reserved site for gf180-current-adc. |
 | charge pump, if placed | 2198–3048 | 1400–2434 | 850 × 1034 | 0.88 mm² | Its routed high-voltage macro is 831 × 1014 µm. Next to the antifuse, which it could supply on die. Returned to rf-char or cryo-char if not placed. |
 | eFuse, if placed | 1748–2198 | 1400–2434 | 450 × 1034 | 0.47 mm² | Returned to rf-char if not placed. |
+| select register (#7) | 1748–2398 | 2434–3238 | 650 × 804 | 0.52 mm² | Its own block, sized from `sel-reg` (0.50 mm²) with its routing channel. |
+| shared instruments (#17) | 2398–3048 | 2434–3238 | 650 × 804 | 0.52 mm² | Placeholder for the frequency counter, charge-based capacitance drive and current measurement; #17 sizes it. |
+| **Reserve** | 0–1748 | 2100–3238 | 1748 × 1138 | 1.99 mm² | Left unassigned: the measurement bus, power straps and routing between blocks. |
+
+The assigned regions total 10.93 mm² of the 12.92 mm² core (84.6%). The
+reserve is 15.4%, matching the 15% that `optimize.py` holds back (`FILL`).
 
 The measurement bus runs from the north pads across the cryo-char region; the
 blocks that join it should keep their bus taps on their north side.
@@ -113,13 +122,15 @@ specimens need the selection bus) and four **proposed** scores:
 - `ready` (0–1): probability the experiment is clean at the 2026-12-13 freeze.
 
 [`optimize.py`](optimize.py) picks the set with the most `(decides + novel +
-power) × ready` within 85% of the core and the 56 signal pads. It does
+power) × ready` within 85% of the core and the 51 signal pads that are not already taken by
+the five always-present shared pads (`CLK`, `RST_N`, `SPI_SCLK`, `SPI_MOSI`,
+`SPI_MISO`). It does
 arithmetic only; the scores are where the argument belongs, and each block
 owns its rows.
 
 What the first pass shows, with proposed scores and estimated areas:
 
-- **cryo-char's specimens are cheap.** All eleven banks together are
+- **cryo-char's specimens are cheap.** All seven banks together are
   0.53 mm²; they top the learning-per-area ranking and are always chosen.
   What costs area is the infrastructure around them, entered as an estimated
   2.0 mm² until cryo-char breaks it down. Sizing that infrastructure to the
@@ -128,13 +139,23 @@ What the first pass shows, with proposed scores and estimated areas:
   where six probe pads per frame dominated the area. With on-die
   instrumentation those pads go, so rf-char's area should fall well below
   these numbers; its rows are replaced once its revised spec lands.
-- **Pads no longer bind** once the shared buses are in place (about 21 of 56
-  used in the chosen set). Area does.
-- The chosen set at the full budget (10.98 mm²): every cryo-char experiment, its
-  infrastructure, the antifuse core, the select register, rf-char's cut-10
-  base set plus two small add-ons, and the charge pump. It leaves rf-char's
-  6 V RF transistors (`rf-hv`) out by a small margin; that row's scores and
-  the pump's deserve a second look before anything is cut on this basis.
+- **Pads no longer bind** once the shared buses are in place (21 of 51 used in
+  the chosen set, 26 of 56 with the shared pads). Area does.
+- The unconstrained chosen set at the full budget (10.98 mm²): every
+  cryo-char experiment, its infrastructure, the antifuse core, the select
+  register, rf-char's cut-10 base set plus two small add-ons, and the charge
+  pump. It leaves seven rf-char rows out, including the 6 V RF transistors
+  (`rf-hv`).
+- **The optimizer is advisory; `CLAUDE.md` owns the priority order.** The
+  script encodes area, pads and prerequisites only. `CLAUDE.md` says the charge
+  pump (priority 3) is placed only if room remains after rf-char (priority 2),
+  and that a lower item is cut before a higher one is shrunk. Measured with
+  `cp-hv` removed, as that rule would have it: the same value (75.3), 10.77
+  mm², and `rf-sub` recovered (six rf-char rows cut instead of seven). So the
+  pump's place in the chosen set is not a recommendation to place it. The
+  scores of `rf-hv` and the pump deserve a second look before anything is cut
+  on this basis; any change to the priority order is made in `CLAUDE.md`, not
+  here.
 
 Re-run after any row changes: `python3 floorplan/optimize.py [area_mm2]`.
 
