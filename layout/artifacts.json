@@ -1,4 +1,18 @@
 {
   "schema_version": 1,
-  "entries": []
+  "entries": [
+    {
+      "sha256": "2beb3e227ce4ab5b4ae9d10ac67f210f0276b0a979ccd0939ff2c36c61b8345d",
+      "size": 175951580,
+      "kind": "evidence",
+      "producer": {
+        "tool": "librelane",
+        "version": "0.10.1.dev661+g8a9d9252d571",
+        "loom.repo": "2AMLogic/gf180-ws-run3",
+        "commit": "8821739e1b6bb999a2dea5e4f263459ccae5b3af"
+      },
+      "uri": "artifact:evidence/2AMLogic__gf180-ws-run3/2b/2beb3e227ce4ab5b4ae9d10ac67f210f0276b0a979ccd0939ff2c36c61b8345d",
+      "name": "build/20261206-142341-eaf967b-template/chip_top.gds"
+    }
+  ]
 }
