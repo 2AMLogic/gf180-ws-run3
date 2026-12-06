@@ -539,8 +539,10 @@ class GeneratedFilesTest(unittest.TestCase):
         self.assertTrue(all(line.startswith("# ") for line in lines[:first_row]))
 
     def run_cli(self, *args):
+        pad_table = REPO_ROOT / board_pinmap.PAD_TABLE_FILE
+        source = pad_table if pad_table.exists() else FIXTURE
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--pads", str(FIXTURE), *args],
+            [sys.executable, str(SCRIPT), "--pads", str(source), *args],
             capture_output=True,
             text=True,
             check=False,
