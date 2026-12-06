@@ -90,9 +90,9 @@
       "path": "layout/spot.py",
       "source_path": "layout/spot.py",
       "kind": "edited",
-      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes",
+      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes",
       "source_sha256": "e71fc1ef1848b52a1894f43908fe005e802f1ebef9f0b86e6d0de006e23455f9",
-      "sha256": "bb4f427ae71353238bf12e4b338309ba4595a9723fe3382985d41474a22bc08b"
+      "sha256": "3588f87747c4dafa22907d2c3f0f0f34b2fc0cd4870ba230346b9599c147a434"
     },
     {
       "path": "layout/spot_record.py",

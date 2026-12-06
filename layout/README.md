@@ -49,15 +49,16 @@ precheck tree and the PDK it ran.
 
 ```
 layout/build.sh check
-layout/build.sh submit [--group ID] [--probe] [--timeout SECONDS] [--on-demand] [--dry-run]
+layout/build.sh submit [--group ID] [--probe] [--timeout SECONDS] [--on-demand] [--image-profile PROFILE] [--dry-run]
 layout/build.sh collect GROUP [--wait SECONDS]
 layout/build.sh record layout/_work/runs/GROUP/s00 [--as-die]
 ```
 
 `precheck/run.sh` takes the same four steps, with
-`submit --gds FILE --label NAME [--cob] [--id HEX8] [--threads N] [--workers N]`
-and `record SHARD_DIR --is-die`. Both also take `is-die RECORD_ID`, which
-points `layout/die.json` at a record committed earlier.
+`submit --gds FILE --label NAME [--cob] [--id HEX8] [--threads N] [--workers N]
+[--image-profile PROFILE]` and `record SHARD_DIR --is-die`. Both also take
+`is-die RECORD_ID`, which points `layout/die.json` at a record committed
+earlier.
 
 - `check` validates `toolchain.json` and looks every pinned `klt` command up
   in `klt --help`.
@@ -77,6 +78,15 @@ the precheck about 1 h 30 min on the fleet's heavy instances.
 **After two reclaims, submit on-demand.** `--on-demand` needs a submit identity
 allowed `ec2:RunInstances`, which a loom-worker is refused; hand that submit to
 an attended session.
+
+**An integration precheck on a populated die asks for `--image-profile
+heavylong`.** Both jobs launch on the fleet's heavy image, under the `heavy`
+profile's 7200 s cap. The empty template die's precheck used 7149 s of it
+(record `20261206-183426-58091b7-template`), so a die with blocks in it cannot
+count on finishing: a job that runs past its cap is killed with no verdict.
+`heavylong` is the same image under a 28800 s cap. It runs on Spot capacity
+only, so `submit` refuses `--image-profile heavylong --on-demand` before
+anything is staged.
 
 ## What the job does
 
@@ -122,7 +132,8 @@ land together:
 ```
 layout/build.sh submit && layout/build.sh collect GROUP
 layout/build.sh record layout/_work/runs/GROUP/s00 --as-die
-layout/precheck/run.sh submit --gds layout/_work/runs/GROUP/s00/files/build/out/chip_top.gds --label die
+layout/precheck/run.sh submit --gds layout/_work/runs/GROUP/s00/files/build/out/chip_top.gds \
+    --label die --image-profile heavylong
 layout/precheck/run.sh collect GROUP && layout/precheck/run.sh record layout/_work/runs/GROUP/s00 --is-die
 ```
 
