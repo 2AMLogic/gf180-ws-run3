@@ -1,0 +1,37 @@
+# Standalone check of src/sel_reg.sv: lint, synthesis and multi-corner static
+# timing at the die clock. No floorplan, placement or routing, so nothing here
+# touches the chip_top flow. Run it with `make sel-reg-synth`.
+meta:
+  version: 3
+  flow:
+    - Verilator.Lint
+    - Checker.LintTimingConstructs
+    - Checker.LintErrors
+    - Checker.LintWarnings
+    - Yosys.JsonHeader
+    - Yosys.Synthesis
+    - Checker.YosysUnmappedCells
+    - Checker.YosysSynthChecks
+    - Checker.NetlistAssignStatements
+    - OpenROAD.CheckSDCFiles
+    - OpenROAD.STAPrePNR
+    - Checker.SetupViolations
+    - Checker.HoldViolations
+
+DESIGN_NAME: sel_reg
+VERILOG_FILES:
+- dir::../src/sel_reg.sv
+
+# SDC files
+PNR_SDC_FILE: dir::sel_reg.sdc
+SIGNOFF_SDC_FILE: dir::sel_reg.sdc
+FALLBACK_SDC: dir::sel_reg.sdc
+
+# Clock: the 25 MHz die clock, as in config.yaml
+CLOCK_PORT: clk
+CLOCK_NET: clk
+CLOCK_PERIOD: 40
+
+# Two timing corners at a time: the block is small, the default would use
+# every core of the machine
+STA_THREADS: 2

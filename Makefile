@@ -63,6 +63,7 @@ SRAM_DEFINE = SRAM_$(SRAM)
 
 LIBRELANE_OPTS = --pdk ${PDK} --pdk-root ${PDK_ROOT} --manual-pdk --scl ${SCL} --pad ${PAD}
 LIBRELANE_CONFIGS = librelane/slots/slot_${SLOT}.yaml librelane/macros/macros_${MACROS}.yaml librelane/config.yaml
+SEL_REG_CONFIG = librelane/sel_reg_config.yaml
 
 .DEFAULT_GOAL := help
 
@@ -119,6 +120,10 @@ librelane-klayout: clone-pdk defines ## Open the last run in KLayout
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --last-run --flow OpenInKLayout
 .PHONY: librelane-klayout
 
+sel-reg-synth: clone-pdk ## Synthesize sel_reg and check its timing at 25 MHz (no place and route)
+	librelane ${SEL_REG_CONFIG} ${LIBRELANE_OPTS}
+.PHONY: sel-reg-synth
+
 librelane-padring: clone-pdk defines ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
@@ -126,6 +131,10 @@ librelane-padring: clone-pdk defines ## Only create the padring
 sim: clone-pdk defines ## Run RTL simulation with cocotb
 	cd cocotb; PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
 .PHONY: sim
+
+sel-reg-test: ## Run sel_reg RTL simulation with cocotb
+	cd cocotb; SIM=$(or ${SIM},icarus) python3 sel_reg_tb.py
+.PHONY: sel-reg-test
 
 sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-final)
 	cd cocotb; GL=1 PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
