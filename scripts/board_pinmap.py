@@ -53,8 +53,6 @@ Usage, from the repository root::
     python3 scripts/board_pinmap.py [--pads PATH]
 
 The first form regenerates the CSV; the second only checks that it is current.
-Until ``floorplan/pads.csv`` exists, pass
-``--pads tests/fixtures/board_pinmap/pads.csv``.
 """
 
 from __future__ import annotations

@@ -7,10 +7,12 @@ Run from the repository root with:
 
 Only the standard library is used.
 
-The pad table under test is tests/fixtures/board_pinmap/pads.csv until
-floorplan/pads.csv lands. The fixture is a verbatim copy of the proposed
-floorplan/pads.csv at commit ac735c0abae9887f859a9ab894510255091df899 of the
-floorplan proposal; its SHA-256 is pinned below so a silent edit fails.
+The unit tests read tests/fixtures/board_pinmap/pads.csv, a frozen copy of the
+pad table at commit ac735c0abae9887f859a9ab894510255091df899 of the floorplan
+proposal, so they do not change with each pad reassignment. It is not a
+stand-in for floorplan/pads.csv, the real table, which has diverged from it.
+The tests of the committed pin map read the real table. The fixture's SHA-256
+is pinned below so a silent edit fails.
 """
 
 import csv
@@ -37,6 +39,7 @@ NETLIST = UPSTREAM_DIR / "netlist.ipc"
 MOTHERBOARDS = UPSTREAM_DIR / "motherboards.kicad_sch"
 SLOT = REPO_ROOT / board_pinmap.SLOT_FILE
 COMMITTED = REPO_ROOT / board_pinmap.PINMAP_FILE
+PAD_TABLE = REPO_ROOT / board_pinmap.PAD_TABLE_FILE
 
 COLUMNS = [
     "die_pad",
@@ -521,9 +524,7 @@ class HandlingFlagsTest(unittest.TestCase):
 
 class GeneratedFilesTest(unittest.TestCase):
     def test_committed_csv_is_current_for_the_pad_table(self):
-        pad_table = REPO_ROOT / board_pinmap.PAD_TABLE_FILE
-        source = pad_table if pad_table.exists() else FIXTURE
-        pinmap = board_pinmap.generate(source)
+        pinmap = board_pinmap.generate(PAD_TABLE)
         self.assertEqual(
             board_pinmap.render_csv(pinmap),
             read_text(COMMITTED),
@@ -539,10 +540,8 @@ class GeneratedFilesTest(unittest.TestCase):
         self.assertTrue(all(line.startswith("# ") for line in lines[:first_row]))
 
     def run_cli(self, *args):
-        pad_table = REPO_ROOT / board_pinmap.PAD_TABLE_FILE
-        source = pad_table if pad_table.exists() else FIXTURE
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--pads", str(source), *args],
+            [sys.executable, str(SCRIPT), "--pads", str(PAD_TABLE), *args],
             capture_output=True,
             text=True,
             check=False,
