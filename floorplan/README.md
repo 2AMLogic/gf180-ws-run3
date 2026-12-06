@@ -132,10 +132,27 @@ What the first pass shows, with proposed scores and estimated areas:
 
 Re-run after any row changes: `python3 floorplan/optimize.py [area_mm2]`.
 
+### Every block is instrumented experiments, and the die will be full
+
+Operator, 2026-12-06: the antifuse follows the same pattern as cryo-char and
+rf-char, so the question is not what fits but how to spend all of the area.
+Two consequences:
+
+- **Shared instruments, designed once.** A frequency counter, the
+  charge-based capacitance drive and current measurement serve every block
+  (#17), alongside the select register (#7) and the measurement bus. Blocks
+  keep their structures and their on-die references; they do not each build
+  an instrument.
+- **Scalable experiments fill the remainder.** Some experiments gain from
+  replication: breakdown-time and resistance distributions in the antifuse,
+  device mismatch, defect density. Each block marks those, and at the freeze
+  they grow or shrink to absorb whatever area is left, so the final cut
+  changes replica counts rather than removing experiments.
+
 ## Open, for the block repositories
 
 - Each block: confirm its macro outline and pad needs, or say what it needs instead.
 - cryo-char: whether its structures fit 3048 × 1800, and the bus-loading bounds with the other branches added.
-- antifuse: Region I only or the full 32 × 32 (sets two pads); the bare high-voltage pad and its precheck status.
+- antifuse: replace `af-core` with its experiments (gf180-antifuse#779), marking which scale; Region I only or the full 32 × 32 (sets two pads).
 - rf-char: own its rows in `experiments.csv` for the instrumented design: each structure with its method, on-die reference, readout path and area.
 - cryo-char: own its rows: break `cc-infra` down, and say how small it can be for the specimens kept.
