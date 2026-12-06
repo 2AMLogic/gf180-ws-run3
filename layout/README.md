@@ -14,7 +14,7 @@ fleet and bring the evidence back.
 | `jobs/` | What the Spot instance runs. `nix-env.sh` is the bootstrap every job shares. |
 | `spot.py`, `spot_record.py`, `records.py`, `toolchain_pin.py` | The submit, collect and record driver; the record format; the one pin check every runner shares. |
 | `build/records/`, `precheck/records/` | Evidence records, append-only. |
-| `die.json` | The die `main` holds: its GDS by sha256 and the records behind it. Written by the first passing precheck. |
+| `die.json` | The die `main` holds: its GDS by sha256 and the records behind it. Written by a build's `record --as-die` or `is-die`; the precheck's `record --is-die` or `is-die` adds its precheck record. |
 | `artifacts.json` | Every GDS this repository has stored, by sha256. |
 | `_work/` | Scratch, never committed: staged tarballs and collected job outputs. |
 
