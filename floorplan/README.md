@@ -8,7 +8,7 @@ which 18 are fixed power and ground. [`pads.csv`](pads.csv) assigns every one.
 ## Pads are the limit, so the die shares three subsystems
 
 Each block asking for its own pads would need more than the 56 signal
-positions. Three shared subsystems bring the total to 39, leaving 17 spare.
+positions. Three shared subsystems bring the total to 28, leaving 28 spare.
 
 1. **One measurement bus.** The guarded force/sense bus `gf180-cryo-char`
    already designs (F1–F4, S1–S4, GUARD on the north edge, selected by a
@@ -25,6 +25,17 @@ positions. Three shared subsystems bring the total to 39, leaving 17 spare.
    the pump and current converter). `CLK` and `RST_N` are the template's
    pads, shared by every digital block. A block tri-states `MISO` unless
    selected. Separate selects avoid a new die-level register file.
+
+   **cryo-char's selection is driven on die** (operator suggestion,
+   2026-12-06). A small select register on the serial bus, with its own
+   select pad `CS_N_SEL`, drives cryo-char's existing parallel inputs
+   (`ADDR[0:9]`, `MEAS_EN`, `RO_EN`) inside the die. cryo-char's selection
+   logic is unchanged; its 12 input pads become spare. The register is its
+   own block rather than part of the antifuse controller, so a fault in the
+   antifuse logic cannot lock out cryo-char. Requirements: all 12 outputs
+   update together when the frame commits, the reset value is all zeros
+   (code 0 opens every branch), and the register can be read back on `MISO`.
+   `RO_OUT` and `READY` stay on pads.
 3. **RF access without ring pads.** rf-char's RF structures are probed on
    the wafer through ground-signal-ground pads inside the core, so they take
    core area but no ring positions.
@@ -41,17 +52,17 @@ are freed.
 | Owner | Pads | Positions |
 |---|---|---|
 | Template power and ground | 18 | fixed |
-| Shared clock, reset, serial bus | 5 | south |
+| Shared clock, reset, serial bus, select register | 6 | south |
 | Shared measurement bus | 9 | north (cryo-char's existing assignment) |
-| cryo-char selection and outputs | 14 | west inputs, south |
+| cryo-char outputs | 2 | south (`RO_OUT`, `READY`) |
 | antifuse | 7 | 1 select (south), 6 supplies and biases (east) |
 | eFuse, if placed | 2 | 1 select, 1 program rail |
 | charge pump and current converter, if placed | 2 | 1 select, 1 output monitor |
-| Spare | 17 | south 6, east 4, north 7 |
+| Spare | 28 | south 5, east 4, north 7, west 12 |
 
-If pads run short, the first saving is to move cryo-char's 12 parallel
-selection inputs onto the serial bus. That changes a design that is already
-DRC- and LVS-clean, so it is held in reserve.
+The 12 west input positions freed from cryo-char are the reserve. Use them
+for direct access that makes the die easier to debug (for example a bypass for
+the select register), or give them to a block that needs more pads.
 
 ## Core regions
 

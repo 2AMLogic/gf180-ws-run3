@@ -10,7 +10,7 @@ south,8,bidir[5],bidir,antifuse,CS_N_AF,antifuse controller select
 south,9,dvss_pads[0],power,template,DVSS,fixed by the template
 south,10,bidir[6],bidir,efuse-otp,CS_N_EF,eFuse controller select (if placed)
 south,11,bidir[7],bidir,charge-pump / current-adc,CS_N_AUX,pump enable and converter control (if placed)
-south,12,bidir[8],bidir,spare,,unassigned
+south,12,bidir[8],bidir,shared,CS_N_SEL,"select register that drives cryo-char ADDR[0:9], MEAS_EN, RO_EN on die"
 south,13,bidir[9],bidir,spare,,unassigned
 south,14,bidir[10],bidir,spare,,unassigned
 south,15,bidir[11],bidir,spare,,unassigned
@@ -57,19 +57,19 @@ west,1,dvdd_pads[5],power,template,DVDD,fixed by the template
 west,2,dvss_pads[7],power,template,DVSS,fixed by the template
 west,3,vdd_pads[1],power,template,VDD,fixed by the template
 west,4,vss_pads[1],power,template,VSS,fixed by the template
-west,5,inputs[11],inputs,cryo-char,RO_EN,
-west,6,inputs[10],inputs,cryo-char,MEAS_EN,
-west,7,inputs[9],inputs,cryo-char,ADDR[9],selection code bit; shared-bus codes for other blocks use the same address space
-west,8,inputs[8],inputs,cryo-char,ADDR[8],selection code bit; shared-bus codes for other blocks use the same address space
-west,9,inputs[7],inputs,cryo-char,ADDR[7],selection code bit; shared-bus codes for other blocks use the same address space
-west,10,inputs[6],inputs,cryo-char,ADDR[6],selection code bit; shared-bus codes for other blocks use the same address space
+west,5,inputs[11],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,6,inputs[10],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,7,inputs[9],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,8,inputs[8],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,9,inputs[7],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,10,inputs[6],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
 west,11,dvdd_pads[4],power,template,DVDD,fixed by the template
 west,12,dvss_pads[6],power,template,DVSS,fixed by the template
-west,13,inputs[5],inputs,cryo-char,ADDR[5],selection code bit; shared-bus codes for other blocks use the same address space
-west,14,inputs[4],inputs,cryo-char,ADDR[4],selection code bit; shared-bus codes for other blocks use the same address space
-west,15,inputs[3],inputs,cryo-char,ADDR[3],selection code bit; shared-bus codes for other blocks use the same address space
-west,16,inputs[2],inputs,cryo-char,ADDR[2],selection code bit; shared-bus codes for other blocks use the same address space
+west,13,inputs[5],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,14,inputs[4],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,15,inputs[3],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,16,inputs[2],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
 west,17,dvdd_pads[3],power,template,DVDD,fixed by the template
 west,18,dvss_pads[5],power,template,DVSS,fixed by the template
-west,19,inputs[1],inputs,cryo-char,ADDR[1],selection code bit; shared-bus codes for other blocks use the same address space
-west,20,inputs[0],inputs,cryo-char,ADDR[0],selection code bit; shared-bus codes for other blocks use the same address space
+west,19,inputs[1],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
+west,20,inputs[0],inputs,spare,,freed: cryo-char selection is driven on-die by the select register
