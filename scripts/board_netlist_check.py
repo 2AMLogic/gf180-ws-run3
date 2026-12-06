@@ -21,10 +21,10 @@ Program paths
     ``VPP``, ``VPROG`` and ``PUMP_OUT`` each pass through a changeover relay
     whose normally-closed contact is ground and whose coil is off when the
     controller is unpowered, so the unpowered state shorts them and opens each
-    source input. ``VPP`` and ``PUMP_OUT`` carry a TVS diode; ``VPP`` and
-    ``VPROG`` a series resistor from their source connector. ``PUMP_OUT`` also
-    has a series resistor at the mezzanine connector, on the die side of the
-    switch and the TVS, so nothing else conducts onto its die net.
+    source input. ``VPP`` and ``PUMP_OUT`` carry a TVS diode and each has a
+    series resistor at the mezzanine connector, on the die side of the switch,
+    the TVS, the test point and the monitor, so nothing else conducts onto
+    its die net. ``VPROG`` has a series resistor from its source connector.
 
 Control lines, controller and board input
     Each control line has its translator footprint with a 0 ohm bridge, its
@@ -71,8 +71,10 @@ DIE_SUPPLY_IO = "DVDD"
 CONTROLLER_3V3 = "3V3"
 RAIL_NET = "5V_RAIL"
 USB_NET = "VUSB"
-TEENSY_VIN_PAD = "28"
-TEENSY_VUSB_PAD = "29"
+TEENSY_VIN_PAD = "48"
+TEENSY_VUSB_PAD = "49"  # the interior pad beside pads 47 and 48
+TEENSY_3V3_PADS = ("15", "46")
+TEENSY_GND_PADS = ("1", "34", "47")
 
 GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
 TRIAX_FOOTPRINT = "board:Triax_PTFE"
@@ -80,6 +82,7 @@ SHIELD_PREFIX = "SHIELD_"
 
 PUMP_NET = "PUMP_OUT"
 PUMP_PROTECTED = "PUMP_PROT"
+VPP_PROTECTED = "VPP_PROT"
 
 ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
 
@@ -113,21 +116,21 @@ CONTROLLER_TABLE = {
     "8": "T_CLK",
     "10": "T_RST_N",
     "13": "T_SPI_MOSI",
-    "15": "T_SPI_SCLK",
+    "35": "T_SPI_SCLK",
     "12": "T_CS_N_AF",
-    "22": "T_CS_N_EF",
-    "23": "T_CS_N_AUX",
-    "24": "T_CS_N_SEL",
+    "42": "T_CS_N_EF",
+    "43": "T_CS_N_AUX",
+    "44": "T_CS_N_SEL",
     "14": "CTRL_SPI_MISO",
     "11": "CTRL_RO_OUT",
     "9": "CTRL_READY",
-    "16": "VPP_MON",
-    "17": "VPROG_MON",
-    "18": "PUMP_MON",
-    "19": "VDIE_MON",
-    "25": "DIE_PG",
-    "20": "SDA0",
-    "21": "SCL0",
+    "36": "VPP_MON",
+    "37": "VPROG_MON",
+    "38": "PUMP_MON",
+    "39": "VDIE_MON",
+    "45": "DIE_PG",
+    "40": "SDA0",
+    "41": "SCL0",
 }
 CONTROLLER_LINE_COUNT = len(CONTROLLER_TABLE)
 
@@ -584,14 +587,34 @@ def check_pump_series(report, netlist, mezz_ref, pump_pin):
     )
 
 
-def check_program_paths(report, netlist, mezz_ref, pump_pin):
-    vpp_relays = check_relay_short(report, netlist, "VPP")
+def check_vpp_series(report, netlist, mezz_ref, vpp_pin):
+    """The VPP series resistor at the connector, on the die side of the switch, TVS, test point and divider.
+
+    One part limits the program current and protects the die; the source connector reaches the
+    relay's normally-open contact directly.
+    """
+    series = two_pin_between(netlist, PART["r"], "VPP", VPP_PROTECTED)
+    report.check(
+        len(series) == 1,
+        f"VPP: series resistor at the connector between the die net and {VPP_PROTECTED}",
+    )
+    if not series:
+        return
+    on_die = netlist.pins("VPP")
+    others = [n for n in on_die if n[0] not in (mezz_ref, series[0])]
+    report.check(
+        (mezz_ref, str(vpp_pin)) in on_die and len(on_die) == 2 and not others,
+        f"VPP: the die net holds only mezzanine pin {vpp_pin} and the series resistor; "
+        f"the switch, the TVS, the test point and the monitor divider are behind it (found {on_die})",
+    )
+
+
+def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
+    check_vpp_series(report, netlist, mezz_ref, vpp_pin)
+    vpp_relays = check_relay_short(
+        report, netlist, VPP_PROTECTED, no_net_expected="VPP_SRC", label="VPP"
+    )
     if vpp_relays:
-        series = two_pin_between(netlist, PART["r"], "VPP_R", "VPP_SRC")
-        report.check(
-            len(series) == 1 and netlist.net_of(vpp_relays, "14") == "VPP_R",
-            "VPP: series resistor between the source connector and the relay's normally-open contact",
-        )
         sources = [
             ref
             for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
@@ -603,8 +626,8 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin):
             "VPP: its own source connector, none of it on a 0.1 inch header",
         )
     report.check(
-        len(two_pin_between(netlist, PART["d_tvs"], "VPP", GROUND_NET)) == 1,
-        "VPP: low-leakage TVS to ground",
+        len(two_pin_between(netlist, PART["d_tvs"], VPP_PROTECTED, GROUND_NET)) == 1,
+        "VPP: low-leakage TVS to ground behind the series resistor",
     )
 
     vprog_relays = check_relay_short(report, netlist, "VPROG")
@@ -654,7 +677,7 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin):
     )
     buffers = netlist.find(part=PART["opamp"])
     for net, top, div, monitor, plus, minus, out in (
-        ("VPP", "VPP", "VPP_DIV", "VPP_MON", "3", "2", "1"),
+        ("VPP", VPP_PROTECTED, "VPP_DIV", "VPP_MON", "3", "2", "1"),
         ("PUMP_OUT", "PUMP_DIV_IN", "PUMP_DIV", "PUMP_MON", "5", "6", "7"),
     ):
         ok = (
@@ -676,7 +699,11 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin):
         and len(two_pin_between(netlist, PART["r"], "VPROG_MON", GROUND_NET)) == 1,
         "VPROG: monitor divider into the controller's analogue input",
     )
-    for net, label in (("VPP", "VPP"), ("VPROG", "VPROG"), (PUMP_PROTECTED, PUMP_NET)):
+    for net, label in (
+        (VPP_PROTECTED, "VPP"),
+        ("VPROG", "VPROG"),
+        (PUMP_PROTECTED, PUMP_NET),
+    ):
         tps = [
             ref
             for ref, pin in netlist.pins(net)
@@ -708,7 +735,7 @@ def check_control_lines(report, netlist):
                 and netlist.net_of(t, "1") == CONTROLLER_3V3
                 and netlist.net_of(t, "6") == DIE_SUPPLY_IO
                 and netlist.net_of(t, "2") == GROUND_NET
-                and netlist.net_of(t, "5") == (DIE_SUPPLY_IO if driven else GROUND_NET)
+                and netlist.net_of(t, "5") == (CONTROLLER_3V3 if driven else GROUND_NET)
             )
         report.check(
             ok,
@@ -778,7 +805,40 @@ def check_controller(report, netlist):
         + (f": {wrong}" if wrong else ""),
     )
     report.check(
-        netlist.net_of(ref, "26") == CONTROLLER_3V3, "controller 3.3 V output on pad 26"
+        all(netlist.net_of(ref, pad) == CONTROLLER_3V3 for pad in TEENSY_3V3_PADS),
+        f"controller 3.3 V output on pads {' and '.join(TEENSY_3V3_PADS)}",
+    )
+    report.check(
+        all(netlist.net_of(ref, pad) == GROUND_NET for pad in TEENSY_GND_PADS),
+        f"controller ground on pads {', '.join(TEENSY_GND_PADS)}",
+    )
+
+
+def check_power_stage(report, netlist):
+    """The pre-regulator's catch diode and the die supply regulator's ILIM, PGFB and SET pins."""
+    report.check(
+        len(two_pin_between(netlist, PART["d_schottky"], "SW", GROUND_NET)) == 1,
+        "SW: Schottky catch diode, cathode on the switch node, anode on ground "
+        "(the pre-regulator is non-synchronous)",
+    )
+    ldo = netlist.find(part=PART["ldo"])
+    if not report.check(len(ldo) == 1, "one die supply regulator (LT3045)"):
+        return
+    u = ldo[0]
+    report.check(
+        netlist.net_of(u, "5") == GROUND_NET,
+        "die supply regulator: ILIM (pin 5) tied to ground, not floating",
+    )
+    pgfb = netlist.net_of(u, "6")
+    report.check(
+        pgfb != "VDIE_REG"
+        and len(two_pin_between(netlist, PART["r"], "VDIE_REG", pgfb)) == 1
+        and len(two_pin_between(netlist, PART["r"], pgfb, GROUND_NET)) == 1,
+        "die supply regulator: PGFB (pin 6) on a divider from the output, not on the output itself",
+    )
+    report.check(
+        len(two_pin_between(netlist, PART["c"], netlist.net_of(u, "7"), GROUND_NET)) == 1,
+        "die supply regulator: a bypass capacitor from SET (pin 7) to ground",
     )
 
 
@@ -875,7 +935,10 @@ def check_all(netlist, rows, grounds, lib_fp):
     if mezz_ref:
         check_guarded_bus(report, netlist, mezz_ref, pin_of_net)
         check_antifuse_nets(report, netlist, mezz_ref, pin_of_net)
-    check_program_paths(report, netlist, mezz_ref, pin_of_net.get(PUMP_NET))
+    check_program_paths(
+        report, netlist, mezz_ref, pin_of_net.get(PUMP_NET), pin_of_net.get("VPP")
+    )
+    check_power_stage(report, netlist)
     check_control_lines(report, netlist)
     check_controller(report, netlist)
     check_board_input(report, netlist)

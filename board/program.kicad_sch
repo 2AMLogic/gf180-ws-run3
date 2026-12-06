@@ -1567,7 +1567,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "VPP: external source only through J3, a series resistor, then a changeover relay."
+	(text "VPP: external source only through J3, a changeover relay, and a series resistor at"
 		(exclude_from_sim no)
 		(at 38.1 30.48 0)
 		(effects
@@ -1578,7 +1578,7 @@
 		)
 		(uuid "1a6e8fba-972c-5a76-9d34-18cd3df7660f")
 	)
-	(text "Disarmed (unpowered) is the shorted state: common to ground, source input open."
+	(text "the connector on the die side of the relay. Disarmed (unpowered) is the shorted"
 		(exclude_from_sim no)
 		(at 38.1 31.75 0)
 		(effects
@@ -1589,6 +1589,17 @@
 		)
 		(uuid "4a860b33-b3a8-56dc-9199-9e36d2d4906d")
 	)
+	(text "state: common to ground, source input open."
+		(exclude_from_sim no)
+		(at 38.1 33.02 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "152fbb97-d291-5575-ab1b-a543df9ca73a")
+	)
 	(wire
 		(pts
 			(xy 165.1 31.75) (xy 162.56 31.75)
@@ -1597,7 +1608,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d8bcc688-e8d7-57e4-8f8e-bf23d2112aa6")
+		(uuid "d11ff45f-77c3-501c-838e-a55e44212227")
 	)
 	(global_label "VPP_SRC"
 		(shape bidirectional)
@@ -1609,7 +1620,7 @@
 			)
 			(justify left)
 		)
-		(uuid "743e84f4-8dbc-5202-b5fe-d2632a5d50d7")
+		(uuid "67831e1e-ff4e-5f4e-acb8-0fdbc9d38728")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1628,7 +1639,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a8c72a47-a412-5fcb-8674-4b17c581994a")
+		(uuid "e22d8336-3879-5322-990f-54e9ca30100d")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -1640,7 +1651,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e2a1e730-4241-5b57-a8cc-ba4957decd27")
+		(uuid "3e163a7b-f47f-5828-ac3e-09328022493d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1748,9 +1759,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "8f1f2118-8dd9-5812-9e32-db0e2074ac7f")
+		(uuid "752c3d1f-8aac-5de9-8ab9-f1e5877b0d38")
 	)
-	(global_label "VPP_SRC"
+	(global_label "VPP"
 		(shape bidirectional)
 		(at 257.81 31.75 180)
 		(fields_autoplaced yes)
@@ -1760,7 +1771,7 @@
 			)
 			(justify left)
 		)
-		(uuid "7c0b82fe-3fa7-5f99-b91b-0b03df2a90e7")
+		(uuid "9cbe4b8e-2975-5205-9cf7-364bcc2b3b38")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1779,9 +1790,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "6108f4ec-c698-56fd-8717-b3abd15fb08d")
+		(uuid "13a838d7-3e41-5c6c-a210-f454a946c286")
 	)
-	(global_label "VPP_R"
+	(global_label "VPP_PROT"
 		(shape bidirectional)
 		(at 270.51 31.75 0)
 		(fields_autoplaced yes)
@@ -1791,7 +1802,7 @@
 			)
 			(justify left)
 		)
-		(uuid "43a61589-5692-5d8d-93b0-2b8434a62347")
+		(uuid "50e04e6c-16b6-598a-90a1-450df2f081be")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1811,8 +1822,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "f655df34-07d0-5479-8d97-993b690e85f2")
-		(property "Reference" "R38"
+		(uuid "147e1fe5-3c00-5f24-86d9-fd023347f24c")
+		(property "Reference" "R40"
 			(at 266.7 29.21 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1865,7 +1876,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VPP series resistor: program path and connector protection in one part"
+		)		(property "Function" "VPP series resistor at the connector, die side of the relay and the TVS: program path and connector protection in one part"
 			(at 266.7 38.1 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1877,15 +1888,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "b1b9f302-34ac-52d3-a894-5df8b4e97bab")
+			(uuid "82ef3f4f-eebe-5e74-b0d7-6c29612bd88e")
 		)
 		(pin "2"
-			(uuid "87d8ffa3-01ed-548e-870f-e13366863df2")
+			(uuid "343d656b-52db-5381-ac4d-d51a6402fdd4")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R38")
+					(reference "R40")
 					(unit 1)
 				)
 			)
@@ -1893,17 +1904,7 @@
 	)
 	(wire
 		(pts
-			(xy 81.28 60.96) (xy 81.28 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1234d184-9579-58b2-9d51-8bd4093cd7ac")
-	)
-	(wire
-		(pts
-			(xy 81.28 63.5) (xy 76.2 63.5)
+			(xy 81.28 63.5) (xy 81.28 66.04)
 		)
 		(stroke
 			(width 0)
@@ -1911,9 +1912,19 @@
 		)
 		(uuid "79908828-a95b-5ec1-8066-270204ee108f")
 	)
-	(global_label "VPP"
+	(wire
+		(pts
+			(xy 81.28 66.04) (xy 76.2 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f8c77181-cc1f-5b3c-9c3d-957e0b4deeb9")
+	)
+	(global_label "VPP_PROT"
 		(shape bidirectional)
-		(at 76.2 63.5 180)
+		(at 76.2 66.04 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1921,7 +1932,7 @@
 			)
 			(justify left)
 		)
-		(uuid "837167f1-5d62-574b-b8bb-b2d62d077fe7")
+		(uuid "54d6d9e8-e547-5414-9077-7d2ca9b9bd13")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1934,17 +1945,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 45.72) (xy 78.74 43.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b1ed010d-e630-5867-9695-dd14cff2bc79")
-	)
-	(wire
-		(pts
-			(xy 78.74 43.18) (xy 73.66 43.18)
+			(xy 78.74 48.26) (xy 78.74 45.72)
 		)
 		(stroke
 			(width 0)
@@ -1952,9 +1953,19 @@
 		)
 		(uuid "a36dcc68-92f5-59fd-a829-4a4859b99513")
 	)
+	(wire
+		(pts
+			(xy 78.74 45.72) (xy 73.66 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d70f62e9-0d0c-5713-ae1b-62b9beaea73a")
+	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 73.66 43.18 180)
+		(at 73.66 45.72 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1962,7 +1973,7 @@
 			)
 			(justify left)
 		)
-		(uuid "bcc27c5d-b992-5554-8e17-b734b68f96af")
+		(uuid "2eab0bf5-a7c1-57b1-be1d-cde6699be204")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1975,17 +1986,7 @@
 	)
 	(wire
 		(pts
-			(xy 83.82 45.72) (xy 83.82 40.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4095dea5-c0f4-56e4-a840-685df509ec99")
-	)
-	(wire
-		(pts
-			(xy 83.82 40.64) (xy 78.74 40.64)
+			(xy 83.82 48.26) (xy 83.82 43.18)
 		)
 		(stroke
 			(width 0)
@@ -1993,9 +1994,19 @@
 		)
 		(uuid "2b414767-e497-5b28-bee2-207c089216d5")
 	)
-	(global_label "VPP_R"
+	(wire
+		(pts
+			(xy 83.82 43.18) (xy 78.74 43.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "77937fa6-04e1-53a8-84cf-aa1fdc1bd761")
+	)
+	(global_label "VPP_SRC"
 		(shape bidirectional)
-		(at 78.74 40.64 180)
+		(at 78.74 43.18 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2003,7 +2014,7 @@
 			)
 			(justify left)
 		)
-		(uuid "863487c8-bd00-534c-b3f4-d99d1d50ca37")
+		(uuid "2845d110-68b1-5fcb-8fb6-5ae243901181")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2016,17 +2027,7 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 45.72) (xy 71.12 38.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5ce6959f-ac9f-5b9c-898f-be17cfb19e7a")
-	)
-	(wire
-		(pts
-			(xy 71.12 38.1) (xy 66.04 38.1)
+			(xy 71.12 48.26) (xy 71.12 40.64)
 		)
 		(stroke
 			(width 0)
@@ -2034,9 +2035,19 @@
 		)
 		(uuid "91f1c49d-f0d3-51c5-a946-8feb9b3983f5")
 	)
+	(wire
+		(pts
+			(xy 71.12 40.64) (xy 66.04 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "97f33d4a-24e4-5b70-85d1-9d6e2869f793")
+	)
 	(global_label "5V_RAIL"
 		(shape bidirectional)
-		(at 66.04 38.1 180)
+		(at 66.04 40.64 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2044,7 +2055,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8596a2db-7fdc-530b-a320-9d14166e145d")
+		(uuid "f066c8af-f625-59f9-beb7-bc21167fd793")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2057,17 +2068,7 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 60.96) (xy 71.12 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4ffeff93-764f-5c63-9cf3-174af7995df2")
-	)
-	(wire
-		(pts
-			(xy 71.12 66.04) (xy 66.04 66.04)
+			(xy 71.12 63.5) (xy 71.12 68.58)
 		)
 		(stroke
 			(width 0)
@@ -2075,9 +2076,19 @@
 		)
 		(uuid "758e57ef-8bb5-5d18-9e69-49b29fbd0b58")
 	)
+	(wire
+		(pts
+			(xy 71.12 68.58) (xy 66.04 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "40cdd7f1-7a85-56d2-b8f0-ddcd88ba296a")
+	)
 	(global_label "VPP_COIL"
 		(shape bidirectional)
-		(at 66.04 66.04 180)
+		(at 66.04 68.58 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2085,7 +2096,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1ea3f22f-9873-5951-9400-a5bbd9c7a5dd")
+		(uuid "301741a9-cc34-59d8-b694-a2b372655219")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2098,7 +2109,7 @@
 	)
 	(symbol
 		(lib_id "board:Relay_SPDT")
-		(at 76.2 53.34 0)
+		(at 76.2 55.88 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2107,16 +2118,6 @@
 		(fields_autoplaced yes)
 		(uuid "0ba81930-57e3-546f-974e-9d85bcaa855f")
 		(property "Reference" "K1"
-			(at 78.74 50.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "Relay_SPDT_5V_VPP"
 			(at 78.74 53.34 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2126,29 +2127,17 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Relay_THT:Relay_1-Form-C_Schrack-RYII_RM3.2mm"
+		)		(property "Value" "Relay_SPDT_5V_VPP"
 			(at 78.74 55.88 0)
 			(show_name no)
 			(do_not_autoplace no)
-			(hide yes)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(justify left)
 			)
-		)		(property "Datasheet" ""
-			(at 78.74 57.15 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "1 Form C (SPDT) relay: common 11, normally closed 12, normally open 14"
+		)		(property "Footprint" "Relay_THT:Relay_1-Form-C_Schrack-RYII_RM3.2mm"
 			(at 78.74 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2159,8 +2148,30 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VPP shorting switch and source enable"
+		)		(property "Datasheet" ""
 			(at 78.74 59.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "1 Form C (SPDT) relay: common 11, normally closed 12, normally open 14"
+			(at 78.74 60.96 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "VPP shorting switch and source enable"
+			(at 78.74 62.23 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2202,7 +2213,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f70bf238-6bff-5ea9-acc7-c8f15b06f0db")
+		(uuid "fb85f9b6-486f-5bde-b5a0-fc7a10ae3bd0")
 	)
 	(global_label "VPP_EN"
 		(shape bidirectional)
@@ -2214,7 +2225,7 @@
 			)
 			(justify left)
 		)
-		(uuid "cf36ed0f-05d8-5713-9959-ef83cbc373b6")
+		(uuid "02b0be6d-0ad8-5956-adae-9feded89e2bc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2233,7 +2244,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "76d13cc3-ce45-5f07-8c6f-55173246a285")
+		(uuid "99f18f0b-8e2a-52b5-9700-c3e556869f49")
 	)
 	(wire
 		(pts
@@ -2243,7 +2254,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "99f18f0b-8e2a-52b5-9700-c3e556869f49")
+		(uuid "a9ab4a69-6263-5d56-b37a-02a35d2dacbd")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -2255,7 +2266,7 @@
 			)
 			(justify left)
 		)
-		(uuid "12204360-63cc-5aa8-bd1b-c8ca4ce9a925")
+		(uuid "3d1b35b3-1a68-57e1-b407-33190f54adce")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2274,7 +2285,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "0ea48a4a-74b7-5a74-8065-48fca325c4a4")
+		(uuid "14e7f940-14c5-57db-9c36-db36bdd0a9ef")
 	)
 	(wire
 		(pts
@@ -2284,7 +2295,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "14e7f940-14c5-57db-9c36-db36bdd0a9ef")
+		(uuid "89b13ceb-ae28-5557-bd42-63eca02dab06")
 	)
 	(global_label "VPP_COIL"
 		(shape bidirectional)
@@ -2296,7 +2307,7 @@
 			)
 			(justify left)
 		)
-		(uuid "84e9bb9f-744c-5f02-b46d-7fade1742851")
+		(uuid "b33db70a-6f46-5ad4-b2d0-05293b85d9b1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2407,7 +2418,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "4cb5f35b-8237-5a8c-bfeb-9fdd9d142731")
+		(uuid "83c25b65-6237-549a-a171-247a29d6170e")
 	)
 	(global_label "VPP_EN"
 		(shape bidirectional)
@@ -2419,7 +2430,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f999115b-f1bf-5f58-bf1b-c0eb16fff08d")
+		(uuid "7cb8d4f3-0b36-5ede-a4d4-fb156cf5fcc1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2438,7 +2449,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "66ac269a-33cb-5711-9797-145e5cc218ec")
+		(uuid "99ab11db-50b9-5f49-a8ca-849d8cebeb80")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -2450,7 +2461,7 @@
 			)
 			(justify left)
 		)
-		(uuid "baa3b648-a8e3-5fc4-8589-f35a59c7bb0a")
+		(uuid "c22e50c0-cd07-5901-8a42-2e0e16d80d17")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2470,8 +2481,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "2c42afda-2a5a-508a-a887-bc5fd7a54100")
-		(property "Reference" "R39"
+		(uuid "b6456f17-d9a3-5036-baed-fe83de452ff6")
+		(property "Reference" "R41"
 			(at 172.72 40.64 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2536,15 +2547,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "eb84620a-4628-5fd8-8af6-bdd96b052406")
+			(uuid "e2a5303b-13a8-5029-97f0-ee35f27e9502")
 		)
 		(pin "2"
-			(uuid "b99c0189-ca4a-571c-8978-2fcc902b6ede")
+			(uuid "776f9a90-4257-5b07-a97a-e741d3b4a83b")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R39")
+					(reference "R41")
 					(unit 1)
 				)
 			)
@@ -2558,7 +2569,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "fb6f771d-b7c7-54db-b47e-08d4693051f5")
+		(uuid "4921da8e-7532-5945-a758-28049d35db09")
 	)
 	(global_label "5V_RAIL"
 		(shape bidirectional)
@@ -2570,7 +2581,7 @@
 			)
 			(justify left)
 		)
-		(uuid "32a77222-7c89-5fb9-92aa-5d4d6177c980")
+		(uuid "e28e71e7-fccb-5201-8c26-9e53b9fd5ada")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2589,7 +2600,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1659af0a-3357-5333-b475-de1abfaf3e76")
+		(uuid "3ebc9494-da1b-5a0d-91e2-2cd11e7a21aa")
 	)
 	(global_label "VPP_COIL"
 		(shape bidirectional)
@@ -2601,7 +2612,7 @@
 			)
 			(justify left)
 		)
-		(uuid "d445d433-fdc2-566a-8fbb-88c6d92ec967")
+		(uuid "6f6e0e9c-0a57-57fa-a4f8-40de72263bcd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2621,8 +2632,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "7485f7e1-52a0-571f-ba04-ba825391c9f0")
-		(property "Reference" "D14"
+		(uuid "2ebd4f32-ec39-591b-b4fc-b53b89905be8")
+		(property "Reference" "D15"
 			(at 172.72 48.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2687,21 +2698,21 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "06cee712-f1af-5b9d-ac4e-73260cfce96c")
+			(uuid "9c2fdca5-996a-5a12-bb41-3da2cd848194")
 		)
 		(pin "2"
-			(uuid "125a1026-f9a1-5939-a8a4-b8e883004f54")
+			(uuid "dd3fdb6c-91e2-5995-83fd-3709e96695af")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D14")
+					(reference "D15")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(text "VPROG: external source only through J4, a series resistor, then a changeover relay."
+	(text "VPROG: external source only through J4, a changeover relay and a series resistor."
 		(exclude_from_sim no)
 		(at 132.08 57.15 0)
 		(effects
@@ -2710,7 +2721,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ac1da55d-ada1-520c-afd3-9197becaa350")
+		(uuid "507a75b5-6a8d-5912-81ee-ccce220cbbeb")
 	)
 	(text "Disarmed (unpowered) is the shorted state: common to ground, source input open."
 		(exclude_from_sim no)
@@ -2721,7 +2732,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "507a75b5-6a8d-5912-81ee-ccce220cbbeb")
+		(uuid "72c27db8-bc8c-5431-ab0e-380e3b3d3a76")
 	)
 	(wire
 		(pts
@@ -2731,7 +2742,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "fef1dd90-ad76-536d-b076-4c884fca0be4")
+		(uuid "b25b10d9-7287-5ff5-b3f5-ba31f713bf40")
 	)
 	(global_label "VPROG_SRC"
 		(shape bidirectional)
@@ -2743,7 +2754,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9e13fe0a-4a52-5a1a-99db-b8c99143338a")
+		(uuid "16baa567-8de5-5cfe-8b94-253d7a216314")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2762,7 +2773,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1595866c-aacb-5a5c-9901-038e16aaef29")
+		(uuid "c770f0b2-fc15-564f-a8a5-6e2ef2115877")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -2774,7 +2785,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8e140e35-2858-5d05-862e-5ce1cf14ab44")
+		(uuid "086cc7c1-abb5-50c7-b289-4badaef6e1a7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2882,7 +2893,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f0562334-049d-53fa-a068-f216a7bfe441")
+		(uuid "e4f06bfb-e35f-55ca-ba57-d8608b9e6dcb")
 	)
 	(global_label "VPROG_SRC"
 		(shape bidirectional)
@@ -2894,7 +2905,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c4ced4eb-941a-5b60-8027-b53c8df78cbb")
+		(uuid "24cae98e-0a88-5c39-b951-c3f9e8328890")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2913,7 +2924,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "290ee3ce-43ae-53dd-b6c2-b7e457514405")
+		(uuid "41de89e9-d7d1-56fe-82b5-f087b263ed0c")
 	)
 	(global_label "VPROG_R"
 		(shape bidirectional)
@@ -2925,7 +2936,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c25c319f-8a62-5be6-ac0d-b33e01b93bae")
+		(uuid "84297045-6f52-5166-9373-afcb66ec5a8a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2945,8 +2956,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "147e1fe5-3c00-5f24-86d9-fd023347f24c")
-		(property "Reference" "R40"
+		(uuid "addfd792-df6f-584e-a49b-2c875b1731b3")
+		(property "Reference" "R42"
 			(at 172.72 62.23 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3011,15 +3022,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "82ef3f4f-eebe-5e74-b0d7-6c29612bd88e")
+			(uuid "8367cd0e-5204-58cf-897b-192b85430d9a")
 		)
 		(pin "2"
-			(uuid "343d656b-52db-5381-ac4d-d51a6402fdd4")
+			(uuid "5857a8ff-c72f-5b09-a66b-b35b965e89ac")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R40")
+					(reference "R42")
 					(unit 1)
 				)
 			)
@@ -3033,7 +3044,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "651a217d-00eb-5572-aefa-1a57e91e7527")
+		(uuid "7ae98042-0d6f-5ac3-b956-70510de4cd28")
 	)
 	(wire
 		(pts
@@ -3043,7 +3054,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7ae98042-0d6f-5ac3-b956-70510de4cd28")
+		(uuid "f720e3cf-57bc-58d9-ac38-874f90e90838")
 	)
 	(global_label "VPROG"
 		(shape bidirectional)
@@ -3055,7 +3066,7 @@
 			)
 			(justify left)
 		)
-		(uuid "4a64a2e6-c429-5fc3-9276-35fc443576da")
+		(uuid "2cc45e4a-b328-5a3a-8b06-fb0a77128d10")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3074,7 +3085,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3ee4350b-c404-5cfd-8539-23f74200fc28")
+		(uuid "e960bf95-932a-5f40-a59b-8945c757b340")
 	)
 	(wire
 		(pts
@@ -3084,7 +3095,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "e960bf95-932a-5f40-a59b-8945c757b340")
+		(uuid "e3512e24-8448-5ac6-8872-e409471a7707")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -3096,7 +3107,7 @@
 			)
 			(justify left)
 		)
-		(uuid "474e4ed1-ed63-57d0-9996-e3ae25732022")
+		(uuid "045f26a5-1b4d-57a4-8602-e263182fa451")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3115,7 +3126,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "681ce3a6-93c9-5a6d-9a7f-55971d50e088")
+		(uuid "cac4afc8-a55f-5e53-81e3-e9faef4401f8")
 	)
 	(wire
 		(pts
@@ -3125,7 +3136,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "cac4afc8-a55f-5e53-81e3-e9faef4401f8")
+		(uuid "fa188da9-e0b1-54e0-8e63-f1d8309bd4e2")
 	)
 	(global_label "VPROG_R"
 		(shape bidirectional)
@@ -3137,7 +3148,7 @@
 			)
 			(justify left)
 		)
-		(uuid "85493183-f0cf-5d79-a418-72718fc9c9d2")
+		(uuid "2bd1488c-4c13-5416-9dd1-edc0c76d0782")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3156,7 +3167,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1e6dfa0c-7ed4-5aa9-9f14-641c71649193")
+		(uuid "04c51cc5-2b28-5802-8ce0-2b00b8465b7b")
 	)
 	(wire
 		(pts
@@ -3166,7 +3177,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "04c51cc5-2b28-5802-8ce0-2b00b8465b7b")
+		(uuid "a12e1e90-12df-53ce-8dd4-a3d407055326")
 	)
 	(global_label "5V_RAIL"
 		(shape bidirectional)
@@ -3178,7 +3189,7 @@
 			)
 			(justify left)
 		)
-		(uuid "69d6abe6-b05c-52ab-8518-6658987d4c82")
+		(uuid "4e432760-588b-5aa9-b1a7-397c2edc8b72")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3197,7 +3208,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "9b42e735-8587-5bd5-a2a5-28de27781bb7")
+		(uuid "67a20c25-dfa0-5dd7-b27a-91760e895b3f")
 	)
 	(wire
 		(pts
@@ -3207,7 +3218,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "67a20c25-dfa0-5dd7-b27a-91760e895b3f")
+		(uuid "c41efc60-a678-5a24-9a23-5d20489e527b")
 	)
 	(global_label "VPROG_COIL"
 		(shape bidirectional)
@@ -3219,7 +3230,7 @@
 			)
 			(justify left)
 		)
-		(uuid "219b0b17-b165-5cc1-9043-e83f21165c5a")
+		(uuid "cc4ff93c-1ee5-56fa-9a3c-a639a8a9278b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3336,7 +3347,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7cfee7be-087f-5760-a124-807a55f6dd25")
+		(uuid "b32930e9-f389-5e57-bee9-f07dddb1436b")
 	)
 	(global_label "VPROG_EN"
 		(shape bidirectional)
@@ -3348,7 +3359,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e14932cc-2476-5a68-a7ef-f943f57d0782")
+		(uuid "6b7efcea-b356-59ea-a4a9-3e9d4b628869")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3367,7 +3378,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "0a6d211e-243e-5676-9aa5-453dd2cd7fd7")
+		(uuid "8d4ae570-a50f-50ac-a0c7-7a563712d440")
 	)
 	(wire
 		(pts
@@ -3377,7 +3388,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "8d4ae570-a50f-50ac-a0c7-7a563712d440")
+		(uuid "b71f9232-03aa-53d8-99df-1d2067277c59")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -3389,7 +3400,7 @@
 			)
 			(justify left)
 		)
-		(uuid "32f47b67-5fad-5d66-a50c-45c1f7f2f711")
+		(uuid "03c6d5f7-2b1e-5a23-9c7d-2c0746451e78")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3408,7 +3419,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "35932089-0bde-5e0e-8ded-a66d4b54788b")
+		(uuid "7df45efc-a472-5059-b82c-7ff78d82d991")
 	)
 	(wire
 		(pts
@@ -3418,7 +3429,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7df45efc-a472-5059-b82c-7ff78d82d991")
+		(uuid "153f107f-0ae6-55da-8fd5-4fe838952a11")
 	)
 	(global_label "VPROG_COIL"
 		(shape bidirectional)
@@ -3430,7 +3441,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f1c39ba3-9048-5d3b-84c4-75046dcc5263")
+		(uuid "5ecdf494-95dc-5282-86c7-69a7684aed68")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3535,17 +3546,17 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 74.93) (xy 69.85 74.93)
+			(xy 72.39 76.2) (xy 69.85 76.2)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6b23dc1e-bb5a-550d-a34e-ef489faf521d")
+		(uuid "e9e8965b-5f06-5875-b481-9b1109e3b38b")
 	)
 	(global_label "VPROG_EN"
 		(shape bidirectional)
-		(at 69.85 74.93 180)
+		(at 69.85 76.2 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3553,7 +3564,7 @@
 			)
 			(justify left)
 		)
-		(uuid "ca97b07e-1138-568c-befe-d9eab99a8b1c")
+		(uuid "5f7d0744-426f-537f-b25b-5e6c136a634a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3566,17 +3577,17 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 74.93) (xy 82.55 74.93)
+			(xy 80.01 76.2) (xy 82.55 76.2)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "fe935029-621d-5971-b39e-2677cde1484b")
+		(uuid "3004f8ed-d908-5051-bbd3-8139d2d4d71c")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 82.55 74.93 0)
+		(at 82.55 76.2 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3584,7 +3595,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3bdf8705-0d3c-5a02-b37f-659e5f79812f")
+		(uuid "48af7c3f-dcab-54ea-9537-a4bd7bba5864")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3597,16 +3608,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 76.2 74.93 90)
+		(at 76.2 76.2 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "b6456f17-d9a3-5036-baed-fe83de452ff6")
-		(property "Reference" "R41"
-			(at 78.74 72.39 0)
+		(uuid "ac5e3a18-3b98-56c6-b3b2-c2934362bba2")
+		(property "Reference" "R43"
+			(at 78.74 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3616,7 +3627,7 @@
 				(justify left)
 			)
 		)		(property "Value" "100k"
-			(at 78.74 74.93 0)
+			(at 78.74 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3626,17 +3637,6 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 78.74 77.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
 			(at 78.74 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3647,7 +3647,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" ""
+		)		(property "Datasheet" ""
 			(at 78.74 80.01 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3658,7 +3658,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VPROG relay driver gate pull-down: disarmed when the controller is unpowered"
+		)		(property "Description" ""
 			(at 78.74 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3669,16 +3669,27 @@
 				)
 				(justify left)
 			)
+		)		(property "Function" "VPROG relay driver gate pull-down: disarmed when the controller is unpowered"
+			(at 78.74 82.55 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
-			(uuid "e2a5303b-13a8-5029-97f0-ee35f27e9502")
+			(uuid "7d33995b-058b-5f98-b7d1-573d275d1804")
 		)
 		(pin "2"
-			(uuid "776f9a90-4257-5b07-a97a-e741d3b4a83b")
+			(uuid "199e9f7d-14c4-5744-aa99-de953ed6606a")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R41")
+					(reference "R43")
 					(unit 1)
 				)
 			)
@@ -3686,17 +3697,17 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 82.55) (xy 69.85 82.55)
+			(xy 72.39 83.82) (xy 69.85 83.82)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1540ab00-c14a-5dcf-b856-61aac4762873")
+		(uuid "99ccfc4f-6ddf-539b-a598-33e9f8754b08")
 	)
 	(global_label "5V_RAIL"
 		(shape bidirectional)
-		(at 69.85 82.55 180)
+		(at 69.85 83.82 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3704,7 +3715,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8e1c1284-3ee4-50ec-a48b-ad04659b7941")
+		(uuid "62ecfbfe-6e9b-507c-9228-ddc0fb32f672")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3717,17 +3728,17 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 82.55) (xy 82.55 82.55)
+			(xy 80.01 83.82) (xy 82.55 83.82)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "03453475-4372-5dcf-9bb7-5c28d456efce")
+		(uuid "75ff2a1d-3f2b-5412-a973-6db6c5bf8b56")
 	)
 	(global_label "VPROG_COIL"
 		(shape bidirectional)
-		(at 82.55 82.55 0)
+		(at 82.55 83.82 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3735,7 +3746,7 @@
 			)
 			(justify left)
 		)
-		(uuid "936943a4-3141-55ce-a1ac-3cd196df569e")
+		(uuid "0d00061b-fb4e-5d27-91a3-97817f0b9c17")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3748,16 +3759,16 @@
 	)
 	(symbol
 		(lib_id "board:D_Schottky")
-		(at 76.2 82.55 0)
+		(at 76.2 83.82 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "2ebd4f32-ec39-591b-b4fc-b53b89905be8")
-		(property "Reference" "D15"
-			(at 78.74 80.01 0)
+		(uuid "61d0ee9e-31ae-56fb-bbae-1a198d784fc9")
+		(property "Reference" "D16"
+			(at 78.74 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3767,7 +3778,7 @@
 				(justify left)
 			)
 		)		(property "Value" "1N4148"
-			(at 78.74 82.55 0)
+			(at 78.74 83.82 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3777,17 +3788,6 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Diode_SMD:D_SOD-323"
-			(at 78.74 85.09 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
 			(at 78.74 86.36 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3798,7 +3798,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" ""
+		)		(property "Datasheet" ""
 			(at 78.74 87.63 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3809,7 +3809,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VPROG relay coil flyback diode"
+		)		(property "Description" ""
 			(at 78.74 88.9 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3820,33 +3820,33 @@
 				)
 				(justify left)
 			)
+		)		(property "Function" "VPROG relay coil flyback diode"
+			(at 78.74 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
-			(uuid "9c2fdca5-996a-5a12-bb41-3da2cd848194")
+			(uuid "41046184-01ac-5a01-81a7-657bfa5ba290")
 		)
 		(pin "2"
-			(uuid "dd3fdb6c-91e2-5995-83fd-3709e96695af")
+			(uuid "4336f851-c11f-5e47-8d99-82d088a8cc80")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D15")
+					(reference "D16")
 					(unit 1)
 				)
 			)
 		)
 	)
 	(text "PUMP_OUT: monitored only, never driven. The relay shorts it to ground unless the"
-		(exclude_from_sim no)
-		(at 38.1 88.9 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "e6744aee-a1fb-52f1-9cb4-d75b8b888029")
-	)
-	(text "controller is measuring; the divider takes 5 uA at 10 V, under the pump's 250 uA"
 		(exclude_from_sim no)
 		(at 38.1 90.17 0)
 		(effects
@@ -3857,7 +3857,7 @@
 		)
 		(uuid "c82aa9d6-be55-53e7-b766-f6585a95e29e")
 	)
-	(text "rated load. A series resistor at the connector keeps the switch, the TVS, the test"
+	(text "controller is measuring; the divider takes 5 uA at 10 V, under the pump's 250 uA"
 		(exclude_from_sim no)
 		(at 38.1 92.71 0)
 		(effects
@@ -3868,7 +3868,7 @@
 		)
 		(uuid "a71e134d-3c7b-5a46-b22d-67a4b6f770a6")
 	)
-	(text "point and the monitor connector off the die net."
+	(text "rated load. A series resistor at the connector keeps the switch, the TVS, the test"
 		(exclude_from_sim no)
 		(at 38.1 93.98 0)
 		(effects
@@ -3879,6 +3879,17 @@
 		)
 		(uuid "67daba97-582b-5c38-8d3f-84acd364a338")
 	)
+	(text "point and the monitor connector off the die net."
+		(exclude_from_sim no)
+		(at 38.1 95.25 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "02f4b73f-9b9b-5bba-b081-0df178f6da24")
+	)
 	(wire
 		(pts
 			(xy 269.24 120.65) (xy 269.24 123.19)
@@ -3887,7 +3898,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "09742a5d-39ea-5dbd-bc92-e8c935eb2278")
+		(uuid "bfd07bc0-2796-5975-a7e6-bc9e72386557")
 	)
 	(wire
 		(pts
@@ -3897,7 +3908,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "bfd07bc0-2796-5975-a7e6-bc9e72386557")
+		(uuid "1af4b53a-516f-50fa-94da-613da1724890")
 	)
 	(global_label "PUMP_PROT"
 		(shape bidirectional)
@@ -3909,7 +3920,7 @@
 			)
 			(justify left)
 		)
-		(uuid "91663621-bdb4-564b-bf70-0363d2eac44c")
+		(uuid "6e0ff4ee-9549-578d-bc92-6318df1a485b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3928,7 +3939,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ba085d43-3757-5500-af7e-1e8c6923e39e")
+		(uuid "ef8bd370-6059-52a8-8e33-966bd6224e62")
 	)
 	(wire
 		(pts
@@ -3938,7 +3949,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ef8bd370-6059-52a8-8e33-966bd6224e62")
+		(uuid "0b02936d-b5a5-53bc-b9b8-9bb2dc0adf32")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -3950,7 +3961,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9cbf134e-52af-5b21-a43d-0e6b703b7de9")
+		(uuid "1675166f-9703-5388-a40f-7fa3ad23525b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3969,7 +3980,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "4597f93e-aa8b-540f-9689-284ab7f9c689")
+		(uuid "5c75c6d3-0f48-5afd-882d-4ca7d6124889")
 	)
 	(wire
 		(pts
@@ -3979,7 +3990,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "5c75c6d3-0f48-5afd-882d-4ca7d6124889")
+		(uuid "99e7d06c-4835-5d43-a8d3-64abd33dfefb")
 	)
 	(global_label "PUMP_DIV_IN"
 		(shape bidirectional)
@@ -3991,7 +4002,7 @@
 			)
 			(justify left)
 		)
-		(uuid "95e6f117-24e0-5b25-97d9-18251b336f3b")
+		(uuid "a4ab4277-f828-5c58-81cb-c6740044346c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4010,7 +4021,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "33afd0e1-be93-591c-9697-69276426539b")
+		(uuid "05a4733b-3ffb-5915-aee7-84d792f25655")
 	)
 	(wire
 		(pts
@@ -4020,7 +4031,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "05a4733b-3ffb-5915-aee7-84d792f25655")
+		(uuid "ab00c051-82dc-5be3-a4e3-2961d06769b2")
 	)
 	(global_label "5V_RAIL"
 		(shape bidirectional)
@@ -4032,7 +4043,7 @@
 			)
 			(justify left)
 		)
-		(uuid "489df00f-bffa-52c8-b223-6ded561c36e9")
+		(uuid "5cd2e20c-2d4f-5d12-b8fe-8df31e9f4774")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4051,7 +4062,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "26c2ab95-8893-5921-8314-103fa559bf40")
+		(uuid "1315f988-c827-5f77-aa30-9915d9a46a91")
 	)
 	(wire
 		(pts
@@ -4061,7 +4072,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "1315f988-c827-5f77-aa30-9915d9a46a91")
+		(uuid "6b9771f0-2c31-584c-bcab-9cb1ddd17ccd")
 	)
 	(global_label "PUMP_COIL"
 		(shape bidirectional)
@@ -4073,7 +4084,7 @@
 			)
 			(justify left)
 		)
-		(uuid "ebcb5b06-5c5e-5219-917e-172b6f797e63")
+		(uuid "ac90f1a0-8b4c-54de-9020-f941f34fc489")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4184,17 +4195,17 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 107.95) (xy 68.58 107.95)
+			(xy 71.12 109.22) (xy 68.58 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "62fc1d3c-b480-5e62-8c69-4d6fee5d5f70")
+		(uuid "394f2c95-aa98-5bd9-be1e-1e11a4737462")
 	)
 	(global_label "PUMP_SW"
 		(shape bidirectional)
-		(at 68.58 107.95 180)
+		(at 68.58 109.22 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4202,7 +4213,7 @@
 			)
 			(justify left)
 		)
-		(uuid "892bd659-cd71-568d-bbeb-5c11533b5760")
+		(uuid "ead9c3a6-4a29-5f32-bd78-81cde925caf6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4215,17 +4226,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 113.03) (xy 78.74 115.57)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "631390f1-ad22-5cf0-8ce9-5a18d89b5682")
-	)
-	(wire
-		(pts
-			(xy 78.74 115.57) (xy 73.66 115.57)
+			(xy 78.74 114.3) (xy 78.74 116.84)
 		)
 		(stroke
 			(width 0)
@@ -4233,9 +4234,19 @@
 		)
 		(uuid "3a8908b3-c5f8-58c6-be46-d4e6c5fea1d5")
 	)
+	(wire
+		(pts
+			(xy 78.74 116.84) (xy 73.66 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f1db5896-f726-57a2-8f86-711460999bdc")
+	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 73.66 115.57 180)
+		(at 73.66 116.84 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4243,7 +4254,7 @@
 			)
 			(justify left)
 		)
-		(uuid "55e84888-72bd-5e71-8c7e-4f6a59b8a5f5")
+		(uuid "f1ccea67-8173-58c5-88c5-6f3bffc88df9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4256,17 +4267,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 102.87) (xy 78.74 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "21bce027-b552-5e15-969c-6bf5e56dd630")
-	)
-	(wire
-		(pts
-			(xy 78.74 100.33) (xy 73.66 100.33)
+			(xy 78.74 104.14) (xy 78.74 101.6)
 		)
 		(stroke
 			(width 0)
@@ -4274,9 +4275,19 @@
 		)
 		(uuid "17aafd6b-71df-5ee5-ae8f-85137aa6357c")
 	)
+	(wire
+		(pts
+			(xy 78.74 101.6) (xy 73.66 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ec26f625-00ac-56d8-86ef-43c1c4710929")
+	)
 	(global_label "PUMP_COIL"
 		(shape bidirectional)
-		(at 73.66 100.33 180)
+		(at 73.66 101.6 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4284,7 +4295,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3c28c580-3e90-50e1-a157-75fe11cfb1be")
+		(uuid "de4b948c-e7cd-5c11-9c5e-553e3f8bb946")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4297,7 +4308,7 @@
 	)
 	(symbol
 		(lib_id "board:Q_NMOS_GSD")
-		(at 76.2 107.95 0)
+		(at 76.2 109.22 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -4306,7 +4317,7 @@
 		(fields_autoplaced yes)
 		(uuid "dcca8bbe-075c-5ce6-b181-b1bfb56cbff5")
 		(property "Reference" "Q5"
-			(at 78.74 105.41 0)
+			(at 78.74 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4316,7 +4327,7 @@
 				(justify left)
 			)
 		)		(property "Value" "2N7002"
-			(at 78.74 107.95 0)
+			(at 78.74 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4326,17 +4337,6 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 78.74 110.49 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
 			(at 78.74 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4347,7 +4347,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" ""
+		)		(property "Datasheet" ""
 			(at 78.74 113.03 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4358,8 +4358,19 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "PUMP_OUT relay driver"
+		)		(property "Description" ""
 			(at 78.74 114.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "PUMP_OUT relay driver"
+			(at 78.74 115.57 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -4395,7 +4406,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "e30f3801-c23b-5cdb-a74b-7e5a6ea795e0")
+		(uuid "4b1a358e-190c-5cf2-ba94-3dc458bd6510")
 	)
 	(global_label "PUMP_SW"
 		(shape bidirectional)
@@ -4407,7 +4418,7 @@
 			)
 			(justify left)
 		)
-		(uuid "73d77434-80be-5d2b-a83f-faddb8de1319")
+		(uuid "8b138cb7-7e34-5094-97b6-8f4ee10c3901")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4426,7 +4437,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "de8be4fe-d57e-5bbb-a950-c61ea91abfde")
+		(uuid "fa427ab6-1849-563a-b943-011013e7593d")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -4438,7 +4449,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e0f40c67-9a3c-542d-a150-1f5c00fd2db3")
+		(uuid "20a5ae6a-7ce1-58aa-85b2-ac85a86080bf")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4458,8 +4469,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "addfd792-df6f-584e-a49b-2c875b1731b3")
-		(property "Reference" "R42"
+		(uuid "936db5bb-974d-5aef-8ac3-262c531626e5")
+		(property "Reference" "R44"
 			(at 172.72 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4524,15 +4535,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "8367cd0e-5204-58cf-897b-192b85430d9a")
+			(uuid "b7cfef67-aadb-571d-a59e-5d2394a6de00")
 		)
 		(pin "2"
-			(uuid "5857a8ff-c72f-5b09-a66b-b35b965e89ac")
+			(uuid "1317cee7-0eb9-5e1e-bed5-b00b055ad4d3")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R42")
+					(reference "R44")
 					(unit 1)
 				)
 			)
@@ -4546,7 +4557,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "986ca48b-83c0-52de-85f7-b11de8a78c50")
+		(uuid "d7cbaa4e-a043-5a2a-a777-997698599c5b")
 	)
 	(global_label "5V_RAIL"
 		(shape bidirectional)
@@ -4558,7 +4569,7 @@
 			)
 			(justify left)
 		)
-		(uuid "cf923bfa-b433-5081-bfdc-264719739b1f")
+		(uuid "4876f1ec-5909-550f-ad3b-3f93c510fc9e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4577,7 +4588,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a0f47bf1-430b-563f-90ff-1c942f1b0160")
+		(uuid "d5128156-22ef-5e50-8875-b3dda52b1728")
 	)
 	(global_label "PUMP_COIL"
 		(shape bidirectional)
@@ -4589,7 +4600,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9d529dcf-89c1-5964-888c-1930980e3eb8")
+		(uuid "6559a1ab-b9c9-5a60-b157-be5d786de534")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4609,8 +4620,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "61d0ee9e-31ae-56fb-bbae-1a198d784fc9")
-		(property "Reference" "D16"
+		(uuid "aea60ee7-1471-5804-9858-69bb57e4ff7a")
+		(property "Reference" "D17"
 			(at 172.72 115.57 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4675,15 +4686,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "41046184-01ac-5a01-81a7-657bfa5ba290")
+			(uuid "79cd5c25-d5b2-5497-b996-4d583665c611")
 		)
 		(pin "2"
-			(uuid "4336f851-c11f-5e47-8d99-82d088a8cc80")
+			(uuid "e2ac4604-5f3b-567f-a344-0dd7c3a3e182")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D16")
+					(reference "D17")
 					(unit 1)
 				)
 			)
@@ -4691,17 +4702,17 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 123.19) (xy 68.58 123.19)
+			(xy 71.12 125.73) (xy 68.58 125.73)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "0dc03322-9843-524b-af46-cc0dbc453ec9")
+		(uuid "17b86f90-1465-5835-8721-00bf0d340daf")
 	)
 	(global_label "PUMP_PROT"
 		(shape bidirectional)
-		(at 68.58 123.19 180)
+		(at 68.58 125.73 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4709,7 +4720,7 @@
 			)
 			(justify left)
 		)
-		(uuid "afac7487-3e71-54c0-992f-d932c54240d1")
+		(uuid "d547d045-7cdf-5b78-9dec-fc9049662e2f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4722,17 +4733,17 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 125.73) (xy 68.58 125.73)
+			(xy 71.12 128.27) (xy 68.58 128.27)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ef7d6d94-5fe8-5b73-80bf-bc7aa881e4ba")
+		(uuid "b3de9e90-2765-5b56-bb67-ab2ec98538ff")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 68.58 125.73 180)
+		(at 68.58 128.27 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4740,7 +4751,7 @@
 			)
 			(justify left)
 		)
-		(uuid "0a649405-261c-5b2d-9610-8b95f16c39bc")
+		(uuid "4f262421-3993-597d-8f2b-f52fa7b514cc")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4753,7 +4764,7 @@
 	)
 	(symbol
 		(lib_id "board:Conn_01x02")
-		(at 76.2 123.19 0)
+		(at 76.2 125.73 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -4762,16 +4773,6 @@
 		(fields_autoplaced yes)
 		(uuid "8b4ff5fd-4666-5432-8679-e7c0e7d2f4bd")
 		(property "Reference" "J5"
-			(at 78.74 120.65 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "PUMP_OUT_monitor"
 			(at 78.74 123.19 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4781,29 +4782,17 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal"
+		)		(property "Value" "PUMP_OUT_monitor"
 			(at 78.74 125.73 0)
 			(show_name no)
 			(do_not_autoplace no)
-			(hide yes)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(justify left)
 			)
-		)		(property "Datasheet" ""
-			(at 78.74 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
+		)		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal"
 			(at 78.74 128.27 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4814,8 +4803,30 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven"
+		)		(property "Datasheet" ""
 			(at 78.74 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 78.74 130.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven"
+			(at 78.74 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -4849,7 +4860,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "356b98b3-6e20-516b-85f4-1a84594be207")
+		(uuid "7ef051e9-4693-5072-a55a-3b382ae81d8c")
 	)
 	(text "PUMP_OUT to ground, standoff just above the 16 V maximum program voltage, and on"
 		(exclude_from_sim no)
@@ -4860,22 +4871,11 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7ef051e9-4693-5072-a55a-3b382ae81d8c")
-	)
-	(text "PUMP_OUT a series resistor at the connector, on the die side of the switch and the"
-		(exclude_from_sim no)
-		(at 132.08 127 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left bottom)
-		)
 		(uuid "344e6940-c5f2-5965-8775-c9950c39f876")
 	)
-	(text "TVS."
+	(text "each a series resistor at the connector, on the die side of the switch and the TVS."
 		(exclude_from_sim no)
-		(at 132.08 128.27 0)
+		(at 132.08 127 0)
 		(effects
 			(font
 				(size 1 1)
@@ -4894,7 +4894,7 @@
 		)
 		(uuid "a681aa0a-afc4-5d3b-85c4-8edc321c500b")
 	)
-	(global_label "VPP"
+	(global_label "VPP_PROT"
 		(shape bidirectional)
 		(at 257.81 133.35 180)
 		(fields_autoplaced yes)
@@ -4955,8 +4955,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "aea60ee7-1471-5804-9858-69bb57e4ff7a")
-		(property "Reference" "D17"
+		(uuid "cc52e416-509a-5f54-abb7-5d1a71d02d77")
+		(property "Reference" "D18"
 			(at 266.7 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5009,159 +5009,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Low-leakage TVS on VPP at the board connector"
+		)		(property "Function" "Low-leakage TVS on VPP at the board connector, behind the series resistor"
 			(at 266.7 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "79cd5c25-d5b2-5497-b996-4d583665c611")
-		)
-		(pin "2"
-			(uuid "e2ac4604-5f3b-567f-a344-0dd7c3a3e182")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D17")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 72.39 134.62) (xy 69.85 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4e80da37-ad7e-5e55-9329-f49dda4bbe53")
-	)
-	(global_label "PUMP_PROT"
-		(shape bidirectional)
-		(at 69.85 134.62 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "83f90975-7e07-5403-81e0-d8f310738ae0")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 80.01 134.62) (xy 82.55 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a9fb591c-5658-5047-8c5c-d591372c5a2c")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 82.55 134.62 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "cc9e2f67-9c6b-54c6-8629-46ce6403cf75")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:D_TVS")
-		(at 76.2 134.62 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "cc52e416-509a-5f54-abb7-5d1a71d02d77")
-		(property "Reference" "D18"
-			(at 78.74 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "SMAJ18A"
-			(at 78.74 134.62 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Diode_SMD:D_SMA"
-			(at 78.74 137.16 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 78.74 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Low-leakage TVS diode, 18 V standoff"
-			(at 78.74 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Low-leakage TVS on PUMP_OUT at the board connector"
-			(at 78.74 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5188,7 +5037,158 @@
 	)
 	(wire
 		(pts
-			(xy 166.37 134.62) (xy 163.83 134.62)
+			(xy 166.37 133.35) (xy 163.83 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4e80da37-ad7e-5e55-9329-f49dda4bbe53")
+	)
+	(global_label "PUMP_PROT"
+		(shape bidirectional)
+		(at 163.83 133.35 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "83f90975-7e07-5403-81e0-d8f310738ae0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 133.35) (xy 176.53 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a9fb591c-5658-5047-8c5c-d591372c5a2c")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 176.53 133.35 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "cc9e2f67-9c6b-54c6-8629-46ce6403cf75")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_TVS")
+		(at 170.18 133.35 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "0f9bf524-75c0-5bac-b646-af2539cbce2b")
+		(property "Reference" "D19"
+			(at 172.72 130.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "SMAJ18A"
+			(at 172.72 133.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SMA"
+			(at 172.72 135.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 137.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "Low-leakage TVS diode, 18 V standoff"
+			(at 172.72 138.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Low-leakage TVS on PUMP_OUT at the board connector"
+			(at 172.72 139.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "1855d748-ac1b-5c17-b38d-bae043aea001")
+		)
+		(pin "2"
+			(uuid "ff5677c6-b1a9-5ebd-bc25-1771def6d990")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D19")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 72.39 135.89) (xy 69.85 135.89)
 		)
 		(stroke
 			(width 0)
@@ -5198,7 +5198,7 @@
 	)
 	(global_label "PUMP_OUT"
 		(shape bidirectional)
-		(at 163.83 134.62 180)
+		(at 69.85 135.89 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5219,7 +5219,7 @@
 	)
 	(wire
 		(pts
-			(xy 173.99 134.62) (xy 176.53 134.62)
+			(xy 80.01 135.89) (xy 82.55 135.89)
 		)
 		(stroke
 			(width 0)
@@ -5229,7 +5229,7 @@
 	)
 	(global_label "PUMP_PROT"
 		(shape bidirectional)
-		(at 176.53 134.62 0)
+		(at 82.55 135.89 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5250,16 +5250,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 170.18 134.62 90)
+		(at 76.2 135.89 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "ac5e3a18-3b98-56c6-b3b2-c2934362bba2")
-		(property "Reference" "R43"
-			(at 172.72 132.08 0)
+		(uuid "b9a8088a-68d1-5f7e-bb36-aeee414e08dc")
+		(property "Reference" "R45"
+			(at 78.74 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5269,7 +5269,7 @@
 				(justify left)
 			)
 		)		(property "Value" "10k"
-			(at 172.72 134.62 0)
+			(at 78.74 135.89 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5279,7 +5279,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 172.72 137.16 0)
+			(at 78.74 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5290,7 +5290,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 172.72 138.43 0)
+			(at 78.74 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5301,7 +5301,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 172.72 139.7 0)
+			(at 78.74 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5312,7 +5312,7 @@
 				(justify left)
 			)
 		)		(property "Function" "PUMP_OUT series resistor at the connector: the die net holds only the mezzanine pin and this part"
-			(at 172.72 140.97 0)
+			(at 78.74 142.24 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5323,15 +5323,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "7d33995b-058b-5f98-b7d1-573d275d1804")
+			(uuid "6472d02e-9a07-552b-927b-ce986d8ff785")
 		)
 		(pin "2"
-			(uuid "199e9f7d-14c4-5744-aa99-de953ed6606a")
+			(uuid "3e6abf3a-b010-5957-9585-3e3c6ed392bd")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R43")
+					(reference "R45")
 					(unit 1)
 				)
 			)
@@ -5361,7 +5361,7 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 142.24) (xy 69.85 142.24)
+			(xy 166.37 142.24) (xy 163.83 142.24)
 		)
 		(stroke
 			(width 0)
@@ -5369,9 +5369,9 @@
 		)
 		(uuid "6599fa6d-4fd2-5e47-8ed5-f80f0b659297")
 	)
-	(global_label "VPP"
+	(global_label "VPP_PROT"
 		(shape bidirectional)
-		(at 69.85 142.24 180)
+		(at 163.83 142.24 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5392,7 +5392,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 142.24) (xy 82.55 142.24)
+			(xy 173.99 142.24) (xy 176.53 142.24)
 		)
 		(stroke
 			(width 0)
@@ -5402,7 +5402,7 @@
 	)
 	(global_label "VPP_DIV"
 		(shape bidirectional)
-		(at 82.55 142.24 0)
+		(at 176.53 142.24 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5423,16 +5423,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 76.2 142.24 90)
+		(at 170.18 142.24 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "936db5bb-974d-5aef-8ac3-262c531626e5")
-		(property "Reference" "R44"
-			(at 78.74 139.7 0)
+		(uuid "cb6e5659-1e03-5f68-8f91-9242f85577ba")
+		(property "Reference" "R46"
+			(at 172.72 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5442,7 +5442,7 @@
 				(justify left)
 			)
 		)		(property "Value" "1.6M"
-			(at 78.74 142.24 0)
+			(at 172.72 142.24 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5452,7 +5452,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 78.74 144.78 0)
+			(at 172.72 144.78 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5463,7 +5463,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 78.74 146.05 0)
+			(at 172.72 146.05 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5474,7 +5474,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 78.74 147.32 0)
+			(at 172.72 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5485,7 +5485,7 @@
 				(justify left)
 			)
 		)		(property "Function" "VPP monitor divider, top: 2.61 V at 20 V"
-			(at 78.74 148.59 0)
+			(at 172.72 148.59 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5496,15 +5496,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "b7cfef67-aadb-571d-a59e-5d2394a6de00")
+			(uuid "ce98521f-60fe-5bfa-b173-2aa11fe254d5")
 		)
 		(pin "2"
-			(uuid "1317cee7-0eb9-5e1e-bed5-b00b055ad4d3")
+			(uuid "8db3f1a4-a7ce-5882-a865-b6f55684d3b5")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R44")
+					(reference "R46")
 					(unit 1)
 				)
 			)
@@ -5512,7 +5512,7 @@
 	)
 	(wire
 		(pts
-			(xy 166.37 143.51) (xy 163.83 143.51)
+			(xy 72.39 143.51) (xy 69.85 143.51)
 		)
 		(stroke
 			(width 0)
@@ -5522,7 +5522,7 @@
 	)
 	(global_label "VPP_DIV"
 		(shape bidirectional)
-		(at 163.83 143.51 180)
+		(at 69.85 143.51 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5543,7 +5543,7 @@
 	)
 	(wire
 		(pts
-			(xy 173.99 143.51) (xy 176.53 143.51)
+			(xy 80.01 143.51) (xy 82.55 143.51)
 		)
 		(stroke
 			(width 0)
@@ -5553,7 +5553,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 176.53 143.51 0)
+		(at 82.55 143.51 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5574,16 +5574,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 170.18 143.51 90)
+		(at 76.2 143.51 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "b9a8088a-68d1-5f7e-bb36-aeee414e08dc")
-		(property "Reference" "R45"
-			(at 172.72 140.97 0)
+		(uuid "d875d6d5-9425-529a-98e6-b2517803bc51")
+		(property "Reference" "R47"
+			(at 78.74 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5593,7 +5593,7 @@
 				(justify left)
 			)
 		)		(property "Value" "240k"
-			(at 172.72 143.51 0)
+			(at 78.74 143.51 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5603,7 +5603,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 172.72 146.05 0)
+			(at 78.74 146.05 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5614,7 +5614,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 172.72 147.32 0)
+			(at 78.74 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5625,7 +5625,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 172.72 148.59 0)
+			(at 78.74 148.59 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5636,7 +5636,7 @@
 				(justify left)
 			)
 		)		(property "Function" "VPP monitor divider, bottom"
-			(at 172.72 149.86 0)
+			(at 78.74 149.86 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5647,15 +5647,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "6472d02e-9a07-552b-927b-ce986d8ff785")
+			(uuid "26c91fca-5353-5d14-a274-24f48566d826")
 		)
 		(pin "2"
-			(uuid "3e6abf3a-b010-5957-9585-3e3c6ed392bd")
+			(uuid "79ede995-f674-5954-9e2b-b0f8e2d1de95")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R45")
+					(reference "R47")
 					(unit 1)
 				)
 			)
@@ -5732,8 +5732,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "cb6e5659-1e03-5f68-8f91-9242f85577ba")
-		(property "Reference" "R46"
+		(uuid "b74c4ea7-c4c6-5047-a263-2249b8243707")
+		(property "Reference" "R48"
 			(at 266.7 146.05 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5798,15 +5798,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "ce98521f-60fe-5bfa-b173-2aa11fe254d5")
+			(uuid "23341132-5969-586d-981c-d6d64516c9f3")
 		)
 		(pin "2"
-			(uuid "8db3f1a4-a7ce-5882-a865-b6f55684d3b5")
+			(uuid "7292f13c-6ccf-5af3-82a1-5d016c9bdf0c")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R46")
+					(reference "R48")
 					(unit 1)
 				)
 			)
@@ -5814,7 +5814,7 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 149.86) (xy 69.85 149.86)
+			(xy 166.37 149.86) (xy 163.83 149.86)
 		)
 		(stroke
 			(width 0)
@@ -5824,7 +5824,7 @@
 	)
 	(global_label "VPROG_MON"
 		(shape bidirectional)
-		(at 69.85 149.86 180)
+		(at 163.83 149.86 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5845,7 +5845,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 149.86) (xy 82.55 149.86)
+			(xy 173.99 149.86) (xy 176.53 149.86)
 		)
 		(stroke
 			(width 0)
@@ -5855,7 +5855,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 82.55 149.86 0)
+		(at 176.53 149.86 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5876,16 +5876,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 76.2 149.86 90)
+		(at 170.18 149.86 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "d875d6d5-9425-529a-98e6-b2517803bc51")
-		(property "Reference" "R47"
-			(at 78.74 147.32 0)
+		(uuid "19013487-5852-5f27-b09b-390b250a2721")
+		(property "Reference" "R49"
+			(at 172.72 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5895,7 +5895,7 @@
 				(justify left)
 			)
 		)		(property "Value" "12k"
-			(at 78.74 149.86 0)
+			(at 172.72 149.86 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5905,7 +5905,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 78.74 152.4 0)
+			(at 172.72 152.4 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5916,7 +5916,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 78.74 153.67 0)
+			(at 172.72 153.67 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5927,7 +5927,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 78.74 154.94 0)
+			(at 172.72 154.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5938,7 +5938,7 @@
 				(justify left)
 			)
 		)		(property "Function" "VPROG monitor divider, bottom"
-			(at 78.74 156.21 0)
+			(at 172.72 156.21 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5949,15 +5949,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "26c91fca-5353-5d14-a274-24f48566d826")
+			(uuid "8f2c41c6-a5c8-57c7-87f3-d8873c7a06ca")
 		)
 		(pin "2"
-			(uuid "79ede995-f674-5954-9e2b-b0f8e2d1de95")
+			(uuid "57135c5f-0055-500f-b404-aa7c8b8469c8")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R47")
+					(reference "R49")
 					(unit 1)
 				)
 			)
@@ -5965,7 +5965,7 @@
 	)
 	(wire
 		(pts
-			(xy 166.37 151.13) (xy 163.83 151.13)
+			(xy 72.39 152.4) (xy 69.85 152.4)
 		)
 		(stroke
 			(width 0)
@@ -5975,7 +5975,7 @@
 	)
 	(global_label "PUMP_DIV_IN"
 		(shape bidirectional)
-		(at 163.83 151.13 180)
+		(at 69.85 152.4 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5996,7 +5996,7 @@
 	)
 	(wire
 		(pts
-			(xy 173.99 151.13) (xy 176.53 151.13)
+			(xy 80.01 152.4) (xy 82.55 152.4)
 		)
 		(stroke
 			(width 0)
@@ -6006,7 +6006,7 @@
 	)
 	(global_label "PUMP_DIV"
 		(shape bidirectional)
-		(at 176.53 151.13 0)
+		(at 82.55 152.4 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6027,16 +6027,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 170.18 151.13 90)
+		(at 76.2 152.4 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "b74c4ea7-c4c6-5047-a263-2249b8243707")
-		(property "Reference" "R48"
-			(at 172.72 148.59 0)
+		(uuid "89f83bf9-271e-51bc-8f18-793bf13fbb4d")
+		(property "Reference" "R50"
+			(at 78.74 149.86 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6046,7 +6046,7 @@
 				(justify left)
 			)
 		)		(property "Value" "1.6M"
-			(at 172.72 151.13 0)
+			(at 78.74 152.4 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6056,7 +6056,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 172.72 153.67 0)
+			(at 78.74 154.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6067,7 +6067,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 172.72 154.94 0)
+			(at 78.74 156.21 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6078,7 +6078,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 172.72 156.21 0)
+			(at 78.74 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6089,7 +6089,7 @@
 				(justify left)
 			)
 		)		(property "Function" "PUMP_OUT monitor divider, top: 5 uA at 10 V"
-			(at 172.72 157.48 0)
+			(at 78.74 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6100,15 +6100,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "23341132-5969-586d-981c-d6d64516c9f3")
+			(uuid "c0f5ac06-e86c-5672-a31b-ebe3f28e8945")
 		)
 		(pin "2"
-			(uuid "7292f13c-6ccf-5af3-82a1-5d016c9bdf0c")
+			(uuid "25df8312-a689-54a9-abed-4eb3a7092c45")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R48")
+					(reference "R50")
 					(unit 1)
 				)
 			)
@@ -6185,8 +6185,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "19013487-5852-5f27-b09b-390b250a2721")
-		(property "Reference" "R49"
+		(uuid "5899892a-69b6-52a8-aefa-0241a32ba624")
+		(property "Reference" "R51"
 			(at 266.7 153.67 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6251,15 +6251,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "8f2c41c6-a5c8-57c7-87f3-d8873c7a06ca")
+			(uuid "2bc49972-07b5-56ea-9dbf-dbb57fbfad0f")
 		)
 		(pin "2"
-			(uuid "57135c5f-0055-500f-b404-aa7c8b8469c8")
+			(uuid "991f5bfc-8cc3-5fa7-8bf3-4739d08cc1f8")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R49")
+					(reference "R51")
 					(unit 1)
 				)
 			)
@@ -6267,7 +6267,7 @@
 	)
 	(text "U5: unity-gain buffers for the two high-impedance dividers (pA input bias), so the"
 		(exclude_from_sim no)
-		(at 38.1 157.48 0)
+		(at 132.08 156.21 0)
 		(effects
 			(font
 				(size 1 1)
@@ -6278,7 +6278,7 @@
 	)
 	(text "ADC sees a low source impedance."
 		(exclude_from_sim no)
-		(at 38.1 158.75 0)
+		(at 132.08 157.48 0)
 		(effects
 			(font
 				(size 1 1)
@@ -6289,7 +6289,7 @@
 	)
 	(wire
 		(pts
-			(xy 177.8 162.56) (xy 180.34 162.56)
+			(xy 83.82 162.56) (xy 86.36 162.56)
 		)
 		(stroke
 			(width 0)
@@ -6299,7 +6299,7 @@
 	)
 	(global_label "VPP_MON"
 		(shape bidirectional)
-		(at 180.34 162.56 0)
+		(at 86.36 162.56 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6320,7 +6320,7 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 165.1) (xy 160.02 165.1)
+			(xy 68.58 165.1) (xy 66.04 165.1)
 		)
 		(stroke
 			(width 0)
@@ -6330,7 +6330,7 @@
 	)
 	(global_label "VPP_MON"
 		(shape bidirectional)
-		(at 160.02 165.1 180)
+		(at 66.04 165.1 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6351,7 +6351,7 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 160.02) (xy 160.02 160.02)
+			(xy 68.58 160.02) (xy 66.04 160.02)
 		)
 		(stroke
 			(width 0)
@@ -6361,7 +6361,7 @@
 	)
 	(global_label "VPP_DIV"
 		(shape bidirectional)
-		(at 160.02 160.02 180)
+		(at 66.04 160.02 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6382,7 +6382,7 @@
 	)
 	(symbol
 		(lib_id "board:TLV9062xD")
-		(at 170.18 162.56 0)
+		(at 76.2 162.56 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -6391,7 +6391,7 @@
 		(fields_autoplaced yes)
 		(uuid "b6adbb6d-058b-51da-be19-76c2ee400cae")
 		(property "Reference" "U5"
-			(at 172.72 160.02 0)
+			(at 78.74 160.02 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6401,7 +6401,7 @@
 				(justify left)
 			)
 		)		(property "Value" "TLV9062"
-			(at 172.72 162.56 0)
+			(at 78.74 162.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6411,7 +6411,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-			(at 172.72 165.1 0)
+			(at 78.74 165.1 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6422,7 +6422,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tlv9062.pdf"
-			(at 172.72 166.37 0)
+			(at 78.74 166.37 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6433,7 +6433,7 @@
 				(justify left)
 			)
 		)		(property "Description" "Dual rail-to-rail operational amplifier"
-			(at 172.72 167.64 0)
+			(at 78.74 167.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6444,7 +6444,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Monitor buffer A: VPP divider"
-			(at 172.72 168.91 0)
+			(at 78.74 168.91 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6659,7 +6659,7 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 182.88) (xy 76.2 185.42)
+			(xy 170.18 182.88) (xy 170.18 185.42)
 		)
 		(stroke
 			(width 0)
@@ -6669,7 +6669,7 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 185.42) (xy 71.12 185.42)
+			(xy 170.18 185.42) (xy 165.1 185.42)
 		)
 		(stroke
 			(width 0)
@@ -6679,7 +6679,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 71.12 185.42 180)
+		(at 165.1 185.42 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6700,7 +6700,7 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 167.64) (xy 76.2 165.1)
+			(xy 170.18 167.64) (xy 170.18 165.1)
 		)
 		(stroke
 			(width 0)
@@ -6710,7 +6710,7 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 165.1) (xy 71.12 165.1)
+			(xy 170.18 165.1) (xy 165.1 165.1)
 		)
 		(stroke
 			(width 0)
@@ -6720,7 +6720,7 @@
 	)
 	(global_label "3V3"
 		(shape bidirectional)
-		(at 71.12 165.1 180)
+		(at 165.1 165.1 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6741,7 +6741,7 @@
 	)
 	(symbol
 		(lib_id "board:TLV9062xD")
-		(at 76.2 175.26 0)
+		(at 170.18 175.26 0)
 		(unit 3)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -6750,7 +6750,7 @@
 		(fields_autoplaced yes)
 		(uuid "5615e693-6aa7-509e-bedc-3d6e048c292d")
 		(property "Reference" "U5"
-			(at 78.74 172.72 0)
+			(at 172.72 172.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6760,7 +6760,7 @@
 				(justify left)
 			)
 		)		(property "Value" "TLV9062"
-			(at 78.74 175.26 0)
+			(at 172.72 175.26 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6770,7 +6770,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-			(at 78.74 177.8 0)
+			(at 172.72 177.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6781,7 +6781,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 78.74 179.07 0)
+			(at 172.72 179.07 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6792,7 +6792,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 78.74 180.34 0)
+			(at 172.72 180.34 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6803,7 +6803,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Monitor buffers: supply"
-			(at 78.74 181.61 0)
+			(at 172.72 181.61 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)

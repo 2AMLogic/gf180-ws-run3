@@ -950,7 +950,7 @@
 		)
 		(uuid "94cee147-ed9f-5eec-829e-b30e07e37b83")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 160.02 48.26 180)
 		(fields_autoplaced yes)
@@ -1863,7 +1863,7 @@
 		)
 		(uuid "c8cf7056-75d2-5849-989f-0d50d49c8bf2")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 66.04 66.04 180)
 		(fields_autoplaced yes)
@@ -2927,7 +2927,7 @@
 		)
 		(uuid "be07fa6e-a9d1-595c-ad40-07a54c1b5bad")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 254 88.9 180)
 		(fields_autoplaced yes)
@@ -3840,7 +3840,7 @@
 		)
 		(uuid "68018bb9-83c0-5f94-9f03-9870573448f1")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 66.04 107.95 180)
 		(fields_autoplaced yes)
@@ -5504,7 +5504,7 @@
 		)
 		(uuid "e5fedd67-1607-5355-9e2c-e97805c8b29e")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 160.02 142.24 180)
 		(fields_autoplaced yes)
@@ -6568,7 +6568,7 @@
 		)
 		(uuid "74fe5abc-fd59-5789-a034-b4302a6d469b")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 254 165.1 180)
 		(fields_autoplaced yes)
@@ -7632,7 +7632,7 @@
 		)
 		(uuid "37e54bd8-a8ed-50f7-a34a-194d74a7379a")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 160.02 184.15 180)
 		(fields_autoplaced yes)
@@ -8696,7 +8696,7 @@
 		)
 		(uuid "58f06c8f-4d59-52c5-82f5-b1a2867e7cee")
 	)
-	(global_label "DVDD"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 254 207.01 180)
 		(fields_autoplaced yes)

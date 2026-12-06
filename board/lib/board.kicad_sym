@@ -11154,7 +11154,7 @@
 				)
 			)
 		)
-		(property "Description" "Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins; pin numbers are the board pads, 1 and 48 at the USB end"
+		(property "Description" "Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins; pins 1-48 are the two header rows, top view with the USB end at the top; pin 49 is the interior VUSB pad"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11453,10 +11453,10 @@
 					)
 				)
 			)
-			(pin bidirectional line
+			(pin passive line
 				(at -22.86 -5.08 0)
 				(length 5.08)
-				(name "13"
+				(name "3.3V"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11474,7 +11474,7 @@
 			(pin bidirectional line
 				(at -22.86 -7.62 0)
 				(length 5.08)
-				(name "14/A0"
+				(name "24/A10"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11492,7 +11492,7 @@
 			(pin bidirectional line
 				(at -22.86 -10.16 0)
 				(length 5.08)
-				(name "15/A1"
+				(name "25/A11"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11510,7 +11510,7 @@
 			(pin bidirectional line
 				(at -22.86 -12.7 0)
 				(length 5.08)
-				(name "16/A2"
+				(name "26/A12"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11528,7 +11528,7 @@
 			(pin bidirectional line
 				(at -22.86 -15.24 0)
 				(length 5.08)
-				(name "17/A3"
+				(name "27/A13"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11546,7 +11546,7 @@
 			(pin bidirectional line
 				(at -22.86 -17.78 0)
 				(length 5.08)
-				(name "18/A4"
+				(name "28"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11564,7 +11564,7 @@
 			(pin bidirectional line
 				(at -22.86 -20.32 0)
 				(length 5.08)
-				(name "19/A5"
+				(name "29"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11582,7 +11582,7 @@
 			(pin bidirectional line
 				(at -22.86 -22.86 0)
 				(length 5.08)
-				(name "20/A6"
+				(name "30"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11600,7 +11600,7 @@
 			(pin bidirectional line
 				(at -22.86 -25.4 0)
 				(length 5.08)
-				(name "21/A7"
+				(name "31"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11618,7 +11618,7 @@
 			(pin bidirectional line
 				(at -22.86 -27.94 0)
 				(length 5.08)
-				(name "22/A8"
+				(name "32"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11636,7 +11636,7 @@
 			(pin bidirectional line
 				(at 22.86 -30.48 180)
 				(length 5.08)
-				(name "23/A9"
+				(name "33"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11651,10 +11651,10 @@
 					)
 				)
 			)
-			(pin power_out line
+			(pin bidirectional line
 				(at 22.86 -27.94 180)
 				(length 5.08)
-				(name "3.3V"
+				(name "34"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11669,10 +11669,10 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin bidirectional line
 				(at 22.86 -25.4 180)
 				(length 5.08)
-				(name "AGND"
+				(name "35"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11687,10 +11687,10 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin bidirectional line
 				(at 22.86 -22.86 180)
 				(length 5.08)
-				(name "VIN"
+				(name "36"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11705,10 +11705,10 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin bidirectional line
 				(at 22.86 -20.32 180)
 				(length 5.08)
-				(name "VUSB"
+				(name "37"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11726,7 +11726,7 @@
 			(pin bidirectional line
 				(at 22.86 -17.78 180)
 				(length 5.08)
-				(name "24/A10"
+				(name "38/A14"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11744,7 +11744,7 @@
 			(pin bidirectional line
 				(at 22.86 -15.24 180)
 				(length 5.08)
-				(name "25/A11"
+				(name "39/A15"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11762,7 +11762,7 @@
 			(pin bidirectional line
 				(at 22.86 -12.7 180)
 				(length 5.08)
-				(name "26/A12"
+				(name "40/A16"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11780,7 +11780,7 @@
 			(pin bidirectional line
 				(at 22.86 -10.16 180)
 				(length 5.08)
-				(name "27/A13"
+				(name "41/A17"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11795,10 +11795,10 @@
 					)
 				)
 			)
-			(pin bidirectional line
+			(pin power_in line
 				(at 22.86 -7.62 180)
 				(length 5.08)
-				(name "28"
+				(name "GND"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11816,7 +11816,7 @@
 			(pin bidirectional line
 				(at 22.86 -5.08 180)
 				(length 5.08)
-				(name "29"
+				(name "13"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11834,7 +11834,7 @@
 			(pin bidirectional line
 				(at 22.86 -2.54 180)
 				(length 5.08)
-				(name "30"
+				(name "14/A0"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11852,7 +11852,7 @@
 			(pin bidirectional line
 				(at 22.86 0 180)
 				(length 5.08)
-				(name "31"
+				(name "15/A1"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11870,7 +11870,7 @@
 			(pin bidirectional line
 				(at 22.86 2.54 180)
 				(length 5.08)
-				(name "32"
+				(name "16/A2"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11888,7 +11888,7 @@
 			(pin bidirectional line
 				(at 22.86 5.08 180)
 				(length 5.08)
-				(name "33"
+				(name "17/A3"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11906,7 +11906,7 @@
 			(pin bidirectional line
 				(at 22.86 7.62 180)
 				(length 5.08)
-				(name "34"
+				(name "18/A4"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11924,7 +11924,7 @@
 			(pin bidirectional line
 				(at 22.86 10.16 180)
 				(length 5.08)
-				(name "35"
+				(name "19/A5"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11942,7 +11942,7 @@
 			(pin bidirectional line
 				(at 22.86 12.7 180)
 				(length 5.08)
-				(name "36"
+				(name "20/A6"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11960,7 +11960,7 @@
 			(pin bidirectional line
 				(at 22.86 15.24 180)
 				(length 5.08)
-				(name "37"
+				(name "21/A7"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11978,7 +11978,7 @@
 			(pin bidirectional line
 				(at 22.86 17.78 180)
 				(length 5.08)
-				(name "38/A14"
+				(name "22/A8"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -11996,7 +11996,7 @@
 			(pin bidirectional line
 				(at 22.86 20.32 180)
 				(length 5.08)
-				(name "39/A15"
+				(name "23/A9"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -12011,10 +12011,10 @@
 					)
 				)
 			)
-			(pin bidirectional line
+			(pin power_out line
 				(at 22.86 22.86 180)
 				(length 5.08)
-				(name "40/A16"
+				(name "3.3V"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -12029,10 +12029,10 @@
 					)
 				)
 			)
-			(pin bidirectional line
+			(pin power_in line
 				(at 22.86 25.4 180)
 				(length 5.08)
-				(name "41/A17"
+				(name "GND"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -12050,7 +12050,7 @@
 			(pin power_in line
 				(at 22.86 27.94 180)
 				(length 5.08)
-				(name "GND"
+				(name "VIN"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -12058,6 +12058,24 @@
 					)
 				)
 				(number "48"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 22.86 30.48 180)
+				(length 5.08)
+				(name "VUSB"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "49"
 					(effects
 						(font
 							(size 1.27 1.27)

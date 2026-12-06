@@ -60,6 +60,7 @@ BUS_SHIELD_PREFIX = "SHIELD_"
 PROGRAM_SHORTED = ("VPP", "PUMP_OUT")
 PROGRAM_DRIVEN = ("VPP", "VPROG")
 PUMP_PROTECTED = "PUMP_PROT"
+VPP_PROTECTED = "VPP_PROT"
 
 DIE_SUPPLY_IO = "DVDD"
 DIE_SUPPLY_CORE = "VDD"
@@ -94,6 +95,8 @@ I2C_NETS = (("SDA0", "18"), ("SCL0", "19"))
 HOST_LINK = (("UART_TX1", "1"), ("UART_RX1", "0"))
 TEENSY_UNUSED = tuple(str(n) for n in range(24, 42))
 
+R_PGFB_TOP = "270k"
+R_PGFB_BOTTOM = "30k"
 R_VPP_SERIES = "10k"
 R_VPROG_SERIES = "1R"
 R_PUMP_SERIES = "10k"
@@ -780,11 +783,12 @@ def build(rows, grounds):
 
     teensy = {
         "1": GROUND_NET,
-        "48": GROUND_NET,
-        "26": "3V3",
-        "27": GROUND_NET,
-        "28": RAIL_NET,
-        "29": USB_NET,
+        "34": GROUND_NET,
+        "47": GROUND_NET,
+        "15": "3V3",
+        "46": "3V3",
+        "48": RAIL_NET,
+        "49": USB_NET,
     }
     teensy_name_to_number = {
         name.split("/")[0]: str(i + 1) for i, name in enumerate(TEENSY_LEFT_NAMES)
@@ -814,7 +818,7 @@ def build(rows, grounds):
         teensy,
         function="Controller in a socket: the only master of the die's serial bus",
         datasheet="https://www.pjrc.com/store/teensy41.html",
-        description="Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins",
+        description="Teensy 4.1 in a socket: 3.3 V controller with USB, 48 header pins and the interior VUSB pad",
     )
     controller.heading(
         "J2: host link to a Raspberry Pi over UART (transmit, receive, ground). Never on the die's serial bus."
@@ -867,7 +871,7 @@ def build(rows, grounds):
                 "2": GROUND_NET,
                 "3": f"{CONTROLLER_NET_PREFIX}{net}",
                 "4": net,
-                "5": DIE_SUPPLY_IO if driven else GROUND_NET,
+                "5": "3V3" if driven else GROUND_NET,
                 "6": DIE_SUPPLY_IO,
             },
             dnp=True,
@@ -957,10 +961,10 @@ def build(rows, grounds):
         DIE_SUPPLY_IO,
         DIE_SUPPLY_CORE,
         GROUND_NET,
-        "VPP",
         "VPROG",
     ):
         headers.test_point(net)
+    headers.test_point(VPP_PROTECTED, label="VPP")
     headers.test_point(PUMP_PROTECTED, label="PUMP_OUT")
 
     power.heading(
@@ -1007,10 +1011,19 @@ def build(rows, grounds):
         },
         function="Switching pre-regulator in front of the linear regulator, 5 V",
         datasheet="https://www.ti.com/lit/ds/symlink/lmr16006yq5.pdf",
-        description="60 V, 600 mA step-down regulator, fixed 5 V output",
+        description="4 V to 40 V input (65 V transient), 600 mA non-synchronous step-down regulator, fixed 5 V output",
     )
     power.capacitor(
         "BOOT", "SW", "100n", "Bootstrap capacitor, switching pre-regulator"
+    )
+    power.diode(
+        "board:D_Schottky",
+        "SS34",
+        "SW",
+        GROUND_NET,
+        "Catch (freewheeling) diode on the switch node: the regulator is non-synchronous",
+        FP["schottky"],
+        description="Schottky catch diode, cathode on SW, anode on ground",
     )
     power.two(
         "board:L",
@@ -1052,8 +1065,8 @@ def build(rows, grounds):
             "2": "5V_RAIL",
             "3": "DIE_EN",
             "4": "DIE_PG",
-            "5": None,
-            "6": "VDIE_REG",
+            "5": GROUND_NET,
+            "6": "VDIE_PGFB",
             "7": "VDIE_SET",
             "8": GROUND_NET,
             "9": "VDIE_REG",
@@ -1071,6 +1084,18 @@ def build(rows, grounds):
         "Die supply enable pull-down: off when the controller is unpowered",
     )
     power.resistor("DIE_PG", "3V3", R_GATE, "Power-good pull-up")
+    power.resistor(
+        "VDIE_REG",
+        "VDIE_PGFB",
+        R_PGFB_TOP,
+        "Power-good divider, top: 300 mV threshold at about 91% of 3.3 V",
+    )
+    power.resistor(
+        "VDIE_PGFB", GROUND_NET, R_PGFB_BOTTOM, "Power-good divider, bottom"
+    )
+    power.capacitor(
+        "VDIE_SET", GROUND_NET, "4.7u", "SET pin bypass, low-noise operation", FP["c_big"]
+    )
     power.jumper3(
         "VDIE_SET_3V3", "VDIE_SET", "VDIE_SET_5V", "Die supply SET link: 3.3 V or 5 V"
     )
@@ -1194,9 +1219,18 @@ def build(rows, grounds):
     ):
         relay = f"K{index + 1}"
         fet = f"Q{index + 3}"
+        # VPP: the series resistor sits at the mezzanine connector, on the die side of the relay, TVS,
+        # test point and monitor divider, and also limits the program current. VPROG keeps it on the source side.
+        die_side = net == "VPP"
+        common = VPP_PROTECTED if die_side else net
         program.heading(
-            f"{net}: external source only through J{3 + index}, a series resistor, then a changeover relay. "
-            f"Disarmed (unpowered) is the shorted state: common to ground, source input open."
+            f"{net}: external source only through J{3 + index}, a changeover relay"
+            + (
+                ", and a series resistor at the connector on the die side of the relay. "
+                if die_side
+                else " and a series resistor. "
+            )
+            + "Disarmed (unpowered) is the shorted state: common to ground, source input open."
         )
         program.connector(
             "board:Conn_01x02",
@@ -1206,22 +1240,32 @@ def build(rows, grounds):
             [f"{net}_SRC", GROUND_NET],
             function=f"{net} source connector: external source with its own current limit",
         )
-        program.resistor(
-            f"{net}_SRC",
-            f"{net}_R",
-            series,
-            f"{net} series resistor: program path and connector protection in one part",
-            FP["r_big"] if net == "VPP" else FP["r"],
-        )
+        if die_side:
+            program.resistor(
+                net,
+                VPP_PROTECTED,
+                series,
+                "VPP series resistor at the connector, die side of the relay and the TVS: "
+                "program path and connector protection in one part",
+                FP["r_big"],
+            )
+        else:
+            program.resistor(
+                f"{net}_SRC",
+                f"{net}_R",
+                series,
+                f"{net} series resistor: program path and connector protection in one part",
+                FP["r"],
+            )
         program.symbol(
             "board:Relay_SPDT",
             relay,
             f"Relay_SPDT_5V_{net}",
             FP["relay"],
             {
-                "11": net,
+                "11": common,
                 "12": GROUND_NET,
-                "14": f"{net}_R",
+                "14": f"{net}_SRC" if die_side else f"{net}_R",
                 "A1": "5V_RAIL",
                 "A2": f"{net}_COIL",
             },
@@ -1299,15 +1343,15 @@ def build(rows, grounds):
     )
     program.heading(
         "ESD protection for the bare high-voltage pads: a low-leakage TVS from VPP and PUMP_OUT to ground, "
-        "standoff just above the 16 V maximum program voltage, and on PUMP_OUT a series resistor at the connector, "
+        "standoff just above the 16 V maximum program voltage, and on each a series resistor at the connector, "
         "on the die side of the switch and the TVS."
     )
     program.diode(
         "board:D_TVS",
         "SMAJ18A",
-        "VPP",
+        VPP_PROTECTED,
         GROUND_NET,
-        "Low-leakage TVS on VPP at the board connector",
+        "Low-leakage TVS on VPP at the board connector, behind the series resistor",
         FP["tvs"],
         description="Low-leakage TVS diode, 18 V standoff",
     )
@@ -1330,7 +1374,7 @@ def build(rows, grounds):
         "Monitors: each path has a divided-down monitor into a controller analogue input and a test point."
     )
     program.resistor(
-        "VPP", "VPP_DIV", R_VPP_DIV_TOP, "VPP monitor divider, top: 2.61 V at 20 V"
+        VPP_PROTECTED, "VPP_DIV", R_VPP_DIV_TOP, "VPP monitor divider, top: 2.61 V at 20 V"
     )
     program.resistor(
         "VPP_DIV", GROUND_NET, R_VPP_DIV_BOTTOM, "VPP monitor divider, bottom"
@@ -1454,6 +1498,8 @@ def build(rows, grounds):
     return root, sheets
 
 
+# Teensy 4.1 header pads in top view, USB end at the top: left row 1-24 downward, right row 25-48
+# from the bottom upward (PJRC pinout). VUSB is the interior pad 49, beside pads 47 and 48.
 TEENSY_LEFT_NAMES = [
     "GND",
     "0",
@@ -1469,23 +1515,7 @@ TEENSY_LEFT_NAMES = [
     "10",
     "11",
     "12",
-    "13",
-    "14/A0",
-    "15/A1",
-    "16/A2",
-    "17/A3",
-    "18/A4",
-    "19/A5",
-    "20/A6",
-    "21/A7",
-    "22/A8",
-]
-TEENSY_RIGHT_NAMES = [
-    "23/A9",
     "3.3V",
-    "AGND",
-    "VIN",
-    "VUSB",
     "24/A10",
     "25/A11",
     "26/A12",
@@ -1495,6 +1525,8 @@ TEENSY_RIGHT_NAMES = [
     "30",
     "31",
     "32",
+]
+TEENSY_RIGHT_NAMES = [
     "33",
     "34",
     "35",
@@ -1505,6 +1537,20 @@ TEENSY_RIGHT_NAMES = [
     "40/A16",
     "41/A17",
     "GND",
+    "13",
+    "14/A0",
+    "15/A1",
+    "16/A2",
+    "17/A3",
+    "18/A4",
+    "19/A5",
+    "20/A6",
+    "21/A7",
+    "22/A8",
+    "23/A9",
+    "3.3V",
+    "GND",
+    "VIN",
 ]
 
 

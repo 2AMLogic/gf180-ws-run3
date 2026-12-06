@@ -1396,7 +1396,7 @@
 					)
 				)
 			)
-			(property "Description" "Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins; pin numbers are the board pads, 1 and 48 at the USB end"
+			(property "Description" "Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins; pins 1-48 are the two header rows, top view with the USB end at the top; pin 49 is the interior VUSB pad"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1695,10 +1695,10 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin passive line
 					(at -22.86 -5.08 0)
 					(length 5.08)
-					(name "13"
+					(name "3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1716,7 +1716,7 @@
 				(pin bidirectional line
 					(at -22.86 -7.62 0)
 					(length 5.08)
-					(name "14/A0"
+					(name "24/A10"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1734,7 +1734,7 @@
 				(pin bidirectional line
 					(at -22.86 -10.16 0)
 					(length 5.08)
-					(name "15/A1"
+					(name "25/A11"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1752,7 +1752,7 @@
 				(pin bidirectional line
 					(at -22.86 -12.7 0)
 					(length 5.08)
-					(name "16/A2"
+					(name "26/A12"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1770,7 +1770,7 @@
 				(pin bidirectional line
 					(at -22.86 -15.24 0)
 					(length 5.08)
-					(name "17/A3"
+					(name "27/A13"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1788,7 +1788,7 @@
 				(pin bidirectional line
 					(at -22.86 -17.78 0)
 					(length 5.08)
-					(name "18/A4"
+					(name "28"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1806,7 +1806,7 @@
 				(pin bidirectional line
 					(at -22.86 -20.32 0)
 					(length 5.08)
-					(name "19/A5"
+					(name "29"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1824,7 +1824,7 @@
 				(pin bidirectional line
 					(at -22.86 -22.86 0)
 					(length 5.08)
-					(name "20/A6"
+					(name "30"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1842,7 +1842,7 @@
 				(pin bidirectional line
 					(at -22.86 -25.4 0)
 					(length 5.08)
-					(name "21/A7"
+					(name "31"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1860,7 +1860,7 @@
 				(pin bidirectional line
 					(at -22.86 -27.94 0)
 					(length 5.08)
-					(name "22/A8"
+					(name "32"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1878,7 +1878,7 @@
 				(pin bidirectional line
 					(at 22.86 -30.48 180)
 					(length 5.08)
-					(name "23/A9"
+					(name "33"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1893,10 +1893,10 @@
 						)
 					)
 				)
-				(pin power_out line
+				(pin bidirectional line
 					(at 22.86 -27.94 180)
 					(length 5.08)
-					(name "3.3V"
+					(name "34"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1911,10 +1911,10 @@
 						)
 					)
 				)
-				(pin power_in line
+				(pin bidirectional line
 					(at 22.86 -25.4 180)
 					(length 5.08)
-					(name "AGND"
+					(name "35"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1929,10 +1929,10 @@
 						)
 					)
 				)
-				(pin power_in line
+				(pin bidirectional line
 					(at 22.86 -22.86 180)
 					(length 5.08)
-					(name "VIN"
+					(name "36"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1947,10 +1947,10 @@
 						)
 					)
 				)
-				(pin power_in line
+				(pin bidirectional line
 					(at 22.86 -20.32 180)
 					(length 5.08)
-					(name "VUSB"
+					(name "37"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1968,7 +1968,7 @@
 				(pin bidirectional line
 					(at 22.86 -17.78 180)
 					(length 5.08)
-					(name "24/A10"
+					(name "38/A14"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1986,7 +1986,7 @@
 				(pin bidirectional line
 					(at 22.86 -15.24 180)
 					(length 5.08)
-					(name "25/A11"
+					(name "39/A15"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2004,7 +2004,7 @@
 				(pin bidirectional line
 					(at 22.86 -12.7 180)
 					(length 5.08)
-					(name "26/A12"
+					(name "40/A16"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2022,7 +2022,7 @@
 				(pin bidirectional line
 					(at 22.86 -10.16 180)
 					(length 5.08)
-					(name "27/A13"
+					(name "41/A17"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2037,10 +2037,10 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin power_in line
 					(at 22.86 -7.62 180)
 					(length 5.08)
-					(name "28"
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2058,7 +2058,7 @@
 				(pin bidirectional line
 					(at 22.86 -5.08 180)
 					(length 5.08)
-					(name "29"
+					(name "13"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2076,7 +2076,7 @@
 				(pin bidirectional line
 					(at 22.86 -2.54 180)
 					(length 5.08)
-					(name "30"
+					(name "14/A0"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2094,7 +2094,7 @@
 				(pin bidirectional line
 					(at 22.86 0 180)
 					(length 5.08)
-					(name "31"
+					(name "15/A1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2112,7 +2112,7 @@
 				(pin bidirectional line
 					(at 22.86 2.54 180)
 					(length 5.08)
-					(name "32"
+					(name "16/A2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2130,7 +2130,7 @@
 				(pin bidirectional line
 					(at 22.86 5.08 180)
 					(length 5.08)
-					(name "33"
+					(name "17/A3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2148,7 +2148,7 @@
 				(pin bidirectional line
 					(at 22.86 7.62 180)
 					(length 5.08)
-					(name "34"
+					(name "18/A4"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2166,7 +2166,7 @@
 				(pin bidirectional line
 					(at 22.86 10.16 180)
 					(length 5.08)
-					(name "35"
+					(name "19/A5"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2184,7 +2184,7 @@
 				(pin bidirectional line
 					(at 22.86 12.7 180)
 					(length 5.08)
-					(name "36"
+					(name "20/A6"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2202,7 +2202,7 @@
 				(pin bidirectional line
 					(at 22.86 15.24 180)
 					(length 5.08)
-					(name "37"
+					(name "21/A7"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2220,7 +2220,7 @@
 				(pin bidirectional line
 					(at 22.86 17.78 180)
 					(length 5.08)
-					(name "38/A14"
+					(name "22/A8"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2238,7 +2238,7 @@
 				(pin bidirectional line
 					(at 22.86 20.32 180)
 					(length 5.08)
-					(name "39/A15"
+					(name "23/A9"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2253,10 +2253,10 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin power_out line
 					(at 22.86 22.86 180)
 					(length 5.08)
-					(name "40/A16"
+					(name "3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2271,10 +2271,10 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin power_in line
 					(at 22.86 25.4 180)
 					(length 5.08)
-					(name "41/A17"
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2292,7 +2292,7 @@
 				(pin power_in line
 					(at 22.86 27.94 180)
 					(length 5.08)
-					(name "GND"
+					(name "VIN"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2300,6 +2300,24 @@
 						)
 					)
 					(number "48"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 22.86 30.48 180)
+					(length 5.08)
+					(name "VUSB"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "49"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2777,7 +2795,7 @@
 		)
 		(uuid "6744dfd5-0014-5202-8b48-4f7ddc2a4f7f")
 	)
-	(global_label "T_SPI_SCLK"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 144.78 67.31 180)
 		(fields_autoplaced yes)
@@ -2808,7 +2826,7 @@
 		)
 		(uuid "a9a209eb-7dd0-57cf-a578-edcb2729ca59")
 	)
-	(global_label "VPP_MON"
+	(global_label "AUX_24"
 		(shape bidirectional)
 		(at 144.78 69.85 180)
 		(fields_autoplaced yes)
@@ -2839,7 +2857,7 @@
 		)
 		(uuid "7b1a2efa-c209-5707-beae-bde3ab48a0f5")
 	)
-	(global_label "VPROG_MON"
+	(global_label "AUX_25"
 		(shape bidirectional)
 		(at 144.78 72.39 180)
 		(fields_autoplaced yes)
@@ -2870,7 +2888,7 @@
 		)
 		(uuid "c28b0a3b-a53b-57a5-8b4c-eec6e099a84d")
 	)
-	(global_label "PUMP_MON"
+	(global_label "AUX_26"
 		(shape bidirectional)
 		(at 144.78 74.93 180)
 		(fields_autoplaced yes)
@@ -2901,7 +2919,7 @@
 		)
 		(uuid "f044a201-2d40-5bf9-8288-659390c8118b")
 	)
-	(global_label "VDIE_MON"
+	(global_label "AUX_27"
 		(shape bidirectional)
 		(at 144.78 77.47 180)
 		(fields_autoplaced yes)
@@ -2932,7 +2950,7 @@
 		)
 		(uuid "1fe2796a-5aef-5545-8a31-0a97d45806af")
 	)
-	(global_label "SDA0"
+	(global_label "AUX_28"
 		(shape bidirectional)
 		(at 144.78 80.01 180)
 		(fields_autoplaced yes)
@@ -2963,7 +2981,7 @@
 		)
 		(uuid "26b1275d-0028-5236-88d7-96016bdd8ca1")
 	)
-	(global_label "SCL0"
+	(global_label "AUX_29"
 		(shape bidirectional)
 		(at 144.78 82.55 180)
 		(fields_autoplaced yes)
@@ -2994,7 +3012,7 @@
 		)
 		(uuid "375ecb42-8e00-5db5-84a0-31e3231d523f")
 	)
-	(global_label "T_CS_N_EF"
+	(global_label "AUX_30"
 		(shape bidirectional)
 		(at 144.78 85.09 180)
 		(fields_autoplaced yes)
@@ -3025,7 +3043,7 @@
 		)
 		(uuid "44b2525f-209c-54f3-b48b-488b2b96256a")
 	)
-	(global_label "T_CS_N_AUX"
+	(global_label "AUX_31"
 		(shape bidirectional)
 		(at 144.78 87.63 180)
 		(fields_autoplaced yes)
@@ -3056,7 +3074,7 @@
 		)
 		(uuid "5c3cd32d-8d0d-55b4-810b-7dc8a0866862")
 	)
-	(global_label "T_CS_N_SEL"
+	(global_label "AUX_32"
 		(shape bidirectional)
 		(at 144.78 90.17 180)
 		(fields_autoplaced yes)
@@ -3087,7 +3105,7 @@
 		)
 		(uuid "f87063d5-53f0-551f-a943-d3778a0f85b5")
 	)
-	(global_label "DIE_PG"
+	(global_label "AUX_33"
 		(shape bidirectional)
 		(at 195.58 92.71 0)
 		(fields_autoplaced yes)
@@ -3118,7 +3136,7 @@
 		)
 		(uuid "c9b8fe86-d91e-576f-8d45-8eedecaedb9a")
 	)
-	(global_label "3V3"
+	(global_label "AUX_34"
 		(shape bidirectional)
 		(at 195.58 90.17 0)
 		(fields_autoplaced yes)
@@ -3149,7 +3167,7 @@
 		)
 		(uuid "8ca22b97-3e09-5534-9e9f-b8d4db629d01")
 	)
-	(global_label "GND"
+	(global_label "AUX_35"
 		(shape bidirectional)
 		(at 195.58 87.63 0)
 		(fields_autoplaced yes)
@@ -3180,7 +3198,7 @@
 		)
 		(uuid "2291a5f3-ad4d-5e86-afd1-707870b794d6")
 	)
-	(global_label "5V_RAIL"
+	(global_label "AUX_36"
 		(shape bidirectional)
 		(at 195.58 85.09 0)
 		(fields_autoplaced yes)
@@ -3211,7 +3229,7 @@
 		)
 		(uuid "c286a923-1cd1-50fd-8ae2-d793ae702b7b")
 	)
-	(global_label "VUSB"
+	(global_label "AUX_37"
 		(shape bidirectional)
 		(at 195.58 82.55 0)
 		(fields_autoplaced yes)
@@ -3242,7 +3260,7 @@
 		)
 		(uuid "ef323b69-8db2-5532-9064-26337849c2d0")
 	)
-	(global_label "AUX_24"
+	(global_label "AUX_38"
 		(shape bidirectional)
 		(at 195.58 80.01 0)
 		(fields_autoplaced yes)
@@ -3273,7 +3291,7 @@
 		)
 		(uuid "646874fb-95b5-529f-b1ca-27091f27c48b")
 	)
-	(global_label "AUX_25"
+	(global_label "AUX_39"
 		(shape bidirectional)
 		(at 195.58 77.47 0)
 		(fields_autoplaced yes)
@@ -3304,7 +3322,7 @@
 		)
 		(uuid "62940548-c8bd-5ef8-8060-c800b38f5208")
 	)
-	(global_label "AUX_26"
+	(global_label "AUX_40"
 		(shape bidirectional)
 		(at 195.58 74.93 0)
 		(fields_autoplaced yes)
@@ -3335,7 +3353,7 @@
 		)
 		(uuid "16ec1009-2aa0-5028-98b9-df4eb7b30ad0")
 	)
-	(global_label "AUX_27"
+	(global_label "AUX_41"
 		(shape bidirectional)
 		(at 195.58 72.39 0)
 		(fields_autoplaced yes)
@@ -3366,7 +3384,7 @@
 		)
 		(uuid "52c6a644-7b48-58e2-a85c-6bc5f1c03d14")
 	)
-	(global_label "AUX_28"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 195.58 69.85 0)
 		(fields_autoplaced yes)
@@ -3397,7 +3415,7 @@
 		)
 		(uuid "c4ef5b75-580a-5d80-9d58-379668318c6a")
 	)
-	(global_label "AUX_29"
+	(global_label "T_SPI_SCLK"
 		(shape bidirectional)
 		(at 195.58 67.31 0)
 		(fields_autoplaced yes)
@@ -3428,7 +3446,7 @@
 		)
 		(uuid "bd43fb90-aca1-5d19-9d50-075b1631ac2d")
 	)
-	(global_label "AUX_30"
+	(global_label "VPP_MON"
 		(shape bidirectional)
 		(at 195.58 64.77 0)
 		(fields_autoplaced yes)
@@ -3459,7 +3477,7 @@
 		)
 		(uuid "59ab43e5-67c2-54b0-b001-cd46a0140eae")
 	)
-	(global_label "AUX_31"
+	(global_label "VPROG_MON"
 		(shape bidirectional)
 		(at 195.58 62.23 0)
 		(fields_autoplaced yes)
@@ -3490,7 +3508,7 @@
 		)
 		(uuid "00b110d2-d8b7-513c-9d62-2ea7da70a0ec")
 	)
-	(global_label "AUX_32"
+	(global_label "PUMP_MON"
 		(shape bidirectional)
 		(at 195.58 59.69 0)
 		(fields_autoplaced yes)
@@ -3521,7 +3539,7 @@
 		)
 		(uuid "aa927384-a987-5957-a139-d7e5bb1e3fb6")
 	)
-	(global_label "AUX_33"
+	(global_label "VDIE_MON"
 		(shape bidirectional)
 		(at 195.58 57.15 0)
 		(fields_autoplaced yes)
@@ -3552,7 +3570,7 @@
 		)
 		(uuid "d588d0e5-b6d4-560c-8999-b09be9a4161b")
 	)
-	(global_label "AUX_34"
+	(global_label "SDA0"
 		(shape bidirectional)
 		(at 195.58 54.61 0)
 		(fields_autoplaced yes)
@@ -3583,7 +3601,7 @@
 		)
 		(uuid "c0ade60d-3840-5db3-b8b3-070ac64742d0")
 	)
-	(global_label "AUX_35"
+	(global_label "SCL0"
 		(shape bidirectional)
 		(at 195.58 52.07 0)
 		(fields_autoplaced yes)
@@ -3614,7 +3632,7 @@
 		)
 		(uuid "793896a6-efb9-55ea-864c-b32ce2ecb55a")
 	)
-	(global_label "AUX_36"
+	(global_label "T_CS_N_EF"
 		(shape bidirectional)
 		(at 195.58 49.53 0)
 		(fields_autoplaced yes)
@@ -3645,7 +3663,7 @@
 		)
 		(uuid "7c42da1f-5f73-5388-b680-363fe5c51db0")
 	)
-	(global_label "AUX_37"
+	(global_label "T_CS_N_AUX"
 		(shape bidirectional)
 		(at 195.58 46.99 0)
 		(fields_autoplaced yes)
@@ -3676,7 +3694,7 @@
 		)
 		(uuid "8a953648-4312-5bd1-85ee-a444f4ca3766")
 	)
-	(global_label "AUX_38"
+	(global_label "T_CS_N_SEL"
 		(shape bidirectional)
 		(at 195.58 44.45 0)
 		(fields_autoplaced yes)
@@ -3707,7 +3725,7 @@
 		)
 		(uuid "e0641a2e-daab-5988-bd83-ff2e821164a6")
 	)
-	(global_label "AUX_39"
+	(global_label "DIE_PG"
 		(shape bidirectional)
 		(at 195.58 41.91 0)
 		(fields_autoplaced yes)
@@ -3738,7 +3756,7 @@
 		)
 		(uuid "27ce83e5-fa50-57d9-8800-35a3f14313a3")
 	)
-	(global_label "AUX_40"
+	(global_label "3V3"
 		(shape bidirectional)
 		(at 195.58 39.37 0)
 		(fields_autoplaced yes)
@@ -3769,7 +3787,7 @@
 		)
 		(uuid "70acd42f-0ccc-5c53-a1a4-49d90d13857e")
 	)
-	(global_label "AUX_41"
+	(global_label "GND"
 		(shape bidirectional)
 		(at 195.58 36.83 0)
 		(fields_autoplaced yes)
@@ -3800,7 +3818,7 @@
 		)
 		(uuid "4cca56d9-dd57-5c3f-a915-8b3c24508010")
 	)
-	(global_label "GND"
+	(global_label "5V_RAIL"
 		(shape bidirectional)
 		(at 195.58 34.29 0)
 		(fields_autoplaced yes)
@@ -3811,6 +3829,37 @@
 			(justify left)
 		)
 		(uuid "a9d29985-6fa3-5cc6-9f0c-aa8d5905e289")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 193.04 31.75) (xy 195.58 31.75)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27cde02e-3462-5e2c-90bc-650f6cf66f6d")
+	)
+	(global_label "VUSB"
+		(shape bidirectional)
+		(at 195.58 31.75 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d8dd4a41-cebc-5fab-a3e9-1aa0e87c7478")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -3873,7 +3922,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "Teensy 4.1 in a socket: 3.3 V controller with USB, 48 pins"
+		)		(property "Description" "Teensy 4.1 in a socket: 3.3 V controller with USB, 48 header pins and the interior VUSB pad"
 			(at 172.72 67.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4039,6 +4088,9 @@
 		(pin "48"
 			(uuid "b0243490-b089-592d-9653-c5ec161bcb1b")
 		)
+		(pin "49"
+			(uuid "2ed48953-20b8-5c8a-b892-d0e57d6adc09")
+		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
@@ -4057,7 +4109,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "367ba2ee-c2ac-5867-92dd-67d111d4b994")
+		(uuid "c5afa47c-707f-5912-85c7-07718fa0c5dd")
 	)
 	(text "die's serial bus."
 		(exclude_from_sim no)
@@ -4068,7 +4120,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "f0f5c59f-c964-5fa0-ba03-5be72a4b138a")
+		(uuid "889b3780-e5d6-5a16-8cb7-f54f6a96cd42")
 	)
 	(wire
 		(pts
@@ -4078,42 +4130,11 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "17594343-b183-5286-83ff-d7e5deb85cb1")
+		(uuid "fcbef54f-0202-5524-88ad-ca53a8395001")
 	)
 	(global_label "UART_TX1"
 		(shape bidirectional)
 		(at 68.58 38.1 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "67ad8da3-0fdd-55ee-a573-a7a9900f9eec")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 71.12 40.64) (xy 68.58 40.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fcbef54f-0202-5524-88ad-ca53a8395001")
-	)
-	(global_label "UART_RX1"
-		(shape bidirectional)
-		(at 68.58 40.64 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4134,13 +4155,44 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 43.18) (xy 68.58 43.18)
+			(xy 71.12 40.64) (xy 68.58 40.64)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "e6b6626b-e8aa-5a0b-928c-938e5782acb5")
+	)
+	(global_label "UART_RX1"
+		(shape bidirectional)
+		(at 68.58 40.64 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "cc436448-de27-580b-8e89-23cef29572cd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 71.12 43.18) (xy 68.58 43.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c1f543cb-7bf3-5528-95bf-1e25325f29ac")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -4152,7 +4204,7 @@
 			)
 			(justify left)
 		)
-		(uuid "cc436448-de27-580b-8e89-23cef29572cd")
+		(uuid "e5d5bf20-8ec5-5c82-bc65-58f675d147ed")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -4264,7 +4316,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "640dd179-bb68-53b0-be66-c8435fa4a21f")
+		(uuid "0cce0cae-f376-5688-be93-5ba341a93160")
 	)
 	(text "needs."
 		(exclude_from_sim no)
@@ -4275,7 +4327,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "69594dcc-09ba-5abd-b1eb-bdb92c435765")
+		(uuid "7f7d276c-5e9a-54f6-ac20-f4cea0f380c2")
 	)
 	(wire
 		(pts
@@ -4285,42 +4337,11 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "b5a1a9d7-858b-5e0f-9c26-0e0919701987")
+		(uuid "c964d5b3-95ea-53f6-9559-2f5e6b9d275a")
 	)
 	(global_label "AUX_24"
 		(shape bidirectional)
 		(at 256.54 45.72 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "98ed58fd-e6b0-5d5c-9484-3f90f4420599")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 271.78 45.72) (xy 274.32 45.72)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c964d5b3-95ea-53f6-9559-2f5e6b9d275a")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 274.32 45.72 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4341,7 +4362,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 48.26) (xy 256.54 48.26)
+			(xy 271.78 45.72) (xy 274.32 45.72)
 		)
 		(stroke
 			(width 0)
@@ -4349,9 +4370,9 @@
 		)
 		(uuid "9467a1f4-5a75-58c1-9a35-0d76d07ce0fa")
 	)
-	(global_label "AUX_25"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 48.26 180)
+		(at 274.32 45.72 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4372,7 +4393,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 48.26) (xy 274.32 48.26)
+			(xy 259.08 48.26) (xy 256.54 48.26)
 		)
 		(stroke
 			(width 0)
@@ -4380,9 +4401,9 @@
 		)
 		(uuid "e166d3df-1646-51b6-8b35-9dfa404f5e5a")
 	)
-	(global_label "GND"
+	(global_label "AUX_25"
 		(shape bidirectional)
-		(at 274.32 48.26 0)
+		(at 256.54 48.26 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4403,7 +4424,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 50.8) (xy 256.54 50.8)
+			(xy 271.78 48.26) (xy 274.32 48.26)
 		)
 		(stroke
 			(width 0)
@@ -4411,9 +4432,9 @@
 		)
 		(uuid "16649e90-9f44-5a3c-8749-8e4f913936f7")
 	)
-	(global_label "AUX_26"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 50.8 180)
+		(at 274.32 48.26 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4434,7 +4455,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 50.8) (xy 274.32 50.8)
+			(xy 259.08 50.8) (xy 256.54 50.8)
 		)
 		(stroke
 			(width 0)
@@ -4442,9 +4463,9 @@
 		)
 		(uuid "06a0a40f-7a6c-581b-bf2c-6977d3dbb93e")
 	)
-	(global_label "GND"
+	(global_label "AUX_26"
 		(shape bidirectional)
-		(at 274.32 50.8 0)
+		(at 256.54 50.8 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4465,7 +4486,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 53.34) (xy 256.54 53.34)
+			(xy 271.78 50.8) (xy 274.32 50.8)
 		)
 		(stroke
 			(width 0)
@@ -4473,9 +4494,9 @@
 		)
 		(uuid "0003826d-95c7-5a60-ac0f-9a8e5db13376")
 	)
-	(global_label "AUX_27"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 53.34 180)
+		(at 274.32 50.8 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4496,7 +4517,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 53.34) (xy 274.32 53.34)
+			(xy 259.08 53.34) (xy 256.54 53.34)
 		)
 		(stroke
 			(width 0)
@@ -4504,9 +4525,9 @@
 		)
 		(uuid "61141eb8-0e26-5f28-82c5-110f89df401c")
 	)
-	(global_label "GND"
+	(global_label "AUX_27"
 		(shape bidirectional)
-		(at 274.32 53.34 0)
+		(at 256.54 53.34 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4527,7 +4548,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 55.88) (xy 256.54 55.88)
+			(xy 271.78 53.34) (xy 274.32 53.34)
 		)
 		(stroke
 			(width 0)
@@ -4535,9 +4556,9 @@
 		)
 		(uuid "9f6ba124-324a-5ba4-92db-e81805db51c0")
 	)
-	(global_label "AUX_28"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 55.88 180)
+		(at 274.32 53.34 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4558,7 +4579,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 55.88) (xy 274.32 55.88)
+			(xy 259.08 55.88) (xy 256.54 55.88)
 		)
 		(stroke
 			(width 0)
@@ -4566,9 +4587,9 @@
 		)
 		(uuid "7edd004b-4976-5cfb-a914-2d99d4e33e47")
 	)
-	(global_label "GND"
+	(global_label "AUX_28"
 		(shape bidirectional)
-		(at 274.32 55.88 0)
+		(at 256.54 55.88 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4589,7 +4610,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 58.42) (xy 256.54 58.42)
+			(xy 271.78 55.88) (xy 274.32 55.88)
 		)
 		(stroke
 			(width 0)
@@ -4597,9 +4618,9 @@
 		)
 		(uuid "15763bb6-639c-511f-a15c-3424328c01bc")
 	)
-	(global_label "AUX_29"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 58.42 180)
+		(at 274.32 55.88 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4620,7 +4641,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 58.42) (xy 274.32 58.42)
+			(xy 259.08 58.42) (xy 256.54 58.42)
 		)
 		(stroke
 			(width 0)
@@ -4628,9 +4649,9 @@
 		)
 		(uuid "0c54941d-1d35-52dc-bef9-ddf10b1e0832")
 	)
-	(global_label "GND"
+	(global_label "AUX_29"
 		(shape bidirectional)
-		(at 274.32 58.42 0)
+		(at 256.54 58.42 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4651,7 +4672,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 60.96) (xy 256.54 60.96)
+			(xy 271.78 58.42) (xy 274.32 58.42)
 		)
 		(stroke
 			(width 0)
@@ -4659,9 +4680,9 @@
 		)
 		(uuid "54d3d936-ce1d-5f22-b466-c5ef7d026375")
 	)
-	(global_label "AUX_30"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 60.96 180)
+		(at 274.32 58.42 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4682,7 +4703,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 60.96) (xy 274.32 60.96)
+			(xy 259.08 60.96) (xy 256.54 60.96)
 		)
 		(stroke
 			(width 0)
@@ -4690,9 +4711,9 @@
 		)
 		(uuid "93cec170-8028-5d29-86ab-00086f535f58")
 	)
-	(global_label "GND"
+	(global_label "AUX_30"
 		(shape bidirectional)
-		(at 274.32 60.96 0)
+		(at 256.54 60.96 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4713,7 +4734,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 63.5) (xy 256.54 63.5)
+			(xy 271.78 60.96) (xy 274.32 60.96)
 		)
 		(stroke
 			(width 0)
@@ -4721,9 +4742,9 @@
 		)
 		(uuid "6eaf84ee-9360-5f49-92b8-676fa16d0091")
 	)
-	(global_label "AUX_31"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 63.5 180)
+		(at 274.32 60.96 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4744,7 +4765,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 63.5) (xy 274.32 63.5)
+			(xy 259.08 63.5) (xy 256.54 63.5)
 		)
 		(stroke
 			(width 0)
@@ -4752,9 +4773,9 @@
 		)
 		(uuid "484742fb-96f7-585a-8c73-3683772404f3")
 	)
-	(global_label "GND"
+	(global_label "AUX_31"
 		(shape bidirectional)
-		(at 274.32 63.5 0)
+		(at 256.54 63.5 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4775,7 +4796,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 66.04) (xy 256.54 66.04)
+			(xy 271.78 63.5) (xy 274.32 63.5)
 		)
 		(stroke
 			(width 0)
@@ -4783,9 +4804,9 @@
 		)
 		(uuid "f733872a-3050-5cc7-a9e1-f3a80644c5a1")
 	)
-	(global_label "AUX_32"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 66.04 180)
+		(at 274.32 63.5 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4806,7 +4827,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 66.04) (xy 274.32 66.04)
+			(xy 259.08 66.04) (xy 256.54 66.04)
 		)
 		(stroke
 			(width 0)
@@ -4814,9 +4835,9 @@
 		)
 		(uuid "ef2ca528-db25-5d1d-a8bb-730a3e9e308a")
 	)
-	(global_label "GND"
+	(global_label "AUX_32"
 		(shape bidirectional)
-		(at 274.32 66.04 0)
+		(at 256.54 66.04 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4837,7 +4858,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 68.58) (xy 256.54 68.58)
+			(xy 271.78 66.04) (xy 274.32 66.04)
 		)
 		(stroke
 			(width 0)
@@ -4845,9 +4866,9 @@
 		)
 		(uuid "df262ddc-de1f-5aa7-8715-fdd04c5caa04")
 	)
-	(global_label "AUX_33"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 68.58 180)
+		(at 274.32 66.04 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4868,7 +4889,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 68.58) (xy 274.32 68.58)
+			(xy 259.08 68.58) (xy 256.54 68.58)
 		)
 		(stroke
 			(width 0)
@@ -4876,9 +4897,9 @@
 		)
 		(uuid "12add623-3af9-563e-9ce9-f9583273a063")
 	)
-	(global_label "GND"
+	(global_label "AUX_33"
 		(shape bidirectional)
-		(at 274.32 68.58 0)
+		(at 256.54 68.58 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4899,7 +4920,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 71.12) (xy 256.54 71.12)
+			(xy 271.78 68.58) (xy 274.32 68.58)
 		)
 		(stroke
 			(width 0)
@@ -4907,9 +4928,9 @@
 		)
 		(uuid "57dde6a9-bc7d-5511-b25d-5afb0affe7c8")
 	)
-	(global_label "AUX_34"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 71.12 180)
+		(at 274.32 68.58 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4930,7 +4951,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 71.12) (xy 274.32 71.12)
+			(xy 259.08 71.12) (xy 256.54 71.12)
 		)
 		(stroke
 			(width 0)
@@ -4938,9 +4959,9 @@
 		)
 		(uuid "0cac436e-1f95-5e7c-8ace-52cfcdbf2546")
 	)
-	(global_label "GND"
+	(global_label "AUX_34"
 		(shape bidirectional)
-		(at 274.32 71.12 0)
+		(at 256.54 71.12 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4961,7 +4982,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 73.66) (xy 256.54 73.66)
+			(xy 271.78 71.12) (xy 274.32 71.12)
 		)
 		(stroke
 			(width 0)
@@ -4969,9 +4990,9 @@
 		)
 		(uuid "124c83db-3847-5ee9-90a3-e8acbf517ac4")
 	)
-	(global_label "AUX_35"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 73.66 180)
+		(at 274.32 71.12 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -4992,7 +5013,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 73.66) (xy 274.32 73.66)
+			(xy 259.08 73.66) (xy 256.54 73.66)
 		)
 		(stroke
 			(width 0)
@@ -5000,9 +5021,9 @@
 		)
 		(uuid "af9eb44a-6df7-5f62-b108-6c7c8790b88b")
 	)
-	(global_label "GND"
+	(global_label "AUX_35"
 		(shape bidirectional)
-		(at 274.32 73.66 0)
+		(at 256.54 73.66 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5023,7 +5044,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 76.2) (xy 256.54 76.2)
+			(xy 271.78 73.66) (xy 274.32 73.66)
 		)
 		(stroke
 			(width 0)
@@ -5031,9 +5052,9 @@
 		)
 		(uuid "bc76e307-7f49-520c-8787-e0ec33b2ee3f")
 	)
-	(global_label "AUX_36"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 76.2 180)
+		(at 274.32 73.66 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5054,7 +5075,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 76.2) (xy 274.32 76.2)
+			(xy 259.08 76.2) (xy 256.54 76.2)
 		)
 		(stroke
 			(width 0)
@@ -5062,9 +5083,9 @@
 		)
 		(uuid "7ad72587-aec4-5d08-96a2-d6ac4021ba51")
 	)
-	(global_label "GND"
+	(global_label "AUX_36"
 		(shape bidirectional)
-		(at 274.32 76.2 0)
+		(at 256.54 76.2 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5085,7 +5106,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 78.74) (xy 256.54 78.74)
+			(xy 271.78 76.2) (xy 274.32 76.2)
 		)
 		(stroke
 			(width 0)
@@ -5093,9 +5114,9 @@
 		)
 		(uuid "22720b79-cb58-5b79-b1af-4a8dc914ef0a")
 	)
-	(global_label "AUX_37"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 78.74 180)
+		(at 274.32 76.2 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5116,7 +5137,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 78.74) (xy 274.32 78.74)
+			(xy 259.08 78.74) (xy 256.54 78.74)
 		)
 		(stroke
 			(width 0)
@@ -5124,9 +5145,9 @@
 		)
 		(uuid "a403205e-1208-5342-8c08-642ddd12614b")
 	)
-	(global_label "GND"
+	(global_label "AUX_37"
 		(shape bidirectional)
-		(at 274.32 78.74 0)
+		(at 256.54 78.74 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5147,7 +5168,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 81.28) (xy 256.54 81.28)
+			(xy 271.78 78.74) (xy 274.32 78.74)
 		)
 		(stroke
 			(width 0)
@@ -5155,9 +5176,9 @@
 		)
 		(uuid "d4257817-bf7e-5d8f-bac7-2a9f56a42bf0")
 	)
-	(global_label "AUX_38"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 81.28 180)
+		(at 274.32 78.74 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5178,7 +5199,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 81.28) (xy 274.32 81.28)
+			(xy 259.08 81.28) (xy 256.54 81.28)
 		)
 		(stroke
 			(width 0)
@@ -5186,9 +5207,9 @@
 		)
 		(uuid "9fa4bcab-267b-51ae-ba7c-8bad14040c63")
 	)
-	(global_label "GND"
+	(global_label "AUX_38"
 		(shape bidirectional)
-		(at 274.32 81.28 0)
+		(at 256.54 81.28 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5209,7 +5230,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 83.82) (xy 256.54 83.82)
+			(xy 271.78 81.28) (xy 274.32 81.28)
 		)
 		(stroke
 			(width 0)
@@ -5217,9 +5238,9 @@
 		)
 		(uuid "25d6e335-2c08-51bf-b138-39e8bedaafb2")
 	)
-	(global_label "AUX_39"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 83.82 180)
+		(at 274.32 81.28 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5240,7 +5261,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 83.82) (xy 274.32 83.82)
+			(xy 259.08 83.82) (xy 256.54 83.82)
 		)
 		(stroke
 			(width 0)
@@ -5248,9 +5269,9 @@
 		)
 		(uuid "f30e4823-118c-5fc6-b7c8-1ae39d4b02bd")
 	)
-	(global_label "GND"
+	(global_label "AUX_39"
 		(shape bidirectional)
-		(at 274.32 83.82 0)
+		(at 256.54 83.82 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5271,7 +5292,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 86.36) (xy 256.54 86.36)
+			(xy 271.78 83.82) (xy 274.32 83.82)
 		)
 		(stroke
 			(width 0)
@@ -5279,9 +5300,9 @@
 		)
 		(uuid "4d334359-25e8-553e-9235-6d8bda98d46d")
 	)
-	(global_label "AUX_40"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 86.36 180)
+		(at 274.32 83.82 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5302,7 +5323,7 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 86.36) (xy 274.32 86.36)
+			(xy 259.08 86.36) (xy 256.54 86.36)
 		)
 		(stroke
 			(width 0)
@@ -5310,9 +5331,9 @@
 		)
 		(uuid "889a1d3f-9b9f-52b1-9fd5-8a424962b8d0")
 	)
-	(global_label "GND"
+	(global_label "AUX_40"
 		(shape bidirectional)
-		(at 274.32 86.36 0)
+		(at 256.54 86.36 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5333,7 +5354,7 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 88.9) (xy 256.54 88.9)
+			(xy 271.78 86.36) (xy 274.32 86.36)
 		)
 		(stroke
 			(width 0)
@@ -5341,9 +5362,9 @@
 		)
 		(uuid "25e9619a-c42d-5e32-8929-b7bb19645a8f")
 	)
-	(global_label "AUX_41"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 256.54 88.9 180)
+		(at 274.32 86.36 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5364,13 +5385,44 @@
 	)
 	(wire
 		(pts
-			(xy 271.78 88.9) (xy 274.32 88.9)
+			(xy 259.08 88.9) (xy 256.54 88.9)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "b8ce20c4-cea1-5993-af44-ffcf30ee121b")
+	)
+	(global_label "AUX_41"
+		(shape bidirectional)
+		(at 256.54 88.9 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c74778c4-9b66-5a51-b1ba-967619d2d7ab")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 271.78 88.9) (xy 274.32 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "14e1bd38-0a13-545d-bae6-2c73e9f6e16d")
 	)
 	(global_label "GND"
 		(shape bidirectional)
@@ -5382,7 +5434,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c74778c4-9b66-5a51-b1ba-967619d2d7ab")
+		(uuid "3f9bda57-3e6e-5443-acbf-93eef61f0d75")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects

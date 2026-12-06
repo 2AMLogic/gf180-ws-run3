@@ -7601,7 +7601,7 @@
 		)
 		(uuid "92fa6885-ff6a-5fd6-aadb-97a84ad548fa")
 	)
-	(global_label "VPP"
+	(global_label "VPROG"
 		(shape bidirectional)
 		(at 259.08 123.19 180)
 		(fields_autoplaced yes)
@@ -7642,7 +7642,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "VPP"
+		)		(property "Value" "VPROG"
 			(at 266.7 120.65 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7685,7 +7685,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Test point VPP"
+		)		(property "Function" "Test point VPROG"
 			(at 266.7 127 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7728,7 +7728,7 @@
 		)
 		(uuid "32096df8-e526-5aca-962a-df2a9dcd9443")
 	)
-	(global_label "VPROG"
+	(global_label "VPP_PROT"
 		(shape bidirectional)
 		(at 165.1 123.19 180)
 		(fields_autoplaced yes)
@@ -7769,7 +7769,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "VPROG"
+		)		(property "Value" "VPP"
 			(at 172.72 120.65 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7812,7 +7812,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Test point VPROG"
+		)		(property "Function" "Test point VPP"
 			(at 172.72 127 0)
 			(show_name no)
 			(do_not_autoplace no)

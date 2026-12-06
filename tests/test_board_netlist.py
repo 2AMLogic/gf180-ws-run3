@@ -232,7 +232,7 @@ class ProgramPathTest(unittest.TestCase):
 
     def test_each_program_path_is_shorted_to_ground_when_unpowered(self):
         for net, relay_net in (
-            ("VPP", "VPP"),
+            ("VPP", "VPP_PROT"),
             ("VPROG", "VPROG"),
             ("PUMP_OUT", "PUMP_PROT"),
         ):
@@ -259,8 +259,31 @@ class ProgramPathTest(unittest.TestCase):
                 1,
             )
 
-    def test_vpp_and_vprog_have_a_series_resistor_from_their_own_connector(self):
-        for net in ("VPP", "VPROG"):
+    def test_vpp_series_resistor_is_on_the_die_side_of_the_protection(self):
+        series = check.two_pin_between(self.netlist, "R", "VPP", "VPP_PROT")
+        self.assertEqual(len(series), 1)
+        self.assertEqual(self.netlist.components[series[0]].value, "10k")
+        self.assertEqual(
+            sorted(ref for ref, _pin in self.netlist.pins("VPP")),
+            sorted(["J1", series[0]]),
+        )
+        on_protected = {ref for ref, _pin in self.netlist.pins("VPP_PROT")}
+        relay = check.relay_of(self.netlist, "VPP_PROT", "11")[0]
+        tvs = check.two_pin_between(self.netlist, "D_TVS", "VPP_PROT", "GND")[0]
+        divider = check.two_pin_between(self.netlist, "R", "VPP_PROT", "VPP_DIV")[0]
+        for ref in (relay, tvs, divider):
+            self.assertIn(ref, on_protected)
+        testpoints = [
+            ref
+            for ref in on_protected
+            if self.netlist.components[ref].footprint.startswith("TestPoint")
+        ]
+        self.assertEqual(len(testpoints), 1)
+        # the source connector reaches the relay's normally-open contact directly
+        self.assertEqual(self.netlist.net_of(relay, "14"), "VPP_SRC")
+
+    def test_vprog_has_a_series_resistor_from_its_own_connector(self):
+        for net in ("VPROG",):
             relay = check.relay_of(self.netlist, net, "11")[0]
             source_side = self.netlist.net_of(relay, "14")
             resistors = [
@@ -283,7 +306,7 @@ class ProgramPathTest(unittest.TestCase):
             )
 
     def test_vpp_and_pump_out_carry_a_tvs(self):
-        for net, protected in (("VPP", "VPP"), ("PUMP_OUT", "PUMP_PROT")):
+        for net, protected in (("VPP", "VPP_PROT"), ("PUMP_OUT", "PUMP_PROT")):
             self.assertEqual(
                 len(check.two_pin_between(self.netlist, "D_TVS", protected, "GND")),
                 1,
@@ -345,10 +368,10 @@ class ProgramPathTest(unittest.TestCase):
     def test_monitors_reach_controller_analogue_inputs(self):
         teensy = self.netlist.find(part="Teensy_4.1")[0]
         for pad, monitor in (
-            ("16", "VPP_MON"),
-            ("17", "VPROG_MON"),
-            ("18", "PUMP_MON"),
-            ("19", "VDIE_MON"),
+            ("36", "VPP_MON"),
+            ("37", "VPROG_MON"),
+            ("38", "PUMP_MON"),
+            ("39", "VDIE_MON"),
         ):
             self.assertEqual(self.netlist.net_of(teensy, pad), monitor)
 
@@ -424,20 +447,31 @@ class ControllerTest(unittest.TestCase):
             self.assertEqual(self.netlist.net_of(self.teensy, pad), net, f"pad {pad}")
 
     def test_lines_with_a_specific_function_are_on_that_function_s_pad(self):
-        self.assertEqual(self.netlist.net_of(self.teensy, "15"), "T_SPI_SCLK")
+        self.assertEqual(self.netlist.net_of(self.teensy, "35"), "T_SPI_SCLK")
         self.assertEqual(self.netlist.net_of(self.teensy, "13"), "T_SPI_MOSI")
         self.assertEqual(self.netlist.net_of(self.teensy, "14"), "CTRL_SPI_MISO")
         self.assertEqual(self.netlist.net_of(self.teensy, "11"), "CTRL_RO_OUT")
         self.assertEqual(self.netlist.net_of(self.teensy, "3"), "UART_TX1")
         self.assertEqual(self.netlist.net_of(self.teensy, "2"), "UART_RX1")
-        self.assertEqual(self.netlist.net_of(self.teensy, "20"), "SDA0")
-        self.assertEqual(self.netlist.net_of(self.teensy, "21"), "SCL0")
+        self.assertEqual(self.netlist.net_of(self.teensy, "40"), "SDA0")
+        self.assertEqual(self.netlist.net_of(self.teensy, "41"), "SCL0")
 
-    def test_teensy_41_has_48_pads_and_the_3v3_output(self):
-        self.assertEqual(len([p for _n, p in self.netlist.of_part(self.teensy)]), 48)
-        self.assertEqual(self.netlist.net_of(self.teensy, "26"), "3V3")
-        self.assertEqual(self.netlist.net_of(self.teensy, "1"), "GND")
-        self.assertEqual(self.netlist.net_of(self.teensy, "48"), "GND")
+    def test_teensy_41_has_49_pads_and_the_3v3_output(self):
+        self.assertEqual(len([p for _n, p in self.netlist.of_part(self.teensy)]), 49)
+        for pad in ("15", "46"):
+            self.assertEqual(self.netlist.net_of(self.teensy, pad), "3V3", pad)
+        for pad in ("1", "34", "47"):
+            self.assertEqual(self.netlist.net_of(self.teensy, pad), "GND", pad)
+
+    def test_teensy_41_power_pads_follow_the_pjrc_pinout(self):
+        # left row 1-24 from the USB end: GND, 0-12, 3.3V, 24-32; right row 25-48 from the
+        # far end: 33-41, GND, 13-23, 3.3V, GND, VIN; VUSB is the interior pad 49.
+        self.assertEqual(self.netlist.net_of(self.teensy, "48"), "5V_RAIL")
+        self.assertEqual(self.netlist.net_of(self.teensy, "49"), "VUSB")
+        self.assertEqual(self.netlist.net_of(self.teensy, "36"), "VPP_MON")
+        self.assertEqual(self.netlist.net_of(self.teensy, "35"), "T_SPI_SCLK")
+        self.assertEqual(self.netlist.net_of(self.teensy, "16"), "AUX_24")
+        self.assertEqual(self.netlist.net_of(self.teensy, "25"), "AUX_33")
 
 
 class PowerTest(unittest.TestCase):
@@ -477,8 +511,8 @@ class PowerTest(unittest.TestCase):
 
     def test_usb_power_enters_the_rail_through_one_diode(self):
         teensy = self.netlist.find(part="Teensy_4.1")[0]
-        self.assertEqual(self.netlist.net_of(teensy, "29"), "VUSB")
-        self.assertEqual(self.netlist.net_of(teensy, "28"), "5V_RAIL")
+        self.assertEqual(self.netlist.net_of(teensy, "49"), "VUSB")
+        self.assertEqual(self.netlist.net_of(teensy, "48"), "5V_RAIL")
         diode = check.two_pin_between(self.netlist, "D_Schottky", "VUSB", "5V_RAIL")
         self.assertEqual(len(diode), 1)
         self.assertEqual(self.netlist.net_of(diode[0], "1"), "5V_RAIL")
@@ -598,8 +632,52 @@ class FailureTest(unittest.TestCase):
 
     def test_tvs_removed_from_vpp_fails(self):
         _report, netlist = run_check()
-        tvs = check.two_pin_between(netlist, "D_TVS", "VPP", "GND")[0]
+        tvs = check.two_pin_between(netlist, "D_TVS", "VPP_PROT", "GND")[0]
         self.assertFails(self.remove_node(self.text, tvs, "1"), "VPP: low-leakage TVS")
+
+    def test_vpp_series_resistor_removed_fails(self):
+        _report, netlist = run_check()
+        resistor = check.two_pin_between(netlist, "R", "VPP", "VPP_PROT")[0]
+        self.assertFails(
+            self.remove_node(self.text, resistor, "1"),
+            "VPP: series resistor at the connector",
+        )
+
+    def test_vpp_tvs_moved_onto_the_die_net_fails(self):
+        _report, netlist = run_check()
+        tvs = check.two_pin_between(netlist, "D_TVS", "VPP_PROT", "GND")[0]
+        self.assertFails(
+            self.move_node(self.text, tvs, "1", "VPP"), "VPP: the die net holds only"
+        )
+
+    def test_catch_diode_removed_fails(self):
+        _report, netlist = run_check()
+        diode = check.two_pin_between(netlist, "D_Schottky", "SW", "GND")[0]
+        self.assertFails(self.remove_node(self.text, diode, "1"), "SW: Schottky catch")
+
+    def test_ldo_ilim_floating_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "U3", "5"), "ILIM (pin 5) tied to ground"
+        )
+
+    def test_ldo_pgfb_on_the_output_fails(self):
+        self.assertFails(
+            self.move_node(self.text, "U3", "6", "VDIE_REG"), "PGFB (pin 6) on a divider"
+        )
+
+    def test_ldo_set_bypass_removed_fails(self):
+        _report, netlist = run_check()
+        cap = check.two_pin_between(netlist, "C", "VDIE_SET", "GND")[0]
+        self.assertFails(self.remove_node(self.text, cap, "1"), "bypass capacitor")
+
+    def test_translator_dir_on_the_die_supply_fails(self):
+        _report, netlist = run_check()
+        ref = next(
+            r
+            for r in netlist.find(part="SN74LVC1T45")
+            if netlist.net_of(r, "5") == "3V3"
+        )
+        self.assertFails(self.move_node(self.text, ref, "5", "DVDD"), "direction")
 
     def test_pump_out_series_resistor_removed_fails(self):
         _report, netlist = run_check()
@@ -636,12 +714,12 @@ class FailureTest(unittest.TestCase):
 
     def test_usb_pad_back_on_the_rail_fails(self):
         self.assertFails(
-            self.move_node(self.text, "U1", "29", "5V_RAIL"), "cathode on the rail"
+            self.move_node(self.text, "U1", "49", "5V_RAIL"), "cathode on the rail"
         )
 
     def test_relay_normally_closed_contact_off_ground_fails(self):
         self.assertFails(
-            self.move_node(self.text, "K1", "12", "VPP_R"),
+            self.move_node(self.text, "K1", "12", "VPP_SRC"),
             "normally-closed contact is GND",
         )
 
@@ -692,7 +770,7 @@ class FailureTest(unittest.TestCase):
 
     def test_controller_line_on_the_wrong_pad_fails(self):
         self.assertFails(
-            self.move_node(self.text, "U1", "15", "T_SPI_MOSI"),
+            self.move_node(self.text, "U1", "35", "T_SPI_MOSI"),
             "controller lines are on their Teensy 4.1 pads",
         )
 
