@@ -16,6 +16,9 @@ The first form regenerates the CSV. The second only checks that the committed
 CSV is current and fails when the pad table changed without a regeneration.
 CI runs the same check through `tests/test_board_pinmap.py`.
 
+`floorplan/pads.csv` is the pad table ([pad-table.md](../pad-table.md)); the
+`--pads` argument is only for another table.
+
 ## Columns
 
 | Column | Meaning |

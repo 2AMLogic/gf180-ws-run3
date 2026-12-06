@@ -1,0 +1,5 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "board")(type "KiCad")(uri "${KIPRJMOD}/lib/board.pretty")(options "")(descr "Test board footprints: Teensy socket, triaxial"))
+	(lib (name "Connector_Mezzanine")(type "KiCad")(uri "${KIPRJMOD}/lib/Connector_Mezzanine.pretty")(options "")(descr "70DS receptacle for the 70-pin 0.4 mm mezzanine"))
+)

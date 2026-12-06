@@ -1,0 +1,24 @@
+{
+ "kind": "repo-script",
+ "repo": "2AMLogic/gf180-ws-run3",
+ "commit": "58091b75df482cf0c719786917d765283d8411ab",
+ "script": "layout/jobs/precheck.sh",
+ "shard": "s00",
+ "exit_code": 0,
+ "requirements_exit_code": 0,
+ "started_at": "2026-12-06T16:31:32Z",
+ "wall_seconds": 7132,
+ "instance_type": "m6i.4xlarge",
+ "image_id": "EC2_IMAGE_1",
+ "retry_count": 1,
+ "input_sha256": {
+  "source_tarball": "c096a6c004f42dcde5298a1356ae2b82bf16677cc4f14058379b0680b1890e6d",
+  "runner": "6649ba4d3bec681d36e9a98304171ef99f1f097772dbac54bb91949b50ca5565"
+ },
+ "outputs": {
+  "found": [
+   "precheck/out"
+  ],
+  "missing": []
+ }
+}

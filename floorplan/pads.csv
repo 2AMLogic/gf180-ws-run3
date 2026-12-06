@@ -19,14 +19,14 @@ south,17,bidir[13],bidir,spare,,digital,unassigned
 east,1,dvdd_pads[0],power,template,DVDD,supply,fixed by the template
 east,2,dvss_pads[1],power,template,DVSS,ground,fixed by the template
 east,3,bidir[14],bidir,antifuse,VPP,high_voltage,program supply; bare HV pad at the template position (operator 2026-12-06)
-east,4,bidir[15],bidir,antifuse,VDDH_I,analog,Region I high-side rail
-east,5,bidir[16],bidir,antifuse,VDDH_II,analog,Region II rail; freed if Region I only
-east,6,bidir[17],bidir,antifuse,VDDH_III,analog,Region III rail; freed if Region I only
+east,4,bidir[15],bidir,antifuse,VDDH_I,analog,"Region I high-side rail; class analog to be confirmed by the antifuse owner"
+east,5,bidir[16],bidir,antifuse,VDDH_II,analog,"Region II rail; freed if Region I only; class analog to be confirmed by the antifuse owner"
+east,6,bidir[17],bidir,antifuse,VDDH_III,analog,"Region III rail; freed if Region I only; class analog to be confirmed by the antifuse owner"
 east,7,bidir[18],bidir,antifuse,VCLAMP,analog,read-leg clamp bias
 east,8,bidir[19],bidir,antifuse,IREF,analog,read-leg reference current
 east,9,dvdd_pads[1],power,template,DVDD,supply,fixed by the template
 east,10,dvss_pads[2],power,template,DVSS,ground,fixed by the template
-east,11,bidir[20],bidir,efuse-otp,VPROG,analog,5 V program island (if placed)
+east,11,bidir[20],bidir,efuse-otp,VPROG,analog,"5 V program island (if placed): 4.5–5.5 V on a template cell rated to 5.5 V; class analog to be confirmed by the eFuse owner"
 east,12,bidir[21],bidir,charge-pump,PUMP_OUT,high_voltage,high-voltage output monitor; bare HV pad at the template position (operator 2026-12-06)
 east,13,bidir[22],bidir,spare,,digital,unassigned
 east,14,bidir[23],bidir,spare,,digital,unassigned

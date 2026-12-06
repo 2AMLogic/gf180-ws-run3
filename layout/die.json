@@ -1,0 +1,14 @@
+{
+  "schema": "gf180-ws-run3.layout.die/1",
+  "gds": {
+    "bytes": 175951580,
+    "name": "chip_top.gds",
+    "sha256": "2beb3e227ce4ab5b4ae9d10ac67f210f0276b0a979ccd0939ff2c36c61b8345d"
+  },
+  "artifact": {
+    "manifest": "layout/artifacts.json",
+    "name": "build/20261206-142341-eaf967b-template/chip_top.gds"
+  },
+  "build_record": "20261206-142341-eaf967b-template",
+  "precheck_record": "20261206-183426-58091b7-template"
+}

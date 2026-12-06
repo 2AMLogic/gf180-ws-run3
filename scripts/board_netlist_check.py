@@ -1,0 +1,989 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Check the test board's netlist against the board pin map.
+
+``board/build/board.net`` is the export of ``board/board.kicad_sch`` made with
+``kicad-cli sch export netlist``. This script reads it with the Python standard
+library only, so it runs where KiCad is not installed, and checks:
+
+Mezzanine
+    Every pad the pin map puts on a mezzanine pin is on that pin's net; the
+    shared ground pins from the board-side symbol are on ``GND``; all 70 pins
+    are accounted for, none missing and none on two nets. The mezzanine
+    carries the ``70DS`` receptacle footprint, never the ``70DP`` plug.
+
+Guarded bus
+    ``F1``-``F4``, ``S1``-``S4`` and ``GUARD`` have the mezzanine pin and the
+    centre conductor of one triaxial connector, and nothing else: no ESD part,
+    test point, header or controller pin.
+
+Program paths
+    ``VPP``, ``VPROG`` and ``PUMP_OUT`` each pass through a changeover relay
+    whose normally-closed contact is ground and whose coil is off when the
+    controller is unpowered, so the unpowered state shorts them and opens each
+    source input. ``VPP`` and ``PUMP_OUT`` carry a TVS diode and each has a
+    series resistor at the mezzanine connector, on the die side of the switch,
+    the TVS, the test point and the monitor, so nothing else conducts onto
+    its die net. ``VPROG`` has a series resistor from its source connector.
+
+Control lines, controller and board input
+    Each control line has its translator footprint with a 0 ohm bridge, its
+    series resistor and ESD part to the header, its safe-default pull resistor,
+    and the controller pin the design assigns it. USB power reaches the 5 V
+    rail through one diode, cathode on the rail, so the bench input has no path
+    on the board back into the USB cable.
+
+Parts are found by their library part, footprint and connections, never by
+reference designator, so re-annotating the schematic cannot hide a mistake.
+
+Usage, from the repository root::
+
+    python3 scripts/board_netlist_check.py [--netlist PATH] [--pinmap PATH]
+
+Exits 0 when every check passes, 1 otherwise, printing each failure.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import importlib.util
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
+NETLIST_FILE = REPO_ROOT / "board/build/board.net"
+SYMBOL_LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
+BOARD_PINMAP = REPO_ROOT / "scripts/board_pinmap.py"
+
+MEZZANINE_REF = "J1"
+MEZZANINE_PART = "70pin_ws_default_mezzanine_motherboard"
+MEZZANINE_PIN_COUNT = 70
+RECEPTACLE_MARK = "70DS"
+PLUG_MARK = "70DP"
+
+GROUND_NET = "GND"
+SPARE_PREFIX = "SPARE_P"
+DIE_SUPPLY_IO = "DVDD"
+CONTROLLER_3V3 = "3V3"
+RAIL_NET = "5V_RAIL"
+USB_NET = "VUSB"
+TEENSY_VIN_PAD = "48"
+TEENSY_VUSB_PAD = "49"  # the interior pad beside pads 47 and 48
+TEENSY_3V3_PADS = ("15", "46")
+TEENSY_GND_PADS = ("1", "34", "47")
+
+GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
+TRIAX_FOOTPRINT = "board:Triax_PTFE"
+SHIELD_PREFIX = "SHIELD_"
+
+PUMP_NET = "PUMP_OUT"
+PUMP_PROTECTED = "PUMP_PROT"
+VPP_PROTECTED = "VPP_PROT"
+
+ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
+
+CONTROL_LINES = (
+    ("CLK", True),
+    ("RST_N", True),
+    ("SPI_SCLK", True),
+    ("SPI_MOSI", True),
+    ("SPI_MISO", False),
+    ("CS_N_AF", True),
+    ("CS_N_EF", True),
+    ("CS_N_AUX", True),
+    ("CS_N_SEL", True),
+    ("RO_OUT", False),
+    ("READY", False),
+)
+PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL")
+PULL_DOWN_NETS = ("RST_N",)
+CTRL_PREFIX = "CTRL_"
+JUMPER_PREFIX = "T_"
+HEADER_SUFFIX = "_H"
+
+TEENSY_PART = "Teensy_4.1"
+CONTROLLER_TABLE = {
+    "2": "UART_RX1",
+    "3": "UART_TX1",
+    "4": "VPP_EN",
+    "5": "VPROG_EN",
+    "6": "PUMP_SW",
+    "7": "DIE_EN",
+    "8": "T_CLK",
+    "10": "T_RST_N",
+    "13": "T_SPI_MOSI",
+    "35": "T_SPI_SCLK",
+    "12": "T_CS_N_AF",
+    "42": "T_CS_N_EF",
+    "43": "T_CS_N_AUX",
+    "44": "T_CS_N_SEL",
+    "14": "CTRL_SPI_MISO",
+    "11": "CTRL_RO_OUT",
+    "9": "CTRL_READY",
+    "36": "VPP_MON",
+    "37": "VPROG_MON",
+    "38": "PUMP_MON",
+    "39": "VDIE_MON",
+    "45": "DIE_PG",
+    "40": "SDA0",
+    "41": "SCL0",
+}
+CONTROLLER_LINE_COUNT = len(CONTROLLER_TABLE)
+
+PART = {
+    "r": "R",
+    "c": "C",
+    "l": "L",
+    "d": "D",
+    "d_schottky": "D_Schottky",
+    "d_tvs": "D_TVS",
+    "q_nmos": "Q_NMOS_GSD",
+    "q_pmos": "Q_PMOS_GSD",
+    "relay": "Relay_SPDT",
+    "translator": "SN74LVC1T45",
+    "jumper2": "Jumper_2_Open",
+    "jumper3": "Jumper_3_Open",
+    "testpoint": "TestPoint",
+    "opamp": "TLV9062xD",
+    "ina": "INA228",
+    "teensy": "Teensy_4.1",
+    "conn_1x2": "Conn_01x02",
+    "temp": "LM75B",
+    "ldo": "LT3045xDD",
+}
+
+TOKEN = re.compile(r'\s*(?:"((?:[^"\\]|\\.)*)"|([()])|([^\s()"]+))', re.DOTALL)
+
+
+class NetlistError(Exception):
+    pass
+
+
+def parse_sexp(text):
+    """Parse into nested lists; a list's first element is its keyword."""
+    stack = [[]]
+    pos = 0
+    size = len(text)
+    while pos < size:
+        match = TOKEN.match(text, pos)
+        if not match:
+            break
+        pos = match.end()
+        if match.group(1) is not None:
+            stack[-1].append(match.group(1).replace('\\"', '"').replace("\\\\", "\\"))
+        elif match.group(2) == "(":
+            stack.append([])
+        elif match.group(2) == ")":
+            node = stack.pop()
+            stack[-1].append(node)
+        else:
+            stack[-1].append(match.group(3))
+    return stack[0]
+
+
+def find_all(node, head):
+    found = []
+    if isinstance(node, list):
+        if node and node[0] == head:
+            found.append(node)
+        for child in node:
+            found.extend(find_all(child, head))
+    return found
+
+
+def value(node, head):
+    for child in node:
+        if isinstance(child, list) and child and child[0] == head:
+            return child[1] if len(child) > 1 else None
+    return None
+
+
+def values(node, head):
+    """All arguments of the first ``head`` node: (at x y a) -> ["x", "y", "a"]."""
+    for child in node:
+        if isinstance(child, list) and child and child[0] == head:
+            return child[1:]
+    return []
+
+
+def block(text, start):
+    """Return the balanced s-expression that begins at ``start``."""
+    depth = 0
+    pos = start
+    while True:
+        char = text[pos]
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start : pos + 1]
+            if depth < 0:
+                raise NetlistError("unbalanced parentheses")
+        pos += 1
+
+
+@dataclass
+class Component:
+    ref: str
+    value: str
+    footprint: str
+    lib: str
+    part: str
+    function: str
+
+
+@dataclass
+class Netlist:
+    components: dict = field(default_factory=dict)
+    nets: dict = field(default_factory=dict)
+
+    def part(self, ref):
+        return self.components[ref].part
+
+    def pins(self, net):
+        return sorted(self.nets.get(net, []))
+
+    def of_part(self, ref):
+        return sorted(
+            (net, pin)
+            for net, nodes in self.nets.items()
+            for r, pin in nodes
+            if r == ref
+        )
+
+    def net_of(self, ref, pin):
+        hits = [net for net, nodes in self.nets.items() if (ref, pin) in nodes]
+        return hits[0] if hits else None
+
+    def find(self, part=None, footprint=None, value=None):
+        return sorted(
+            ref
+            for ref, c in self.components.items()
+            if (part is None or c.part == part)
+            and (footprint is None or footprint in c.footprint)
+            and (value is None or c.value == value)
+        )
+
+
+def read_netlist(path):
+    if not path.is_file():
+        raise NetlistError(
+            f"netlist not found: {path}; run kicad-cli sch export netlist (see board/README.md)"
+        )
+    root = parse_sexp(path.read_text(encoding="utf-8"))
+    if len(root) != 1 or root[0][0] != "export":
+        raise NetlistError(f"{path}: not a KiCad s-expression netlist")
+    netlist = Netlist()
+    for comp in find_all(root[0], "comp"):
+        ref = value(comp, "ref")
+        sources = find_all(comp, "libsource")
+        lib = value(sources[0], "lib") if sources else None
+        part = value(sources[0], "part") if sources else None
+        if not ref or not part:
+            raise NetlistError(
+                f"{path}: component without a reference or a library part"
+            )
+        netlist.components[ref] = Component(
+            ref,
+            value(comp, "value") or "",
+            value(comp, "footprint") or "",
+            lib or "",
+            part or "",
+            next(
+                (
+                    f[2]
+                    for f in find_all(comp, "field")
+                    if f[1][1] == "Function" and len(f) > 2
+                ),
+                "",
+            ),
+        )
+    for net in find_all(root[0], "net"):
+        for node in find_all(net, "node"):
+            netlist.nets.setdefault(value(net, "name"), []).append(
+                (value(node, "ref"), value(node, "pin"))
+            )
+    if not netlist.components or not netlist.nets:
+        raise NetlistError(f"{path}: no components or no nets")
+    return netlist
+
+
+def load_board_pinmap():
+    spec = importlib.util.spec_from_file_location("board_pinmap", BOARD_PINMAP)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["board_pinmap"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def read_pinmap(path):
+    with path.open(encoding="utf-8", newline="") as handle:
+        lines = [line for line in handle if not line.startswith("#")]
+    rows = []
+    for row in csv.DictReader(lines):
+        if row.get("board_mezzanine_pin"):
+            row["board_mezzanine_pin"] = int(row["board_mezzanine_pin"])
+            rows.append(row)
+    return rows
+
+
+def ground_pins(sch_text):
+    """Pins named GND on the board-side mezzanine symbol of the vendored upstream schematic."""
+    root = parse_sexp(sch_text)[0]
+    libraries = find_all(root, "lib_symbols")
+    if len(libraries) != 1:
+        raise NetlistError("motherboards.kicad_sch: expected one lib_symbols block")
+    for symbol in libraries[0]:
+        if not (
+            isinstance(symbol, list)
+            and symbol
+            and symbol[0] == "symbol"
+            and symbol[1].endswith(MEZZANINE_PART)
+        ):
+            continue
+        return {
+            int(value(pin, "number"))
+            for pin in find_all(symbol, "pin")
+            if (value(pin, "name") or "").upper() == GROUND_NET
+        }
+    raise NetlistError("motherboards.kicad_sch: board-side mezzanine symbol not found")
+
+
+def library_footprint(lib_text):
+    """Footprint named on the project library's board-side mezzanine symbol."""
+    for match in re.finditer(r'\n\t\(symbol "([^"]+)"\n', lib_text):
+        if match.group(1) != MEZZANINE_PART:
+            continue
+        symbol = parse_sexp(block(lib_text, match.start() + 2))[0]
+        return next(
+            (p[2] for p in find_all(symbol, "property") if p[1] == "Footprint"), ""
+        )
+    raise NetlistError(f"{SYMBOL_LIB_FILE.name}: symbol {MEZZANINE_PART} not found")
+
+
+class Report:
+    def __init__(self):
+        self.failures = []
+        self.passes = []
+
+    def check(self, ok, message):
+        (self.passes if ok else self.failures).append(message)
+        return ok
+
+    def summary(self):
+        lines = [
+            f"board netlist check: {len(self.passes)} passed, {len(self.failures)} failed"
+        ]
+        lines += [f"  ok    {m}" for m in self.passes] + [
+            f"  FAIL  {m}" for m in self.failures
+        ]
+        return "\n".join(lines)
+
+
+def check_mezzanine(report, netlist, rows, grounds, lib_fp):
+    mezz = netlist.find(part=MEZZANINE_PART)
+    report.check(
+        len(mezz) == 1, f"one mezzanine symbol in the netlist (found {len(mezz)})"
+    )
+    if len(mezz) != 1:
+        return
+    ref = mezz[0]
+    component = netlist.components[ref]
+    report.check(
+        ref == MEZZANINE_REF, f"mezzanine reference is {MEZZANINE_REF} (found {ref})"
+    )
+    report.check(
+        RECEPTACLE_MARK in component.footprint and PLUG_MARK not in component.footprint,
+        f"mezzanine carries the {RECEPTACLE_MARK} receptacle footprint: {component.footprint}",
+    )
+    report.check(
+        RECEPTACLE_MARK in lib_fp and PLUG_MARK not in lib_fp,
+        f"project library symbol names the {RECEPTACLE_MARK} receptacle: {lib_fp}",
+    )
+
+    present = {int(pin) for net, pin in netlist.of_part(ref) if pin.isdigit()}
+    expected = {}
+    for row in rows:
+        net = row["net"].strip() or f"{SPARE_PREFIX}{row['board_mezzanine_pin']}"
+        expected[row["board_mezzanine_pin"]] = net
+    for pin in grounds:
+        if pin in expected:
+            report.check(False, f"pin map puts a pad on shared ground pin {pin}")
+        expected[pin] = GROUND_NET
+    wrong = [
+        f"pin {pin} on {netlist.net_of(ref, str(pin))}, expected {net}"
+        for pin, net in sorted(expected.items())
+        if netlist.net_of(ref, str(pin)) != net
+    ]
+    report.check(
+        not wrong,
+        f"all {len(rows)} pin map pins match their board net"
+        + (f": {wrong}" if wrong else ""),
+    )
+    gnd_wrong = [
+        pin for pin in sorted(grounds) if netlist.net_of(ref, str(pin)) != GROUND_NET
+    ]
+    report.check(
+        not gnd_wrong,
+        f"the {len(grounds)} shared ground pins are on {GROUND_NET}: {sorted(grounds)}"
+        + (f" (wrong: {gnd_wrong})" if gnd_wrong else ""),
+    )
+    missing = sorted(set(range(1, MEZZANINE_PIN_COUNT + 1)) - present)
+    extra = sorted(present - set(range(1, MEZZANINE_PIN_COUNT + 1)))
+    overlap = sorted({row["board_mezzanine_pin"] for row in rows} & grounds)
+    report.check(
+        not missing
+        and not extra
+        and not overlap
+        and len(present) == MEZZANINE_PIN_COUNT,
+        f"all {MEZZANINE_PIN_COUNT} mezzanine pins accounted for: {len(rows)} pin map pins + "
+        f"{len(grounds)} ground pins, none missing or double-assigned"
+        + (
+            f" (missing {missing}, extra {extra}, double {overlap})"
+            if missing or extra or overlap
+            else ""
+        ),
+    )
+
+
+def two_pin_between(netlist, part, net_a, net_b, value=None):
+    """References of ``part`` with one pin on each of the two nets."""
+    found = []
+    for ref in netlist.find(part=part, value=value):
+        nets = {net for net, _pin in netlist.of_part(ref)}
+        if nets == {net_a, net_b}:
+            found.append(ref)
+    return found
+
+
+def check_guarded_bus(report, netlist, mezz_ref, pin_of_net):
+    for net in GUARDED_BUS:
+        nodes = netlist.pins(net)
+        triax = [
+            ref
+            for ref, pin in nodes
+            if netlist.components[ref].footprint == TRIAX_FOOTPRINT and pin == "1"
+        ]
+        ok = (
+            nodes
+            == sorted(
+                [(mezz_ref, str(pin_of_net[net]))]
+                + [(triax[0], "1")] * (len(triax) == 1)
+            )
+            if triax
+            else False
+        )
+        report.check(
+            ok,
+            f"guarded bus {net}: only the mezzanine pin and one triaxial connector, nothing else "
+            f"(found {nodes})",
+        )
+        if len(triax) == 1:
+            shields = netlist.find(footprint="TerminalBlock")
+            shield_net = netlist.net_of(triax[0], "2")
+            strap_ok = any(
+                netlist.net_of(block_ref, pin) == shield_net
+                for block_ref in shields
+                for _net, pin in netlist.of_part(block_ref)
+            )
+            report.check(
+                shield_net == f"{SHIELD_PREFIX}{net}"
+                and strap_ok
+                and netlist.net_of(triax[0], "3") == GROUND_NET,
+                f"triax {net}: guard on its own shield net {shield_net} to the strap block, shell on {GROUND_NET}",
+            )
+            report.check(
+                len(netlist.pins(shield_net)) == 2,
+                f"shield net {shield_net} reaches only its triax and the strap block",
+            )
+
+
+def relay_of(netlist, net, contact):
+    """The SPDT relay whose ``contact`` (11 common, 12 NC, 14 NO) is on ``net``."""
+    return [
+        ref
+        for ref in netlist.find(part=PART["relay"])
+        if netlist.net_of(ref, contact) == net
+    ]
+
+
+def check_relay_short(report, netlist, net, no_net_expected=None, label=None):
+    """A changeover relay shorts ``net`` to ground when its coil is off, and the coil is off unpowered.
+
+    ``label`` names the line in the messages when ``net`` is not the die net itself.
+    """
+    name = label or net
+    relays = relay_of(netlist, net, "11")
+    if not report.check(
+        len(relays) == 1,
+        f"{name}: one shorting relay with its common contact on {net}",
+    ):
+        return None
+    relay = relays[0]
+    report.check(
+        netlist.net_of(relay, "12") == GROUND_NET,
+        f"{name}: the relay's normally-closed contact is {GROUND_NET}, "
+        f"so the unpowered state shorts the net to ground",
+    )
+    coil_low = netlist.net_of(relay, "A2")
+    drivers = [
+        ref
+        for ref in netlist.find(part=PART["q_nmos"])
+        if netlist.net_of(ref, "3") == coil_low
+    ]
+    report.check(
+        len(drivers) == 1, f"{name}: the relay coil's low side is on one N-FET drain"
+    )
+    if drivers:
+        gate = netlist.net_of(drivers[0], "1")
+        pulldowns = two_pin_between(netlist, PART["r"], gate, GROUND_NET)
+        teensy = [
+            ref
+            for ref in netlist.find(part=PART["teensy"])
+            if any(n == gate for n, _p in netlist.of_part(ref))
+        ]
+        report.check(
+            netlist.net_of(drivers[0], "2") == GROUND_NET
+            and len(pulldowns) == 1
+            and len(teensy) == 1,
+            f"{name}: coil driver source on {GROUND_NET}, gate pulled down (coil off when the controller is "
+            f"unpowered) and driven from the controller on {gate}",
+        )
+    coil_high = netlist.net_of(relay, "A1")
+    report.check(
+        len(two_pin_between(netlist, PART["d_schottky"], coil_high, coil_low)) == 1,
+        f"{name}: flyback diode across the relay coil",
+    )
+    no = netlist.net_of(relay, "14")
+    if no_net_expected is not None:
+        report.check(
+            no == no_net_expected,
+            f"{name}: the normally-open contact (source input) is on {no_net_expected}, "
+            f"open in the unpowered state",
+        )
+    return relay
+
+
+def check_pump_series(report, netlist, mezz_ref, pump_pin):
+    """The PUMP_OUT series resistor at the connector: nothing else conducts onto the die net."""
+    series = two_pin_between(netlist, PART["r"], PUMP_NET, PUMP_PROTECTED)
+    report.check(
+        len(series) == 1,
+        f"{PUMP_NET}: series resistor at the connector between the die net and {PUMP_PROTECTED}",
+    )
+    if not series:
+        return
+    on_die = netlist.pins(PUMP_NET)
+    others = [n for n in on_die if n[0] not in (mezz_ref, series[0])]
+    report.check(
+        (mezz_ref, str(pump_pin)) in on_die and len(on_die) == 2 and not others,
+        f"{PUMP_NET}: the die net holds only mezzanine pin {pump_pin} and the series resistor; "
+        f"the switch, the TVS, the test point and the monitor connector are behind it (found {on_die})",
+    )
+
+
+def check_vpp_series(report, netlist, mezz_ref, vpp_pin):
+    """The VPP series resistor at the connector, on the die side of the switch, TVS, test point and divider.
+
+    One part limits the program current and protects the die; the source connector reaches the
+    relay's normally-open contact directly.
+    """
+    series = two_pin_between(netlist, PART["r"], "VPP", VPP_PROTECTED)
+    report.check(
+        len(series) == 1,
+        f"VPP: series resistor at the connector between the die net and {VPP_PROTECTED}",
+    )
+    if not series:
+        return
+    on_die = netlist.pins("VPP")
+    others = [n for n in on_die if n[0] not in (mezz_ref, series[0])]
+    report.check(
+        (mezz_ref, str(vpp_pin)) in on_die and len(on_die) == 2 and not others,
+        f"VPP: the die net holds only mezzanine pin {vpp_pin} and the series resistor; "
+        f"the switch, the TVS, the test point and the monitor divider are behind it (found {on_die})",
+    )
+
+
+def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
+    check_vpp_series(report, netlist, mezz_ref, vpp_pin)
+    vpp_relays = check_relay_short(
+        report, netlist, VPP_PROTECTED, no_net_expected="VPP_SRC", label="VPP"
+    )
+    if vpp_relays:
+        sources = [
+            ref
+            for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+            if netlist.net_of(ref, "1") == "VPP_SRC"
+            and netlist.net_of(ref, "2") == GROUND_NET
+        ]
+        report.check(
+            len(sources) == 1,
+            "VPP: its own source connector, none of it on a 0.1 inch header",
+        )
+    report.check(
+        len(two_pin_between(netlist, PART["d_tvs"], VPP_PROTECTED, GROUND_NET)) == 1,
+        "VPP: low-leakage TVS to ground behind the series resistor",
+    )
+
+    vprog_relays = check_relay_short(report, netlist, "VPROG")
+    if vprog_relays:
+        series = two_pin_between(netlist, PART["r"], "VPROG_R", "VPROG_SRC")
+        report.check(
+            len(series) == 1 and netlist.net_of(vprog_relays, "14") == "VPROG_R",
+            "VPROG: series resistor between the source connector and the relay's normally-open contact",
+        )
+        sources = [
+            ref
+            for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+            if netlist.net_of(ref, "1") == "VPROG_SRC"
+            and netlist.net_of(ref, "2") == GROUND_NET
+        ]
+        report.check(
+            len(sources) == 1,
+            "VPROG: its own source connector, none of it on a 0.1 inch header",
+        )
+
+    check_pump_series(report, netlist, mezz_ref, pump_pin)
+    check_relay_short(
+        report, netlist, PUMP_PROTECTED, no_net_expected="PUMP_DIV_IN", label=PUMP_NET
+    )
+    report.check(
+        len(two_pin_between(netlist, PART["d_tvs"], PUMP_PROTECTED, GROUND_NET)) == 1,
+        f"{PUMP_NET}: low-leakage TVS to ground behind the series resistor",
+    )
+    meters = [
+        ref
+        for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+        if netlist.net_of(ref, "1") == PUMP_PROTECTED
+        and netlist.net_of(ref, "2") == GROUND_NET
+    ]
+    report.check(
+        len(meters) == 1,
+        f"{PUMP_NET}: its own monitor connector behind the series resistor, none of it on a 0.1 inch header",
+    )
+    report.check(
+        not two_pin_between(netlist, PART["r"], PUMP_PROTECTED, "PUMP_R")
+        and not [
+            r
+            for r in netlist.find(part=PART["conn_1x2"])
+            if netlist.net_of(r, "1") == "PUMP_R"
+        ],
+        f"{PUMP_NET}: never driven: no series resistor from a source connector",
+    )
+    buffers = netlist.find(part=PART["opamp"])
+    for net, top, div, monitor, plus, minus, out in (
+        ("VPP", VPP_PROTECTED, "VPP_DIV", "VPP_MON", "3", "2", "1"),
+        ("PUMP_OUT", "PUMP_DIV_IN", "PUMP_DIV", "PUMP_MON", "5", "6", "7"),
+    ):
+        ok = (
+            len(two_pin_between(netlist, PART["r"], top, div)) == 1
+            and len(two_pin_between(netlist, PART["r"], div, GROUND_NET)) == 1
+            and len(buffers) == 1
+            and netlist.net_of(buffers[0], plus) == div
+            and netlist.net_of(buffers[0], minus) == monitor
+            and netlist.net_of(buffers[0], out) == monitor
+            and netlist.net_of(buffers[0], "4") == GROUND_NET
+            and netlist.net_of(buffers[0], "8") == CONTROLLER_3V3
+        )
+        report.check(
+            ok,
+            f"{net}: monitor divider into a unity-gain buffer on 3.3 V, out on {monitor}",
+        )
+    report.check(
+        len(two_pin_between(netlist, PART["r"], "VPROG", "VPROG_MON")) == 1
+        and len(two_pin_between(netlist, PART["r"], "VPROG_MON", GROUND_NET)) == 1,
+        "VPROG: monitor divider into the controller's analogue input",
+    )
+    for net, label in (
+        (VPP_PROTECTED, "VPP"),
+        ("VPROG", "VPROG"),
+        (PUMP_PROTECTED, PUMP_NET),
+    ):
+        tps = [
+            ref
+            for ref, pin in netlist.pins(net)
+            if netlist.components[ref].footprint.startswith("TestPoint")
+        ]
+        report.check(len(tps) == 1, f"{label}: a test point for a bench meter")
+    for net in ("VPP_MON", "VPROG_MON", "PUMP_MON"):
+        teensy = [
+            ref
+            for ref, pin in netlist.pins(net)
+            if netlist.components[ref].part == PART["teensy"]
+        ]
+        report.check(len(teensy) == 1, f"{net}: into a controller analogue input")
+
+
+def check_control_lines(report, netlist):
+    for net, driven in CONTROL_LINES:
+        ctrl, hdr = f"{CTRL_PREFIX}{net}", f"{net}{HEADER_SUFFIX}"
+        translators = [
+            ref
+            for ref in netlist.find(part=PART["translator"])
+            if netlist.net_of(ref, "3") == ctrl and netlist.net_of(ref, "4") == net
+        ]
+        ok = len(translators) == 1
+        if translators:
+            t = translators[0]
+            ok = (
+                ok
+                and netlist.net_of(t, "1") == CONTROLLER_3V3
+                and netlist.net_of(t, "6") == DIE_SUPPLY_IO
+                and netlist.net_of(t, "2") == GROUND_NET
+                and netlist.net_of(t, "5") == (CONTROLLER_3V3 if driven else GROUND_NET)
+            )
+        report.check(
+            ok,
+            f"{net}: 5 V translator footprint between the controller side and the die, VCCA on 3.3 V, "
+            f"VCCB on the die supply, direction {'controller to die' if driven else 'die to controller'}",
+        )
+        report.check(
+            len(two_pin_between(netlist, PART["r"], ctrl, net, value="0R")) == 1,
+            f"{net}: 0 ohm bridge fitted at 3.3 V",
+        )
+        report.check(
+            len(two_pin_between(netlist, PART["r"], net, hdr)) == 1
+            and len(two_pin_between(netlist, PART["d_tvs"], hdr, GROUND_NET)) == 1,
+            f"{net}: series resistor and ESD part where the line leaves the board",
+        )
+        headers = [
+            (ref, int(pin))
+            for ref, pin in netlist.pins(hdr)
+            if "PinHeader_2x" in netlist.components[ref].footprint
+        ]
+        report.check(
+            len(headers) == 1
+            and netlist.net_of(headers[0][0], str(headers[0][1] + 1)) == GROUND_NET,
+            f"{net}: a labelled header pin with ground opposite",
+        )
+        if net in PULL_UP_NETS:
+            report.check(
+                len(two_pin_between(netlist, PART["r"], net, DIE_SUPPLY_IO)) == 1,
+                f"{net}: safe-default pull-up to the die I/O supply",
+            )
+        if net in PULL_DOWN_NETS:
+            report.check(
+                len(two_pin_between(netlist, PART["r"], net, GROUND_NET)) == 1,
+                f"{net}: safe-default pull-down",
+            )
+        if driven:
+            t_net = f"{JUMPER_PREFIX}{net}"
+            report.check(
+                len(two_pin_between(netlist, PART["jumper2"], t_net, ctrl)) == 1,
+                f"{net}: bench-drive jumper in series with the controller",
+            )
+        else:
+            ctrl_teensy = [
+                ref
+                for ref, _pin in netlist.pins(ctrl)
+                if netlist.components[ref].part == PART["teensy"]
+            ]
+            report.check(
+                len(ctrl_teensy) == 1, f"{net}: controller side on the controller pin"
+            )
+
+
+def check_controller(report, netlist):
+    teensy = netlist.find(part=PART["teensy"])
+    report.check(len(teensy) == 1, "one controller (Teensy 4.1) in the netlist")
+    if len(teensy) != 1:
+        return
+    ref = teensy[0]
+    wrong = [
+        f"pad {pad} on {netlist.net_of(ref, pad)}, expected {net}"
+        for pad, net in sorted(CONTROLLER_TABLE.items(), key=lambda item: int(item[0]))
+        if netlist.net_of(ref, pad) != net
+    ]
+    report.check(
+        not wrong,
+        f"the {CONTROLLER_LINE_COUNT} controller lines are on their Teensy 4.1 pads"
+        + (f": {wrong}" if wrong else ""),
+    )
+    report.check(
+        all(netlist.net_of(ref, pad) == CONTROLLER_3V3 for pad in TEENSY_3V3_PADS),
+        f"controller 3.3 V output on pads {' and '.join(TEENSY_3V3_PADS)}",
+    )
+    report.check(
+        all(netlist.net_of(ref, pad) == GROUND_NET for pad in TEENSY_GND_PADS),
+        f"controller ground on pads {', '.join(TEENSY_GND_PADS)}",
+    )
+
+
+def check_power_stage(report, netlist):
+    """The pre-regulator's catch diode and the die supply regulator's ILIM, PGFB and SET pins."""
+    report.check(
+        len(two_pin_between(netlist, PART["d_schottky"], "SW", GROUND_NET)) == 1,
+        "SW: Schottky catch diode, cathode on the switch node, anode on ground "
+        "(the pre-regulator is non-synchronous)",
+    )
+    ldo = netlist.find(part=PART["ldo"])
+    if not report.check(len(ldo) == 1, "one die supply regulator (LT3045)"):
+        return
+    u = ldo[0]
+    report.check(
+        netlist.net_of(u, "5") == GROUND_NET,
+        "die supply regulator: ILIM (pin 5) tied to ground, not floating",
+    )
+    pgfb = netlist.net_of(u, "6")
+    report.check(
+        pgfb != "VDIE_REG"
+        and len(two_pin_between(netlist, PART["r"], "VDIE_REG", pgfb)) == 1
+        and len(two_pin_between(netlist, PART["r"], pgfb, GROUND_NET)) == 1,
+        "die supply regulator: PGFB (pin 6) on a divider from the output, not on the output itself",
+    )
+    report.check(
+        len(two_pin_between(netlist, PART["c"], netlist.net_of(u, "7"), GROUND_NET)) == 1,
+        "die supply regulator: a bypass capacitor from SET (pin 7) to ground",
+    )
+
+
+def check_board_input(report, netlist):
+    """USB power enters the 5 V rail through one diode; the rail has no board path back into USB."""
+    teensy = netlist.find(part=PART["teensy"])
+    usb_diodes = [
+        ref
+        for ref in netlist.find(part=PART["d_schottky"])
+        if netlist.net_of(ref, "2") == USB_NET and netlist.net_of(ref, "1") == RAIL_NET
+    ]
+    controller_ok = len(teensy) == 1 and (
+        netlist.net_of(teensy[0], TEENSY_VUSB_PAD) == USB_NET
+        and netlist.net_of(teensy[0], TEENSY_VIN_PAD) == RAIL_NET
+    )
+    report.check(
+        len(usb_diodes) == 1 and controller_ok,
+        f"{USB_NET}: the controller's USB power reaches {RAIL_NET} through one Schottky diode, "
+        f"cathode on the rail, so the bench input has no path on the board back into the USB cable",
+    )
+    if not (usb_diodes and teensy):
+        return
+    expected = {(teensy[0], TEENSY_VUSB_PAD), (usb_diodes[0], "2")}
+    others = [
+        n
+        for n in netlist.pins(USB_NET)
+        if netlist.components[n[0]].part != "PWR_FLAG" and n not in expected
+    ]
+    report.check(
+        not others,
+        f"{USB_NET}: nothing but the controller pad and the diode is on the USB net (found {others})",
+    )
+
+
+def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
+    for net in ANTIFUSE_HEADER_NETS:
+        nodes = netlist.pins(net)
+        headers = [
+            (ref, int(pin))
+            for ref, pin in nodes
+            if "PinHeader_2x" in netlist.components[ref].footprint
+        ]
+        tps = [
+            ref
+            for ref, _pin in nodes
+            if netlist.components[ref].footprint.startswith("TestPoint")
+        ]
+        others = [
+            n
+            for n in nodes
+            if n[0] != mezz_ref
+            and (n[0], int(n[1])) not in headers
+            and n[0] not in tps
+            and "PinHeader_2x" not in netlist.components[n[0]].footprint
+        ]
+        ok = (
+            len(nodes) == 3
+            and (mezz_ref, str(pin_of_net[net])) in nodes
+            and len(headers) == 1
+            and len(tps) == 1
+            and netlist.net_of(headers[0][0], str(headers[0][1] + 1)) == GROUND_NET
+            and not others
+        )
+        report.check(
+            ok,
+            f"{net}: bench-supplied on its own header pin with ground opposite and a test point, "
+            f"no regulator, not on a program path or the guarded bus (found {nodes})",
+        )
+
+
+def check_no_dangling(report, netlist):
+    dangling = sorted(
+        net
+        for net, nodes in netlist.nets.items()
+        if len(nodes) < 2 and not net.startswith("unconnected-(")
+    )
+    report.check(
+        not dangling,
+        f"every net joins at least two pins ({len(netlist.nets)} nets)"
+        + (f": dangling {dangling}" if dangling else ""),
+    )
+
+
+def check_all(netlist, rows, grounds, lib_fp):
+    report = Report()
+    mezz = netlist.find(part=MEZZANINE_PART)
+    mezz_ref = mezz[0] if mezz else None
+    pin_of_net = {}
+    if mezz_ref:
+        pin_of_net = {
+            net: int(pin) for net, pin in netlist.of_part(mezz_ref) if pin.isdigit()
+        }
+    check_mezzanine(report, netlist, rows, grounds, lib_fp)
+    if mezz_ref:
+        check_guarded_bus(report, netlist, mezz_ref, pin_of_net)
+        check_antifuse_nets(report, netlist, mezz_ref, pin_of_net)
+    check_program_paths(
+        report, netlist, mezz_ref, pin_of_net.get(PUMP_NET), pin_of_net.get("VPP")
+    )
+    check_power_stage(report, netlist)
+    check_control_lines(report, netlist)
+    check_controller(report, netlist)
+    check_board_input(report, netlist)
+    check_no_dangling(report, netlist)
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Check board/build/board.net against docs/board/pinmap.csv."
+    )
+    parser.add_argument("--netlist", type=Path, default=NETLIST_FILE)
+    parser.add_argument("--pinmap", type=Path, default=PINMAP_FILE)
+    parser.add_argument(
+        "--upstream",
+        type=Path,
+        default=REPO_ROOT / "docs/board/upstream/motherboards.kicad_sch",
+    )
+    parser.add_argument("--library", type=Path, default=SYMBOL_LIB_FILE)
+    parser.add_argument("--quiet", action="store_true", help="print failures only")
+    args = parser.parse_args(argv)
+    try:
+        module = load_board_pinmap()
+        expected = module.UPSTREAM_FILES["motherboards.kicad_sch"][1]
+        actual = module.sha256_file(args.upstream)
+        if actual != expected:
+            raise NetlistError(
+                f"{args.upstream}: sha256 {actual} is not the pinned {expected}"
+            )
+        netlist = read_netlist(args.netlist)
+        rows = read_pinmap(args.pinmap)
+        grounds = ground_pins(args.upstream.read_text(encoding="utf-8"))
+        lib_fp = library_footprint(args.library.read_text(encoding="utf-8"))
+        report = check_all(netlist, rows, grounds, lib_fp)
+    except (NetlistError, OSError, KeyError, IndexError, ValueError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    if not args.quiet or report.failures:
+        print(
+            report.summary()
+            if not args.quiet
+            else "\n".join(f"  FAIL  {m}" for m in report.failures)
+        )
+    return 1 if report.failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

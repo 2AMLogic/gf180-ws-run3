@@ -1,0 +1,9 @@
+region,block,x0,y0,x1,y1,placement,status,note
+antifuse,antifuse,1748,0,3048,1400,planned,provisional,"South-east, beside its east supply pads and the south serial pads. Includes the reserved site for the current converter. The row governs: the antifuse is priority 1, so its region grows to hold `af-core` (1.86 mm² with the converter site) and the lower-priority regions beside it give way first."
+cryo-char,cryo-char,0,3238,3048,4238,planned,provisional,"Along the north edge, next to its measurement bus pads. Sized to the optimizer's 2.53 mm² (specimens 0.53 plus estimated infrastructure 2.0) with margin. Its current block uses a 2887 × 2760 µm region about half open; this asks it to compact or shed structures."
+rf-char,rf-char,0,0,1748,2100,planned,provisional,"West and south-west. Holds the cut-10 base set (3.58 mm²)."
+charge-pump,charge-pump,2198,1400,3048,2434,if-room,provisional,"Next to the antifuse, which it could supply on die. Returned to rf-char or cryo-char if not placed. The macro governs: its routed high-voltage macro, 831 × 1014 µm, fits; `cp-hv`'s 0.99 mm² is the experiment row's estimate."
+efuse-otp,efuse-otp,1748,1400,2198,2434,if-room,provisional,"Returned to rf-char if not placed. The region governs: the eFuse is priority 4 and placed only if room remains, so it fits 0.47 mm² with a smaller demonstrator or is not placed; `ef-2x2` at 0.93 mm² does not fit as estimated."
+sel-reg,,1748,2434,2398,3238,planned,provisional,"Select register (#7): its own block, sized from `sel-reg` (0.50 mm²) with its routing channel."
+shared-instruments,,2398,2434,3048,3238,planned,provisional,"Shared instruments (#17): placeholder for the frequency counter, charge-based capacitance drive and current measurement; #17 sizes it."
+reserve,,0,2100,1748,3238,reserved,provisional,"Left unassigned: the measurement bus, power straps and routing between blocks."
