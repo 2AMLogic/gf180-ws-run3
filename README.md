@@ -1,7 +1,7 @@
 # gf180-ws-run3
 
 The die 2AM Logic submits to the wafer.space GF180MCU Run 3 shuttle: one full
-`1x1` slot (die 3932 × 5122 µm, core 3048 × 4238 µm, 72 pads), shared by
+`1x1` slot (die 3932 × 5122 µm, core 3048 × 4238 µm, 74 pads), shared by
 several test structures that are each designed in their own repository and
 assembled here.
 
@@ -19,6 +19,15 @@ Design stage: spec
 
 Nothing is assembled yet. The repository holds the unmodified template. GDS is
 due **2026-12-16**.
+
+## Pads
+
+The `1x1` slot's pad ring has 74 pads: 56 signal and 18 power and ground, 17
+south, 20 east, 17 north and 20 west, as `librelane/slots/slot_1x1.yaml` lists
+them. The chip-on-board bond map has the same 74 (`docs/board/pinmap.csv`).
+The `NUM_*_PADS` defines in `src/slot_defines.svh` sum to 72 because they
+leave out the clock and reset pads, which `src/chip_top.sv` instantiates
+separately, so 72 is not the pad count.
 
 ## What goes on the die, in priority order
 
