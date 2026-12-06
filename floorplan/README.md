@@ -84,9 +84,44 @@ ring-pad needs set them.
 The measurement bus runs from the north pads across the cryo-char region; the
 blocks that join it should keep their bus taps on their north side.
 
+## Trading area between rf-char and cryo-char
+
+Operator direction, 2026-12-06: when the two characterization blocks compete
+for area, **rf-char wins**. The run's purpose is as much silicon data as
+possible on the device-physics questions that block practical designs, so a
+structure earns its place by the design question it answers, not by
+reproducing an earlier tile. cryo-char keeps the structures that answer such
+questions and sheds the rest; it is a port of a published example, already
+DRC- and LVS-clean, and is not bound to the original's layout or pins.
+
+Budget, from rf-char's cut table (`gf180-rf-char` `spec/0003-die-plan.md`,
+proposed estimates) with each region sized at 85% fill, after the antifuse
+(1.86 mm² including the converter site) and the select register and routing
+(about 0.5 mm²):
+
+| rf-char cut | rf-char structures | rf-char region | Left for cryo-char | Charge pump (0.99 mm²) |
+|---|---|---|---|---|
+| 6 | 8.56 mm² | about 10.1 mm² | about 0.4 mm² | no |
+| 7 | 7.04 mm² | about 8.3 mm² | about 2.2 mm² | no |
+| 8 | 6.50 mm² | about 7.6 mm² | about 2.9 mm² | no, unless cryo-char compacts well |
+| 9 | 4.62 mm² | about 5.4 mm² | about 5.1 mm² | yes |
+
+**Proposed: rf-char at cut 8** (46 RF frames with their dummies, the defect
+arrays at one site), leaving cryo-char about 2.9 mm². cryo-char's present
+block holds about 4 mm² of content in a half-open 8 mm² region, so it keeps
+most of its content only with compaction, and its least valuable structures
+go first. The charge pump is in only if that leaves room. The eFuse is out of
+this budget. rf-char's numbers are estimates until its harness (`gf180-rf-char#3`)
+measures real frame areas, so this is re-checked when that lands, and set
+by 2026-12-08 so both blocks can lay out before the 2026-12-13 freeze.
+
+The shared measurement bus serves both blocks: rf-char's DC defect arrays are
+read through it.
+
 ## Open, for the block repositories
 
 - Each block: confirm its macro outline and pad needs, or say what it needs instead.
 - cryo-char: whether its structures fit 3048 × 1800, and the bus-loading bounds with the other branches added.
 - antifuse: Region I only or the full 32 × 32 (sets two pads); the bare high-voltage pad and its precheck status.
-- rf-char: probe-pad pitch and the size of its first structure set.
+- rf-char: probe-pad pitch, and confirm cut 8 or name the cut it needs.
+- cryo-char: a cut order ranked by the design question each structure answers, with areas, like rf-char's.
