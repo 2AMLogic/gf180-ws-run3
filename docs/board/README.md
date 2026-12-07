@@ -17,7 +17,8 @@ CSV is current and fails when the pad table changed without a regeneration.
 CI runs the same check through `tests/test_board_pinmap.py`.
 
 `floorplan/pads.csv` is the pad table ([pad-table.md](../pad-table.md)); the
-`--pads` argument is only for another table.
+`--pads` argument is only for another table, which must then also list every
+ring position with its class.
 
 ## Columns
 
@@ -33,19 +34,17 @@ CI runs the same check through `tests/test_board_pinmap.py`.
 | `board_mezzanine_pin` | Pin of the mating connector on the board; empty for ground pads |
 | `net`, `owner`, `note` | From the pad table |
 | `direction` | `input`, `bidirectional`, `analog`, `power` or `ground`: from the pad table's `direction` column if it has one, else from the template type |
-| `voltage_class` | From the pad table's `voltage_class` column if it has one, else from the template type: `digital`, `analog`, `supply` or `ground` |
-| `class_source` | `pad_table` or `template`: where the row's `voltage_class` came from |
+| `voltage_class` | From the pad table: `digital`, `analog`, `high_voltage`, `low_current_sense`, `supply` or `ground` |
 | `flags` | Board handling, separated by `;`: `shared_ground`, `high_voltage`, `low_current_sense` |
 
 The two connectors number their pins in opposite directions: the board pin is
 71 minus the COB pin. The script derives that relation from the two upstream
 sources and checks it on every pad the connector carries individually.
 
-The pad table's `voltage_class` column accepts `digital`, `analog`,
-`high_voltage`, `low_current_sense`, `supply` and `ground`. A pad the template
-types as digital but that is retyped, for example a bare high-voltage pad or a
-guarded sense pad, is flagged only once the pad table gives its class; until
-then its row says `template` in `class_source`.
+The pad table's `voltage_class` column is required and takes `digital`,
+`analog`, `high_voltage`, `low_current_sense`, `supply` and `ground`. A pad the
+template types as digital but that is retyped, for example a bare high-voltage
+pad or a guarded sense pad, is flagged from its class.
 
 ## Shared grounds
 
@@ -77,6 +76,8 @@ To move to a newer upstream commit, copy both files at that commit and update
   file names them.
 - Every pad table row names a ring position, and its `side`, `order` and
   `template_type` agree with the template.
+- Every ring position has a row, and every `voltage_class` is one of the six
+  names: the same two checks `scripts/floorplan_docs.py` makes of the table.
 - Every bond pad that is not ground is on exactly one mezzanine pin, and no
   mezzanine pin carries two pads.
 - Every net named in the pad table is in the output.
