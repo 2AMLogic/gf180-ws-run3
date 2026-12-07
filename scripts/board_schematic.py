@@ -28,7 +28,6 @@ reproducible. Symbols come from ``board/lib/board.kicad_sym``.
 from __future__ import annotations
 
 import argparse
-import csv
 import re
 import sys
 import uuid
@@ -38,6 +37,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
+import board_pinmap  # noqa: E402
+from board_pinmap import ground_pins, read_pinmap  # noqa: E402
 
 PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
 LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
@@ -230,39 +231,6 @@ def load_library(path):
         body = block(text, start)
         symbols[match.group(1)] = SymbolDef(body)
     return symbols
-
-
-def read_pinmap(path):
-    """Return (rows, pin_to_net): pin_to_net maps each mezzanine pin to its net."""
-    rows = []
-    with path.open(encoding="utf-8", newline="") as handle:
-        lines = [line for line in handle if not line.startswith("#")]
-    for row in csv.DictReader(lines):
-        if row.get("board_mezzanine_pin"):
-            row["board_mezzanine_pin"] = int(row["board_mezzanine_pin"])
-        rows.append(row)
-    return rows
-
-
-def ground_pins(sch_text):
-    """Board-side symbol pins named GND, from the vendored upstream schematic."""
-    root = parse_sexp(sch_text, "motherboards.kicad_sch")[0]
-    libraries = find_all(root, "lib_symbols")
-    if len(libraries) != 1:
-        raise SchematicError("motherboards.kicad_sch: expected one lib_symbols block")
-    for symbol in libraries[0]:
-        if not (isinstance(symbol, list) and symbol and symbol[0] == "symbol"):
-            continue
-        if not symbol[1].endswith("70pin_ws_default_mezzanine_motherboard"):
-            continue
-        return {
-            int(value(pin, "number"))
-            for pin in find_all(symbol, "pin")
-            if (value(pin, "name") or "").upper() == GROUND_NET
-        }
-    raise SchematicError(
-        "motherboards.kicad_sch: board-side mezzanine symbol not found"
-    )
 
 
 def mezzanine_nets(rows, grounds):
@@ -1524,7 +1492,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         files = generate()
-    except (SchematicError, SexpError, OSError) as error:
+    except (SchematicError, SexpError, OSError, board_pinmap.PinmapError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     stale = []

@@ -47,6 +47,10 @@ output. The ground bond pads share one net and are the one exception to one
 pad per pin: they are reported, and the pad table must not put a signal on
 them.
 
+``board_schematic.py`` and ``board_netlist_check.py`` read the CSV back with
+``read_pinmap`` and the motherboard symbol with ``ground_pins``, so the three
+scripts read both by one rule.
+
 Usage, from the repository root::
 
     python3 scripts/board_pinmap.py --write [--pads PATH]
@@ -396,6 +400,15 @@ def motherboard_pins(sch_text):
             f"found {len(matches)}"
         )
     return matches[0]
+
+
+def ground_pins(sch_text):
+    """The board-side mezzanine pins named GND, from the vendored upstream schematic."""
+    return {
+        pin
+        for pin, name in motherboard_pins(sch_text).items()
+        if (name or "").upper() == "GND"
+    }
 
 
 def ring_numbering(ring, bond_net):
@@ -831,6 +844,18 @@ def render_csv(pinmap):
     writer.writeheader()
     writer.writerows(pinmap.rows)
     return out.getvalue()
+
+
+def read_pinmap(path):
+    """The rows of a written pin map that are on a board mezzanine pin, the pin as an int."""
+    with path.open(encoding="utf-8", newline="") as handle:
+        lines = [line for line in handle if not line.startswith("#")]
+    rows = []
+    for row in csv.DictReader(lines):
+        if row.get("board_mezzanine_pin"):
+            row["board_mezzanine_pin"] = int(row["board_mezzanine_pin"])
+            rows.append(row)
+    return rows
 
 
 def main(argv=None):
