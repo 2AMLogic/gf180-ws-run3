@@ -364,15 +364,6 @@ def pins_at(commit: str) -> dict:
     return toolchain_pin.parse(spot.git_bytes("cat-file", "blob", source), source)
 
 
-def _optional_shard_object(path: Path) -> dict:
-    """An interrupted job can leave partial JSON. Its raw bytes are still evidence."""
-    try:
-        obj = spot.load_json(path)
-    except spot.DriverError:
-        return {}
-    return obj if isinstance(obj, dict) else {}
-
-
 def recovered_submit_record(group: str, stage: str, shard: Path) -> dict:
     """A group's submit record, rebuilt from what its collected shard says
     about itself: for a group submitted from another checkout, whose

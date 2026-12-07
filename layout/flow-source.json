@@ -98,9 +98,9 @@
       "path": "layout/spot_record.py",
       "source_path": "layout/spot_record.py",
       "kind": "edited",
-      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above. Removed after the copy (2026-12-07, #35): the build record no longer reads the job's pass field, which the build summary no longer writes",
+      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above. Removed after the copy (2026-12-07, #35): the build record no longer reads the job's pass field, which the build summary no longer writes. Removed after the copy (2026-12-07, #41): an uncalled private helper that swallowed a shard's invalid JSON and returned an empty object; its docstring promised a partial-JSON tolerance collect does not have, since shard JSON is read through spot.load_json, which raises on invalid JSON",
       "source_sha256": "dc7ec0a6964160b36b9738d7a53a6cb4e654c588fdc4fa0d3ffb638b4d7171fc",
-      "sha256": "2140487d5df1494f943dd88951ae3d542801f2369a0e003bf389ab922ef2f80e"
+      "sha256": "6f76d83e5a1108eac2a958b790cb77bd4c538bcf81b889e1831f0c67856ff4e9"
     }
   ]
 }
