@@ -13,16 +13,29 @@ are kept in [`docs/TEMPLATE-README.md`](docs/TEMPLATE-README.md).
 ## Status
 
 ```
-Area (measured, post-layout): not yet measured
-Design stage: spec
+Area (measured, post-layout): pending A.0 Spot record
+Design stage: Release A.0 assembled (custom 74-pad frame + shared SPI digital spine)
 ```
 
-Nothing is assembled yet: the RTL, the pad ring and the slot are the unmodified
-template at `64eb55c`. The pad table and the floorplan are proposed in
-[`docs/pad-table.md`](docs/pad-table.md) and [`docs/floorplan.md`](docs/floorplan.md).
-The template build and the wafer.space precheck run through the flow under
-[`layout/`](layout/README.md), taken from `gf180-cryo-char`. GDS is due
+Release `A.0` assembles the modified 74-pad frame (`6` bare above-`3.3 V` pads,
+`11` `asig_5p0` analog/guarded pads, `25` digital `bi_24t` pads, `14` clock/reset/input
+pads, and `18` supply pads) and the shared on-die SPI digital spine (`sel_reg`,
+`spi_reg_bridge`, `freq_counter`, and `cbcm_drive`). The pad table and the
+floorplan are specified in [`docs/pad-table.md`](docs/pad-table.md) and
+[`docs/floorplan.md`](docs/floorplan.md). Die builds and wafer.space COB
+prechecks run on Spot through [`layout/`](layout/README.md). GDS is due
 **2026-12-16**.
+
+## Shippable versions
+
+Every precheck-clean shippable die (`A.0`, `A.1`, … for Slot 1; `B.0`, … if a
+second slot is used) is recorded in [`docs/versions.json`](docs/versions.json)
+with its top-level layout render under `docs/renders/` via
+`scripts/record_version.py`.
+
+<!-- BEGIN SHIPPABLE VERSIONS -->
+No versioned shippable GDS has been recorded yet (`A.0` Spot build and COB precheck are recorded via `python3 scripts/record_version.py record --version A.0 ...`).
+<!-- END SHIPPABLE VERSIONS -->
 
 ## Pads
 
