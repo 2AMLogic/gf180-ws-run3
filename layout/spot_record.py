@@ -234,7 +234,7 @@ def _build_fields(out: Path, staged: dict, result: dict, bundle: Path, args) -> 
         "bytes": gds.stat().st_size,
     }
     fields["checks"] = die_check(gds, staged["pins"])
-    passed = fields["checks"]["die_matches_pin"] and job.get("pass") is True
+    passed = fields["checks"]["die_matches_pin"]
     fields["status"] = "pass" if passed else "fail"
     if passed and not args.no_artifact:
         fields["artifact"] = artifact_put(

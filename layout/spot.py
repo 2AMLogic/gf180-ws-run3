@@ -419,10 +419,6 @@ def build_parser() -> argparse.ArgumentParser:
             help="heavy (default: 7200 s per job) or heavylong (28800 s, Spot "
             "capacity only): a precheck on a populated die asks for heavylong",
         )
-        if stage == "build":
-            submit_p.add_argument(
-                "--probe", action="store_true", help="stop after the bootstrap"
-            )
         submit_p.add_argument(
             "--wait",
             type=int,

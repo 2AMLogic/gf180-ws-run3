@@ -55,9 +55,10 @@ BLOCKS_FILE = "floorplan/blocks.csv"
 PAD_TABLE_DOC = "docs/pad-table.md"
 FLOORPLAN_DOC = "docs/floorplan.md"
 
-# The electrical class of a pad, as ``floorplan/pads.csv`` ``voltage_class``
-# names it and ``docs/board/pinmap.csv`` repeats it.
-CLASSES = {
+# The electrical class of a pad: ``board_pinmap.VOLTAGE_CLASSES`` names the six
+# that ``floorplan/pads.csv`` ``voltage_class`` may hold and
+# ``docs/board/pinmap.csv`` repeats; here each has its meaning.
+CLASS_MEANINGS = {
     "digital": "logic-level signal within the I/O supply",
     "analog": "bias or monitor node within the I/O supply rating",
     "high_voltage": "above the template pad's 5.5 V rating: a bare high-voltage bond pad at the template position",
@@ -65,6 +66,7 @@ CLASSES = {
     "supply": "power, fixed by the template",
     "ground": "ground, fixed by the template",
 }
+CLASSES = {name: CLASS_MEANINGS[name] for name in board_pinmap.VOLTAGE_CLASSES}
 SUPPLY_CLASS = {"dvdd_pads": "supply", "vdd_pads": "supply", "dvss_pads": "ground", "vss_pads": "ground"}
 SUPPLY_NET = {"dvdd_pads": "DVDD", "vdd_pads": "VDD", "dvss_pads": "DVSS", "vss_pads": "VSS"}
 FIXED_NOTE = "fixed by the template"
@@ -437,8 +439,6 @@ def generate():
     if not pads_path.is_file():
         raise FloorplanError(f"pad table not found: {pads_path}")
     table = board_pinmap.read_pad_table(pads_path)
-    if not table.has_class:
-        raise FloorplanError(f"{pads_path}: no voltage_class column")
     blocks_header, blocks_rows = read_table(REPO_ROOT / BLOCKS_FILE)
     regions_header, regions_rows = read_table(REPO_ROOT / REGIONS_FILE)
     core = rect(slot_text, "CORE_AREA")

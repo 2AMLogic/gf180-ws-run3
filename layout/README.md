@@ -49,7 +49,7 @@ precheck tree and the PDK it ran.
 
 ```
 layout/build.sh check
-layout/build.sh submit [--group ID] [--probe] [--timeout SECONDS] [--on-demand] [--image-profile PROFILE] [--dry-run]
+layout/build.sh submit [--group ID] [--timeout SECONDS] [--on-demand] [--image-profile PROFILE] [--dry-run]
 layout/build.sh collect GROUP [--wait SECONDS]
 layout/build.sh record layout/_work/runs/GROUP/s00 [--as-die]
 ```
@@ -102,8 +102,7 @@ Each job runs as a `repo-script` shard on the batch fleet's heavy image:
 The build runs the template's own `librelane-condensed` target with the
 Makefile variables pinned in `toolchain.json`. The precheck runs
 `precheck.py --top chip_top --slot 1x1` from the pinned precheck tree; its exit
-code is the verdict. `--probe` stops a build after step 4, to prove the
-environment in minutes.
+code is the verdict.
 
 ## Records
 
