@@ -85,6 +85,10 @@ jobs:
         if: success() || failure()
         run: |
           nix develop --command make cbcm-drive-synth
+      - name: Run efuse_spi_bridge RTL simulation
+        if: success() || failure()
+        run: |
+          nix develop --command make efuse-bridge-test
   board-pinmap:
     runs-on: ubuntu-latest
     name: Board pin map

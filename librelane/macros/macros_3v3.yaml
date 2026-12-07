@@ -77,3 +77,38 @@ MACROS:
       wafer_space_logo:
         location: [26, "expr::$DIE_AREA[3] - 169.25"]
         orientation: N
+
+  # P4 eFuse OTP 2x2 demonstrator (`floorplan/regions.csv` efuse-otp bay: die [2190..2640, 1842..2876])
+  efuse_otp_ctrl:
+    gds:
+      - dir::../ip/efuse_otp_ctrl/gds/efuse_otp_ctrl.gds
+    lef:
+      - dir::../ip/efuse_otp_ctrl/lef/efuse_otp_ctrl.lef
+    vh:
+      - dir::../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl.v
+    lib:
+      "*":
+        - dir::../ip/efuse_otp_ctrl/lib/efuse_otp_ctrl.lib
+    instances:
+      i_chip_core.i_efuse_ctrl:
+        location: [2244.76, 1928.36]
+        orientation: N
+
+  efuse_otp_array:
+    gds:
+      - dir::../ip/efuse_otp_array/gds/efuse_otp_array.gds
+    lef:
+      - dir::../ip/efuse_otp_array/lef/efuse_otp_array.lef
+    vh:
+      - dir::../ip/efuse_otp_array/vh/efuse_otp_array.v
+    lib:
+      "*":
+        - dir::../ip/efuse_otp_array/lib/efuse_otp_array.lib
+    instances:
+      i_chip_core.i_efuse_array:
+        location: [2206.12, 2101.40]
+        orientation: N
+
+PDN_MACRO_CONNECTIONS:
+- "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
+- "i_chip_core.i_efuse_array VDD VSS vdd33 vss"

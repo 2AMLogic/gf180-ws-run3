@@ -1,0 +1,33 @@
+{
+  "macro": "efuse_otp_array",
+  "variant": "variant-2x2",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-efuse-otp",
+  "upstream_commit": "5f674e02f81078c5f20fbd7d010132b0d686131c",
+  "upstream_inputs": {
+    "layout/variant-2x2/efuse_otp_array.gds": "cfabe285be87e47dbdb807a680875db64bf3b16b1a899412e1239555ee1eac1c",
+    "design/variant-2x2/efuse_otp_array.spice": "0e8ce7a253e73dd7fd6afe5c1cd83764272a4461f6d99807cf5186e84d0ba8ee"
+  },
+  "size_um": [
+    294.23,
+    163.84
+  ],
+  "origin_shift_um": [
+    24.810000000000002,
+    122.0
+  ],
+  "removed_internal_probe_labels": [
+    "bl[0]",
+    "bl[1]",
+    "wl[0]",
+    "wl[1]",
+    "sbl"
+  ],
+  "generated_outputs_sha256": {
+    "gds/efuse_otp_array.gds": "901bea09c7d9a1d489c62c7499fae7bd852d46150ddd9671806c8b47d13e818a",
+    "lef/efuse_otp_array.lef": "04121fdb234ccf0194e2d8f93252e11379afb5803965aa8126920f0040d5fc32",
+    "lib/efuse_otp_array.lib": "a181046bd58868e2b6c4a2050eba93f18c1b82a5bb2a6fcc3d2fc1c856adb73f",
+    "vh/efuse_otp_array.v": "eb79ef2bfc9f16686fd5ab3baee6fd5af90b863d574b5cef9a1c347dc8012e82",
+    "vh/efuse_otp_array_behav.v": "2e8fd0de7cbe4572a053c7401cdb84a1ad0807c0a42b02a4c44ee0f9477f08a8",
+    "spice/efuse_otp_array.spice": "4f61be9fc27c8103061bf81d310486362d9361351db0ab8816df60a6a20fa93b"
+  }
+}

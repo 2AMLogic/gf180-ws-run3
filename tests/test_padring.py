@@ -8,7 +8,9 @@ Run from the repository root with:
 Only the standard library is used.
 """
 
+import hashlib
 import importlib.util
+import json
 import re
 import struct
 import sys
@@ -264,6 +266,47 @@ class BareHvPadMacroAndConfigTest(unittest.TestCase):
         )
         for ref in expected_refs:
             self.assertIn(ref, cfg)
+
+
+class EfuseOtp2x2MacroAndBridgeTest(unittest.TestCase):
+    def test_efuse_ctrl_and_array_views_provenance_and_subcell_prefixing(self):
+        for macro, expected_size in (
+            ("efuse_otp_ctrl", "SIZE 121.430 BY 121.430 ;"),
+            ("efuse_otp_array", "SIZE 294.230 BY 163.840 ;"),
+        ):
+            mdir = REPO_ROOT / "ip" / macro
+            prov_path = mdir / "provenance.json"
+            self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
+            prov = json.loads(prov_path.read_text(encoding="utf-8"))
+            self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-efuse-otp")
+            self.assertEqual(prov["upstream_commit"], "5f674e02f81078c5f20fbd7d010132b0d686131c")
+
+            for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+                fpath = mdir / rel_path
+                self.assertTrue(fpath.is_file(), f"Missing staged macro view: {fpath}")
+                actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
+                self.assertEqual(actual_sha, expected_sha, f"SHA-256 drift in {fpath}")
+
+            gds_structs = parse_gds_struct_names((mdir / "gds" / f"{macro}.gds").read_bytes())
+            self.assertIn(macro, gds_structs)
+            for sname in gds_structs:
+                if sname != macro:
+                    self.assertTrue(
+                        sname.startswith(f"{macro}__"),
+                        f"Unprefixed subcell {sname!r} in {macro}.gds risks stream-out collision",
+                    )
+
+            lef_text = (mdir / "lef" / f"{macro}.lef").read_text(encoding="utf-8")
+            self.assertIn(f"MACRO {macro}", lef_text)
+            self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
+            self.assertIn(expected_size, lef_text)
+
+        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
+        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
+        self.assertEqual(m5v, m3v3)
+        self.assertIn("i_chip_core.i_efuse_ctrl:", m5v)
+        self.assertIn("i_chip_core.i_efuse_array:", m5v)
+        self.assertTrue((REPO_ROOT / "src" / "efuse_spi_bridge.sv").is_file())
 
 
 if __name__ == "__main__":

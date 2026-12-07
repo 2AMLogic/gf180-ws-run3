@@ -24,7 +24,8 @@
 module chip_core #(
     parameter integer NUM_INPUT_PADS  = 12,
     parameter integer NUM_BIDIR_PADS  = 15,
-    parameter integer NUM_ANALOG_PADS = 18
+    parameter integer NUM_ANALOG_PADS = 18,
+    parameter integer NUM_HV_PADS     = 9
 ) (
     `ifdef USE_POWER_PINS
     inout  wire VDD,
@@ -48,6 +49,9 @@ module chip_core #(
     output wire [NUM_BIDIR_PADS-1:0] bidir_pd,   // Pull-down
 
     inout  wire [NUM_ANALOG_PADS-1:0] analog     // Analog / guarded bus
+    `ifdef SLOT_1X1
+    , inout wire [NUM_HV_PADS-1:0]    hv         // Bare above-3.3 V pads
+    `endif
 );
 
     // Local indices into `bidir_*` (`src/chip_top.sv` & `floorplan/pads.csv`)
@@ -78,6 +82,7 @@ module chip_core #(
 
     wire spi_sclk = bidir_in[PAD_SPI_SCLK];
     wire spi_mosi = bidir_in[PAD_SPI_MOSI];
+    wire cs_n_ef  = bidir_in[PAD_CS_N_EF];
     wire cs_n_aux = bidir_in[PAD_CS_N_AUX];
     wire cs_n_sel = bidir_in[PAD_CS_N_SEL];
 
@@ -164,11 +169,83 @@ module chip_core #(
         .done   (freq_done)
     );
 
+    // 5. P4 eFuse OTP 2x2 demonstrator (`CS_N_EF` + `east 11` bare 5 V `VPROG` pad)
+    wire       ef_miso;
+    wire       ef_miso_oe;
+    wire       ef_ctrl_rst;
+    wire [1:0] ef_ctrl_addr;
+    wire       ef_ctrl_prog_en;
+    wire       ef_ctrl_rd_en;
+    wire       ef_ctrl_dout;
+    wire       ef_ctrl_busy;
+    wire       ef_prog_strobe;
+    wire [1:0] ef_row_sel;
+    wire [1:0] ef_col_sel;
+    wire       ef_sense_en;
+    wire       ef_sense_out;
+
+    efuse_spi_bridge i_efuse_spi_bridge (
+        .clk          (clk),
+        .rst_n        (rst_n_sync),
+        .spi_sclk     (spi_sclk),
+        .spi_mosi     (spi_mosi),
+        .spi_cs_n     (cs_n_ef),
+        .miso_o       (ef_miso),
+        .miso_oe      (ef_miso_oe),
+        .ctrl_rst     (ef_ctrl_rst),
+        .ctrl_addr    (ef_ctrl_addr),
+        .ctrl_prog_en (ef_ctrl_prog_en),
+        .ctrl_rd_en   (ef_ctrl_rd_en),
+        .ctrl_dout    (ef_ctrl_dout),
+        .ctrl_busy    (ef_ctrl_busy)
+    );
+
+    efuse_otp_ctrl i_efuse_ctrl (
+        `ifdef USE_POWER_PINS
+        .VDD         (VDD),
+        .VSS         (VSS),
+        `endif
+        .clk         (clk),
+        .rst         (ef_ctrl_rst),
+        .addr        (ef_ctrl_addr),
+        .prog_en     (ef_ctrl_prog_en),
+        .rd_en       (ef_ctrl_rd_en),
+        .sense_in    (ef_sense_out),
+        .prog_strobe (ef_prog_strobe),
+        .row_sel     (ef_row_sel),
+        .col_sel     (ef_col_sel),
+        .sense_en    (ef_sense_en),
+        .dout        (ef_ctrl_dout),
+        .busy        (ef_ctrl_busy)
+    );
+
+    `ifndef SLOT_1X1
+    wire ef_vprog_unconn;
+    `endif
+
+    efuse_otp_array i_efuse_array (
+        `ifdef USE_POWER_PINS
+        .vdd33       (VDD),
+        .vss         (VSS),
+        `endif
+        `ifdef SLOT_1X1
+        .vprog       (hv[4]),
+        `else
+        .vprog       (ef_vprog_unconn),
+        `endif
+        .clk         (clk),
+        .sense_en    (ef_sense_en),
+        .prog_strobe (ef_prog_strobe),
+        .row_sel     (ef_row_sel),
+        .col_sel     (ef_col_sel),
+        .sense_out   (ef_sense_out)
+    );
+
     // Auxiliary readback mux (`0x00..0x0F` freq_counter, `0x10..0x1F` cbcm_drive,
-    // `0x20..0x23` spine observation & Release A.0 signature)
+    // `0x20..0x23` spine observation & die signature)
     wire [7:0] obs_sel0 = sel_addr[7:0];
     wire [7:0] obs_sel1 = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
-    wire [7:0] obs_stat = {5'b00000, cbcm_phi2, cbcm_phi1, freq_done};
+    wire [7:0] obs_stat = {3'b000, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
 
     function automatic [7:0] mux_aux_rdata(
         input logic       is_freq,
@@ -215,9 +292,11 @@ module chip_core #(
     assign input_pu = '0;
     assign input_pd = {NUM_INPUT_PADS{1'b1}};
 
-    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL or CS_N_AUX is active
-    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe;
-    wire spi_miso_out = sel_miso_oe ? sel_miso : (aux_miso_oe ? aux_miso : 1'b0);
+    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL, CS_N_AUX, or CS_N_EF is active
+    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe | ef_miso_oe;
+    wire spi_miso_out = sel_miso_oe ? sel_miso :
+                        aux_miso_oe ? aux_miso :
+                        ef_miso_oe  ? ef_miso  : 1'b0;
 
     // Bit-exact pad controls for `[14:11 spares, 10 BUSY_AF, 9:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
     wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-5){1'b0}},  spi_miso_out, 4'b0000};
@@ -240,7 +319,6 @@ module chip_core #(
         bidir_in[NUM_BIDIR_PADS-1:11],
         bidir_in[PAD_BUSY_AF],
         bidir_in[PAD_CS_N_RF],
-        bidir_in[PAD_CS_N_EF],
         bidir_in[PAD_CS_N_AF],
         bidir_in[PAD_SPI_MISO],
         bidir_in[PAD_READY],

@@ -335,7 +335,8 @@ module chip_top #(
     chip_core #(
         .NUM_INPUT_PADS  (NUM_INPUT_PADS),
         .NUM_BIDIR_PADS  (NUM_BIDIR_PADS),
-        .NUM_ANALOG_PADS (NUM_ANALOG_PADS)
+        .NUM_ANALOG_PADS (NUM_ANALOG_PADS),
+        .NUM_HV_PADS     (NUM_HV_PADS)
     ) i_chip_core (
         `ifdef USE_POWER_PINS
         .VDD        (VDD),
@@ -359,6 +360,9 @@ module chip_top #(
         .bidir_pd   (bidir_CORE2PAD_PD),
 
         .analog     (analog_PAD)
+        `ifdef SLOT_1X1
+        , .hv       (hv_PAD)
+        `endif
     );
 
     // Do not remove, necessary for tapeout

@@ -69,12 +69,24 @@ def pad_bit_char(vec_val, bit_idx: int) -> str:
     return s[len(s) - 1 - bit_idx]
 
 
-async def drive_bus(dut, sclk: int, mosi: int, cs_n_sel: int = 1, cs_n_aux: int = 1):
-    drv = (1 << PAD_CS_N_AF) | (1 << PAD_CS_N_EF) | (1 << PAD_CS_N_RF)
+async def drive_bus(
+    dut,
+    sclk: int,
+    mosi: int,
+    cs_n_sel: int = 1,
+    cs_n_aux: int = 1,
+    cs_n_ef: int = 1,
+    cs_n_af: int = 1,
+):
+    drv = 1 << PAD_CS_N_RF
     if sclk:
         drv |= 1 << PAD_SPI_SCLK
     if mosi:
         drv |= 1 << PAD_SPI_MOSI
+    if cs_n_af:
+        drv |= 1 << PAD_CS_N_AF
+    if cs_n_ef:
+        drv |= 1 << PAD_CS_N_EF
     if cs_n_aux:
         drv |= 1 << PAD_CS_N_AUX
     if cs_n_sel:
@@ -84,9 +96,10 @@ async def drive_bus(dut, sclk: int, mosi: int, cs_n_sel: int = 1, cs_n_aux: int 
 
 async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0) -> int:
     """Execute one 16-bit SPI Mode-0 frame `{RW, addr[6:0], data[7:0]}` through pads."""
-    assert target in ("sel", "aux")
+    assert target in ("sel", "aux", "ef")
     cs_sel = 0 if target == "sel" else 1
     cs_aux = 0 if target == "aux" else 1
+    cs_ef = 0 if target == "ef" else 1
 
     cmd = ((1 if rw_write else 0) << 7) | (addr & 0x7F)
     tx_word = (cmd << 8) | (data & 0xFF)
@@ -96,7 +109,7 @@ async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0
     await RisingEdge(dut.clk_PAD)
     await Timer(15, "ns")
     first_mosi = (tx_word >> 15) & 1
-    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef)
     await ClockCycles(dut.clk_PAD, 4)
     await Timer(15, "ns")
 
@@ -107,20 +120,20 @@ async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0
     rx_bits: list[int] = []
     for bit_pos in range(15, -1, -1):
         mosi_bit = (tx_word >> bit_pos) & 1
-        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef)
         await Timer(half_ns, "ns")
 
         # Rising edge: sample MISO, slave samples MOSI
-        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef)
         miso_sample = pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO)
         assert miso_sample in ("0", "1"), f"MISO not driven on SCLK rise {15 - bit_pos}: {miso_sample!r}"
         rx_bits.append(int(miso_sample))
         await Timer(half_ns, "ns")
 
     # Return SCLK low while holding CS_N low for >= 3 CLK cycles, then release CS_N
-    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef)
     await ClockCycles(dut.clk_PAD, 4)
-    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1, cs_n_ef=1)
     await ClockCycles(dut.clk_PAD, 4)
 
     rx_byte = 0
@@ -233,6 +246,37 @@ async def test_release_a0_padring_and_digital_spine(dut):
     count2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
     assert 19 <= count2 <= 21, f"Expected ~20 phi1 edges in 200 CLK cycles (DIV=5), got {count2}"
 
+    # 5. Exercise P4 `efuse_otp` (2x2) over `CS_N_EF` (`bidir[6]`):
+    #    - Read ID (`0x04` -> `0xE2`), read unblown fuse 2 (`0`), arm + blow fuse 2,
+    #      verify fuse 2 reads `1` (and `CS_N_AUX` `0x22` bit [3] mirrors `ef_ctrl_dout == 1`),
+    #      and verify fuse 0 remains `0`.
+    ef_id = await spi_xfer(dut, target="ef", rw_write=False, addr=0x04)
+    assert ef_id == 0xE2, f"Expected eFuse bridge ID 0xE2, got 0x{ef_id:02x}"
+
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x02)  # ADDR = 2
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+    await ClockCycles(dut.clk_PAD, 12)
+    ef_st = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+    assert (ef_st & 0x03) == 0x00, f"Expected unblown fuse 2 BUSY=0, DOUT=0, got 0x{ef_st:02x}"
+
+    # Arm (`0x02 = 0x01`) + keyed `PROG_REQ` (`0x01 = 0xA2`), wait past blow pulse
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x02, data=0x01)
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0xA2)
+    await ClockCycles(dut.clk_PAD, 280)
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+    await ClockCycles(dut.clk_PAD, 12)
+    ef_st_blown = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+    assert (ef_st_blown & 0x03) == 0x01, f"Expected blown fuse 2 BUSY=0, DOUT=1, got 0x{ef_st_blown:02x}"
+
+    obs_stat = await spi_xfer(dut, target="aux", rw_write=False, addr=0x22)
+    assert (obs_stat & 0x08) == 0x08, f"Expected AUX 0x22 bit[3] (ef_ctrl_dout) == 1, got 0x{obs_stat:02x}"
+
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x00)  # ADDR = 0 (unblown)
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+    await ClockCycles(dut.clk_PAD, 12)
+    ef_st_zero = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+    assert (ef_st_zero & 0x03) == 0x00, f"Expected unblown fuse 0 BUSY=0, DOUT=0, got 0x{ef_st_zero:02x}"
+
     # Verify MISO returns to pure high-Z after transactions finish
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
@@ -279,6 +323,9 @@ def chip_top_runner():
             proj_path / "../src/spi_reg_bridge.sv",
             proj_path / "../src/freq_counter.sv",
             proj_path / "../src/cbcm_drive.sv",
+            proj_path / "../src/efuse_spi_bridge.sv",
+            proj_path / "../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl_behav.v",
+            proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]

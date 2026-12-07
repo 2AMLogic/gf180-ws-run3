@@ -215,4 +215,35 @@ if { $has_core_macros } {
     add_pdn_connect \
         -grid macro \
         -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+
+    if { [[ord::get_db_block] findInst "i_chip_core.i_efuse_array"] != "NULL" } {
+        define_pdn_grid \
+            -macro \
+            -instances i_chip_core.i_efuse_array \
+            -name efuse_array_grid \
+            -starts_with POWER \
+            -halo "0.0 0.0"
+
+        add_pdn_stripe \
+            -grid efuse_array_grid \
+            -layer Metal5 \
+            -width 4.0 \
+            -offset 0.65 \
+            -pitch 200.0 \
+            -number_of_straps 1 \
+            -nets VDD
+
+        add_pdn_stripe \
+            -grid efuse_array_grid \
+            -layer Metal4 \
+            -width 4.0 \
+            -offset 0.65 \
+            -pitch 300.0 \
+            -number_of_straps 1 \
+            -nets VSS
+
+        add_pdn_connect \
+            -grid efuse_array_grid \
+            -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+    }
 }
