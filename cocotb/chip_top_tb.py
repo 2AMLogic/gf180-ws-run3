@@ -77,8 +77,9 @@ async def drive_bus(
     cs_n_aux: int = 1,
     cs_n_ef: int = 1,
     cs_n_af: int = 1,
+    cs_n_rf: int = 1,
 ):
-    drv = 1 << PAD_CS_N_RF
+    drv = 0
     if sclk:
         drv |= 1 << PAD_SPI_SCLK
     if mosi:
@@ -91,16 +92,19 @@ async def drive_bus(
         drv |= 1 << PAD_CS_N_AUX
     if cs_n_sel:
         drv |= 1 << PAD_CS_N_SEL
+    if cs_n_rf:
+        drv |= 1 << PAD_CS_N_RF
     dut.bidir_PAD_drv.value = drv
 
 
 async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0) -> int:
     """Execute one 16-bit SPI Mode-0 frame `{RW, addr[6:0], data[7:0]}` through pads."""
-    assert target in ("sel", "aux", "ef", "af")
+    assert target in ("sel", "aux", "ef", "af", "rf")
     cs_sel = 0 if target == "sel" else 1
     cs_aux = 0 if target == "aux" else 1
     cs_ef = 0 if target == "ef" else 1
     cs_af = 0 if target == "af" else 1
+    cs_rf = 0 if target == "rf" else 1
 
     cmd = ((1 if rw_write else 0) << 7) | (addr & 0x7F)
     tx_word = (cmd << 8) | (data & 0xFF)
@@ -110,7 +114,7 @@ async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0
     await RisingEdge(dut.clk_PAD)
     await Timer(15, "ns")
     first_mosi = (tx_word >> 15) & 1
-    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af)
+    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
     await ClockCycles(dut.clk_PAD, 4)
     await Timer(15, "ns")
 
@@ -121,20 +125,20 @@ async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0
     rx_bits: list[int] = []
     for bit_pos in range(15, -1, -1):
         mosi_bit = (tx_word >> bit_pos) & 1
-        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af)
+        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
         await Timer(half_ns, "ns")
 
         # Rising edge: sample MISO, slave samples MOSI
-        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af)
+        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
         miso_sample = pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO)
         assert miso_sample in ("0", "1"), f"MISO not driven on SCLK rise {15 - bit_pos}: {miso_sample!r}"
         rx_bits.append(int(miso_sample))
         await Timer(half_ns, "ns")
 
     # Return SCLK low while holding CS_N low for >= 3 CLK cycles, then release CS_N
-    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
     await ClockCycles(dut.clk_PAD, 4)
-    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1, cs_n_ef=1, cs_n_af=1)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1, cs_n_ef=1, cs_n_af=1, cs_n_rf=1)
     await ClockCycles(dut.clk_PAD, 4)
 
     rx_byte = 0
@@ -329,6 +333,35 @@ async def test_release_a0_padring_and_digital_spine(dut):
     assert pad_bit_char(dut.analog_PAD_net.value, 11) == "0", "Expected PUMP_PGOOD pad low after disable"
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x00
 
+    # 8. Exercise P2b `rf_char_block` + `rf_sel_reg` over `CS_N_RF` (`south 13`, `bidir[9]`)
+    #    and count `ro3v3_out` (`IN_SEL=1`, 50 MHz) & `ro6v0_out` (`IN_SEL=2`, 25 MHz) via `freq_counter`:
+    rf_id = await spi_xfer(dut, target="rf", rw_write=False, addr=0x02)
+    assert rf_id == 0x52, f"Expected RF_ID 0x52 ('R'), got 0x{rf_id:02x}"
+
+    await spi_xfer(dut, target="rf", rw_write=True, addr=0x01, data=0x3C)   # DUT_SEL = 0x3C
+    await spi_xfer(dut, target="rf", rw_write=True, addr=0x00, data=0x07)   # MEAS_EN|RO3V3_EN|RO6V0_EN
+    assert (await spi_xfer(dut, target="rf", rw_write=False, addr=0x01)) == 0x3C
+    assert (await spi_xfer(dut, target="rf", rw_write=False, addr=0x00)) == 0x07
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x24)) == 0x07
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x25)) == 0x3C
+
+    # Count `ro3v3_out` (`IN_SEL = 1`, 50 MHz -> ~200 edges over `GATE_LEN = 100` 25 MHz CLK cycles)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x01)  # IN_SEL = 1
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=100)   # GATE_LEN = 100
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    cnt_ro3 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 198 <= cnt_ro3 <= 202, f"Expected ~200 ro3v3_out edges in 100 CLK cycles, got {cnt_ro3}"
+
+    # Count `ro6v0_out` (`IN_SEL = 2`, 25 MHz -> ~100 edges over `GATE_LEN = 100` 25 MHz CLK cycles)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x02)  # IN_SEL = 2
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    cnt_ro6 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 98 <= cnt_ro6 <= 102, f"Expected ~100 ro6v0_out edges in 100 CLK cycles, got {cnt_ro6}"
+
     # Verify MISO returns to pure high-Z after transactions finish
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
@@ -376,10 +409,12 @@ def chip_top_runner():
             proj_path / "../src/freq_counter.sv",
             proj_path / "../src/cbcm_drive.sv",
             proj_path / "../src/efuse_spi_bridge.sv",
+            proj_path / "../src/rf_sel_reg.sv",
             proj_path / "../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl_behav.v",
             proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
             proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
             proj_path / "../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro_behav.v",
+            proj_path / "../ip/rf_char_block/vh/rf_char_block_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]

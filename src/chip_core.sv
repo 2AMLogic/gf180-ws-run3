@@ -86,6 +86,7 @@ module chip_core #(
     wire cs_n_ef  = bidir_in[PAD_CS_N_EF];
     wire cs_n_aux = bidir_in[PAD_CS_N_AUX];
     wire cs_n_sel = bidir_in[PAD_CS_N_SEL];
+    wire cs_n_rf  = bidir_in[PAD_CS_N_RF];
 
     // 1. Select register (`CS_N_SEL`)
     wire       sel_miso;
@@ -154,9 +155,11 @@ module chip_core #(
     );
 
     // 4. Shared 250 MHz gated frequency counter (`0x00..0x0A`)
-    // Channel 0 loops back `cbcm_phi1` for built-in on-die self-test.
+    // Channel 0 loops back `cbcm_phi1`; channels 1..2 count `rf_char_block` `ro3v3_out` & `ro6v0_out`.
     wire [7:0] freq_rdata;
     wire       freq_done;
+    wire       rf_ro3v3_out;
+    wire       rf_ro6v0_out;
 
     freq_counter #(
         .N_IN (8)
@@ -167,7 +170,7 @@ module chip_core #(
         .wdata  (aux_wdata),
         .we     (aux_we & freq_sel),
         .rdata  (freq_rdata),
-        .osc_in ({7'b000_0000, cbcm_phi1}),
+        .osc_in ({5'b00000, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
         .done   (freq_done)
     );
 
@@ -346,11 +349,99 @@ module chip_core #(
         end
     end
 
+    // 8. P2b RF characterization MVP slice (`CS_N_RF` `rf_sel_reg` + `rf_char_block`)
+    wire       rf_miso;
+    wire       rf_miso_oe;
+    wire       rf_meas_en;
+    wire       rf_ro3v3_en;
+    wire       rf_ro6v0_en;
+    wire       rf_cal_en;
+    wire [7:0] rf_dut_sel;
+
+    rf_sel_reg i_rf_sel_reg (
+        .clk        (clk),
+        .rst_n      (rst_n_sync),
+        .spi_sclk   (spi_sclk),
+        .spi_mosi   (spi_mosi),
+        .spi_cs_n   (cs_n_rf),
+        .miso_o     (rf_miso),
+        .miso_oe    (rf_miso_oe),
+        .meas_en_o  (rf_meas_en),
+        .ro3v3_en_o (rf_ro3v3_en),
+        .ro6v0_en_o (rf_ro6v0_en),
+        .cal_en_o   (rf_cal_en),
+        .dut_sel_o  (rf_dut_sel)
+    );
+
+    // Leave `rf_char_block` passive/probe & local Kelvin taps explicitly unconnected
+    // (`IGNORE_DISCONNECTED_MODULES` in LibreLane) so `rf_char_block`'s internal 0.5-ohm
+    // `Rkelvin` shunts never short shared `F1..S4` pads and Yosys emits zero 1-pin nets.
+    rf_char_block i_rf_char (
+        `ifdef USE_POWER_PINS
+        .VDD         (VDD),
+        .VSS         (VSS),
+        `endif
+        .ms_m2_fp    (),
+        .ms_m2_sp    (),
+        .ms_m2_fn    (),
+        .ms_m2_sn    (),
+        .ms_m3_fp    (),
+        .ms_m3_sp    (),
+        .ms_m3_fn    (),
+        .ms_m3_sn    (),
+        .ms_m4_fp    (),
+        .ms_m4_sp    (),
+        .ms_m4_fn    (),
+        .ms_m4_sn    (),
+        .ms_m5_fp    (),
+        .ms_m5_sp    (),
+        .ms_m5_fn    (),
+        .ms_m5_sn    (),
+        .mc_m2_af    (),
+        .mc_m2_as    (),
+        .mc_m2_bs    (),
+        .mc_m2_bf    (),
+        .mc_m3_af    (),
+        .mc_m3_as    (),
+        .mc_m3_bs    (),
+        .mc_m3_bf    (),
+        .mc_m4_af    (),
+        .mc_m4_as    (),
+        .mc_m4_bs    (),
+        .mc_m4_bf    (),
+        .mc_m5_af    (),
+        .mc_m5_as    (),
+        .mc_m5_bs    (),
+        .mc_m5_bf    (),
+        .mim10_top   (),
+        .mim25_top   (),
+        .def_mim_bot (),
+        .def_mim_top (),
+        .ro6v0_out   (rf_ro6v0_out),
+        .ro6v0_en    (rf_ro6v0_en),
+        .ro3v3_out   (rf_ro3v3_out),
+        .ro3v3_en    (rf_ro3v3_en),
+        .cbcm_phi1   (cbcm_phi1 & rf_meas_en),
+        .cbcm_phi2   (cbcm_phi2 & rf_meas_en),
+        .F1          (),
+        .S1          (),
+        .S2          (),
+        .F2          (),
+        .F3          (),
+        .S3          (),
+        .S4          (),
+        .F4          (),
+        .GUARD       (),
+        .GUARD_SENSE ()
+    );
+
     // Auxiliary readback mux (`0x00..0x0F` freq_counter, `0x10..0x1F` cbcm_drive,
-    // `0x20..0x23` spine observation & die signature, `0x40..0x41` P3 charge pump)
+    // `0x20..0x25` spine observation & die signature, `0x40..0x41` P3 charge pump)
     wire [7:0] obs_sel0  = sel_addr[7:0];
     wire [7:0] obs_sel1  = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
     wire [7:0] obs_stat  = {pump_en, pump_pgood_sync, af_busy, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
+    wire [7:0] obs_rf0   = {4'b0000, rf_cal_en, rf_ro6v0_en, rf_ro3v3_en, rf_meas_en};
+    wire [7:0] obs_rf1   = rf_dut_sel;
     wire [7:0] pump_ctrl = {7'b000_0000, pump_en};
     wire [7:0] pump_stat = {6'b00_0000, pump_en, pump_pgood_sync};
 
@@ -365,6 +456,8 @@ module chip_core #(
         input logic [7:0] r_obs0,
         input logic [7:0] r_obs1,
         input logic [7:0] r_stat,
+        input logic [7:0] r_rf0,
+        input logic [7:0] r_rf1,
         input logic [7:0] r_pctrl,
         input logic [7:0] r_pstat
     );
@@ -378,6 +471,8 @@ module chip_core #(
                 4'h1:    mux_aux_rdata = r_obs1;
                 4'h2:    mux_aux_rdata = r_stat;
                 4'h3:    mux_aux_rdata = 8'hA0;
+                4'h4:    mux_aux_rdata = r_rf0;
+                4'h5:    mux_aux_rdata = r_rf1;
                 default: mux_aux_rdata = 8'h00;
             endcase
         end else if (is_pump) begin
@@ -402,6 +497,8 @@ module chip_core #(
         obs_sel0,
         obs_sel1,
         obs_stat,
+        obs_rf0,
+        obs_rf1,
         pump_ctrl,
         pump_stat
     );
@@ -411,12 +508,13 @@ module chip_core #(
     assign input_pu = '0;
     assign input_pd = {NUM_INPUT_PADS{1'b1}};
 
-    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL, CS_N_AUX, CS_N_EF, or CS_N_AF is active
-    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe | ef_miso_oe | af_miso_oe;
+    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL, CS_N_AUX, CS_N_EF, CS_N_AF, or CS_N_RF is active
+    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe | ef_miso_oe | af_miso_oe | rf_miso_oe;
     wire spi_miso_out = sel_miso_oe ? sel_miso :
                         aux_miso_oe ? aux_miso :
                         ef_miso_oe  ? ef_miso  :
-                        af_miso_oe  ? af_miso  : 1'b0;
+                        af_miso_oe  ? af_miso  :
+                        rf_miso_oe  ? rf_miso  : 1'b0;
 
     // Bit-exact pad controls for `[14:11 spares, 10 BUSY_AF, 9:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
     wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-11){1'b0}}, af_busy, 5'b00000, spi_miso_out, 4'b0000};
@@ -438,7 +536,6 @@ module chip_core #(
         input_in,
         bidir_in[NUM_BIDIR_PADS-1:11],
         bidir_in[PAD_BUSY_AF],
-        bidir_in[PAD_CS_N_RF],
         bidir_in[PAD_SPI_MISO],
         bidir_in[PAD_READY],
         bidir_in[PAD_RO_OUT]

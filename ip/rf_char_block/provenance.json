@@ -1,0 +1,32 @@
+{
+  "macro": "rf_char_block",
+  "companion_rtl": "src/rf_sel_reg.sv",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-rf-char",
+  "upstream_commit": "33eb2368ae6b0924177c1e6b1c81cc67a290a2e7",
+  "upstream_inputs": {
+    "layout/rf_char_mvp/build/rf_char_block.gds": "032343d0bd1c964d318251d1994a2abb9525a6fc023df96a586d2b2a4ac86285",
+    "layout/rf_char_mvp/build/rf_char_block.lef": "7d13bcdf9228cd27a6b6e7a190330418cdea4ea59725dd613d6b0638fec70280",
+    "layout/rf_char_mvp/build/rf_char_block.lib": "c106ab80a984a4c35d019284c8a5dfe9adc1c610bac346ec2fdd0c3b2bf08758",
+    "layout/rf_char_mvp/build/rf_char_block.spice": "ebdd066ddb1d0fd098c2b6944b0752e920dfb70c6d236689fff53446ef4325b1",
+    "layout/rf_char_mvp/build/rf_char_block.v": "0aa12878d891409f801b7930a694092c9744f9deb57f7cc51121d80e238b03cc",
+    "rtl/rf_sel_reg.sv": "7e607ed5bb33e3aa6963e25ed45a5c25a911de3c1a5e16481e298a55efe8dd96"
+  },
+  "size_um": [
+    540.0,
+    560.0
+  ],
+  "origin_shift_um": [
+    0.0,
+    0.0
+  ],
+  "gds_subcell_prefix": "rf_char_block__",
+  "generated_outputs_sha256": {
+    "gds/rf_char_block.gds": "677471a76ad7e6ac3fbce250b4810d8220d07a9c0c998635cd1e8c6a8f01a615",
+    "lef/rf_char_block.lef": "12b8bb4160ce26c1e37f44172807fb7b8b81b76f318412b284de6de7ea864bb9",
+    "lib/rf_char_block.lib": "c106ab80a984a4c35d019284c8a5dfe9adc1c610bac346ec2fdd0c3b2bf08758",
+    "vh/rf_char_block.v": "0aa12878d891409f801b7930a694092c9744f9deb57f7cc51121d80e238b03cc",
+    "vh/rf_char_block_behav.v": "a70550f8d9fe41742c3913d01022a838b0090aef278a9a3b58c5f34bf29fec63",
+    "spice/rf_char_block.spice": "ebdd066ddb1d0fd098c2b6944b0752e920dfb70c6d236689fff53446ef4325b1",
+    "../../src/rf_sel_reg.sv": "7e607ed5bb33e3aa6963e25ed45a5c25a911de3c1a5e16481e298a55efe8dd96"
+  }
+}

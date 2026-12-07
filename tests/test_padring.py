@@ -387,5 +387,47 @@ class ChargePumpMacroIntegrationTest(unittest.TestCase):
         self.assertIn("i_chip_core.i_charge_pump VDD VSS vdd vss", m5v)
 
 
+class RfCharBlockIntegrationTest(unittest.TestCase):
+    def test_rf_char_block_views_provenance_and_subcell_prefixing(self):
+        mdir = REPO_ROOT / "ip" / "rf_char_block"
+        prov_path = mdir / "provenance.json"
+        self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
+        self.assertEqual(prov["upstream_commit"], "33eb2368ae6b0924177c1e6b1c81cc67a290a2e7")
+        self.assertEqual(
+            prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
+            "032343d0bd1c964d318251d1994a2abb9525a6fc023df96a586d2b2a4ac86285",
+        )
+
+        for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+            fpath = (mdir / rel_path).resolve()
+            self.assertTrue(fpath.is_file(), f"Missing staged rf-char view: {fpath}")
+            actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
+            self.assertEqual(actual_sha, expected_sha, f"SHA-256 drift in {fpath}")
+
+        gds_structs = parse_gds_struct_names((mdir / "gds" / "rf_char_block.gds").read_bytes())
+        self.assertIn("rf_char_block", gds_structs)
+        for sname in gds_structs:
+            if sname != "rf_char_block":
+                self.assertTrue(
+                    sname.startswith("rf_char_block__"),
+                    f"Unprefixed subcell {sname!r} in rf_char_block.gds risks stream-out collision",
+                )
+
+        lef_text = (mdir / "lef" / "rf_char_block.lef").read_text(encoding="utf-8")
+        self.assertIn("MACRO rf_char_block", lef_text)
+        self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
+        self.assertIn("SIZE 540.000 BY 560.000 ;", lef_text)
+        self.assertNotIn("POLYGON", lef_text)
+
+        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
+        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
+        self.assertEqual(m5v, m3v3)
+        self.assertIn("i_chip_core.i_rf_char:", m5v)
+        self.assertIn("i_chip_core.i_rf_char VDD VSS VDD VSS", m5v)
+        self.assertTrue((REPO_ROOT / "src" / "rf_sel_reg.sv").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

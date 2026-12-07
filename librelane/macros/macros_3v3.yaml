@@ -141,8 +141,25 @@ MACROS:
         location: [2774.52, 1920.15]
         orientation: N
 
+  # P2b RF characterization MVP slice (`floorplan/regions.csv` rf-char bay: die [1200..2096, 1400..2434])
+  rf_char_block:
+    gds:
+      - dir::../ip/rf_char_block/gds/rf_char_block.gds
+    lef:
+      - dir::../ip/rf_char_block/lef/rf_char_block.lef
+    vh:
+      - dir::../ip/rf_char_block/vh/rf_char_block.v
+    lib:
+      "*":
+        - dir::../ip/rf_char_block/lib/rf_char_block.lib
+    instances:
+      i_chip_core.i_rf_char:
+        location: [1442.28, 1442.28]
+        orientation: N
+
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
 - "i_chip_core.i_efuse_array VDD VSS vdd33 vss"
 - "i_chip_core.i_antifuse VDD VSS VDD VSS"
 - "i_chip_core.i_charge_pump VDD VSS vdd vss"
+- "i_chip_core.i_rf_char VDD VSS VDD VSS"
