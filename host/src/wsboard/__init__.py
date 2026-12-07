@@ -9,9 +9,13 @@ from .blocks import (
     AntifuseBlock,
     AuxBlock,
     Block,
+    CbcmConfig,
     EfuseBlock,
+    FreqCounterMeasurement,
+    FreqCounterStatus,
     Selection,
     SelectRegisterBlock,
+    SpineStatus,
 )
 from .client import (
     Board,
@@ -50,7 +54,13 @@ from .protocol import (
     UnknownCommand,
     encode_frame,
 )
-from .rtl_model import RtlSelectRegister, compile_sel_reg_sim, iverilog_available
+from .rtl_model import (
+    RtlAuxSpine,
+    RtlSelectRegister,
+    compile_aux_sim,
+    compile_sel_reg_sim,
+    iverilog_available,
+)
 from .transport import SerialTransport, Transport, TransportError, TransportTimeout
 
 __all__ = [
@@ -66,12 +76,15 @@ __all__ = [
     "Board",
     "BoardStatus",
     "BoardTimeout",
+    "CbcmConfig",
     "ClockState",
     "DieInterface",
     "DieInterfaceModel",
     "EfuseBlock",
     "FirmwareSimTransport",
     "Frame",
+    "FreqCounterMeasurement",
+    "FreqCounterStatus",
     "Identification",
     "Ina228Model",
     "InstrumentHooks",
@@ -85,6 +98,7 @@ __all__ = [
     "ProtocolVersionError",
     "ProtocolViolation",
     "RingOscillatorReading",
+    "RtlAuxSpine",
     "RtlSelectRegister",
     "SelectRegisterBlock",
     "SelectRegisterModel",
@@ -92,12 +106,14 @@ __all__ = [
     "SerialBusBlock",
     "SerialTransport",
     "SimHardware",
+    "SpineStatus",
     "Supplies",
     "TooLong",
     "Transport",
     "TransportError",
     "TransportTimeout",
     "UnknownCommand",
+    "compile_aux_sim",
     "compile_sel_reg_sim",
     "encode_frame",
     "iverilog_available",

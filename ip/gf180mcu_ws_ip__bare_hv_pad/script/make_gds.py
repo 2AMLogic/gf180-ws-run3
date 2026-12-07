@@ -182,12 +182,22 @@ def build_views(pdk_variant_dir: Path) -> dict[Path, bytes]:
     vh_text = (
         "// SPDX-License-Identifier: Apache-2.0\n"
         "(* blackbox *)\n"
-        f"module {MACRO} (PAD, DVDD, DVSS, VDD, VSS);\n"
+        f"module {MACRO} (\n"
+        "    PAD\n"
+        "`ifdef USE_POWER_PINS\n"
+        "    , DVDD\n"
+        "    , DVSS\n"
+        "    , VDD\n"
+        "    , VSS\n"
+        "`endif\n"
+        ");\n"
         "    inout PAD;\n"
+        "`ifdef USE_POWER_PINS\n"
         "    inout DVDD;\n"
         "    inout DVSS;\n"
         "    inout VDD;\n"
         "    inout VSS;\n"
+        "`endif\n"
         "endmodule\n"
     )
 

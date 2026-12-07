@@ -47,8 +47,17 @@ with FirmwareSimTransport() as link, Board(link) as board:
 `Board` takes any `Transport`: `SerialTransport(port)` for a board, or
 `FirmwareSimTransport` for the model. Each block is one class with the register names of its
 own specification as far as that specification is pinned in this repository, plus
-`read_register`, `write_register` and raw `transfer`. Today only the select register's
-(`src/sel_reg.sv`): `SelectRegisterBlock.SEL0`, `SEL1`, `commit()`, `selection()`.
+`read_register`, `write_register` and raw `transfer`:
+
+- `SelectRegisterBlock` (`CS_N_SEL`, `src/sel_reg.sv`): `SEL0`, `SEL1`, `SEL1_RO_READ`,
+  `SEL1_RO_EN`, `SEL1_MEAS_EN`, `encode()`, `commit()`, `clear()`, `selection()`,
+  `set_ro_read()`.
+- `AuxBlock` (`CS_N_AUX`, Release `A.0` digital spine in `src/chip_core.sv`):
+  `FREQ_CTRL..FREQ_COUNT3` (`0x00..0x0A`), `CBCM_CTRL..CBCM_DEAD` (`0x10..0x13`),
+  `OBS_SEL0..DIE_ID` (`0x20..0x23`), plus `die_signature()`, `verify_signature()`,
+  `observe_selection()`, `observe_status()`, `configure_cbcm()`, `cbcm_config()`,
+  and `measure_frequency()`.
+
 `InstrumentHooks` is the seam for bench instruments: subclass it and pass `hooks=` to
 `Board` to step an SMU or a bench supply before and after `power_up`, `power_down`, `safe`
 and each `hv_arm` / `hv_disarm`.

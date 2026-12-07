@@ -270,6 +270,13 @@ class BareHvPadMacroAndConfigTest(unittest.TestCase):
         for pin in ("PAD", "DVDD", "DVSS", "VDD", "VSS"):
             self.assertRegex(vh_text, rf"\binout\s+{pin}\b")
 
+        # Ensure make_gds.py's embedded Verilog blackbox template matches committed .v
+        gen_text = gen_path.read_text(encoding="utf-8")
+        self.assertIn("`ifdef USE_POWER_PINS", gen_text)
+        for line in vh_text.splitlines():
+            check_line = line.replace("gf180mcu_ws_ip__bare_hv_pad", "{MACRO}")
+            self.assertIn(check_line, gen_text)
+
         lib_text = lib_path.read_text(encoding="utf-8")
         self.assertIn('cell ("gf180mcu_ws_ip__bare_hv_pad")', lib_text)
         self.assertIn("pad_cell : true", lib_text)
