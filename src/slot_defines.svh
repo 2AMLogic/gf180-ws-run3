@@ -7,11 +7,11 @@
 `define NUM_VDD_PADS 2
 `define NUM_VSS_PADS 2
 
-// Signal pads (56 positions: 1 clk + 1 rst_n + 12 inputs + 25 digital bidir + 11 analog + 6 bare HV)
+// Signal pads (56 positions: 1 clk + 1 rst_n + 12 inputs + 15 digital bidir + 18 analog + 9 bare HV)
 `define NUM_INPUT_PADS 12
-`define NUM_BIDIR_PADS 25
-`define NUM_ANALOG_PADS 11
-`define NUM_HV_PADS 6
+`define NUM_BIDIR_PADS 15
+`define NUM_ANALOG_PADS 18
+`define NUM_HV_PADS 9
 
 `endif
 

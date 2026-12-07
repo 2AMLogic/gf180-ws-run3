@@ -11,8 +11,8 @@ south,9,dvss_pads[0],power,template,DVSS,ground,fixed by the template
 south,10,bidir[6],bidir,efuse-otp,CS_N_EF,digital,eFuse controller select (if placed)
 south,11,bidir[7],bidir,charge-pump / current-adc,CS_N_AUX,digital,pump enable and converter control (if placed)
 south,12,bidir[8],bidir,shared,CS_N_SEL,digital,"select register that drives cryo-char ADDR[0:9], MEAS_EN, RO_EN on die"
-south,13,bidir[9],bidir,spare,,digital,unassigned
-south,14,bidir[10],bidir,spare,,digital,unassigned
+south,13,bidir[9],bidir,rf-char,CS_N_RF,digital,RF characterization controller select
+south,14,bidir[10],bidir,antifuse,BUSY_AF,digital,antifuse sequencer busy status
 south,15,bidir[11],bidir,spare,,digital,unassigned
 south,16,bidir[12],bidir,spare,,digital,unassigned
 south,17,bidir[13],bidir,spare,,digital,unassigned
@@ -28,10 +28,10 @@ east,9,dvdd_pads[1],power,template,DVDD,supply,fixed by the template
 east,10,dvss_pads[2],power,template,DVSS,ground,fixed by the template
 east,11,bidir[20],bidir,efuse-otp,VPROG,analog,"5 V program island (if placed): 4.5–5.5 V on a template cell rated to 5.5 V; class analog to be confirmed by the eFuse owner"
 east,12,bidir[21],bidir,charge-pump,PUMP_OUT,high_voltage,high-voltage output monitor; bare HV pad at the template position (operator 2026-12-06)
-east,13,bidir[22],bidir,spare,,digital,unassigned
-east,14,bidir[23],bidir,spare,,digital,unassigned
-east,15,bidir[24],bidir,spare,,digital,unassigned
-east,16,bidir[25],bidir,spare,,digital,unassigned
+east,13,bidir[22],bidir,charge-pump,PUMP_PGOOD,analog,"charge-pump VR-domain power-good monitor (0–2.88 V)"
+east,14,bidir[23],bidir,antifuse,LEG_VDD,analog,isolated 3.3 V supply for antifuse program and read legs
+east,15,bidir[24],bidir,antifuse,VDDL,analog,isolated 3.3 V supply for antifuse array level-shifter logic side
+east,16,bidir[25],bidir,antifuse,VSS_ANALOG,analog,antifuse Kelvin analog ground return
 east,17,vss_pads[0],power,template,VSS,ground,fixed by the template
 east,18,vdd_pads[0],power,template,VDD,supply,fixed by the template
 east,19,dvss_pads[3],power,template,DVSS,ground,fixed by the template
@@ -47,12 +47,12 @@ north,8,bidir[34],bidir,shared-bus,S4,low_current_sense,retyped to analog
 north,9,dvss_pads[4],power,template,DVSS,ground,fixed by the template
 north,10,bidir[33],bidir,shared-bus,GUARD,low_current_sense,driven shield for the selected bus; retyped to analog
 north,11,bidir[32],bidir,spare,,digital,unassigned
-north,12,bidir[31],bidir,spare,,digital,unassigned
-north,13,bidir[30],bidir,spare,,digital,unassigned
-north,14,bidir[29],bidir,spare,,digital,unassigned
-north,15,bidir[28],bidir,spare,,digital,unassigned
-north,16,bidir[27],bidir,spare,,digital,unassigned
-north,17,bidir[26],bidir,spare,,digital,unassigned
+north,12,bidir[31],bidir,antifuse,PLG_I,analog,Region I plate-line return and read sense
+north,13,bidir[30],bidir,antifuse,BLG_I_MON,analog,"Region I bit-line monitor; bare above-3.3 V pad on silicon"
+north,14,bidir[29],bidir,antifuse,PLG_II,analog,"Region II plate-line return (array_32x32 hot-swap; NC in region_i)"
+north,15,bidir[28],bidir,antifuse,BLG_II,analog,"Region II bit-line bus (array_32x32 hot-swap; bare above-3.3 V pad on silicon)"
+north,16,bidir[27],bidir,antifuse,PLG_III,analog,"Region III plate-line return (array_32x32 hot-swap; NC in region_i)"
+north,17,bidir[26],bidir,antifuse,BLG_III,analog,"Region III bit-line bus (array_32x32 hot-swap; bare above-3.3 V pad on silicon)"
 west,1,dvdd_pads[5],power,template,DVDD,supply,fixed by the template
 west,2,dvss_pads[7],power,template,DVSS,ground,fixed by the template
 west,3,vdd_pads[1],power,template,VDD,supply,fixed by the template

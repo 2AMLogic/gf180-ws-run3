@@ -103,18 +103,18 @@ def test_errors_and_violations():
 
 
 def test_status_parsing():
-    reply = "OK STATUS pwr=on clk=off clk_khz=25000 cs=HLLH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1"
+    reply = "OK STATUS pwr=on clk=off clk_khz=25000 cs=HLLHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1"
     board, _ = board_with(reply)
     status = board.status()
     assert status.power_on and not status.clock_on and status.clock_khz == 25000
-    assert status.selects_high == dict(zip(SELECTS, (True, False, False, True)))
+    assert status.selects_high == dict(zip(SELECTS, (True, False, False, True, True)))
     assert status.hv_armed == {"VPP": True, "VPROG": False}
     assert status.pump_measuring and status.sel_zero
     for broken in (
         "OK STATUS pwr=on clk=off clk_khz=25000 cs=HL hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
-        "OK STATUS pwr=on clk=off clk_khz=x cs=HHHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
-        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHH hv_vpp=armed hv_vprog=disarmed pump=maybe sel_zero=1",
-        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHH hv_vpp=armed pump=shorted sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=x cs=HHHHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHHH hv_vpp=armed hv_vprog=disarmed pump=maybe sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHHH hv_vpp=armed pump=shorted sel_zero=1",
         "OK STATUS pwr on",
         "OK STATE pwr=on",
     ):

@@ -23,8 +23,8 @@
 
 module chip_core #(
     parameter integer NUM_INPUT_PADS  = 12,
-    parameter integer NUM_BIDIR_PADS  = 25,
-    parameter integer NUM_ANALOG_PADS = 11
+    parameter integer NUM_BIDIR_PADS  = 15,
+    parameter integer NUM_ANALOG_PADS = 18
 ) (
     `ifdef USE_POWER_PINS
     inout  wire VDD,
@@ -60,6 +60,8 @@ module chip_core #(
     localparam integer PAD_CS_N_EF  = 6;  // south 10: efuse CS_N_EF   (input, pull-up)
     localparam integer PAD_CS_N_AUX = 7;  // south 11: shared CS_N_AUX (input, pull-up)
     localparam integer PAD_CS_N_SEL = 8;  // south 12: shared CS_N_SEL (input, pull-up)
+    localparam integer PAD_CS_N_RF  = 9;  // south 13: rf-char CS_N_RF (input, pull-up)
+    localparam integer PAD_BUSY_AF  = 10; // south 14: antifuse BUSY_AF (output)
 
     // Two-flop reset synchronizer (async assert, sync release in 25 MHz CLK domain)
     (* ASYNC_REG = "TRUE" *) logic rst_n_meta, rst_n_sync;
@@ -217,11 +219,11 @@ module chip_core #(
     wire spi_miso_oe  = sel_miso_oe | aux_miso_oe;
     wire spi_miso_out = sel_miso_oe ? sel_miso : (aux_miso_oe ? aux_miso : 1'b0);
 
-    // Bit-exact pad controls for `[NUM_BIDIR_PADS-1:9, 8:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
-    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-5){1'b0}}, spi_miso_out, 4'b0000};
-    wire [NUM_BIDIR_PADS-1:0] pad_oe  = {{(NUM_BIDIR_PADS-5){1'b0}}, spi_miso_oe,  2'b00, 2'b11};
-    wire [NUM_BIDIR_PADS-1:0] pad_pu  = {{(NUM_BIDIR_PADS-9){1'b0}}, 4'b1111,      5'b00000};
-    wire [NUM_BIDIR_PADS-1:0] pad_pd  = {{(NUM_BIDIR_PADS-9){1'b1}}, 4'b0000,      1'b0, 2'b11, 2'b00};
+    // Bit-exact pad controls for `[14:11 spares, 10 BUSY_AF, 9:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
+    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-5){1'b0}},  spi_miso_out, 4'b0000};
+    wire [NUM_BIDIR_PADS-1:0] pad_oe  = {{(NUM_BIDIR_PADS-11){1'b0}}, 1'b1, 5'b00000, spi_miso_oe, 2'b00, 2'b11};
+    wire [NUM_BIDIR_PADS-1:0] pad_pu  = {{(NUM_BIDIR_PADS-11){1'b0}}, 1'b0, 5'b11111, 5'b00000};
+    wire [NUM_BIDIR_PADS-1:0] pad_pd  = {{(NUM_BIDIR_PADS-11){1'b1}}, 1'b0, 5'b00000, 1'b0, 2'b11, 2'b00};
 
     assign bidir_out = pad_out;
     assign bidir_oe  = pad_oe;
@@ -235,7 +237,9 @@ module chip_core #(
     wire _unused = &{
         1'b0,
         input_in,
-        bidir_in[NUM_BIDIR_PADS-1:9],
+        bidir_in[NUM_BIDIR_PADS-1:11],
+        bidir_in[PAD_BUSY_AF],
+        bidir_in[PAD_CS_N_RF],
         bidir_in[PAD_CS_N_EF],
         bidir_in[PAD_CS_N_AF],
         bidir_in[PAD_SPI_MISO],

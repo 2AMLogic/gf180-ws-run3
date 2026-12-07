@@ -223,7 +223,7 @@ module chip_top #(
             .PAD (hv_PAD[IDX]) \
         );
 
-    // 25 digital bidirectional pads (gf180mcu_fd_io__bi_24t)
+    // 15 digital bidirectional pads (gf180mcu_fd_io__bi_24t)
     // South: south 3..8 (RO_OUT, READY, SPI_SCLK, SPI_MOSI, SPI_MISO, CS_N_AF)
     `INST_BIDIR_PAD(\bidir[0].pad ,  0)
     `INST_BIDIR_PAD(\bidir[1].pad ,  1)
@@ -231,7 +231,7 @@ module chip_top #(
     `INST_BIDIR_PAD(\bidir[3].pad ,  3)
     `INST_BIDIR_PAD(\bidir[4].pad ,  4)
     `INST_BIDIR_PAD(\bidir[5].pad ,  5)
-    // South: south 10..17 (CS_N_EF, CS_N_AUX, CS_N_SEL, 5 spares)
+    // South: south 10..17 (CS_N_EF, CS_N_AUX, CS_N_SEL, CS_N_RF, BUSY_AF, 3 spares)
     `INST_BIDIR_PAD(\bidir[6].pad ,  6)
     `INST_BIDIR_PAD(\bidir[7].pad ,  7)
     `INST_BIDIR_PAD(\bidir[8].pad ,  8)
@@ -240,21 +240,10 @@ module chip_top #(
     `INST_BIDIR_PAD(\bidir[11].pad , 11)
     `INST_BIDIR_PAD(\bidir[12].pad , 12)
     `INST_BIDIR_PAD(\bidir[13].pad , 13)
-    // East: east 13..16 (4 spares)
-    `INST_BIDIR_PAD(\bidir[22].pad , 14)
-    `INST_BIDIR_PAD(\bidir[23].pad , 15)
-    `INST_BIDIR_PAD(\bidir[24].pad , 16)
-    `INST_BIDIR_PAD(\bidir[25].pad , 17)
-    // North: north 17..11 (7 spares)
-    `INST_BIDIR_PAD(\bidir[26].pad , 18)
-    `INST_BIDIR_PAD(\bidir[27].pad , 19)
-    `INST_BIDIR_PAD(\bidir[28].pad , 20)
-    `INST_BIDIR_PAD(\bidir[29].pad , 21)
-    `INST_BIDIR_PAD(\bidir[30].pad , 22)
-    `INST_BIDIR_PAD(\bidir[31].pad , 23)
-    `INST_BIDIR_PAD(\bidir[32].pad , 24)
+    // North: north 11 (1 spare)
+    `INST_BIDIR_PAD(\bidir[32].pad , 14)
 
-    // 11 analog & guarded measurement-bus pads (0..3.3 V safe on gf180mcu_fd_io__asig_5p0)
+    // 18 analog & guarded measurement-bus pads (0..3.3 V safe on gf180mcu_fd_io__asig_5p0)
     // North template analog positions: north 2 (F1), north 1 (S1)
     `INST_ANALOG_PAD(\analog[0].pad , 0)
     `INST_ANALOG_PAD(\analog[1].pad , 1)
@@ -269,15 +258,30 @@ module chip_top #(
     `INST_ANALOG_PAD(\bidir[37].pad , 8)
     `INST_ANALOG_PAD(\bidir[38].pad , 9)
     `INST_ANALOG_PAD(\bidir[39].pad , 10)
+    // East 0..3.3 V charge-pump / antifuse supplies & ground return:
+    // east 13..16 (PUMP_PGOOD, LEG_VDD, VDDL, VSS_ANALOG)
+    `INST_ANALOG_PAD(\bidir[22].pad , 11)
+    `INST_ANALOG_PAD(\bidir[23].pad , 12)
+    `INST_ANALOG_PAD(\bidir[24].pad , 13)
+    `INST_ANALOG_PAD(\bidir[25].pad , 14)
+    // North-East 0..3.3 V Region I/II/III plate-line returns:
+    // north 12 (PLG_I), north 14 (PLG_II), north 16 (PLG_III)
+    `INST_ANALOG_PAD(\bidir[31].pad , 15)
+    `INST_ANALOG_PAD(\bidir[29].pad , 16)
+    `INST_ANALOG_PAD(\bidir[27].pad , 17)
 
-    // 6 bare above-3.3 V pads (gf180mcu_ws_ip__bare_hv_pad — no D3 clamp to 3.3 V DVDD):
-    // east 3..6 (VPP, VDDH_I, VDDH_II, VDDH_III), east 11..12 (VPROG, PUMP_OUT)
+    // 9 bare above-3.3 V pads (gf180mcu_ws_ip__bare_hv_pad — no D3 clamp to 3.3 V DVDD):
+    // east 3..6 (VPP, VDDH_I, VDDH_II, VDDH_III), east 11..12 (VPROG, PUMP_OUT),
+    // north 13 (BLG_I_MON), north 15 (BLG_II), north 17 (BLG_III)
     `INST_BARE_HV_PAD(\bidir[14].pad , 0)
     `INST_BARE_HV_PAD(\bidir[15].pad , 1)
     `INST_BARE_HV_PAD(\bidir[16].pad , 2)
     `INST_BARE_HV_PAD(\bidir[17].pad , 3)
     `INST_BARE_HV_PAD(\bidir[20].pad , 4)
     `INST_BARE_HV_PAD(\bidir[21].pad , 5)
+    `INST_BARE_HV_PAD(\bidir[30].pad , 6)
+    `INST_BARE_HV_PAD(\bidir[28].pad , 7)
+    `INST_BARE_HV_PAD(\bidir[26].pad , 8)
 
     `undef INST_BARE_HV_PAD
     `undef INST_ANALOG_PAD

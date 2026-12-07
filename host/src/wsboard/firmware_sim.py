@@ -16,7 +16,7 @@ from .die_model import DieInterface, DieInterfaceModel
 from .protocol import SELECTS
 from .transport import Transport, TransportError
 
-SELECT_SIGNALS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL")
+SELECT_SIGNALS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 HV_OUTPUTS = {"VPP": "VPP_EN", "VPROG": "VPROG_EN"}
 PUMP_OUTPUT = "PUMP_SW"
 

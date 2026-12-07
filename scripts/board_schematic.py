@@ -72,7 +72,23 @@ DIE_SUPPLY_CORE = "VDD"
 RAIL_NET = "5V_RAIL"
 USB_NET = "VUSB"
 
-ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
+ANTIFUSE_HEADER_NETS = (
+    "VDDH_I",
+    "VDDH_II",
+    "VDDH_III",
+    "VCLAMP",
+    "IREF",
+    "PLG_I",
+    "VSS_ANALOG",
+    "LEG_VDD",
+    "VDDL",
+    "BLG_I_MON",
+    "BLG_II",
+    "PLG_II",
+    "BLG_III",
+    "PLG_III",
+    "PUMP_PGOOD",
+)
 
 CONTROL_LINES = (
     ("CLK", "out", "6"),
@@ -86,8 +102,10 @@ CONTROL_LINES = (
     ("CS_N_SEL", "out", "22"),
     ("RO_OUT", "in", "9"),
     ("READY", "in", "7"),
+    ("CS_N_RF", "out", "24"),
+    ("BUSY_AF", "in", "25"),
 )
-PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL")
+PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
 CONTROLLER_NET_PREFIX = "CTRL_"
 JUMPER_NET_PREFIX = "T_"
@@ -98,7 +116,7 @@ SWITCH_OUTPUTS = (("VPP_EN", "2"), ("VPROG_EN", "3"), ("PUMP_SW", "4"), ("DIE_EN
 SUPPLY_INPUTS = (("DIE_PG", "23"), ("VDIE_MON", "17"))
 I2C_NETS = (("SDA0", "18"), ("SCL0", "19"))
 HOST_LINK = (("UART_TX1", "1"), ("UART_RX1", "0"))
-TEENSY_UNUSED = tuple(str(n) for n in range(24, 42))
+TEENSY_UNUSED = tuple(str(n) for n in range(26, 42))
 
 R_PGFB_TOP = "270k"
 R_PGFB_BOTTOM = "30k"
@@ -133,6 +151,7 @@ FP = {
     "term2": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
     "term9": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal",
     "hdr_2x5": "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
+    "hdr_2x10": "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical",
     "hdr_2x12": "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
     "hdr_2x16": "Connector_PinHeader_2.54mm:PinHeader_2x16_P2.54mm_Vertical",
     "hdr_2x17": "Connector_PinHeader_2.54mm:PinHeader_2x17_P2.54mm_Vertical",
@@ -587,14 +606,14 @@ def claim(ref):
     COUNTERS[prefix] = max(COUNTERS.get(prefix, 0), number)
 
 
-SPARE_HEADER_SIZES = (16, 12, 5)
+SPARE_HEADER_SIZES = (16, 12, 10, 5)
 
 
 def split_header_positions(count, sizes):
     """Split ``count`` signals over the largest headers that leave no position nearly empty."""
     chosen = []
     remaining = count
-    while remaining:
+    while remaining > 0:
         for size in sizes:
             if remaining - size == 0 or remaining - size >= 4:
                 break
@@ -744,9 +763,9 @@ def build(rows, grounds):
         controller,
         "J12",
         "Aux_controller",
-        "board:Conn_02x18_Odd_Even",
-        FP["hdr_2x18"],
-        [f"AUX_{name}" for name in TEENSY_UNUSED],
+        "board:Conn_02x16_Odd_Even",
+        FP["hdr_2x16"],
+        [f"AUX_{name}" for name in TEENSY_UNUSED] + [None] * (16 - len(TEENSY_UNUSED)),
         "Unused controller lines, ground opposite each",
     )
 
@@ -811,16 +830,17 @@ def build(rows, grounds):
         )
 
     headers.heading(
-        "J8: the 11 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply."
+        "J8: the 13 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply."
     )
     header_connector(
         headers,
         "J8",
         "Control_header",
-        "board:Conn_02x12_Odd_Even",
-        FP["hdr_2x12"],
-        [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES] + [None],
-        "The 11 control lines, ground opposite each, at the die's I/O voltage",
+        "board:Conn_02x16_Odd_Even",
+        FP["hdr_2x16"],
+        [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES]
+        + [None] * (16 - len(CONTROL_LINES)),
+        "The 13 control lines, ground opposite each, at the die's I/O voltage",
     )
     headers.heading(
         "J9, J10: every unassigned signal pad. Spares carry no ESD part or series resistor until the pad table names them."
@@ -841,16 +861,16 @@ def build(rows, grounds):
         )
         start += count
     headers.heading(
-        "J11: antifuse bias and rail pads (pending antifuse block record): bench-supplied, a ground pin opposite, a test point each."
+        "J11: antifuse and charge-pump bias, rail and monitor pads: bench-supplied, a ground pin opposite, a test point each."
     )
     header_connector(
         headers,
         "J11",
         "Antifuse_header",
-        "board:Conn_02x05_Odd_Even",
-        FP["hdr_2x5"],
-        list(ANTIFUSE_HEADER_NETS),
-        "Antifuse bias and rail pads, bench-supplied, ground opposite each (pending antifuse block record)",
+        "board:Conn_02x16_Odd_Even",
+        FP["hdr_2x16"],
+        list(ANTIFUSE_HEADER_NETS) + [None] * (16 - len(ANTIFUSE_HEADER_NETS)),
+        "Antifuse and charge-pump bias, rail and monitor pads, bench-supplied, ground opposite each",
     )
     for net in ANTIFUSE_HEADER_NETS:
         headers.test_point(net)

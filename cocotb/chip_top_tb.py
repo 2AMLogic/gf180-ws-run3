@@ -32,7 +32,7 @@ hdl_toplevel = "chip_top_tb_wrap"
 CLK_PERIOD_NS = 40   # 25 MHz die clock
 SCLK_CYCLES = 8      # SPI_SCLK = CLK / 8 (3.125 MHz)
 
-# South digital pad indices in `bidir_PAD[24:0]`
+# South/North digital pad indices in `bidir_PAD[14:0]`
 PAD_RO_OUT = 0
 PAD_READY = 1
 PAD_SPI_SCLK = 2
@@ -42,6 +42,8 @@ PAD_CS_N_AF = 5
 PAD_CS_N_EF = 6
 PAD_CS_N_AUX = 7
 PAD_CS_N_SEL = 8
+PAD_CS_N_RF = 9
+PAD_BUSY_AF = 10
 
 HOST_SPI_OE_MASK = (
     (1 << PAD_SPI_SCLK)
@@ -50,12 +52,14 @@ HOST_SPI_OE_MASK = (
     | (1 << PAD_CS_N_EF)
     | (1 << PAD_CS_N_AUX)
     | (1 << PAD_CS_N_SEL)
+    | (1 << PAD_CS_N_RF)
 )
 HOST_IDLE_DRV = (
     (1 << PAD_CS_N_AF)
     | (1 << PAD_CS_N_EF)
     | (1 << PAD_CS_N_AUX)
     | (1 << PAD_CS_N_SEL)
+    | (1 << PAD_CS_N_RF)
 )
 
 
@@ -66,7 +70,7 @@ def pad_bit_char(vec_val, bit_idx: int) -> str:
 
 
 async def drive_bus(dut, sclk: int, mosi: int, cs_n_sel: int = 1, cs_n_aux: int = 1):
-    drv = (1 << PAD_CS_N_AF) | (1 << PAD_CS_N_EF)
+    drv = (1 << PAD_CS_N_AF) | (1 << PAD_CS_N_EF) | (1 << PAD_CS_N_RF)
     if sclk:
         drv |= 1 << PAD_SPI_SCLK
     if mosi:
@@ -147,18 +151,18 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await start_up(dut)
 
     # 1. With host completely off the bus (`bidir_PAD_oe = 0`), verify on-die pad pulls & outputs:
-    #    - CS_N_AF/EF/AUX/SEL (`bidir[5..8]`) pull high ('1') via internal rnmos PU
+    #    - CS_N_AF/EF/AUX/SEL/RF (`bidir[5..9]`) pull high ('1') via internal rnmos PU
     #    - SPI_MISO (`bidir[4]`) is pure high-Z ('z') when all chip selects are high
-    #    - RO_OUT (`bidir[0]`) and READY (`bidir[1]`) drive '0'
-    #    - Spares (`bidir[9..24]` and `input_PAD[0..11]`) pull low ('0') via internal rnmos PD
+    #    - RO_OUT (`bidir[0]`), READY (`bidir[1]`), BUSY_AF (`bidir[10]`) drive '0'
+    #    - Spares (`bidir[11..14]` and `input_PAD[0..11]`) pull low ('0') via internal rnmos PD
     await Timer(20, "ns")
     mon = dut.bidir_PAD_mon.value
-    assert pad_bit_char(mon, PAD_RO_OUT) == "0"
-    assert pad_bit_char(mon, PAD_READY) == "0"
+    for out_pad in (PAD_RO_OUT, PAD_READY, PAD_BUSY_AF):
+        assert pad_bit_char(mon, out_pad) == "0", f"Expected '0' output on bidir[{out_pad}]"
     assert pad_bit_char(mon, PAD_SPI_MISO) == "z", f"Expected SPI_MISO high-Z at idle, got {pad_bit_char(mon, PAD_SPI_MISO)!r}"
-    for cs_pad in (PAD_CS_N_AF, PAD_CS_N_EF, PAD_CS_N_AUX, PAD_CS_N_SEL):
+    for cs_pad in (PAD_CS_N_AF, PAD_CS_N_EF, PAD_CS_N_AUX, PAD_CS_N_SEL, PAD_CS_N_RF):
         assert pad_bit_char(mon, cs_pad) == "1", f"Expected pull-up on bidir[{cs_pad}]"
-    for spare_pad in range(9, 25):
+    for spare_pad in range(11, 15):
         assert pad_bit_char(mon, spare_pad) == "0", f"Expected pull-down on spare bidir[{spare_pad}]"
 
     # Tie west spare `input_PAD` pins low from the board side (`in_c` behavioral model has `input PAD`)

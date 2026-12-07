@@ -153,7 +153,7 @@ class MezzanineTest(unittest.TestCase):
 
     def test_spares_are_labelled_by_mezzanine_pin_number(self):
         spares = [row for row in self.rows if not row["net"].strip()]
-        self.assertEqual(len(spares), 28)
+        self.assertEqual(len(spares), 16)
         for row in spares:
             self.assertEqual(
                 self.netlist.net_of(
@@ -450,8 +450,8 @@ class ControllerTest(unittest.TestCase):
         self.report, self.netlist = run_check()
         self.teensy = self.netlist.find(part="Teensy_4.1")[0]
 
-    def test_24_lines_on_their_teensy_41_pads(self):
-        self.assertEqual(check.CONTROLLER_LINE_COUNT, 24)
+    def test_26_lines_on_their_teensy_41_pads(self):
+        self.assertEqual(check.CONTROLLER_LINE_COUNT, 26)
         for pad, net in check.CONTROLLER_TABLE.items():
             self.assertEqual(self.netlist.net_of(self.teensy, pad), net, f"pad {pad}")
 
@@ -479,7 +479,8 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(self.netlist.net_of(self.teensy, "49"), "VUSB")
         self.assertEqual(self.netlist.net_of(self.teensy, "36"), "VPP_MON")
         self.assertEqual(self.netlist.net_of(self.teensy, "35"), "T_SPI_SCLK")
-        self.assertEqual(self.netlist.net_of(self.teensy, "16"), "AUX_24")
+        self.assertEqual(self.netlist.net_of(self.teensy, "16"), "T_CS_N_RF")
+        self.assertEqual(self.netlist.net_of(self.teensy, "19"), "AUX_27")
         self.assertEqual(self.netlist.net_of(self.teensy, "25"), "AUX_33")
 
 

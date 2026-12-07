@@ -41,7 +41,7 @@ library refuses a board whose number differs from its own.
 
 The state the board is in whenever no host is driving it:
 
-- all four selects high, `SPI_SCLK` and `SPI_MOSI` low, the die clock stopped;
+- all five selects high, `SPI_SCLK` and `SPI_MOSI` low, the die clock stopped;
 - `VPP_EN`, `VPROG_EN` and `PUMP_SW` low: each program source open, and `VPP`
   and `PUMP_OUT` shorted to ground by their relays, the unpowered state;
 - with the die powered, the select register written to its all-zero code
@@ -57,13 +57,13 @@ of the last clearing in `sel_zero`.
 ## Commands
 
 "Needs" names what must hold first; otherwise the reply is `ERR 5 NOT READY`.
-`SEL` is one of `AF`, `EF`, `AUX`, `SEL`, the select lines `CS_N_AF`,
-`CS_N_EF`, `CS_N_AUX`, `CS_N_SEL`. `HEX` is 1 to 16 bytes as hex digits.
+`SEL` is one of `AF`, `EF`, `AUX`, `SEL`, `RF`, the select lines `CS_N_AF`,
+`CS_N_EF`, `CS_N_AUX`, `CS_N_SEL`, `CS_N_RF`. `HEX` is 1 to 16 bytes as hex digits.
 
 | Command | Reply | Needs |
 |---|---|---|
 | `*IDN?` | `OK IDN <vendor>,<model>,<serial>,<firmware>,<protocol>` | |
-| `STATUS?` | `OK STATUS pwr=<on\|off> clk=<on\|off> clk_khz=<n> cs=<HHHH> hv_vpp=<armed\|disarmed> hv_vprog=<armed\|disarmed> pump=<measuring\|shorted> sel_zero=<0\|1>` | |
+| `STATUS?` | `OK STATUS pwr=<on\|off> clk=<on\|off> clk_khz=<n> cs=<HHHHH> hv_vpp=<armed\|disarmed> hv_vprog=<armed\|disarmed> pump=<measuring\|shorted> sel_zero=<0\|1>` | |
 | `SAFE` | `OK SAFE` | |
 | `PWR UP` | `OK PWR UP` | power-good within 1 s, then the select register reads zero |
 | `PWR DOWN` | `OK PWR DOWN` | |

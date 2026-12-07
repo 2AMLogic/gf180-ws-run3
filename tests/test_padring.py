@@ -81,9 +81,9 @@ class PadringRtlAndTableTest(unittest.TestCase):
                 "NUM_VDD_PADS": 2,
                 "NUM_VSS_PADS": 2,
                 "NUM_INPUT_PADS": 12,
-                "NUM_BIDIR_PADS": 25,
-                "NUM_ANALOG_PADS": 11,
-                "NUM_HV_PADS": 6,
+                "NUM_BIDIR_PADS": 15,
+                "NUM_ANALOG_PADS": 18,
+                "NUM_HV_PADS": 9,
             },
         )
         total = sum(self.defines.values()) + 2  # + clk_pad + rst_n_pad
@@ -118,7 +118,7 @@ class PadringRtlAndTableTest(unittest.TestCase):
         expected_42 = {f"bidir[{i}]" for i in range(40)} | {"analog[0]", "analog[1]"}
         self.assertEqual(set(seen), expected_42)
 
-        # Cross-check all 6 bare above-3.3 V pads (protected from D3 clamping at DVDD = 3.3 V)
+        # Cross-check all 9 bare above-3.3 V pads (protected from D3 clamping at DVDD = 3.3 V)
         self.assertEqual(
             [
                 (
@@ -135,16 +135,38 @@ class PadringRtlAndTableTest(unittest.TestCase):
                 ("east", 6, "VDDH_III"),
                 ("east", 11, "VPROG"),
                 ("east", 12, "PUMP_OUT"),
+                ("north", 13, "BLG_I_MON"),
+                ("north", 15, "BLG_II"),
+                ("north", 17, "BLG_III"),
             ],
         )
         for inst, _ in hv_insts:
             row = self.by_instance[inst]
             self.assertIn(row["voltage_class"], {"high_voltage", "analog"}, inst)
 
-        # Cross-check all 11 0..3.3 V asig_5p0 pads (F1, S1, VCLAMP, IREF, GUARD, S4..F2)
+        # Cross-check all 18 0..3.3 V asig_5p0 pads
         self.assertEqual(
             {self.by_instance[inst]["net"] for inst, _ in analog_insts},
-            {"F1", "S1", "VCLAMP", "IREF", "GUARD", "S4", "F4", "S3", "F3", "S2", "F2"},
+            {
+                "F1",
+                "S1",
+                "VCLAMP",
+                "IREF",
+                "GUARD",
+                "S4",
+                "F4",
+                "S3",
+                "F3",
+                "S2",
+                "F2",
+                "PLG_I",
+                "VSS_ANALOG",
+                "PUMP_PGOOD",
+                "LEG_VDD",
+                "VDDL",
+                "PLG_II",
+                "PLG_III",
+            },
         )
         for inst, _ in analog_insts:
             row = self.by_instance[inst]

@@ -10,8 +10,8 @@ namespace ws {
 namespace {
 
 constexpr size_t kMaxTokens = 4;
-constexpr uint8_t kSelectCount = 4;
-const char *const kSelectNames[kSelectCount] = {"AF", "EF", "AUX", "SEL"};
+constexpr uint8_t kSelectCount = 5;
+const char *const kSelectNames[kSelectCount] = {"AF", "EF", "AUX", "SEL", "RF"};
 
 struct Tokens {
   const char *items[kMaxTokens] = {};
