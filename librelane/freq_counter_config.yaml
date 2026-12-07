@@ -1,0 +1,38 @@
+# Standalone check of src/freq_counter.sv: lint, synthesis and multi-corner
+# static timing at the 25 MHz die clock and 250 MHz asynchronous oscillator
+# inputs. No floorplan, placement or routing, so nothing here touches the
+# chip_top flow. Run it with `make freq-counter-synth`.
+meta:
+  version: 3
+  flow:
+    - Verilator.Lint
+    - Checker.LintTimingConstructs
+    - Checker.LintErrors
+    - Checker.LintWarnings
+    - Yosys.JsonHeader
+    - Yosys.Synthesis
+    - Checker.YosysUnmappedCells
+    - Checker.YosysSynthChecks
+    - Checker.NetlistAssignStatements
+    - OpenROAD.CheckSDCFiles
+    - OpenROAD.STAPrePNR
+    - Checker.SetupViolations
+    - Checker.HoldViolations
+
+DESIGN_NAME: freq_counter
+VERILOG_FILES:
+- dir::../src/freq_counter.sv
+
+# SDC files
+PNR_SDC_FILE: dir::freq_counter.sdc
+SIGNOFF_SDC_FILE: dir::freq_counter.sdc
+FALLBACK_SDC: dir::freq_counter.sdc
+
+# Clock: the 25 MHz die clock, as in config.yaml
+CLOCK_PORT: clk
+CLOCK_NET: clk
+CLOCK_PERIOD: 40
+
+# Two timing corners at a time: the block is small, the default would use
+# every core of the machine
+STA_THREADS: 2
