@@ -10,9 +10,9 @@ edited by hand.
     (wafer-space/gf180mcu-project-template, commit pinned below).
 
 ``floorplan/pads.csv``
-    The die's pad table: template instance, owner and net, one row per pad
-    position. Optional columns: ``side``, ``order``, ``template_type``,
-    ``direction``, ``voltage_class``, ``note``.
+    The die's pad table: template instance, owner, net and voltage class, one
+    row per pad position and a row for every position. Optional columns:
+    ``side``, ``order``, ``template_type``, ``direction``, ``note``.
 
 ``docs/board/upstream/``
     Verbatim copies (Apache-2.0) of two files from
@@ -41,11 +41,12 @@ COB netlist gives the COB pin and the motherboard symbol gives the board pin;
 the script requires the two to be a fixed mirror on all of them, and requires
 the pins left over on each side to map onto each other as a set.
 
-The script fails, writing nothing, if a signal pad has no mezzanine pin, if
-two pads map to one pin, or if a net in the pad table is missing from the
-output. The ground bond pads share one net and are the one exception to one
-pad per pin: they are reported, and the pad table must not put a signal on
-them.
+The script fails, writing nothing, if the pad table lacks a row for a ring
+position or names a voltage class other than the six, if a signal pad has no
+mezzanine pin, if two pads map to one pin, or if a net in the pad table is
+missing from the output. The ground bond pads share one net and are the one
+exception to one pad per pin: they are reported, and the pad table must not
+put a signal on them.
 
 Usage, from the repository root::
 
@@ -53,7 +54,8 @@ Usage, from the repository root::
     python3 scripts/board_pinmap.py [--pads PATH]
 
 The first form regenerates the CSV; the second only checks that it is current.
-The pad table is ``floorplan/pads.csv``; ``--pads`` names another one.
+The pad table is ``floorplan/pads.csv``; ``--pads`` names another one, which
+must then also list every ring position with its class.
 """
 
 from __future__ import annotations
@@ -128,46 +130,23 @@ FAMILY_DIRECTION = {
     "dvss_pads": "ground",
     "vss_pads": "ground",
 }
-FAMILY_CLASS = {
-    "clock": "digital",
-    "reset": "digital",
-    "inputs": "digital",
-    "bidir": "digital",
-    "analog": "analog",
-    "dvdd_pads": "supply",
-    "vdd_pads": "supply",
-    "dvss_pads": "ground",
-    "vss_pads": "ground",
-}
 SUPPLY_KIND = {"dvdd_pads": "io_supply", "vdd_pads": "core_supply"}
 
 GROUND_NETS = ("DVSS", "VSS", "GND")
 SUPPLY_NETS = ("DVDD", "VDD")
 
-CLASS_SPELLINGS = {
-    "digital": "digital",
-    "io": "digital",
-    "analog": "analog",
-    "high voltage": "high_voltage",
-    "hv": "high_voltage",
-    "low current sense": "low_current_sense",
-    "guarded": "low_current_sense",
-    "sense": "low_current_sense",
-    "supply": "supply",
-    "power": "supply",
-    "ground": "ground",
-}
+VOLTAGE_CLASSES = (
+    "digital",
+    "analog",
+    "high_voltage",
+    "low_current_sense",
+    "supply",
+    "ground",
+)
 CLASS_FLAGS = {"high_voltage": "high_voltage", "low_current_sense": "low_current_sense"}
 
-INSTANCE_COLUMNS = ("template_instance", "pad", "instance")
-OWNER_COLUMNS = ("owner",)
-NET_COLUMNS = ("net",)
-SIDE_COLUMNS = ("side", "edge")
-ORDER_COLUMNS = ("order", "index", "position")
-TEMPLATE_TYPE_COLUMNS = ("template_type",)
-DIRECTION_COLUMNS = ("direction",)
-CLASS_COLUMNS = ("voltage_class", "pad_class", "class", "pad_type", "type")
-NOTE_COLUMNS = ("note", "notes")
+REQUIRED_COLUMNS = ("template_instance", "owner", "net", "voltage_class")
+OPTIONAL_COLUMNS = ("side", "order", "template_type", "direction", "note")
 
 COLUMNS = [
     "die_pad",
@@ -183,7 +162,6 @@ COLUMNS = [
     "owner",
     "direction",
     "voltage_class",
-    "class_source",
     "flags",
     "note",
 ]
@@ -222,8 +200,6 @@ class PadTable:
     path: Path
     sha256: str
     rows: list
-    has_direction: bool
-    has_class: bool
 
 
 @dataclass(frozen=True)
@@ -231,7 +207,6 @@ class Pinmap:
     rows: list
     notes: list
     report: str
-    class_source: str
 
 
 def sha256_file(path):
@@ -455,7 +430,7 @@ def ring_numbering(ring, bond_net):
 
 
 def read_pad_table(path):
-    """Read the die's pad table; instance, owner and net columns are required."""
+    """Read the die's pad table; instance, owner, net and class columns are required."""
     path = Path(path)
     raw = path.read_bytes()
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
@@ -466,30 +441,13 @@ def read_pad_table(path):
     if len(set(header)) != len(header):
         raise PinmapError(f"{path}: a column is named twice")
 
-    def column(aliases, what, required):
-        hits = [alias for alias in aliases if alias in header]
-        if len(hits) > 1:
-            raise PinmapError(f"{path}: columns {hits} all name the {what}; keep one")
-        if hits:
-            return header.index(hits[0])
-        if required:
-            raise PinmapError(
-                f"{path}: no {what} column, expected one of {list(aliases)}; "
-                f"the columns are {header}"
-            )
-        return None
+    index = {}
+    for name in REQUIRED_COLUMNS + OPTIONAL_COLUMNS:
+        if name in header:
+            index[name] = header.index(name)
+        elif name in REQUIRED_COLUMNS:
+            raise PinmapError(f"{path}: no {name} column; the columns are {header}")
 
-    index = {
-        "instance": column(INSTANCE_COLUMNS, "template instance", True),
-        "owner": column(OWNER_COLUMNS, "owner", True),
-        "net": column(NET_COLUMNS, "net", True),
-        "side": column(SIDE_COLUMNS, "side", False),
-        "order": column(ORDER_COLUMNS, "order", False),
-        "template_type": column(TEMPLATE_TYPE_COLUMNS, "template type", False),
-        "direction": column(DIRECTION_COLUMNS, "direction", False),
-        "voltage_class": column(CLASS_COLUMNS, "voltage class", False),
-        "note": column(NOTE_COLUMNS, "note", False),
-    }
     rows = []
     for line, values in enumerate(reader, 2):
         if len(values) > len(header):
@@ -499,8 +457,13 @@ def read_pad_table(path):
         values = values + [""] * (len(header) - len(values))
         if not any(value.strip() for value in values):
             continue
-        row = {name: values[i].strip() for name, i in index.items() if i is not None}
-        row["instance"] = normalize_instance(row["instance"])
+        row = {name: values[i].strip() for name, i in index.items()}
+        row["instance"] = normalize_instance(row["template_instance"])
+        if row["voltage_class"] not in VOLTAGE_CLASSES:
+            raise PinmapError(
+                f"{path}:{line}: voltage_class {row['voltage_class']!r} is not one of "
+                f"{sorted(VOLTAGE_CLASSES)}"
+            )
         if row.get("order"):
             if not row["order"].isdigit():
                 raise PinmapError(
@@ -511,23 +474,7 @@ def read_pad_table(path):
             row["side"] = row["side"].lower()
         row["line"] = line
         rows.append(row)
-    return PadTable(
-        path,
-        hashlib.sha256(raw).hexdigest(),
-        rows,
-        index["direction"] is not None,
-        index["voltage_class"] is not None,
-    )
-
-
-def normalize_class(value, where):
-    key = re.sub(r"[\s\-]+", " ", value.strip().lower().replace("_", " "))
-    if key not in CLASS_SPELLINGS:
-        raise PinmapError(
-            f"{where}: unknown voltage_class {value!r}, expected one of "
-            f"{sorted(set(CLASS_SPELLINGS.values()))}"
-        )
-    return CLASS_SPELLINGS[key]
+    return PadTable(path, hashlib.sha256(raw).hexdigest(), rows)
 
 
 def check_nets_covered(pads_rows, rows):
@@ -575,6 +522,11 @@ def build_pinmap(ring, numbering, cob, mb_pins, table):
                 f"contradicts the template ring, where it is a {type_of(pad.family)} pad"
             )
         entries[row["instance"]] = row
+    missing = sorted(set(position) - set(entries))
+    if missing:
+        raise PinmapError(
+            f"{table.path}: no row for template pad(s) {', '.join(missing)}"
+        )
 
     by_bond_pad = {numbering.bond_pad[pad.instance]: pad for pad in ring}
     pin_pads = {}
@@ -645,8 +597,8 @@ def build_pinmap(ring, numbering, cob, mb_pins, table):
     for pad in sorted(ring, key=lambda pad: numbering.bond_pad[pad.instance]):
         bond_pad = numbering.bond_pad[pad.instance]
         cob_net = cob.bond_net[bond_pad]
-        entry = entries.get(pad.instance)
-        net = entry["net"] if entry else ""
+        entry = entries[pad.instance]
+        net = entry["net"]
         kind = kind_of(pad.family)
         if net:
             where = f"{table.path}:{entry['line']}"
@@ -663,15 +615,10 @@ def build_pinmap(ring, numbering, cob, mb_pins, table):
         shared = cob_net == "GND"
         direction = (
             entry["direction"]
-            if entry and entry.get("direction")
+            if entry.get("direction")
             else FAMILY_DIRECTION[pad.family]
         )
-        if entry and entry.get("voltage_class"):
-            voltage_class = normalize_class(entry["voltage_class"], where)
-            class_source = "pad_table"
-        else:
-            voltage_class = FAMILY_CLASS[pad.family]
-            class_source = "template"
+        voltage_class = entry["voltage_class"]
         flags = []
         if shared:
             flags.append("shared_ground")
@@ -689,37 +636,18 @@ def build_pinmap(ring, numbering, cob, mb_pins, table):
                 "cob_mezzanine_pin": "" if shared else pad_pins[bond_pad][0],
                 "board_mezzanine_pin": "" if shared else mirror - pad_pins[bond_pad][0],
                 "net": net,
-                "owner": entry["owner"] if entry else "",
+                "owner": entry["owner"],
                 "direction": direction,
                 "voltage_class": voltage_class,
-                "class_source": class_source,
                 "flags": ";".join(flags),
-                "note": entry.get("note", "") if entry else "",
+                "note": entry.get("note", ""),
             }
         )
     check_nets_covered(table.rows, rows)
 
     shared_rows = [row for row in rows if row["cob_net"] == "GND"]
     shared_list = ", ".join(str(row["bond_pad"]) for row in shared_rows)
-    from_table = sum(1 for row in rows if row["class_source"] == "pad_table")
-    if from_table == len(rows):
-        class_source = "pad_table"
-        class_note = "voltage_class: from the pad table"
-    elif from_table == 0:
-        class_source = "template"
-        empty = (
-            "the pad table has no voltage_class column"
-            if not table.has_class
-            else "every voltage_class cell is empty"
-        )
-        class_note = f"voltage_class: derived from the template pad families ({empty})"
-    else:
-        class_source = "mixed"
-        class_note = (
-            f"voltage_class: {from_table} from the pad table, {len(rows) - from_table} "
-            "derived from the template pad families (pad table rows missing or "
-            "voltage_class cells empty)"
-        )
+    class_note = "voltage_class: from the pad table"
     per_side = ", ".join(
         f"{side} {sum(1 for pad in ring if pad.side == side)}"
         for _key, side, _sign in RING_WALK
@@ -782,7 +710,7 @@ def build_pinmap(ring, numbering, cob, mb_pins, table):
             class_note,
         ]
     )
-    return Pinmap(rows, notes, report, class_source)
+    return Pinmap(rows, notes, report)
 
 
 def compose(slot_text, netlist_text, sch_text, table):

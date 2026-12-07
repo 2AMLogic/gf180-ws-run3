@@ -9,10 +9,11 @@ Only the standard library is used.
 
 The unit tests read tests/fixtures/board_pinmap/pads.csv, a frozen copy of the
 pad table at commit ac735c0abae9887f859a9ab894510255091df899 of the floorplan
-proposal, so they do not change with each pad reassignment. It is not a
-stand-in for floorplan/pads.csv, the real table, which has diverged from it.
-The tests of the committed pin map read the real table. The fixture's SHA-256
-is pinned below so a silent edit fails.
+proposal with the voltage_class column the real table carries, so they do not
+change with each pad reassignment. It is not a stand-in for
+floorplan/pads.csv, the real table, which has diverged from it. The tests of
+the committed pin map read the real table. The fixture's SHA-256 is pinned
+below so a silent edit fails.
 """
 
 import csv
@@ -33,7 +34,7 @@ sys.modules["board_pinmap"] = board_pinmap
 _spec.loader.exec_module(board_pinmap)
 
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "board_pinmap" / "pads.csv"
-FIXTURE_SHA256 = "32bb39f3d33f3170daff718b60568ca07737810f84dd1864b0918b205211d554"
+FIXTURE_SHA256 = "a07f64ef22e124fbb976cac6d1a224c06d4c56d187aecf0efd2295746d1b297f"
 UPSTREAM_DIR = REPO_ROOT / board_pinmap.UPSTREAM_DIR
 NETLIST = UPSTREAM_DIR / "netlist.ipc"
 MOTHERBOARDS = UPSTREAM_DIR / "motherboards.kicad_sch"
@@ -55,7 +56,6 @@ COLUMNS = [
     "owner",
     "direction",
     "voltage_class",
-    "class_source",
     "flags",
     "note",
 ]
@@ -100,6 +100,34 @@ def write_table(rows):
     return board_pinmap.read_pad_table(write_csv(rows))
 
 
+def fixture_rows():
+    """The fixture's header and rows, as lists of fields."""
+    with FIXTURE.open(newline="", encoding="utf-8") as handle:
+        header, *rows = [row for row in csv.reader(handle) if row]
+    return header, rows
+
+
+def fixture_table(*cells, drop=(), add_column=None):
+    """Read the complete fixture with some cells changed.
+
+    Each cell is (template instance, column, value); ``drop`` names the rows
+    to leave out and ``add_column`` appends an empty column.
+    """
+    header, rows = fixture_rows()
+    header = header + ([add_column] if add_column else [])
+    instance_at = header.index("template_instance")
+    kept = []
+    for row in rows:
+        if row[instance_at] in drop:
+            continue
+        row = row + [""] * (len(header) - len(row))
+        for instance, column, value in cells:
+            if row[instance_at] == instance:
+                row[header.index(column)] = value
+        kept.append(row)
+    return write_table([header, *kept])
+
+
 def compose(table=None, netlist=None, sch=None):
     return board_pinmap.compose(
         read_text(SLOT),
@@ -126,7 +154,7 @@ class UpstreamFilesTest(unittest.TestCase):
     def test_upstream_pin_is_a_full_commit_sha(self):
         self.assertRegex(board_pinmap.UPSTREAM_COMMIT, r"^[0-9a-f]{40}$")
 
-    def test_fixture_is_the_pinned_copy_of_the_proposed_pad_table(self):
+    def test_fixture_is_the_pinned_unit_test_input(self):
         self.assertEqual(board_pinmap.sha256_file(FIXTURE), FIXTURE_SHA256)
 
     def test_corrupt_upstream_file_fails(self):
@@ -263,6 +291,7 @@ class PinmapTest(unittest.TestCase):
         self.assertEqual(row["template_instance"], "clk_pad")
         self.assertEqual(row["die_pad"], "south 1")
         self.assertEqual(row["bond_pad"], 1)
+        self.assertEqual(row["template_type"], "clock")
         self.assertEqual(row["cob_net"], "/PAD_0")
         self.assertEqual(row["cob_mezzanine_pin"], 8)
         self.assertEqual(row["board_mezzanine_pin"], 63)
@@ -287,6 +316,7 @@ class PinmapTest(unittest.TestCase):
             self.assertEqual(row["cob_mezzanine_pin"], "")
             self.assertEqual(row["board_mezzanine_pin"], "")
             self.assertEqual(row["flags"], "shared_ground")
+            self.assertEqual(row["template_type"], "power")
             self.assertEqual(row["voltage_class"], "ground")
             self.assertEqual(row["direction"], "ground")
 
@@ -302,13 +332,11 @@ class PinmapTest(unittest.TestCase):
                     row["cob_mezzanine_pin"] + row["board_mezzanine_pin"], 71, row
                 )
 
-    def test_classes_derived_from_the_template_are_marked(self):
-        self.assertEqual(self.pinmap.class_source, "template")
+    def test_classes_come_from_the_table_and_flag_the_retyped_pads(self):
         self.assertEqual(self.by_net["SPI_SCLK"]["voltage_class"], "digital")
-        self.assertEqual(self.by_net["F1"]["voltage_class"], "analog")
-        self.assertEqual(
-            {row["class_source"] for row in self.pinmap.rows}, {"template"}
-        )
+        self.assertEqual(self.by_net["F1"]["voltage_class"], "low_current_sense")
+        self.assertEqual(self.by_net["VPP"]["flags"], "high_voltage")
+        self.assertEqual(self.by_net["F1"]["flags"], "low_current_sense")
 
     def test_report_names_the_shared_grounds_and_confirms_no_signal(self):
         report = self.pinmap.report
@@ -364,96 +392,49 @@ class FailureTest(unittest.TestCase):
             board_pinmap.check_nets_covered(table.rows, truncated)
 
     def test_unknown_pad_table_instance_fails(self):
-        table = write_table(
-            [
-                ["side", "order", "template_instance", "owner", "net"],
-                ["south", "1", "clk_pad", "shared", "CLK"],
-                ["south", "2", "rst_pad", "shared", "RST_N"],
-            ]
-        )
+        table = fixture_table(("rst_n_pad", "template_instance", "rst_pad"))
         with self.assertRaisesRegex(
             board_pinmap.PinmapError, "unknown template pad instance"
         ):
             compose(table=table)
 
     def test_duplicate_pad_table_instance_fails(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net"],
-                ["clk_pad", "shared", "CLK"],
-                ["clk_pad", "shared", "CLK2"],
-            ]
-        )
+        table = fixture_table(("rst_n_pad", "template_instance", "clk_pad"))
         with self.assertRaisesRegex(
             board_pinmap.PinmapError, "duplicate template pad instance"
         ):
             compose(table=table)
 
     def test_side_or_order_that_contradicts_the_ring_fails(self):
-        table = write_table(
-            [
-                ["side", "order", "template_instance", "owner", "net"],
-                ["north", "1", "clk_pad", "shared", "CLK"],
-            ]
-        )
+        table = fixture_table(("clk_pad", "side", "north"))
         with self.assertRaisesRegex(
             board_pinmap.PinmapError, "contradicts the template ring"
         ):
             compose(table=table)
 
     def test_template_type_that_contradicts_the_ring_fails(self):
-        table = write_table(
-            [
-                ["template_instance", "template_type", "owner", "net"],
-                ["clk_pad", "analog", "shared", "CLK"],
-            ]
-        )
+        table = fixture_table(("clk_pad", "template_type", "analog"))
         with self.assertRaisesRegex(
             board_pinmap.PinmapError, "contradicts the template ring"
         ):
             compose(table=table)
 
     def test_signal_net_on_a_shared_ground_pad_fails(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net"],
-                ["dvss_pads[0]", "shared", "SPI_SCLK"],
-            ]
-        )
+        table = fixture_table(("dvss_pads[0]", "net", "SPI_SCLK"))
         with self.assertRaisesRegex(
             board_pinmap.PinmapError, "shared ground bond pad .* carries a signal"
         ):
             compose(table=table)
 
     def test_signal_net_on_a_supply_bond_pad_fails(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net"],
-                ["dvdd_pads[0]", "shared", "SPI_SCLK"],
-            ]
-        )
+        table = fixture_table(("dvdd_pads[0]", "net", "SPI_SCLK"))
         with self.assertRaisesRegex(
             board_pinmap.PinmapError, "supply bond pad .* carries a signal"
         ):
             compose(table=table)
 
-    def test_unknown_voltage_class_fails(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net", "voltage_class"],
-                ["bidir[14]", "antifuse", "VPP", "sparky"],
-            ]
-        )
-        with self.assertRaisesRegex(board_pinmap.PinmapError, "unknown voltage_class"):
-            compose(table=table)
-
     def test_escaped_instance_names_are_accepted(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net"],
-                [r"bidir\[14\].pad", "antifuse", "VPP"],
-            ]
-        )
+        table = fixture_table(("bidir[14]", "template_instance", r"bidir\[14\].pad"))
         self.assertEqual(by_net(compose(table=table))["VPP"]["bond_pad"], 20)
 
     def test_motherboard_symbol_that_disagrees_with_the_cob_fails(self):
@@ -468,15 +449,50 @@ class FailureTest(unittest.TestCase):
             board_pinmap.read_pad_table(path)
 
 
+class PadTableGateTest(unittest.TestCase):
+    """The reader requires what scripts/floorplan_docs.py requires of the same
+    file: one typed row per ring position, each column under its one name."""
+
+    def test_table_without_a_voltage_class_column_fails(self):
+        header, rows = fixture_rows()
+        at = header.index("voltage_class")
+        header = header[:at] + header[at + 1 :]
+        rows = [row[:at] + row[at + 1 :] for row in rows]
+        with self.assertRaisesRegex(board_pinmap.PinmapError, "no voltage_class column"):
+            compose(table=write_table([header, *rows]))
+
+    def test_ring_position_without_a_row_fails(self):
+        with self.assertRaisesRegex(
+            board_pinmap.PinmapError, r"no row for template pad\(s\) bidir\[14\]"
+        ):
+            compose(table=fixture_table(drop=("bidir[14]",)))
+
+    def test_class_spelled_another_way_fails(self):
+        with self.assertRaisesRegex(
+            board_pinmap.PinmapError,
+            r"voltage_class 'hv' is not one of \['analog', 'digital', 'ground', "
+            r"'high_voltage', 'low_current_sense', 'supply'\]",
+        ):
+            compose(table=fixture_table(("bidir[14]", "voltage_class", "hv")))
+
+    def test_a_column_under_another_name_is_refused(self):
+        header, rows = fixture_rows()
+        for name, alias in (("template_instance", "pad"), ("voltage_class", "class")):
+            with self.subTest(column=name):
+                renamed = [alias if column == name else column for column in header]
+                with self.assertRaisesRegex(
+                    board_pinmap.PinmapError, f"no {name} column"
+                ):
+                    board_pinmap.read_pad_table(write_csv([renamed, *rows]))
+
+
 class HandlingFlagsTest(unittest.TestCase):
     def test_voltage_class_from_the_pad_table_sets_handling_flags(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net", "direction", "voltage_class"],
-                ["bidir[14]", "antifuse", "VPP", "power", "high_voltage"],
-                ["analog[0]", "shared-bus", "F1", "passive", "low_current_sense"],
-                ["bidir[3]", "shared", "SPI_SCLK", "bidirectional", "digital"],
-            ]
+        table = fixture_table(
+            ("bidir[14]", "direction", "power"),
+            ("analog[0]", "direction", "passive"),
+            ("bidir[2]", "direction", "bidirectional"),
+            add_column="direction",
         )
         pinmap = compose(table=table)
         rows = by_net(pinmap)
@@ -491,33 +507,9 @@ class HandlingFlagsTest(unittest.TestCase):
             (rows["SPI_SCLK"]["flags"], rows["SPI_SCLK"]["voltage_class"]),
             ("", "digital"),
         )
-        for net in ("VPP", "F1", "SPI_SCLK"):
-            self.assertEqual(rows[net]["class_source"], "pad_table")
-        self.assertEqual(pinmap.class_source, "mixed")
-
-    def test_rows_absent_from_a_table_with_classes_stay_marked_as_template(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net", "voltage_class"],
-                ["clk_pad", "shared", "CLK", "digital"],
-            ]
-        )
-        pinmap = compose(table=table)
-        rows = by_instance(pinmap)
-        self.assertEqual(rows["clk_pad"]["class_source"], "pad_table")
-        self.assertEqual(rows["rst_n_pad"]["class_source"], "template")
-        self.assertEqual(rows["rst_n_pad"]["voltage_class"], "digital")
-        self.assertEqual(rows["dvss_pads[0]"]["template_type"], "power")
-        self.assertEqual(rows["clk_pad"]["template_type"], "clock")
-        self.assertIn("1 from the pad table, 73 derived", pinmap.notes[-1])
 
     def test_ground_flags_combine_with_a_class_flag(self):
-        table = write_table(
-            [
-                ["template_instance", "owner", "net", "voltage_class"],
-                ["dvss_pads[0]", "template", "DVSS", "high_voltage"],
-            ]
-        )
+        table = fixture_table(("dvss_pads[0]", "voltage_class", "high_voltage"))
         row = by_instance(compose(table=table))["dvss_pads[0]"]
         self.assertEqual(row["flags"], "shared_ground;high_voltage")
 
