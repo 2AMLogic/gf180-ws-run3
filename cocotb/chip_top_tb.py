@@ -1,14 +1,21 @@
 # SPDX-FileCopyrightText: © 2025 Project Template Contributors
 # SPDX-License-Identifier: Apache-2.0
+"""Full-padring cocotb integration testbench for Release A.0 `chip_top`.
+
+Exercises the 74-pad frame (`gf180mcu_fd_io` behavioral pad cells + bare HV pad
+models) and the shared on-die digital spine (`sel_reg`, `spi_reg_bridge`,
+`cbcm_drive`, and `freq_counter` counting `cbcm_drive.phi1`) over 16-bit Mode-0
+SPI transactions at the 25 MHz die clock (`CLOCK_PERIOD = 40 ns`).
+"""
 
 import os
-import random
-import logging
+import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import Timer, Edge, RisingEdge, FallingEdge, ClockCycles
+from cocotb.triggers import ClockCycles, RisingEdge, Timer
 from cocotb_tools.runner import get_runner
 
 sim = os.getenv("SIM", "icarus")
@@ -20,126 +27,261 @@ pad = os.getenv("PAD", "gf180mcu_fd_io")
 sram = os.getenv("SRAM", "gf180mcu_fd_ip_sram")
 slot = os.getenv("SLOT", "1x1")
 
-hdl_toplevel = "chip_top"
+hdl_toplevel = "chip_top_tb_wrap"
 
-async def set_defaults(dut):
-    dut.input_PAD.value = 0
+CLK_PERIOD_NS = 40   # 25 MHz die clock
+SCLK_CYCLES = 8      # SPI_SCLK = CLK / 8 (3.125 MHz)
 
-async def enable_power(dut):
-    dut.VDD.value = 1
-    dut.VSS.value = 0
+# South digital pad indices in `bidir_PAD[24:0]`
+PAD_RO_OUT = 0
+PAD_READY = 1
+PAD_SPI_SCLK = 2
+PAD_SPI_MOSI = 3
+PAD_SPI_MISO = 4
+PAD_CS_N_AF = 5
+PAD_CS_N_EF = 6
+PAD_CS_N_AUX = 7
+PAD_CS_N_SEL = 8
 
-async def start_clock(clock, freq=50):
-    """Start the clock @ freq MHz"""
-    c = Clock(clock, 1 / freq * 1000, "ns")
-    cocotb.start_soon(c.start())
+HOST_SPI_OE_MASK = (
+    (1 << PAD_SPI_SCLK)
+    | (1 << PAD_SPI_MOSI)
+    | (1 << PAD_CS_N_AF)
+    | (1 << PAD_CS_N_EF)
+    | (1 << PAD_CS_N_AUX)
+    | (1 << PAD_CS_N_SEL)
+)
+HOST_IDLE_DRV = (
+    (1 << PAD_CS_N_AF)
+    | (1 << PAD_CS_N_EF)
+    | (1 << PAD_CS_N_AUX)
+    | (1 << PAD_CS_N_SEL)
+)
 
 
-async def reset(reset, active_low=True, time_ns=1000):
-    """Reset dut"""
-    cocotb.log.info("Reset asserted...")
+def pad_bit_char(vec_val, bit_idx: int) -> str:
+    """Return lowercase 4-state char ('0', '1', 'z', 'x') for `vec[bit_idx]`."""
+    s = str(vec_val).lower()
+    return s[len(s) - 1 - bit_idx]
 
-    reset.value = not active_low
-    await Timer(time_ns, "ns")
-    reset.value = active_low
 
-    cocotb.log.info("Reset deasserted.")
+async def drive_bus(dut, sclk: int, mosi: int, cs_n_sel: int = 1, cs_n_aux: int = 1):
+    drv = (1 << PAD_CS_N_AF) | (1 << PAD_CS_N_EF)
+    if sclk:
+        drv |= 1 << PAD_SPI_SCLK
+    if mosi:
+        drv |= 1 << PAD_SPI_MOSI
+    if cs_n_aux:
+        drv |= 1 << PAD_CS_N_AUX
+    if cs_n_sel:
+        drv |= 1 << PAD_CS_N_SEL
+    dut.bidir_PAD_drv.value = drv
+
+
+async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0) -> int:
+    """Execute one 16-bit SPI Mode-0 frame `{RW, addr[6:0], data[7:0]}` through pads."""
+    assert target in ("sel", "aux")
+    cs_sel = 0 if target == "sel" else 1
+    cs_aux = 0 if target == "aux" else 1
+
+    cmd = ((1 if rw_write else 0) << 7) | (addr & 0x7F)
+    tx_word = (cmd << 8) | (data & 0xFF)
+    half_ns = (SCLK_CYCLES * CLK_PERIOD_NS) // 2
+
+    # Align to CLK + phase offset, assert CS_N with bit 15 already on MOSI
+    await RisingEdge(dut.clk_PAD)
+    await Timer(15, "ns")
+    first_mosi = (tx_word >> 15) & 1
+    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+    await ClockCycles(dut.clk_PAD, 4)
+    await Timer(15, "ns")
+
+    # MISO must be actively driven (not high-Z) once CS_N is recognized low
+    miso_c = pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO)
+    assert miso_c in ("0", "1"), f"Expected MISO driven while CS_N low, got {miso_c!r}"
+
+    rx_bits: list[int] = []
+    for bit_pos in range(15, -1, -1):
+        mosi_bit = (tx_word >> bit_pos) & 1
+        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+        await Timer(half_ns, "ns")
+
+        # Rising edge: sample MISO, slave samples MOSI
+        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+        miso_sample = pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO)
+        assert miso_sample in ("0", "1"), f"MISO not driven on SCLK rise {15 - bit_pos}: {miso_sample!r}"
+        rx_bits.append(int(miso_sample))
+        await Timer(half_ns, "ns")
+
+    # Return SCLK low while holding CS_N low for >= 3 CLK cycles, then release CS_N
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+    await ClockCycles(dut.clk_PAD, 4)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1)
+    await ClockCycles(dut.clk_PAD, 4)
+
+    rx_byte = 0
+    for b in rx_bits[8:16]:
+        rx_byte = (rx_byte << 1) | b
+    return rx_byte
 
 
 async def start_up(dut):
-    """Startup sequence"""
-    await set_defaults(dut)
+    dut.input_PAD_oe.value = 0
+    dut.input_PAD_drv.value = 0
+    dut.bidir_PAD_oe.value = 0
+    dut.bidir_PAD_drv.value = 0
     if gl:
-        await enable_power(dut)
-    await start_clock(dut.clk_PAD)
-    await reset(dut.rst_n_PAD)
+        dut.VDD.value = 1
+        dut.VSS.value = 0
+
+    cocotb.start_soon(Clock(dut.clk_PAD, CLK_PERIOD_NS, "ns").start())
+    dut.rst_n_PAD.value = 0
+    await ClockCycles(dut.clk_PAD, 8)
+    dut.rst_n_PAD.value = 1
+    await ClockCycles(dut.clk_PAD, 6)
 
 
 @cocotb.test()
-async def test_counter(dut):
-    """Run the counter test"""
-
-    # Create a logger for this testbench
-    logger = logging.getLogger("my_testbench")
-
-    logger.info("Startup sequence...")
-
-    # Start up
+async def test_release_a0_padring_and_digital_spine(dut):
+    """Verify pad pulls, MISO tri-state, sel_reg, cbcm_drive, and freq_counter over SPI."""
     await start_up(dut)
 
-    logger.info("Running the test...")
+    # 1. With host completely off the bus (`bidir_PAD_oe = 0`), verify on-die pad pulls & outputs:
+    #    - CS_N_AF/EF/AUX/SEL (`bidir[5..8]`) pull high ('1') via internal rnmos PU
+    #    - SPI_MISO (`bidir[4]`) is pure high-Z ('z') when all chip selects are high
+    #    - RO_OUT (`bidir[0]`) and READY (`bidir[1]`) drive '0'
+    #    - Spares (`bidir[9..24]` and `input_PAD[0..11]`) pull low ('0') via internal rnmos PD
+    await Timer(20, "ns")
+    mon = dut.bidir_PAD_mon.value
+    assert pad_bit_char(mon, PAD_RO_OUT) == "0"
+    assert pad_bit_char(mon, PAD_READY) == "0"
+    assert pad_bit_char(mon, PAD_SPI_MISO) == "z", f"Expected SPI_MISO high-Z at idle, got {pad_bit_char(mon, PAD_SPI_MISO)!r}"
+    for cs_pad in (PAD_CS_N_AF, PAD_CS_N_EF, PAD_CS_N_AUX, PAD_CS_N_SEL):
+        assert pad_bit_char(mon, cs_pad) == "1", f"Expected pull-up on bidir[{cs_pad}]"
+    for spare_pad in range(9, 25):
+        assert pad_bit_char(mon, spare_pad) == "0", f"Expected pull-down on spare bidir[{spare_pad}]"
 
-    # Wait for some time...
-    await ClockCycles(dut.clk_PAD, 10)
+    # Tie west spare `input_PAD` pins low from the board side (`in_c` behavioral model has `input PAD`)
+    dut.input_PAD_oe.value = 0xFFF
+    dut.input_PAD_drv.value = 0x000
 
-    # Please note that cocotb cannpt write to individual bits of a vector.
-    # If you need to write to individual bits, you can separate e.g. the 
-    # bidir_PAD vector into individual bits through a tb wrapper.
-    # Even better, use individual pad names for each bit.
+    # Enable host SPI master pins (`SCLK`, `MOSI`, `CS_N_*`), keeping `MISO`, `RO_OUT`, `READY`, spares floating
+    dut.bidir_PAD_oe.value = HOST_SPI_OE_MASK
+    dut.bidir_PAD_drv.value = HOST_IDLE_DRV
+    await ClockCycles(dut.clk_PAD, 4)
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
-    # Start the counter by setting all inputs to 1
-    dut.input_PAD.value = -1
+    # 2. Read Release A.0 die signature (`0x23` -> `0xA0`) over `CS_N_AUX`
+    sig = await spi_xfer(dut, target="aux", rw_write=False, addr=0x23)
+    assert sig == 0xA0, f"Expected Release A.0 signature 0xA0, got 0x{sig:02x}"
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
-    # Wait for a number of clock cycles
-    await ClockCycles(dut.clk_PAD, 100)
+    # 3. Exercise `sel_reg` over `CS_N_SEL` (shadow `SEL0` -> atomic commit on `SEL1`)
+    #    and cross-check both `CS_N_SEL` readback and `CS_N_AUX` spine observation (`0x20..0x21`)
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0xA5)
+    # Shadow write alone must not move committed outputs yet
+    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x00)) == 0x00
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0x00
 
-    # Check the end result of the counter
-    assert dut.bidir_PAD.value == 100 - 1
+    # Commit SEL1 = 0x1D (`RO_READ=1, RO_EN=1, MEAS_EN=1, ADDR[9:8]=2'b01`)
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x1D)
+    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x00)) == 0xA5
+    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x01)) == 0x1D
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0xA5
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x21)) == 0x1D
 
-    logger.info("Done!")
+    # 4. Exercise `cbcm_drive` (`0x10..0x13`) + `freq_counter` (`0x00..0x0A`) self-test loop:
+    #    Default `cbcm_drive` reset config is `DIV = 2`, `DEAD = 1` -> `f_phi1 = f_CLK / (2 * 2) = f_CLK / 4`.
+    #    Over a gate of `GATE_LEN = 200` CLK cycles, `freq_counter` channel 0 (`cbcm_phi1`) must
+    #    accumulate `200 / 4 = 50` (+/- 1) rising edges!
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x11)) == 0x02  # DIV0 default
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x13)) == 0x01  # DEAD default
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x10, data=0x01)         # CBCM CTRL.EN = 1
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x10)) == 0x01
+
+    # Configure `freq_counter`: `IN_SEL = 0`, `GATE_LEN = 200` (`0x0000_00C8`), then `CTRL.START = 1`
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x00)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=200)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x04, data=0x00)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x05, data=0x00)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x06, data=0x00)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)
+
+    # Wait past 3-cycle prime + 200-cycle gate window and verify `STATUS.DONE == 1`, `BUSY == 0`, `OVF == 0`
+    await ClockCycles(dut.clk_PAD, 220)
+    status = await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)
+    assert status == 0x01, f"Expected freq_counter STATUS=0x01 (DONE), got 0x{status:02x}"
+
+    c0 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    c1 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x08)
+    c2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x09)
+    c3 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x0A)
+    count = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24)
+    assert 49 <= count <= 51, f"Expected ~50 phi1 edges in 200 CLK cycles (DIV=2), got {count}"
+
+    # Reprogram `cbcm_drive` to `DIV = 5` (`f_phi1 = f_CLK / 10`) -> `200 / 10 = 20` (+/- 1) edges
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x11, data=0x05)
+    await ClockCycles(dut.clk_PAD, 12)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)
+    await ClockCycles(dut.clk_PAD, 220)
+    status2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)
+    assert status2 == 0x01
+    count2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 19 <= count2 <= 21, f"Expected ~20 phi1 edges in 200 CLK cycles (DIV=5), got {count2}"
+
+    # Verify MISO returns to pure high-Z after transactions finish
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
 
 def chip_top_runner():
-
     proj_path = Path(__file__).resolve().parent
+    build_dir = proj_path / "sim_build"
+    build_dir.mkdir(parents=True, exist_ok=True)
 
-    sources = []
+    sources = [proj_path / "timescale.sv"]
     defines = {f"SLOT_{slot.upper()}": True}
     includes = [proj_path / "../src/"]
+    if not (proj_path / "../src/generated_defines.svh").is_file():
+        (build_dir / "generated_defines.svh").write_text(
+            "// Auto-generated fallback for standalone cocotb runs\n",
+            encoding="utf-8",
+        )
+        includes.append(build_dir)
 
-    # Set the LibreLane PDK/SCL/PAD defines
-    defines[f"PDK_{pdk.replace('-','_')}"] = True
+    defines[f"PDK_{pdk.replace('-', '_')}"] = True
     defines[f"SCL_{scl}"] = True
     defines[f"PAD_{pad}"] = True
     defines[f"SRAM_{sram}"] = True
 
-    if gl:
-        # SCL models
-        sources.append(Path(pdk_root) / pdk / "libs.ref" / scl / "verilog" / f"{scl}.v")
-        if scl != "gf180mcu_as_sc_mcu7t3v3":
-            sources.append(Path(pdk_root) / pdk / "libs.ref" / scl / "verilog" / "primitives.v")
-
-        # We use the powered netlist
-        sources.append(proj_path / f"../final/pnl/{hdl_toplevel}.pnl.v")
-
-        defines.update({"FUNCTIONAL": True, "USE_POWER_PINS": True})
-    else:
-        sources.append(proj_path / "../src/chip_top.sv")
-        sources.append(proj_path / "../src/chip_core.sv")
-
     sources += [
-        # IO pad models
         Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
-        
-        # SRAM macros
-        Path(pdk_root) / pdk / f"libs.ref/{sram}/verilog/{sram}__sram512x8m8wm1.v",
-        
-        # Custom IP
+        proj_path / "../ip/gf180mcu_ws_ip__bare_hv_pad/vh/gf180mcu_ws_ip__bare_hv_pad.v",
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
         proj_path / "../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v",
         proj_path / "../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v",
         proj_path / "../ip/gf180mcu_ws_ip__shuttle_id/vh/gf180mcu_ws_ip__shuttle_id.v",
         proj_path / "../ip/gf180mcu_ws_ip__project_id/vh/gf180mcu_ws_ip__project_id.v",
-        
     ]
 
+    if gl:
+        sources.append(Path(pdk_root) / pdk / "libs.ref" / scl / "verilog" / f"{scl}.v")
+        if scl != "gf180mcu_as_sc_mcu7t3v3":
+            sources.append(Path(pdk_root) / pdk / "libs.ref" / scl / "verilog" / "primitives.v")
+        sources.append(proj_path / "../final/pnl/chip_top.pnl.v")
+        defines.update({"FUNCTIONAL": True, "USE_POWER_PINS": True})
+    else:
+        sources += [
+            proj_path / "../src/sel_reg.sv",
+            proj_path / "../src/spi_reg_bridge.sv",
+            proj_path / "../src/freq_counter.sv",
+            proj_path / "../src/cbcm_drive.sv",
+            proj_path / "../src/chip_core.sv",
+            proj_path / "../src/chip_top.sv",
+        ]
+
+    sources.append(proj_path / "chip_top_tb_wrap.sv")
+
     build_args = []
-
-    if sim == "icarus":
-        # For debugging
-        # build_args = ["-Winfloop", "-pfileline=1"]
-        pass
-
     if sim == "verilator":
         build_args = ["--timing", "--trace", "--trace-fst", "--trace-structs"]
 
@@ -154,14 +296,17 @@ def chip_top_runner():
         waves=True,
     )
 
-    plusargs = []
-
-    runner.test(
+    results_xml = runner.test(
         hdl_toplevel=hdl_toplevel,
         test_module="chip_top_tb,",
-        plusargs=plusargs,
+        plusargs=[],
         waves=True,
     )
+
+    tree = ET.parse(results_xml)
+    failures = list(tree.iter("failure"))
+    if failures:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

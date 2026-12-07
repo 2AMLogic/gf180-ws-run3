@@ -1,21 +1,39 @@
-// SPDX-FileCopyrightText: © 2025 XXX Authors
 // SPDX-License-Identifier: Apache-2.0
+//
+// chip_core: Release A.0 shared digital spine for gf180-ws-run3.
+//
+// Integrates the shared Mode-0 SPI peripherals on the 25 MHz die clock (`clk`):
+//   1. `i_sel_reg` (`CS_N_SEL`, `bidir[8]`): drives the 13 committed selection
+//      outputs (`ADDR[9:0]`, `MEAS_EN`, `RO_EN`, `RO_READ`) for `cryo-char`.
+//   2. `i_spi_reg_bridge` (`CS_N_AUX`, `bidir[7]`): bridges 16-bit Mode-0 SPI
+//      frames `{RW, ADDR[6:0], DATA[7:0]}` onto the on-die auxiliary register
+//      map:
+//        - `0x00 .. 0x0F` (`ADDR[6:4] == 3'b000`): `i_freq_counter` (`0x00..0x0A`)
+//        - `0x10 .. 0x1F` (`ADDR[6:4] == 3'b001`): `i_cbcm_drive`   (`0x10..0x13`)
+//        - `0x20 .. 0x2F` (`ADDR[6:4] == 3'b010`, read-only spine observation):
+//            * `0x20`: `sel_reg` `ADDR[7:0]`
+//            * `0x21`: `{3'b000, RO_READ, RO_EN, MEAS_EN, ADDR[9:8]}`
+//            * `0x22`: `{5'b00000, cbcm_phi2, cbcm_phi1, freq_done}`
+//            * `0x23`: `8'hA0` (Release A.0 die signature)
+//
+// `cbcm_drive.phi1` feeds `freq_counter.osc_in[0]` as an on-die silicon self-
+// test loop (`osc_in[7:1]` tied low until oscillator macros connect in A.2).
 
 `default_nettype none
 
 module chip_core #(
-    parameter NUM_INPUT_PADS,
-    parameter NUM_BIDIR_PADS,
-    parameter NUM_ANALOG_PADS
-    )(
+    parameter integer NUM_INPUT_PADS  = 12,
+    parameter integer NUM_BIDIR_PADS  = 25,
+    parameter integer NUM_ANALOG_PADS = 11
+) (
     `ifdef USE_POWER_PINS
     inout  wire VDD,
     inout  wire VSS,
     `endif
-    
-    input  wire clk,       // clock
-    input  wire rst_n,     // reset (active low)
-    
+
+    input  wire clk,       // 25 MHz die clock (south 1: CLK)
+    input  wire rst_n,     // active-low reset pad (south 2: RST_N)
+
     input  wire [NUM_INPUT_PADS-1:0] input_in,   // Input value
     output wire [NUM_INPUT_PADS-1:0] input_pu,   // Pull-up
     output wire [NUM_INPUT_PADS-1:0] input_pd,   // Pull-down
@@ -23,79 +41,207 @@ module chip_core #(
     input  wire [NUM_BIDIR_PADS-1:0] bidir_in,   // Input value
     output wire [NUM_BIDIR_PADS-1:0] bidir_out,  // Output value
     output wire [NUM_BIDIR_PADS-1:0] bidir_oe,   // Output enable
-    output wire [NUM_BIDIR_PADS-1:0] bidir_cs,   // Input type (0=CMOS Buffer, 1=Schmitt Trigger)
+    output wire [NUM_BIDIR_PADS-1:0] bidir_cs,   // Input type (0=CMOS, 1=Schmitt)
     output wire [NUM_BIDIR_PADS-1:0] bidir_sl,   // Slew rate (0=fast, 1=slow)
     output wire [NUM_BIDIR_PADS-1:0] bidir_ie,   // Input enable
     output wire [NUM_BIDIR_PADS-1:0] bidir_pu,   // Pull-up
     output wire [NUM_BIDIR_PADS-1:0] bidir_pd,   // Pull-down
 
-    inout  wire [NUM_ANALOG_PADS-1:0] analog  // Analog
+    inout  wire [NUM_ANALOG_PADS-1:0] analog     // Analog / guarded bus
 );
 
-    // See here for usage: https://gf180mcu-pdk.readthedocs.io/en/latest/IPs/IO/gf180mcu_fd_io/digital.html
-    
-    // Disable pull-up and pull-down for input
-    assign input_pu = '0;
-    assign input_pd = '0;
+    // Local indices into `bidir_*` (`src/chip_top.sv` & `floorplan/pads.csv`)
+    localparam integer PAD_RO_OUT   = 0;  // south 3: cryo-char RO_OUT (output)
+    localparam integer PAD_READY    = 1;  // south 4: cryo-char READY  (output)
+    localparam integer PAD_SPI_SCLK = 2;  // south 5: shared SPI_SCLK  (input)
+    localparam integer PAD_SPI_MOSI = 3;  // south 6: shared SPI_MOSI  (input)
+    localparam integer PAD_SPI_MISO = 4;  // south 7: shared SPI_MISO  (tri-state output)
+    localparam integer PAD_CS_N_AF  = 5;  // south 8: antifuse CS_N_AF (input, pull-up)
+    localparam integer PAD_CS_N_EF  = 6;  // south 10: efuse CS_N_EF   (input, pull-up)
+    localparam integer PAD_CS_N_AUX = 7;  // south 11: shared CS_N_AUX (input, pull-up)
+    localparam integer PAD_CS_N_SEL = 8;  // south 12: shared CS_N_SEL (input, pull-up)
 
-    // Set the bidir as output
-    assign bidir_oe = '1;
-    assign bidir_cs = '0;
-    assign bidir_sl = '0;
-    assign bidir_ie = ~bidir_oe;
-    assign bidir_pu = '0;
-    assign bidir_pd = '0;
-    
-    logic _unused;
-    assign _unused = &bidir_in;
+    // Two-flop reset synchronizer (async assert, sync release in 25 MHz CLK domain)
+    (* ASYNC_REG = "TRUE" *) logic rst_n_meta, rst_n_sync;
 
-    logic [NUM_BIDIR_PADS-1:0] count;
-
-    always_ff @(posedge clk) begin
+    always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            count <= '0;
+            rst_n_meta <= 1'b0;
+            rst_n_sync <= 1'b0;
         end else begin
-            if (&input_in) begin
-                count <= count + 1;
-            end
+            rst_n_meta <= 1'b1;
+            rst_n_sync <= rst_n_meta;
         end
     end
 
-    logic [7:0] sram_0_out;
+    wire spi_sclk = bidir_in[PAD_SPI_SCLK];
+    wire spi_mosi = bidir_in[PAD_SPI_MOSI];
+    wire cs_n_aux = bidir_in[PAD_CS_N_AUX];
+    wire cs_n_sel = bidir_in[PAD_CS_N_SEL];
 
-    `gf180mcu_xxx_ip_sram__sram512x8m8wm1 sram_0 (
-        `ifdef USE_POWER_PINS
-        .VDD  (VDD),
-        .VSS  (VSS),
-        `endif
+    // 1. Select register (`CS_N_SEL`)
+    wire       sel_miso;
+    wire       sel_miso_oe;
+    wire [9:0] sel_addr;
+    wire       sel_meas_en;
+    wire       sel_ro_en;
+    wire       sel_ro_read;
 
-        .CLK  (clk),
-        .CEN  (1'b1),
-        .GWEN (1'b0),
-        .WEN  (8'b0),
-        .A    ('0),
-        .D    ('0),
-        .Q    (sram_0_out)
+    sel_reg i_sel_reg (
+        .clk       (clk),
+        .rst_n     (rst_n_sync),
+        .spi_sclk  (spi_sclk),
+        .spi_mosi  (spi_mosi),
+        .spi_cs_n  (cs_n_sel),
+        .miso_o    (sel_miso),
+        .miso_oe   (sel_miso_oe),
+        .addr_o    (sel_addr),
+        .meas_en_o (sel_meas_en),
+        .ro_en_o   (sel_ro_en),
+        .ro_read_o (sel_ro_read)
     );
 
-    logic [7:0] sram_1_out;
+    // 2. Auxiliary SPI register bridge (`CS_N_AUX`)
+    wire       aux_miso;
+    wire       aux_miso_oe;
+    wire [6:0] aux_addr;
+    wire [7:0] aux_wdata;
+    wire       aux_we;
+    wire [7:0] aux_rdata;
 
-    `gf180mcu_xxx_ip_sram__sram512x8m8wm1 sram_1 (
-        `ifdef USE_POWER_PINS
-        .VDD  (VDD),
-        .VSS  (VSS),
-        `endif
-
-        .CLK  (clk),
-        .CEN  (1'b1),
-        .GWEN (1'b0),
-        .WEN  (8'b0),
-        .A    ('0),
-        .D    ('0),
-        .Q    (sram_1_out)
+    spi_reg_bridge i_spi_reg_bridge (
+        .clk       (clk),
+        .rst_n     (rst_n_sync),
+        .spi_sclk  (spi_sclk),
+        .spi_mosi  (spi_mosi),
+        .spi_cs_n  (cs_n_aux),
+        .miso_o    (aux_miso),
+        .miso_oe   (aux_miso_oe),
+        .reg_addr  (aux_addr),
+        .reg_wdata (aux_wdata),
+        .reg_we    (aux_we),
+        .reg_rdata (aux_rdata)
     );
 
-    assign bidir_out = count ^ {24'd0, sram_0_out, sram_1_out};
+    wire [6:0] sub_addr  = {3'b000, aux_addr[3:0]};
+    wire       freq_sel  = (aux_addr[6:4] == 3'b000);
+    wire       cbcm_sel  = (aux_addr[6:4] == 3'b001);
+    wire       obs_sel   = (aux_addr[6:4] == 3'b010);
+
+    // 3. Shared CBCM non-overlapping two-phase clock generator (`0x10..0x13`)
+    wire [7:0] cbcm_rdata;
+    wire       cbcm_phi1;
+    wire       cbcm_phi2;
+
+    cbcm_drive i_cbcm_drive (
+        .clk   (clk),
+        .rst_n (rst_n_sync),
+        .addr  (sub_addr),
+        .wdata (aux_wdata),
+        .we    (aux_we & cbcm_sel),
+        .rdata (cbcm_rdata),
+        .phi1  (cbcm_phi1),
+        .phi2  (cbcm_phi2)
+    );
+
+    // 4. Shared 250 MHz gated frequency counter (`0x00..0x0A`)
+    // Channel 0 loops back `cbcm_phi1` for built-in on-die self-test.
+    wire [7:0] freq_rdata;
+    wire       freq_done;
+
+    freq_counter #(
+        .N_IN (8)
+    ) i_freq_counter (
+        .clk    (clk),
+        .rst_n  (rst_n_sync),
+        .addr   (sub_addr),
+        .wdata  (aux_wdata),
+        .we     (aux_we & freq_sel),
+        .rdata  (freq_rdata),
+        .osc_in ({7'b000_0000, cbcm_phi1}),
+        .done   (freq_done)
+    );
+
+    // Auxiliary readback mux (`0x00..0x0F` freq_counter, `0x10..0x1F` cbcm_drive,
+    // `0x20..0x23` spine observation & Release A.0 signature)
+    wire [7:0] obs_sel0 = sel_addr[7:0];
+    wire [7:0] obs_sel1 = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
+    wire [7:0] obs_stat = {5'b00000, cbcm_phi2, cbcm_phi1, freq_done};
+
+    function automatic [7:0] mux_aux_rdata(
+        input logic       is_freq,
+        input logic       is_cbcm,
+        input logic       is_obs,
+        input logic [3:0] low_addr,
+        input logic [7:0] r_freq,
+        input logic [7:0] r_cbcm,
+        input logic [7:0] r_obs0,
+        input logic [7:0] r_obs1,
+        input logic [7:0] r_stat
+    );
+        if (is_freq) begin
+            mux_aux_rdata = r_freq;
+        end else if (is_cbcm) begin
+            mux_aux_rdata = r_cbcm;
+        end else if (is_obs) begin
+            case (low_addr)
+                4'h0:    mux_aux_rdata = r_obs0;
+                4'h1:    mux_aux_rdata = r_obs1;
+                4'h2:    mux_aux_rdata = r_stat;
+                4'h3:    mux_aux_rdata = 8'hA0;
+                default: mux_aux_rdata = 8'h00;
+            endcase
+        end else begin
+            mux_aux_rdata = 8'h00;
+        end
+    endfunction
+
+    assign aux_rdata = mux_aux_rdata(
+        freq_sel,
+        cbcm_sel,
+        obs_sel,
+        aux_addr[3:0],
+        freq_rdata,
+        cbcm_rdata,
+        obs_sel0,
+        obs_sel1,
+        obs_stat
+    );
+
+    // Pad controls:
+    // - 12 freed west input pads: weak pull-down on silicon so unbonded inputs never float
+    assign input_pu = '0;
+    assign input_pd = {NUM_INPUT_PADS{1'b1}};
+
+    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL or CS_N_AUX is active
+    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe;
+    wire spi_miso_out = sel_miso_oe ? sel_miso : (aux_miso_oe ? aux_miso : 1'b0);
+
+    // Bit-exact pad controls for `[NUM_BIDIR_PADS-1:9, 8:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
+    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-5){1'b0}}, spi_miso_out, 4'b0000};
+    wire [NUM_BIDIR_PADS-1:0] pad_oe  = {{(NUM_BIDIR_PADS-5){1'b0}}, spi_miso_oe,  2'b00, 2'b11};
+    wire [NUM_BIDIR_PADS-1:0] pad_pu  = {{(NUM_BIDIR_PADS-9){1'b0}}, 4'b1111,      5'b00000};
+    wire [NUM_BIDIR_PADS-1:0] pad_pd  = {{(NUM_BIDIR_PADS-9){1'b1}}, 4'b0000,      1'b0, 2'b11, 2'b00};
+
+    assign bidir_out = pad_out;
+    assign bidir_oe  = pad_oe;
+    assign bidir_ie  = ~pad_oe;
+    assign bidir_cs  = '0;
+    assign bidir_sl  = '0;
+    assign bidir_pu  = pad_pu;
+    assign bidir_pd  = pad_pd;
+
+    // Tie unused spare/output pad receivers cleanly for lint
+    wire _unused = &{
+        1'b0,
+        input_in,
+        bidir_in[NUM_BIDIR_PADS-1:9],
+        bidir_in[PAD_CS_N_EF],
+        bidir_in[PAD_CS_N_AF],
+        bidir_in[PAD_SPI_MISO],
+        bidir_in[PAD_READY],
+        bidir_in[PAD_RO_OUT]
+    };
 
 endmodule
 

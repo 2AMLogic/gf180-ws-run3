@@ -32,6 +32,10 @@ DESIGN_NAME: chip_top
 VERILOG_FILES:
 - dir::../src/chip_top.sv
 - dir::../src/chip_core.sv
+- dir::../src/sel_reg.sv
+- dir::../src/spi_reg_bridge.sv
+- dir::../src/freq_counter.sv
+- dir::../src/cbcm_drive.sv
 
 # Enable plugin for better SystemVerilog support
 # USE_SLANG: True
@@ -55,11 +59,35 @@ GND_NETS:
 # due to the unused Y output for output only pads
 IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_fd_io__bi_24t
+- gf180mcu_fd_io__asig_5p0
+- gf180mcu_ws_ip__bare_hv_pad
 - gf180mcu_ws_ip__qrcode_id
 - gf180mcu_ws_ip__shuttle_id
 - gf180mcu_ws_ip__project_id
 - gf180mcu_ws_ip__logo
 - gf180mcu_ws_ip__marker
+
+# Bare above-3.3 V bond pads (east 3..6 VPP/VDDH_I..III, east 11..12 VPROG/PUMP_OUT)
+EXTRA_LEFS:
+- dir::../ip/gf180mcu_ws_ip__bare_hv_pad/lef/gf180mcu_ws_ip__bare_hv_pad.lef
+EXTRA_GDS:
+- dir::../ip/gf180mcu_ws_ip__bare_hv_pad/gds/gf180mcu_ws_ip__bare_hv_pad.gds
+EXTRA_VERILOG_MODELS:
+- dir::../ip/gf180mcu_ws_ip__bare_hv_pad/vh/gf180mcu_ws_ip__bare_hv_pad.v
+EXTRA_LIBS:
+- dir::../ip/gf180mcu_ws_ip__bare_hv_pad/lib/gf180mcu_ws_ip__bare_hv_pad.lib
+EXTRA_SPICE_MODELS:
+- dir::../ip/gf180mcu_ws_ip__bare_hv_pad/spice/gf180mcu_ws_ip__bare_hv_pad.spice
+
+PAD_PLACE_IO_TERMINALS:
+- gf180mcu_fd_io__asig_5p0/ASIG5V
+- gf180mcu_fd_io__bi_24t/PAD
+- gf180mcu_fd_io__bi_t/PAD
+- gf180mcu_fd_io__in_c/PAD
+- gf180mcu_fd_io__in_s/PAD
+- gf180mcu_fd_io__dvss/DVSS
+- gf180mcu_fd_io__dvdd/DVDD
+- gf180mcu_ws_ip__bare_hv_pad/PAD
 
 # Clock
 CLOCK_PORT: clk_PAD

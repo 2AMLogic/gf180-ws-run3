@@ -191,27 +191,28 @@ if { $::env(PDN_CORE_RING) == 1 } {
     }
 }
 
-define_pdn_grid \
-    -macro \
-    -default \
-    -name macro \
-    -starts_with POWER \
-    -halo "$::env(PDN_HORIZONTAL_HALO) $::env(PDN_VERTICAL_HALO)"
-
-add_pdn_connect \
-    -grid macro \
-    -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
-
-puts "$::env(SRAM_DEFINE)"
-if { [info exists ::env(SRAM_DEFINE)] } {
-    if {$::env(SRAM_DEFINE) == "SRAM_gf180mcu_ocd_ip_sram"} {
-        # Config for 3V3 SRAM
-        source [file join [file dirname [info script]] "pdn_3v3_sram.tcl"]
-    } else {
-        # Config for 5V SRAM
-        source [file join [file dirname [info script]] "pdn_5v_sram.tcl"]
+set has_core_macros 0
+set core_area [[ord::get_db_block] getCoreArea]
+foreach inst [[ord::get_db_block] getInsts] {
+    if { [[$inst getMaster] getType] == "BLOCK" } {
+        set box [$inst getBBox]
+        if { [$box xMax] > [$core_area xMin] && [$box xMin] < [$core_area xMax] &&
+             [$box yMax] > [$core_area yMin] && [$box yMin] < [$core_area yMax] } {
+            set has_core_macros 1
+            break
+        }
     }
-} else {
-    # Config for 5V SRAM
-    source [file join [file dirname [info script]] "pdn_5v_sram.tcl"]
+}
+
+if { $has_core_macros } {
+    define_pdn_grid \
+        -macro \
+        -default \
+        -name macro \
+        -starts_with POWER \
+        -halo "$::env(PDN_HORIZONTAL_HALO) $::env(PDN_VERTICAL_HALO)"
+
+    add_pdn_connect \
+        -grid macro \
+        -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
 }
