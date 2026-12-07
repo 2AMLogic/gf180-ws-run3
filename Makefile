@@ -162,6 +162,10 @@ efuse-bridge-test: ## Run efuse_spi_bridge + 2x2 eFuse OTP RTL simulation with c
 	cd cocotb; SIM=$(or ${SIM},icarus) python3 efuse_spi_bridge_tb.py
 .PHONY: efuse-bridge-test
 
+formal-check: ## Run Lean 4 and Yosys/Z3 formal verification over the digital spine
+	python3 formal/verify_spine.py
+.PHONY: formal-check
+
 sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-final)
 	cd cocotb; GL=1 PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
 .PHONY: sim-gl

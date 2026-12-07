@@ -1,0 +1,695 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Dual-layer formal verification runner for the Release A.0 digital spine.
+
+Layer A — Direct SystemVerilog RTL verification via Yosys + Z3 (`formal/smt/`):
+  Synthesizes `src/cbcm_drive.sv`, `src/sel_reg.sv`, `src/spi_reg_bridge.sv`,
+  `src/freq_counter.sv`, and `src/chip_core.sv` into SMT-LIB2 transition systems
+  and proves 31 unbounded k-induction, CDC, non-interference, and RTL-to-Lean
+  symbolic equivalence properties with Z3.
+
+Layer B — Machine-checked unbounded Lean 4 proofs (`formal/SpineProofs.lean`):
+  Verifies 42 machine-checked theorems in Lean 4 with zero `sorry` or custom
+  axioms, and cross-checks runtime execution vectors emitted by Lean's compiled
+  transition functions against an independent bit-accurate Python reference.
+
+Negative Controls — Deliberate fault injection:
+  Injects 6 classes of real hardware bugs into isolated temporary copies of the
+  RTL (never modifying `src/*.sv`) and verifies that the formal engine detects
+  each bug (`sat` counterexample) and exits non-zero under `--inject-fault`.
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+FORMAL_DIR = REPO_ROOT / "formal"
+SMT_DIR = FORMAL_DIR / "smt"
+LEAN_FILE = FORMAL_DIR / "SpineProofs.lean"
+
+EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
+    # Section 1: Johnson-Gray CDC ring & modulo-16 delta unwrapper
+    "johnson_reset_valid",
+    "johnson_ring_closed",
+    "johnson_iter_valid",
+    "johnson_step_period_16",
+    "johnson_iter_periodic_16",
+    "johnson_step_hamming_one",
+    "illegal_non_johnson_multi_bit_hazard",
+    "johnson_metastability_safe",
+    "johnson_reset_release_recovery_safe",
+    "johnson_encode_valid",
+    "johnson_decode_encode_id",
+    "johnson_encode_decode_id",
+    "johnson_decode_injective",
+    "johnson_decode_step",
+    "johnson_decode_iter",
+    "bitvec4_sub_add_cancel",
+    "unwrap_single_window_exact",
+    "unwrapper_schedule_exact",
+    # Section 2: CBCM non-overlap & dead-time state machine
+    "cbcmRun_reachable",
+    "cbcm_clamp_bounds",
+    "cbcm_reset_inv",
+    "cbcm_step_preserves_inv",
+    "cbcm_reachable_inv",
+    "cbcm_reachable_non_overlap",
+    "cbcm_trace_non_overlap",
+    "cbcm_opposite_phase_deadtime",
+    "cbcm_same_phase_reentry_deadtime",
+    "cbcm_disable_immediately_clears_phases",
+    # Section 3: Atomic shadow-commit select register & shared MISO bus
+    "selReg_reset_clears_outputs_and_tristates",
+    "selReg_reachable_bit_cnt_le_16",
+    "selReg_cs_high_releases_miso",
+    "selReg_step_tear_free_isolation",
+    "selReg_step_atomic_sel1_commit",
+    "selReg_aborted_or_overlong_preserves_shadow_and_outputs",
+    "selReg_unbounded_trace_tear_free",
+    "selReg_shadow_noninterference_readback",
+    "miso_bus_all_high_pure_tristate",
+    "miso_bus_disjoint_cs_no_contention",
+    "chipCore_miso_arbitration_safe",
+)
+
+
+@dataclass(frozen=True)
+class SmtSuite:
+    name: str
+    top: str
+    sources: tuple[str, ...]
+    lowering: str
+    proof_file: str
+    expected_checks: tuple[str, ...]
+
+
+SMT_SUITES: tuple[SmtSuite, ...] = (
+    SmtSuite(
+        name="cbcm_drive",
+        top="cbcm_drive",
+        sources=("cbcm_drive.sv",),
+        lowering="dffunmap",
+        proof_file="cbcm_drive_proofs.smt2",
+        expected_checks=(
+            "cbcm_reset_establishes_invariant",
+            "cbcm_invariant_inductive",
+            "cbcm_unconditional_non_overlap",
+            "cbcm_opposite_phase_min_1clk_deadtime",
+            "cbcm_same_phase_reentry_deadtime",
+            "cbcm_clamp_no_overflow_or_underflow",
+            "cbcm_immediate_disable_drives_both_low",
+            "cbcm_rtl_matches_lean_spec",
+        ),
+    ),
+    SmtSuite(
+        name="sel_reg",
+        top="sel_reg",
+        sources=("sel_reg.sv",),
+        lowering="dffunmap",
+        proof_file="sel_reg_proofs.smt2",
+        expected_checks=(
+            "sel_reset_all_zero_and_tristate",
+            "sel_invariant_inductive",
+            "sel_cs_high_forces_miso_tristate",
+            "sel_sclk_high_on_cs_fall_no_spurious_edge",
+            "sel_tear_free_atomic_commit_only_on_sel1_16th_edge",
+            "sel_aborted_and_overlong_frames_preserve_shadow",
+            "sel_shadow_noninterference_miter",
+            "sel_rtl_matches_lean_spec",
+        ),
+    ),
+    SmtSuite(
+        name="spi_reg_bridge",
+        top="spi_reg_bridge",
+        sources=("spi_reg_bridge.sv",),
+        lowering="dffunmap",
+        proof_file="spi_reg_bridge_proofs.smt2",
+        expected_checks=(
+            "bridge_reset_establishes_invariant",
+            "bridge_invariant_inductive",
+            "bridge_reg_we_exact_16th_edge_and_single_pulse",
+            "bridge_cs_high_forces_miso_tristate",
+            "bridge_read_captures_exact_addr_on_8th_edge",
+        ),
+    ),
+    SmtSuite(
+        name="freq_counter",
+        top="freq_counter",
+        sources=("freq_counter.sv",),
+        lowering="clk2fflogic",
+        proof_file="freq_counter_proofs.smt2",
+        expected_checks=(
+            "fc_stopped_oscillator_async_clear",
+            "fc_johnson_ring_closure_and_gray_hamming1",
+            "fc_johnson8_to_bin_exact_bijection",
+            "fc_busy_lockout_freezes_config_and_result",
+            "fc_idle_oscillations_preserve_result",
+        ),
+    ),
+    SmtSuite(
+        name="chip_core",
+        top="chip_core",
+        sources=(
+            "sel_reg.sv",
+            "spi_reg_bridge.sv",
+            "cbcm_drive.sv",
+            "freq_counter.sv",
+            "chip_core.sv",
+        ),
+        lowering="clk2fflogic",
+        proof_file="chip_core_proofs.smt2",
+        expected_checks=(
+            "core_pad_controls_iddq_safe",
+            "core_miso_mutual_exclusion_and_bus_release",
+            "core_miso_priority_mux_contention_free",
+            "core_cbcm_non_overlap_top",
+            "core_aux_observation_and_a0_signature",
+        ),
+    ),
+)
+
+SUITE_BY_NAME: dict[str, SmtSuite] = {s.name: s for s in SMT_SUITES}
+
+
+@dataclass(frozen=True)
+class FaultSpec:
+    name: str
+    suite: str
+    target_file: str
+    original: str
+    mutated: str
+    expected_failing_check: str
+    description: str
+
+
+FAULT_SPECS: dict[str, FaultSpec] = {
+    "cbcm_overlap": FaultSpec(
+        name="cbcm_overlap",
+        suite="cbcm_drive",
+        target_file="cbcm_drive.sv",
+        original="phi2_q     <= (state_next == S_PHI2);",
+        mutated="phi2_q     <= (state_next == S_PHI2 || state_next == S_PHI1);",
+        expected_failing_check="cbcm_unconditional_non_overlap",
+        description="Drive phi2 high during S_PHI1 (shoot-through overlap violation)",
+    ),
+    "cbcm_no_deadtime": FaultSpec(
+        name="cbcm_no_deadtime",
+        suite="cbcm_drive",
+        target_file="cbcm_drive.sv",
+        original="state_next = S_DEAD1;",
+        mutated="state_next = S_PHI2;",
+        expected_failing_check="cbcm_opposite_phase_min_1clk_deadtime",
+        description="Transition S_PHI1 -> S_PHI2 directly with zero dead-time cycles",
+    ),
+    "johnson_gray_break": FaultSpec(
+        name="johnson_gray_break",
+        suite="freq_counter",
+        target_file="freq_counter.sv",
+        original="osc_j_ch <= {osc_j_ch[6:0], ~osc_j_ch[7]};",
+        mutated="osc_j_ch <= osc_j_ch + 8'd1;",
+        expected_failing_check="fc_johnson_ring_closure_and_gray_hamming1",
+        description="Replace 1-bit twisted-ring Johnson Gray counter with multi-bit binary adder",
+    ),
+    "johnson_sync_reset_trap": FaultSpec(
+        name="johnson_sync_reset_trap",
+        suite="freq_counter",
+        target_file="freq_counter.sv",
+        original="always_ff @(posedge osc_in[gi] or negedge osc_rst_n_q) begin",
+        mutated="always_ff @(posedge osc_in[gi]) begin",
+        expected_failing_check="fc_stopped_oscillator_async_clear",
+        description="Use synchronous osc_in reset so stopped (0 Hz) oscillators fail to clear",
+    ),
+    "sel0_shadow_leak": FaultSpec(
+        name="sel0_shadow_leak",
+        suite="sel_reg",
+        target_file="sel_reg.sv",
+        original="7'h00:   shadow_sel0 <= rx_byte;",
+        mutated="7'h00:   begin shadow_sel0 <= rx_byte; sel_q[7:0] <= rx_byte; end",
+        expected_failing_check="sel_tear_free_atomic_commit_only_on_sel1_16th_edge",
+        description="Leak SEL0 write directly onto committed addr_o[7:0] before SEL1 commit",
+    ),
+    "miso_oe_contention": FaultSpec(
+        name="miso_oe_contention",
+        suite="sel_reg",
+        target_file="sel_reg.sv",
+        original="assign miso_oe = ~cs_n_sync;",
+        mutated="assign miso_oe = 1'b1;",
+        expected_failing_check="sel_cs_high_forces_miso_tristate",
+        description="Hold miso_oe asserted while CS_N is high (shared SPI_MISO bus contention)",
+    ),
+}
+
+
+def resolve_tool(env_var: str, binary: str) -> str | None:
+    override = os.environ.get(env_var)
+    if override and Path(override).is_file() and os.access(override, os.X_OK):
+        return override
+    found = shutil.which(binary)
+    if found:
+        return found
+    for prefix in ("/opt/homebrew/bin", "/usr/local/bin"):
+        candidate = Path(prefix) / binary
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def find_tools() -> dict[str, str | None]:
+    return {
+        "lean": resolve_tool("LEAN_BIN", "lean"),
+        "yosys": resolve_tool("YOSYS_BIN", "yosys"),
+        "z3": resolve_tool("Z3_BIN", "z3"),
+    }
+
+
+def strip_lean_comments(text: str) -> str:
+    """Remove Lean nested block comments `/- ... -/` and line comments `-- ...`."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    depth = 0
+    while i < n:
+        if i + 1 < n and text[i : i + 2] == "/-":
+            depth += 1
+            i += 2
+            continue
+        if depth > 0:
+            if i + 1 < n and text[i : i + 2] == "-/":
+                depth -= 1
+                i += 2
+            else:
+                if text[i] == "\n":
+                    out.append("\n")
+                i += 1
+            continue
+        if i + 1 < n and text[i : i + 2] == "--":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def audit_lean_source(lean_path: Path = LEAN_FILE) -> list[str]:
+    """Static proof-hygiene gate: enforce 0 sorry, 0 custom axioms, and all expected theorems."""
+    raw = lean_path.read_text(encoding="utf-8")
+    clean = strip_lean_comments(raw)
+
+    if re.search(r"\b(sorry|admit)\b", clean):
+        raise AssertionError(f"Forbidden `sorry`/`admit` token found in {lean_path}")
+    if re.search(r"^\s*(axiom|constant)\s+", clean, flags=re.MULTILINE):
+        raise AssertionError(f"Forbidden custom `axiom`/`constant` declaration in {lean_path}")
+
+    found_theorems = re.findall(
+        r"^\s*(?:private\s+)?theorem\s+([A-Za-z0-9_']+)\b",
+        clean,
+        flags=re.MULTILINE,
+    )
+    found_set = set(found_theorems)
+    missing = [t for t in EXPECTED_LEAN_THEOREMS if t not in found_set]
+    if missing:
+        raise AssertionError(f"Missing expected Lean 4 theorems in {lean_path}: {missing}")
+    return found_theorems
+
+
+def parse_z3_checks(stdout: str) -> dict[str, str]:
+    """Parse `(echo "CHECK:<name>")` + `(check-sat)` pairs emitted by Z3."""
+    lines = [line.strip().strip('"') for line in stdout.splitlines() if line.strip()]
+    results: dict[str, str] = {}
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("CHECK:"):
+            check_name = lines[i].split("CHECK:", 1)[1]
+            if i + 1 >= len(lines):
+                raise RuntimeError(f"Z3 output truncated after {lines[i]}")
+            verdict = lines[i + 1]
+            if verdict not in ("unsat", "sat", "unknown"):
+                raise RuntimeError(f"Unexpected Z3 verdict for {check_name}: {verdict!r}")
+            results[check_name] = verdict
+            i += 2
+        else:
+            i += 1
+    return results
+
+
+def run_smt_suite(
+    suite: SmtSuite,
+    *,
+    yosys_bin: str,
+    z3_bin: str,
+    source_overrides: dict[str, Path] | None = None,
+) -> tuple[dict[str, str], float]:
+    """Synthesize `suite` via Yosys to SMT-LIB2 and solve all proof obligations in Z3."""
+    t0 = time.perf_counter()
+    src_paths: list[str] = []
+    for src_name in suite.sources:
+        if source_overrides and src_name in source_overrides:
+            src_paths.append(str(source_overrides[src_name]))
+        else:
+            src_paths.append(str(SRC_DIR / src_name))
+
+    proof_text = (SMT_DIR / suite.proof_file).read_text(encoding="utf-8")
+
+    with tempfile.NamedTemporaryFile("w+", suffix=f"_{suite.name}.smt2") as smt_file:
+        yosys_script = (
+            f"read_verilog -sv {' '.join(src_paths)}; "
+            f"prep -top {suite.top} -nordff; "
+            f"{suite.lowering}; "
+            f"write_smt2 -wires {smt_file.name}"
+        )
+        y_res = subprocess.run(
+            [yosys_bin, "-q", "-p", yosys_script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if y_res.returncode != 0:
+            raise RuntimeError(
+                f"Yosys failed on {suite.name} (rc={y_res.returncode}):\n{y_res.stderr}"
+            )
+
+        smt_file.seek(0, os.SEEK_END)
+        smt_file.write("\n" + proof_text)
+        smt_file.flush()
+
+        z_res = subprocess.run(
+            [z3_bin, smt_file.name],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if z_res.returncode != 0:
+            raise RuntimeError(
+                f"Z3 failed on {suite.name} (rc={z_res.returncode}):\n"
+                f"{z_res.stdout}\n{z_res.stderr}"
+            )
+
+    verdicts = parse_z3_checks(z_res.stdout)
+    missing = [c for c in suite.expected_checks if c not in verdicts]
+    if missing:
+        raise RuntimeError(f"Missing Z3 checks in {suite.name}: {missing}")
+    return verdicts, time.perf_counter() - t0
+
+
+def expected_reference_vectors() -> dict[str, str]:
+    """Compute independent Python bit-accurate reference vectors matching RTL semantics."""
+    # 1. Johnson 8-bit twisted-ring & decoder over 0..16 edges
+    j = 0
+    j_parts: list[str] = []
+    for k in range(17):
+        j7 = (j >> 7) & 1
+        low_cnt = sum((((j >> bit) & 1) ^ j7) for bit in range(7))
+        dec = (j7 << 3) | low_cnt
+        j_parts.append(f"{k}:{j}:{dec}")
+        j = ((j & 0x7F) << 1) | (1 - j7)
+
+    # 2. CBCM waveform script over DIV=0, DEAD=0, EN=1, 3 steps, EN=0 mid-PHI2, immediate EN=1
+    en_q, div_q, dead_q = 0, 2, 1
+    state_q, cnt_q, act_high_q, act_dead_q = 0, 0, 1, 1
+    phi1_q, phi2_q = 0, 0
+    script = [
+        (1, 1, 0x01, 0x00),
+        (1, 1, 0x03, 0x00),
+        (1, 1, 0x00, 0x01),
+        (1, 0, 0x00, 0x00),
+        (1, 0, 0x00, 0x00),
+        (1, 0, 0x00, 0x00),
+        (1, 1, 0x00, 0x00),
+        (1, 1, 0x00, 0x01),
+    ]
+    c_parts: list[str] = []
+    for rst_n, we, addr, wdata in script:
+        if not rst_n:
+            en_q, div_q, dead_q = 0, 2, 1
+            state_q, cnt_q, act_high_q, act_dead_q = 0, 0, 1, 1
+            phi1_q, phi2_q = 0, 0
+        else:
+            en_n = (wdata & 1) if (we and addr == 0x00) else en_q
+            d0_n = wdata if (we and addr == 0x01) else (div_q & 0xFF)
+            d1_n = wdata if (we and addr == 0x02) else ((div_q >> 8) & 0xFF)
+            dd_n = wdata if (we and addr == 0x03) else dead_q
+            div_n = (d1_n << 8) | d0_n
+            eff_dead = 1 if dd_n == 0 else dd_n
+            eff_div = (eff_dead + 1) if div_n <= eff_dead else div_n
+            eff_high = eff_div - eff_dead
+            if not en_n:
+                st_n, cnt_n, ah_n, ad_n = 0, 0, act_high_q, act_dead_q
+            elif state_q == 0:
+                st_n, cnt_n, ah_n, ad_n = 4, eff_dead - 1, eff_high, eff_dead
+            elif state_q == 1:
+                st_n = 2 if cnt_q == 0 else 1
+                cnt_n = (act_dead_q - 1) if cnt_q == 0 else (cnt_q - 1)
+                ah_n, ad_n = act_high_q, act_dead_q
+            elif state_q == 2:
+                st_n = 3 if cnt_q == 0 else 2
+                cnt_n = (act_high_q - 1) if cnt_q == 0 else (cnt_q - 1)
+                ah_n, ad_n = act_high_q, act_dead_q
+            elif state_q == 3:
+                st_n = 4 if cnt_q == 0 else 3
+                cnt_n = (act_dead_q - 1) if cnt_q == 0 else (cnt_q - 1)
+                ah_n, ad_n = act_high_q, act_dead_q
+            else:
+                if cnt_q == 0:
+                    st_n, cnt_n, ah_n, ad_n = 1, eff_high - 1, eff_high, eff_dead
+                else:
+                    st_n, cnt_n, ah_n, ad_n = 4, cnt_q - 1, act_high_q, act_dead_q
+            en_q, div_q, dead_q = en_n, div_n, dd_n
+            state_q, cnt_q, act_high_q, act_dead_q = st_n, cnt_n, ah_n, ad_n
+            phi1_q = 1 if st_n == 1 else 0
+            phi2_q = 1 if st_n == 3 else 0
+        c_parts.append(f"{state_q}:{phi1_q}:{phi2_q}:{cnt_q}")
+
+    # 3. sel_reg shadow write (0x80A5, 16 edges), aborted SEL1 (0x811F, 12 edges),
+    #    and overlong 24-edge SEL1 commit (0x811D -> 0x1DA5 = 7589)
+    s_str = f"{0xA5}:0,{0xA5}:0,{0xA5}:{(0x1D << 8) | 0xA5}"
+
+    return {
+        "JOHNSON": ",".join(j_parts),
+        "CBCM": ",".join(c_parts),
+        "SELREG": s_str,
+    }
+
+
+def run_lean_proofs(lean_bin: str) -> tuple[list[str], float]:
+    """Check all Lean 4 theorems and verify differential execution vectors."""
+    t0 = time.perf_counter()
+    theorems = audit_lean_source(LEAN_FILE)
+
+    res = subprocess.run(
+        [lean_bin, "--run", str(LEAN_FILE)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"Lean 4 proof verification failed (rc={res.returncode}):\n"
+            f"{res.stdout}\n{res.stderr}"
+        )
+
+    emitted: dict[str, str] = {}
+    for line in res.stdout.splitlines():
+        parts = line.strip().split(" ", 1)
+        if len(parts) == 2:
+            emitted[parts[0]] = parts[1]
+
+    expected = expected_reference_vectors()
+    for key, exp_val in expected.items():
+        got_val = emitted.get(key)
+        if got_val != exp_val:
+            raise AssertionError(
+                f"Lean-vs-RTL differential vector mismatch on {key}:\n"
+                f"  Lean 4  : {got_val!r}\n"
+                f"  Expected: {exp_val!r}"
+            )
+
+    return theorems, time.perf_counter() - t0
+
+
+def run_injected_fault(
+    fault: FaultSpec,
+    *,
+    yosys_bin: str,
+    z3_bin: str,
+) -> tuple[list[str], float]:
+    """Mutate an isolated temporary copy of `fault.target_file` and return failing checks."""
+    orig_path = SRC_DIR / fault.target_file
+    src_text = orig_path.read_text(encoding="utf-8")
+    if fault.original not in src_text:
+        raise RuntimeError(
+            f"Fault anchor {fault.original!r} not found in {orig_path}"
+        )
+    mutated_text = src_text.replace(fault.original, fault.mutated, 1)
+
+    with tempfile.TemporaryDirectory(prefix=f"fault_{fault.name}_") as tmp_dir:
+        mut_path = Path(tmp_dir) / fault.target_file
+        mut_path.write_text(mutated_text, encoding="utf-8")
+        verdicts, elapsed = run_smt_suite(
+            SUITE_BY_NAME[fault.suite],
+            yosys_bin=yosys_bin,
+            z3_bin=z3_bin,
+            source_overrides={fault.target_file: mut_path},
+        )
+
+    failing = [name for name, v in verdicts.items() if v != "unsat"]
+    return failing, elapsed
+
+
+def verify_all(
+    *,
+    inject_fault: str | None = None,
+    run_negative_controls: bool = True,
+    quiet: bool = False,
+) -> int:
+    t_start = time.perf_counter()
+    tools = find_tools()
+    missing_tools = [k for k, v in tools.items() if v is None]
+    if missing_tools:
+        print(
+            f"ERROR: Missing required formal verification binaries: {', '.join(missing_tools)}",
+            file=sys.stderr,
+        )
+        return 2
+
+    lean_bin = tools["lean"]
+    yosys_bin = tools["yosys"]
+    z3_bin = tools["z3"]
+    assert lean_bin and yosys_bin and z3_bin
+
+    # Explicit fault-injection mode: must detect the injected bug and return non-zero!
+    if inject_fault is not None:
+        fault = FAULT_SPECS[inject_fault]
+        failing, elapsed = run_injected_fault(fault, yosys_bin=yosys_bin, z3_bin=z3_bin)
+        if failing:
+            if not quiet:
+                print(
+                    f"[FAULT CAUGHT] {fault.name} ({fault.description}) -> "
+                    f"Z3 counterexample (`sat`) on: {', '.join(failing)} ({elapsed:.3f}s)"
+                )
+            return 1
+        print(
+            f"ERROR: Injected fault {fault.name} escaped formal verification!",
+            file=sys.stderr,
+        )
+        return 0
+
+    # Run Layer B (Lean 4) and Layer A (5 Yosys+Z3 RTL suites) concurrently for <5s wall time
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        lean_future = pool.submit(run_lean_proofs, lean_bin)
+        smt_futures = {
+            suite.name: pool.submit(
+                run_smt_suite, suite, yosys_bin=yosys_bin, z3_bin=z3_bin
+            )
+            for suite in SMT_SUITES
+        }
+
+        theorems, lean_dt = lean_future.result()
+        smt_results: list[tuple[SmtSuite, dict[str, str], float]] = []
+        for suite in SMT_SUITES:
+            verdicts, dt = smt_futures[suite.name].result()
+            smt_results.append((suite, verdicts, dt))
+
+    failed_checks: list[str] = []
+    total_smt_checks = 0
+    for suite, verdicts, dt in smt_results:
+        total_smt_checks += len(verdicts)
+        bad = [f"{suite.name}.{chk}={v}" for chk, v in verdicts.items() if v != "unsat"]
+        failed_checks.extend(bad)
+        if not quiet:
+            print(
+                f"[LAYER A | Yosys+Z3] {suite.name:15s}: "
+                f"{len(verdicts):2d}/{len(suite.expected_checks):2d} unbounded proofs UNSAT ({dt:.3f}s)"
+            )
+
+    if failed_checks:
+        print(f"FORMAL FAILURE: {', '.join(failed_checks)}", file=sys.stderr)
+        return 1
+
+    if not quiet:
+        print(
+            f"[LAYER B | Lean 4  ] SpineProofs.lean: "
+            f"{len(theorems)} theorems checked (0 sorry, 0 custom axioms) + "
+            f"RTL vector cross-check OK ({lean_dt:.3f}s)"
+        )
+
+    if run_negative_controls:
+        t_neg = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            neg_futures = {
+                name: pool.submit(
+                    run_injected_fault, spec, yosys_bin=yosys_bin, z3_bin=z3_bin
+                )
+                for name, spec in FAULT_SPECS.items()
+            }
+            for name, spec in FAULT_SPECS.items():
+                failing, _ = neg_futures[name].result()
+                if spec.expected_failing_check not in failing:
+                    print(
+                        f"NEGATIVE CONTROL FAILURE: fault {name!r} did not trip "
+                        f"{spec.expected_failing_check!r} (got {failing})",
+                        file=sys.stderr,
+                    )
+                    return 1
+        if not quiet:
+            print(
+                f"[NEG CTRL| Mutants ] {len(FAULT_SPECS)}/{len(FAULT_SPECS)} deliberate RTL "
+                f"bugs caught by Z3 (`sat` counterexamples) ({time.perf_counter() - t_neg:.3f}s)"
+            )
+
+    total_dt = time.perf_counter() - t_start
+    if not quiet:
+        print(
+            f"PASS: {total_smt_checks} Yosys+Z3 RTL proofs, {len(theorems)} Lean 4 theorems, "
+            f"and {len(FAULT_SPECS) if run_negative_controls else 0} fault-injection controls "
+            f"verified in {total_dt:.3f}s."
+        )
+    return 0
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Run Lean 4 and Yosys+Z3 formal verification on the digital spine."
+    )
+    parser.add_argument(
+        "--inject-fault",
+        choices=tuple(FAULT_SPECS.keys()),
+        default=None,
+        help="Inject a deliberate RTL bug into a temporary copy and exit non-zero when caught.",
+    )
+    parser.add_argument(
+        "--no-negative-controls",
+        action="store_true",
+        help="Skip the built-in fault-injection negative-control self-checks.",
+    )
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Suppress per-layer summary lines on success.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    return verify_all(
+        inject_fault=args.inject_fault,
+        run_negative_controls=not args.no_negative_controls,
+        quiet=args.quiet,
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())
