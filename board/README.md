@@ -20,18 +20,19 @@ or the library files under `lib/`, and regenerate.
 | Path | What |
 |---|---|
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
-| `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer PCB layout (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
+| `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
+| `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` Modular Faraday Bulkhead PCB (`220 × 90 mm` parameterized) transitioning 9 exterior `BJ78` 3-lug PTFE triaxials to 9 interior Guarded-Shell SMT PTFE Gold SMAs + 7 coax SMA pass-throughs + lid interlock |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
 | `control.kicad_sch` | The 11 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers, test points, and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
 | `power.kicad_sch` | Board input, die supply, enable switch, current monitor, supply links |
 | `program.kicad_sch` | The three high-voltage program paths, parallel 50 Ω SMA jacks, and monitors |
-| `guarded_bus.kicad_sch` | The nine triaxial connectors and the shield strap block |
+| `guarded_bus.kicad_sch` | The nine guarded-shell SMT PTFE Gold SMA jacks (`J20`–`J28`, shell = `SHIELD_<net>`) and the shield strap block (`J13`) |
 | `monitor.kicad_sch` | The I²C monitor bus and the temperature-sensor position |
-| `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial connector, the translator, and the KiCad standard symbols the board uses |
-| `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint |
-| `lib/board.pretty/` | The Teensy 4.1 socket and the triaxial footprints |
-| `lib/kicad/` | Vendored copies of the 38 KiCad 10.0.8 standard footprints used by the board so `scripts/board_pcb.py` runs offline in CI without KiCad installed |
+| `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
+| `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint (and `70DP` COB plug footprint) |
+| `lib/board.pretty/` | The Teensy 4.1 socket and `Triax_Bulkhead_BJ78` 3-lug triaxial bulkhead footprints |
+| `lib/kicad/` | Vendored copies of the 40 KiCad 10.0.8 + Samtec SMT PTFE SMA footprints used by the boards so generators run offline in CI without KiCad installed |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -41,6 +42,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-bom.csv`, `fab/board-pos.csv` | Grouped BOM and pick-and-place component position (CPL) CSVs (`--exclude-dnp`) |
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
+| `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
 
 The schematic netlist has 164 electrical components (`153` fitted plus the `11`
 unpopulated `SN74LVC1T45` translators) on 160 nets; `board.kicad_pcb` adds 8
@@ -122,6 +124,8 @@ python3 scripts/board_netlist_check.py              # check build/board.net agai
 python3 scripts/board_pcb.py --write                # rewrite board/board.kicad_pcb and board.kicad_dru
 python3 scripts/board_pcb.py --write --fab          # also run kicad-cli DRC and refresh board/fab/*
 python3 scripts/board_pcb.py                        # fail if the committed PCB or DRU file is stale
+python3 scripts/bulkhead_pcb.py --write --fab       # rewrite board/bulkhead.kicad_{pcb,dru,pro} and board/fab/bulkhead/*
+python3 scripts/bulkhead_pcb.py                     # fail if the committed bulkhead PCB files are stale
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
@@ -167,7 +171,9 @@ passes 162 assertions:
 - The mezzanine carries the `70DS` footprint, in the netlist and on the project
   library symbol.
 - `F1`–`F4`, `S1`–`S4` and `GUARD` have exactly two pins each: the mezzanine
-  pin and the centre conductor of one triaxial connector (never an SMA jack,
+  pin and Center Pad 1 of one guarded-shell vertical SMT Virgin-PTFE Gold SMA
+  jack (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, whose outer shell Pad 2
+  is strictly on `SHIELD_<net>`, never `GND`; never a grounded bench SMA jack,
   header, ESD diode or test point).
 - Each program path passes through a changeover relay whose normally-closed
   contact is ground, with its coil off when the controller is unpowered;
@@ -407,25 +413,48 @@ die-driven:         Teensy pad ── CTRL_X ── A ┃ B ── X ── mezz
   the translators fitted this path is gone. If it matters at a bench, pull the
   jumpers.
 
-### Guarded low-current bus
+### Guarded low-current bus and Faraday dark-box bulkhead
 
-Nine triaxial connectors, `J20`–`J28`, one per line: centre conductor on the
-line, guard on its own shield net, shell on ground. Between the mezzanine pin
-and the centre conductor there is nothing else on the net: no ESD device, test
-point or header, and no controller pin. The nine shields meet at `J13`, a
-9-way terminal block, to be strapped together at the bench or left apart for
-instruments at different guard potentials. Whether the die's `GUARD` pad takes
-the instrument's guard or drives the shields is for the block that owns the
-bus; the board does not choose.
+Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks, `J20`–`J28`
+(`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, zero through-holes), one per
+line (`F1`–`F4`, `S1`–`S4`, `GUARD`): Pin 1 (center SMT pad) on the guarded
+line, and Pin 2 (all four outer gull-wing SMT shell legs) **strictly on that
+line's isolated `SHIELD_<net>` driven guard ring (never `GND`)**. The test
+board operates inside a grounded Faraday dark box (TOJOIN `MS4345-C`), where
+the enclosure itself provides the outer `CHASSIS_GND` Faraday shield; short
+interior PTFE coaxial jumpers connect `J20`–`J28` to the matching 4-layer ENIG
+**Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`, generated by
+`scripts/bulkhead_pcb.py --write [--fab]`). Between the mezzanine pin and
+`J20`–`J28` there is nothing else on any of the nine nets: no grounded bench
+SMA, no ESD device, no test point, no header, and no controller pin. The nine
+driven shields meet at `J13`, a 9-way terminal block, to be strapped together
+at the bench or left apart for instruments at different guard potentials.
 
-The triaxial footprint (`lib/board.pretty/Triax_PTFE.kicad_mod`) is a
-placeholder: centre, guard and shell as three through-hole pads. The connector
-part is not chosen. `requirements.md` decides "triaxial, one per line, in PTFE"
-and leaves the part open; without a chosen commercial part number there is no
-manufacturer land pattern to freeze, so **the triaxial part remains pending**
-and `Triax_PTFE.kicad_mod` should be updated to the chosen part's mechanical
-drawing before ordering PCBs (`scripts/board_pcb.py` reads the footprint pads
-dynamically).
+On the **Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`, parameterized at
+`220.0 × 90.0 mm` via `BULKHEAD_WIDTH_MM`, `BULKHEAD_HEIGHT_MM`,
+`GASKET_BORDER_MM = 8.0`, and `MOUNT_HOLES_MM` at the top of
+`scripts/bulkhead_pcb.py`):
+
+- **Perimeter Faraday gasket seal (`CHASSIS_GND`).** An `8.0 mm`-wide bare-ENIG
+  perimeter ring (`F.Mask` and `B.Mask` open on both Outside and Inside faces),
+  stitched every `2.5 mm` by a `CHASSIS_GND` Faraday via fence and 8 plated M3
+  mounting holes (`H1`–`H8`), clamps directly against the TOJOIN `MS4345-C`
+  conductive RF gasket.
+- **9 × Triax-Outside (`board:Triax_Bulkhead_BJ78`, `J1`–`J9` on `F.Cu`) →
+  4-layer stitched `GUARD_<net>` cylinder → Guarded-Shell SMT PTFE SMA-Inside
+  (`J10`–`J18` on `B.Cu`).** Each exterior panel-mount 3-lug PTFE triaxial
+  feedthrough (`Trompeter BJ78` / `BJ77` / `Pomona 5218` / `Keithley 7078-TBC`,
+  `12.80 mm` / `0.505"` cutout) bonds its outer shell lockwasher to
+  `CHASSIS_GND` while landing `CENTER_<net>` and `GUARD_<net>` on isolated
+  bare-ENIG pads wrapped in a 4-layer stitched `GUARD_<net>` copper cylinder
+  (`CHASSIS_GND` carved back `≥ 2.0 mm` on all 4 layers, `F.Mask`/`B.Mask`
+  open) that feeds the interior `B.Cu` Guarded-Shell SMT PTFE SMA jack.
+- **7 × Back-to-back 50 Ω coax SMA pass-throughs (`J20`–`J26` Outside ↔
+  `J30`–`J36` Inside)** for `CLK`, `RO_OUT`, `VPP`, `VPROG`, `PUMP_OUT`, `IREF`,
+  and `VCLAMP` (`≥ 0.80 mm` HV antipad clearance, shells on `CHASSIS_GND`), plus
+  a **2-pin `0.1"` safety lid-interlock feedthrough (`J40`)** for the Keithley
+  `2636B`/`2602B` enclosure switch and 4 asymmetric corner SMT optical fiducials
+  (`FID1`–`FID4`).
 
 ### Antifuse bias and rail pads: pending antifuse block record
 
@@ -598,23 +627,27 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   (`GUARD`) at the eastmost tip (`X = 122.80 mm`), and the high-voltage /
   program pins 11 (`VPP`), 19 (`VPROG`), and 20 (`PUMP_OUT`) sit on the south
   pad row (`Y = 75.54 mm`).
-- **North edge — guarded low-current bus (`J20`–`J28` + `J13`).** The nine PTFE
-  triaxial connectors `J20`–`J28` occupy the north board edge at `Y = 16.0 mm`,
-  `X = 110.2..215.0 mm` (`13.1 mm` pitch), with the 9-way shield strap block
-  `J13` immediately west at `(94.0, 14.0)`. Each of the nine low-current nets
-  (`S1`, `F1`, `F2`, `S2`, `F3`, `S3`, `F4`, `S4`, `GUARD`) routes exclusively
-  on `F.Cu` with **zero vias** as an orthogonal river fan-out from its `J1` pad
-  straight north to pin 1 of its triaxial connector. Every line is enclosed on
-  **all four copper layers** (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`) by a
-  continuous parallel-offset `SHIELD_<net>` guard ring tied to pin 2 of its
-  triaxial connector, stitched vertically with `SHIELD_<net>` vias, and carried
-  along the north perimeter to its pin on `J13`. `GUARD_KEEPOUT_POLY` keeps the
-  `In1.Cu` `GND` plane and all non-guarded / non-shield copper out of the
-  guarded corridor on every layer, reducing capacitive loading and eliminating
-  leakage paths to `GND` or digital/supply copper. Per-net `F.Mask` and `B.Mask`
-  exposure strokes remove solder mask over the guarded corridor
-  (`Y = 22.8..67.5 mm`, `X ≥ 108.0 mm`) so surface conduction occurs across
-  clean ENIG-plated guard rings rather than solder-mask polymer.
+- **North edge — guarded low-current bus (`J20`–`J28` + `J13`).** The nine
+  guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks `J20`–`J28`
+  (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`) occupy the north board edge
+  at `Y = 16.0 mm`, `X = 110.2..215.0 mm` (`13.1 mm` pitch, labeled on `F.SilkS`
+  `J20-J28: GUARDED-SHELL PTFE SMA (SHELL = DRIVEN GUARD, NOT GND — USE INSIDE
+  FARADAY BOX)`), with the 9-way shield strap block `J13` immediately west at
+  `(94.0, 14.0)`. Each of the nine low-current nets (`S1`, `F1`, `F2`, `S2`,
+  `F3`, `S3`, `F4`, `S4`, `GUARD`) routes exclusively on `F.Cu` with **zero
+  vias and zero through-holes** as an orthogonal river fan-out from its `J1` pad
+  straight north to Center Pad 1 of its SMT PTFE SMA jack. Every line is
+  enclosed on **all four copper layers** (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`) by
+  a continuous parallel-offset `SHIELD_<net>` guard ring tied directly to all
+  four outer SMT shell pads (Pad 2) of `J20`–`J28`, stitched vertically with
+  `SHIELD_<net>` vias, and carried along the north perimeter to its pin on
+  `J13`. `GUARD_KEEPOUT_POLY` keeps the `In1.Cu` `GND` plane and all
+  non-guarded / non-shield copper out of the guarded corridor on every layer,
+  reducing capacitive loading and eliminating leakage paths to `GND` or
+  digital/supply copper. Per-net `F.Mask` and `B.Mask` exposure strokes remove
+  solder mask over the guarded corridor (`Y = 13.0..67.5 mm`, `X ≥ 107.0 mm`) so
+  surface conduction occurs across clean ENIG-plated guard rings rather than
+  solder-mask polymer.
 - **South edge (opposite edge, `> 145 mm` away) — high-voltage program paths.**
   Screw terminals `J3` (`VPP_SRC`), `J4` (`VPROG_SRC`), and `J5` (`PUMP_PROT`)
   sit along the south board edge at `Y = 167.0 mm` (`X = 74.0, 108.0, 142.0 mm`)
@@ -695,12 +728,12 @@ release:
    `3.0 mm`) — pending COB plug check.** Verify pin-1 orientation and mating
    height (`HC-PBB40C-70DS-0.4V-2.0-02` vs `-3.0-02`) against the wafer.space
    COB plug assembly before ordering PCBs and BOM parts.
-3. **PTFE triaxial connector part number (`J20`–`J28`) — pending part
-   selection.** `Triax_PTFE.kicad_mod` is a 3-pad through-hole placeholder; once
-   a specific PTFE bulkhead/PCB triaxial jack (e.g. Trompeter / Cinch BJ77 /
-   BJ79 series or Pomona 5218 + PCB mount) is selected, update
-   `lib/board.pretty/Triax_PTFE.kicad_mod` and rerun
-   `python3 scripts/board_pcb.py --write --fab`.
+3. **TOJOIN `MS4345-C` rear baffle opening dimensions — pending enclosure
+   caliper check.** `scripts/bulkhead_pcb.py` defaults to `220.0 × 90.0 mm` with
+   an `8.0 mm` Faraday gasket ring (`BULKHEAD_WIDTH_MM`, `BULKHEAD_HEIGHT_MM`,
+   `GASKET_BORDER_MM`, `MOUNT_HOLES_MM`); once the physical TOJOIN `MS4345-C`
+   rear filter plate is calipered, update those constants and rerun
+   `python3 scripts/bulkhead_pcb.py --write --fab`.
 4. **Antifuse `VDDH_I`–`VDDH_III`, `VCLAMP`, `IREF` voltage levels and `VPP`
    polarity/max — pending antifuse block record.** Currently routed to `J11`
    with standard `0.20 mm` clearances; if any of `VDDH_I`–`VDDH_III` exceeds

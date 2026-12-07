@@ -655,20 +655,49 @@ class GuardedBusLayoutTest(unittest.TestCase):
     def setUpClass(cls):
         cls.pcb = get_pcb()
 
-    def test_nine_ptfe_triaxials_are_on_dedicated_north_edge(self):
-        triax_fps = [
+    def test_nine_guarded_shell_smt_ptfe_smas_are_on_dedicated_north_edge(self):
+        guarded_fps = [
             fp
             for fp in self.pcb.footprints.values()
-            if fp["fp_id"] == "board:Triax_PTFE"
+            if fp["fp_id"] == "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
         ]
-        self.assertEqual(len(triax_fps), 9)
-        xs = sorted(fp["x"] for fp in triax_fps)
+        self.assertEqual(len(guarded_fps), 9)
+        xs = sorted(fp["x"] for fp in guarded_fps)
         self.assertAlmostEqual(xs[0], 110.2, places=3)
         self.assertAlmostEqual(xs[-1], 215.0, places=3)
-        for fp in triax_fps:
+        seen_guarded = set()
+        for fp in guarded_fps:
             self.assertEqual(fp["y"], 16.0, fp["ref"])
+            p1 = [p for p in fp["pads"] if p["num"] == "1"]
+            p2 = [p for p in fp["pads"] if p["num"] == "2"]
+            self.assertEqual(len(p1), 1)
+            self.assertEqual(len(p2), 4)
+            gnet = p1[0]["net"]
+            self.assertIn(gnet, bp.GUARDED_SET)
+            seen_guarded.add(gnet)
+            self.assertEqual(p1[0]["drill"], 0.0, "guarded SMA center pad must be pure SMT")
+            for shell_pad in p2:
+                self.assertEqual(shell_pad["net"], f"SHIELD_{gnet}")
+                self.assertNotEqual(shell_pad["net"], "GND")
+                self.assertEqual(shell_pad["drill"], 0.0)
+        self.assertEqual(seen_guarded, bp.GUARDED_SET)
         j13 = self.pcb.footprints["J13"]
         self.assertLessEqual(j13["y"], 20.0)
+
+        # Verify mandatory F.SilkS warning callout on North guarded bank
+        silk_texts = [
+            t[1]
+            for t in find_all(self.pcb.tree, "gr_text")
+            if value(t, "layer") == "F.SilkS" and len(t) > 1
+        ]
+        self.assertTrue(
+            any(
+                "J20-J28: GUARDED-SHELL PTFE SMA" in txt
+                and "SHELL = DRIVEN GUARD, NOT GND" in txt
+                for txt in silk_texts
+            ),
+            f"missing guarded-shell SMA warning on F.SilkS: {silk_texts}",
+        )
 
     def test_guarded_signals_route_only_on_f_cu_with_zero_vias(self):
         for gnet in bp.GUARDED_ORDER:
@@ -744,12 +773,12 @@ class GuardedBusLayoutTest(unittest.TestCase):
         # Check In1.Cu GND filled_polygon vertices never enter the interior of GUARD_KEEPOUT_POLY
         for gx, gy in self.pcb.gnd_fill_poly:
             self.assertFalse(
-                121.0 < gx < 217.5 and 14.0 < gy < 65.0,
+                121.0 < gx < 217.5 and 12.2 < gy < 65.0,
                 f"In1.Cu GND plane vertex ({gx}, {gy}) entered guarded corridor",
             )
             self.assertFalse(
-                107.5 < gx < 217.5 and 14.0 < gy < 38.5,
-                f"In1.Cu GND plane vertex ({gx}, {gy}) entered NW guarded triaxial corridor",
+                107.5 < gx < 217.5 and 12.2 < gy < 38.5,
+                f"In1.Cu GND plane vertex ({gx}, {gy}) entered NW guarded SMA corridor",
             )
 
 
@@ -761,15 +790,15 @@ class HighVoltageLayoutTest(unittest.TestCase):
         cls.pcb = get_pcb()
 
     def test_hv_program_connectors_and_smas_on_opposite_south_edge(self):
-        north_triax_y = max(
+        north_guarded_y = max(
             fp["y"]
             for fp in self.pcb.footprints.values()
-            if fp["fp_id"] == "board:Triax_PTFE"
+            if fp["fp_id"] == "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
         )
         for ref in ("J3", "J4", "J5", "J32", "J33", "J34"):
             fp = self.pcb.footprints[ref]
             self.assertEqual(fp["y"], 167.0, ref)
-            self.assertGreater(fp["y"] - north_triax_y, 145.0, ref)
+            self.assertGreater(fp["y"] - north_guarded_y, 145.0, ref)
 
     def test_die_side_series_resistors_sit_immediately_south_of_j1(self):
         j1 = self.pcb.footprints["J1"]

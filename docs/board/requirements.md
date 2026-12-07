@@ -236,13 +236,28 @@ separately and does not replace any of these.
 
 `F1`–`F4`, `S1`–`S4` and `GUARD` carry currents at the fA–pA scale.
 
-- **Connector: triaxial, one per line (open item 4).** Each line needs its own
-  shield conductor. Coax has none, and a separate guard connector per line
-  would double the count. Bench source-measure units with a guard take triax
-  directly. #11 mounts them in PTFE.
+- **Connector: guarded-shell SMT PTFE Gold SMA inside Faraday dark box, mating
+  to 3-lug PTFE triaxial bulkhead (open item 4).** Each line needs its own
+  driven guard conductor (`0 V` potential difference across the insulator). The
+  test board operates inside a grounded Faraday dark box (TOJOIN `MS4345-C` or
+  equivalent), where the enclosure itself is the outer grounded shield
+  (`CHASSIS_GND`). On the test PCB, each of the nine lines (`F1`–`F4`, `S1`–`S4`,
+  `GUARD`) terminates on a vertical gull-wing **SMT Virgin-PTFE Gold SMA jack**
+  (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, `J20`–`J28`, zero
+  through-holes) whose **center contact (pin 1)** carries the `F.Cu`-only
+  signal trace and whose **outer shell (pin 2, 4 SMT legs)** is driven
+  **strictly by that channel's isolated `SHIELD_<net>` guard ring** (never
+  `GND`). Short interior PTFE coaxial jumpers connect `J20`–`J28` to the
+  matching 4-layer ENIG **Modular Faraday Bulkhead PCB**
+  (`board/bulkhead.kicad_pcb`), which transitions each line through a 4-layer
+  stitched `GUARD_k` cylinder to an exterior panel-mount 3-lug PTFE triaxial
+  feedthrough (`Trompeter BJ78` / `Pomona 5218` / `Keithley 7078-TBC`: center =
+  signal, inner lug = driven guard, outer shell = Faraday enclosure
+  `CHASSIS_GND`) for direct connection to bench triax SMU cables.
 - **No controller pin on any of these nets.** Between the mezzanine pin and
-  the triaxial connector a line has only its trace, its guard ring and the
-  connector: no ESD device, no test point, no header.
+  the guarded-shell SMT PTFE SMA connector a line has only its `F.Cu` trace, its
+  4-layer guard ring and the connector center pad: no grounded bench SMA, no ESD
+  device, no test point, no header.
 - **Guarded routing.** A guard trace on every layer around each line, tied to
   that line's shield. No solder mask over the guarded area. Keep-out for other
   signals and for power planes.
@@ -283,8 +298,10 @@ separately and does not replace any of these.
 - Analog reference and bias lines on the antifuse/analog header (`IREF`,
   `VCLAMP`, and named external current/bias inputs when assigned) may carry a
   parallel 50 Ω SMA coaxial jack for shielded bench SMU drive.
-- The guarded bus has no header and no SMA connector (leakage; PTFE triaxial
-  only). The program paths have no 0.1" header (voltage).
+- The guarded bus has no 0.1" header and no grounded bench SMA connector
+  (leakage; guarded-shell SMT Virgin-PTFE Gold SMA jacks `J20`–`J28` inside the
+  Faraday box mating to 3-lug PTFE triaxial bulkhead feedthroughs only). The
+  program paths have no 0.1" header (voltage).
 
 ## Environment
 
@@ -332,7 +349,7 @@ This bears on the die before the 2026-12-16 submission, so it is settled first.
 | 1 | Bonding of bare high-voltage pads | Open | Q1 below; finding in the previous section | wafer.space |
 | 2 | I/O voltage and level translation | Open | Which I/O supply the die is built for. Board: 3.3 V by default, 5 V capable | #2 with the blocks |
 | 3 | Controller alone or Pi as well; which controller | Decided | Teensy 4.1 alone, socketed. Pi over USB or UART. No HAT outline, no 40-pin header | review of this document |
-| 4 | Connector for the guarded low-current bus | Decided | Triaxial, one per line, in PTFE | review of this document |
+| 4 | Connector for the guarded low-current bus | Decided | Guarded-shell vertical SMT Virgin-PTFE Gold SMA on test PCB (`J20`–`J28`, shell = driven `SHIELD_<net>`, never `GND`) inside Faraday dark box, mating to `BJ78` 3-lug PTFE triaxial feedthroughs on `board/bulkhead.kicad_pcb` | review of this document |
 | 5 | Operating temperature range | Open | Q4 below | measurement plan; wafer.space |
 
 Other open inputs: the maximum program voltage, series resistor and current

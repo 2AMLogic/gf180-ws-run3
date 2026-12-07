@@ -151,6 +151,7 @@ FP = {
     "lvc": "Package_TO_SOT_SMD:SOT-23-6",
     "inductor": "Inductor_SMD:L_Bourns_SRN6045TA",
     "sma": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
+    "guarded_sma": "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
     "teensy": "board:Teensy_4.1_Socket",
     "triax": "board:Triax_PTFE",
 }
@@ -1396,20 +1397,23 @@ def build(rows, grounds):
     )
 
     bus.heading(
-        "Nine triaxial connectors, one per line, mounted in PTFE. Between the mezzanine pin and the centre "
-        "conductor a line has only its trace, its guard ring and the connector: nothing else is on these nets."
+        "Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks (J20-J28), one per line, used inside the "
+        "grounded Faraday dark box with the matching BJ78 3-lug triaxial bulkhead PCB. Pin 1 (center) is on the "
+        "guarded signal net; Pin 2 (4 outer SMT shell legs) is STRICTLY on SHIELD_<net> (driven guard, NEVER GND)."
     )
     for index, net in enumerate(GUARDED_BUS):
         bus.symbol(
-            "board:Conn_Triax",
+            "board:Conn_Coaxial",
             f"J{20 + index}",
-            f"Triax_{net}",
-            FP["triax"],
-            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}", "3": GROUND_NET},
-            function=f"Triaxial connector {net}, PTFE",
+            f"SMA_GUARD_{net}",
+            FP["guarded_sma"],
+            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}"},
+            datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
+            description="Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box",
+            function=f"Guarded-shell SMT PTFE SMA {net} (shell on {BUS_SHIELD_PREFIX}{net}, never GND; mates to Faraday triaxial bulkhead)",
         )
     bus.heading(
-        "J13: the nine shields stay separate and meet here, to be strapped together at the bench."
+        "J13: the nine driven guard shields stay separate and meet here, to be strapped together at the bench."
     )
     bus.connector(
         "board:Conn_01x09",
@@ -1417,7 +1421,7 @@ def build(rows, grounds):
         "Shield_strap_block",
         FP["term9"],
         [f"{BUS_SHIELD_PREFIX}{net}" for net in GUARDED_BUS],
-        "The nine triaxial shields, to be strapped together at the bench",
+        "The nine driven guard shields (SHIELD_F1..SHIELD_GUARD), to be strapped together at the bench",
     )
 
     monitor.heading(

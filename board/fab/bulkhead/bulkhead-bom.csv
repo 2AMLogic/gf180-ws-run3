@@ -1,0 +1,4 @@
+"Refs","Value","Footprint","Qty","DNP","Datasheet","Description"
+"J1-J9","Triax_Bulkhead_BJ78","board:Triax_Bulkhead_BJ78","9","","https://www.belfuse.com/resources/drawings/cinchconnectivitysolutions/ccs-drw-bj77.pdf","Panel-mount 3-lug PTFE triaxial bulkhead feedthrough (Trompeter BJ78/BJ77 / Pomona 5218 / Keithley 7078-TBC)"
+"J10-J18,J20-J26,J30-J36","SMA_Samtec_SMA-J-P-H-ST-SM1","Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1","23","","https://suddendocs.samtec.com/catalog_english/sma.pdf","Vertical gull-wing SMT Virgin-PTFE Gold 50 ohm SMA female jack (9 guarded-shell inside + 7x2 back-to-back coax)"
+"J40","LID_INTERLOCK","Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical","1","","","2-pin 2.54mm safety lid-interlock feedthrough header for Keithley 2636B/2602B"

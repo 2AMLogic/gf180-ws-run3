@@ -179,19 +179,26 @@ class GuardedBusTest(unittest.TestCase):
     def setUp(self):
         self.report, self.netlist = run_check()
 
-    def test_each_bus_line_is_only_mezzanine_and_one_triax(self):
+    def test_each_bus_line_is_only_mezzanine_and_one_guarded_ptfe_sma(self):
         for net in check.GUARDED_BUS:
             nodes = self.netlist.pins(net)
             self.assertEqual(len(nodes), 2, net)
             connector = [ref for ref, _pin in nodes if ref != check.MEZZANINE_REF]
             self.assertEqual(len(connector), 1, net)
             self.assertEqual(
-                self.netlist.components[connector[0]].footprint, check.TRIAX_FOOTPRINT
+                self.netlist.components[connector[0]].footprint,
+                check.GUARDED_SMA_FOOTPRINT,
             )
             self.assertEqual(
                 [(ref, pin) for ref, pin in nodes if ref == connector[0]],
                 [(connector[0], "1")],
             )
+            # Shell pin 2 MUST be driven guard SHIELD_<net>, NEVER GND!
+            self.assertEqual(
+                self.netlist.net_of(connector[0], "2"),
+                f"{check.SHIELD_PREFIX}{net}",
+            )
+            self.assertNotEqual(self.netlist.net_of(connector[0], "2"), "GND")
 
     def test_no_esd_test_point_header_or_controller_on_the_bus(self):
         forbidden = ("D_TVS", "TestPoint", "Teensy_4.1", "SN74LVC1T45", "Jumper_2_Open")
@@ -208,8 +215,8 @@ class GuardedBusTest(unittest.TestCase):
             self.assertFalse(any("PinHeader" in f for f in footprints), net)
 
     def test_nine_shields_meet_at_the_strap_block(self):
-        triax = self.netlist.find(footprint=check.TRIAX_FOOTPRINT)
-        self.assertEqual(len(triax), 9)
+        guarded_smas = self.netlist.find(footprint=check.GUARDED_SMA_FOOTPRINT)
+        self.assertEqual(len(guarded_smas), 9)
         blocks = [
             ref
             for ref in self.netlist.find(footprint="TerminalBlock")
@@ -223,16 +230,17 @@ class GuardedBusTest(unittest.TestCase):
             == 9
         ]
         self.assertEqual(len(blocks), 1)
-        for ref in triax:
+        for ref in guarded_smas:
             shield = self.netlist.net_of(ref, "2")
             self.assertTrue(shield.startswith(check.SHIELD_PREFIX))
+            self.assertNotEqual(shield, "GND")
             nodes = self.netlist.pins(shield)
             self.assertEqual([n for n in nodes if n[0] == ref], [(ref, "2")])
             self.assertEqual(len(nodes), 2)
             self.assertEqual(
                 nodes[0][0] if nodes[0][0] != ref else nodes[1][0], blocks[0]
             )
-            self.assertEqual(self.netlist.net_of(ref, "3"), "GND")
+            self.assertIsNone(self.netlist.net_of(ref, "3"))
 
 
 class ProgramPathTest(unittest.TestCase):
@@ -345,7 +353,11 @@ class ProgramPathTest(unittest.TestCase):
         )
 
     def test_program_paths_and_clock_ro_carry_50_ohm_sma_jacks(self):
-        smas = self.netlist.find(part="Conn_Coaxial", footprint="SMA_")
+        smas = [
+            ref
+            for ref in self.netlist.find(part="Conn_Coaxial", footprint="SMA_")
+            if self.netlist.components[ref].footprint != check.GUARDED_SMA_FOOTPRINT
+        ]
         sma_nets = sorted(self.netlist.net_of(ref, "1") for ref in smas)
         self.assertEqual(
             sma_nets,

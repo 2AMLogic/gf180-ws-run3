@@ -1,0 +1,13 @@
+(version 1)
+
+# >= 0.50 mm IPC-2221B HV clearance on VPP, VPROG, PUMP_OUT bulkhead pass-throughs
+(rule "hv_bulkhead_20v_clearance"
+	(condition "(A.NetName == 'COAX_PUMP_OUT' || A.NetName == 'COAX_VPP' || A.NetName == 'COAX_VPROG')")
+	(constraint clearance (min 0.50mm))
+)
+
+# >= 1.50 mm isolation moat between CHASSIS_GND and all 9 driven GUARD_<net> cylinders
+(rule "guarded_cylinder_to_chassis_isolation"
+	(condition "(A.NetName == 'GUARD_F1' || A.NetName == 'GUARD_F2' || A.NetName == 'GUARD_F3' || A.NetName == 'GUARD_F4' || A.NetName == 'GUARD_S1' || A.NetName == 'GUARD_S2' || A.NetName == 'GUARD_S3' || A.NetName == 'GUARD_S4' || A.NetName == 'GUARD_GUARD') && B.NetName == 'CHASSIS_GND'")
+	(constraint clearance (min 1.50mm))
+)

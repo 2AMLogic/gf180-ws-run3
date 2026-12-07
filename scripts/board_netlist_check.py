@@ -80,7 +80,8 @@ TEENSY_3V3_PADS = ("15", "46")
 TEENSY_GND_PADS = ("1", "34", "47")
 
 GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
-TRIAX_FOOTPRINT = "board:Triax_PTFE"
+GUARDED_SMA_FOOTPRINT = "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
+TRIAX_FOOTPRINT = GUARDED_SMA_FOOTPRINT  # backward-compatible alias for guarded-bus connector footprint
 SHIELD_PREFIX = "SHIELD_"
 
 PUMP_NET = "PUMP_OUT"
@@ -364,28 +365,30 @@ def two_pin_between(netlist, part, net_a, net_b, value=None):
 def check_guarded_bus(report, netlist, mezz_ref, pin_of_net):
     for net in GUARDED_BUS:
         nodes = netlist.pins(net)
-        triax = [
+        guarded_jacks = [
             ref
             for ref, pin in nodes
-            if netlist.components[ref].footprint == TRIAX_FOOTPRINT and pin == "1"
+            if netlist.components[ref].part == PART["conn_coax"]
+            and netlist.components[ref].footprint == GUARDED_SMA_FOOTPRINT
+            and pin == "1"
         ]
         ok = (
             nodes
             == sorted(
                 [(mezz_ref, str(pin_of_net[net]))]
-                + [(triax[0], "1")] * (len(triax) == 1)
+                + [(guarded_jacks[0], "1")] * (len(guarded_jacks) == 1)
             )
-            if triax
+            if guarded_jacks
             else False
         )
         report.check(
             ok,
-            f"guarded bus {net}: only the mezzanine pin and one triaxial connector, nothing else "
+            f"guarded bus {net}: only the mezzanine pin and one guarded-shell SMT PTFE SMA jack, nothing else "
             f"(found {nodes})",
         )
-        if len(triax) == 1:
+        if len(guarded_jacks) == 1:
             shields = netlist.find(footprint="TerminalBlock")
-            shield_net = netlist.net_of(triax[0], "2")
+            shield_net = netlist.net_of(guarded_jacks[0], "2")
             strap_ok = any(
                 netlist.net_of(block_ref, pin) == shield_net
                 for block_ref in shields
@@ -393,13 +396,14 @@ def check_guarded_bus(report, netlist, mezz_ref, pin_of_net):
             )
             report.check(
                 shield_net == f"{SHIELD_PREFIX}{net}"
+                and shield_net != GROUND_NET
                 and strap_ok
-                and netlist.net_of(triax[0], "3") == GROUND_NET,
-                f"triax {net}: guard on its own shield net {shield_net} to the strap block, shell on {GROUND_NET}",
+                and len(netlist.of_part(guarded_jacks[0])) == 2,
+                f"guarded SMA {net}: outer shell (pin 2) strictly on driven guard {shield_net} to the strap block, never {GROUND_NET}",
             )
             report.check(
                 len(netlist.pins(shield_net)) == 2,
-                f"shield net {shield_net} reaches only its triax and the strap block",
+                f"shield net {shield_net} reaches only its guarded SMA shell and the strap block",
             )
 
 
