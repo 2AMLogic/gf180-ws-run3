@@ -49,8 +49,13 @@ def to_byte(bits):
 
 
 def outputs(dut):
-    """The 12 committed outputs as (RO_EN, MEAS_EN, ADDR[9:0])."""
-    return (int(dut.ro_en_o.value), int(dut.meas_en_o.value), int(dut.addr_o.value))
+    """The 13 committed outputs as (RO_READ, RO_EN, MEAS_EN, ADDR[9:0])."""
+    return (
+        int(dut.ro_read_o.value),
+        int(dut.ro_en_o.value),
+        int(dut.meas_en_o.value),
+        int(dut.addr_o.value),
+    )
 
 
 def miso_pad(dut):
@@ -61,9 +66,15 @@ def miso_pad(dut):
 def selected(sel0, sel1):
     """The outputs that a SEL0 = ``sel0`` write followed by a SEL1 = ``sel1`` write commits.
 
-    SEL1 bit 3 is RO_EN, bit 2 is MEAS_EN and bits 1:0 are ADDR[9:8].
+    SEL1 bit 4 is RO_READ, bit 3 is RO_EN, bit 2 is MEAS_EN and bits 1:0 are
+    ADDR[9:8].
     """
-    return ((sel1 >> 3) & 1, (sel1 >> 2) & 1, ((sel1 & 0x3) << 8) | sel0)
+    return (
+        (sel1 >> 4) & 1,
+        (sel1 >> 3) & 1,
+        (sel1 >> 2) & 1,
+        ((sel1 & 0x3) << 8) | sel0,
+    )
 
 
 class Frame:
@@ -214,7 +225,7 @@ async def sample_outputs(dut, samples):
 async def test_reset(dut):
     """After RST_N the outputs are zero and MISO is high-Z while CS_N_SEL is high."""
     host = await boot(dut)
-    assert outputs(dut) == (0, 0, 0)
+    assert outputs(dut) == (0, 0, 0, 0)
     assert miso_pad(dut) is None
     assert dut.miso_o.value == 0
 
@@ -223,7 +234,7 @@ async def test_reset(dut):
         await Timer(100, "ns")
         dut.spi_sclk.value = 0
         await Timer(100, "ns")
-    assert outputs(dut) == (0, 0, 0)
+    assert outputs(dut) == (0, 0, 0, 0)
     assert miso_pad(dut) is None
 
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0x00)
@@ -237,61 +248,80 @@ async def test_write_and_readback(dut):
 
     # A SEL0 write loads the shadow only; readback shows the commit, not the shadow
     check_write(await host.xfer(write_cmd(SEL0), 0xA5))
-    assert outputs(dut) == (0, 0, 0)
+    assert outputs(dut) == (0, 0, 0, 0)
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0x00)
     check_read(await host.xfer(read_cmd(SEL1), 0x00), 0x00)
 
     # A SEL1 write commits the shadow and the upper bits together:
-    # 0x05 = RO_EN 0, MEAS_EN 1, ADDR[9:8] 01
+    # 0x05 = RO_READ 0, RO_EN 0, MEAS_EN 1, ADDR[9:8] 01
     check_write(await host.xfer(write_cmd(SEL1), 0x05))
-    assert outputs(dut) == (0, 1, 0x1A5)
+    assert outputs(dut) == (0, 0, 1, 0x1A5)
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0xA5)
     check_read(await host.xfer(read_cmd(SEL1), 0x00), 0x05)
 
-    # SEL1 bits 7:4 are ignored on write and read as 0
-    check_write(await host.xfer(write_cmd(SEL1), 0xF5))
-    assert outputs(dut) == (0, 1, 0x1A5)
+    # SEL1 bits 7:5 are ignored on write and read as 0
+    check_write(await host.xfer(write_cmd(SEL1), 0xE5))
+    assert outputs(dut) == (0, 0, 1, 0x1A5)
     check_read(await host.xfer(read_cmd(SEL1), 0x00), 0x05)
-    check_write(await host.xfer(write_cmd(SEL1), 0xF2))
-    assert outputs(dut) == (0, 0, 0x2A5)
+    check_write(await host.xfer(write_cmd(SEL1), 0xE2))
+    assert outputs(dut) == (0, 0, 0, 0x2A5)
     check_read(await host.xfer(read_cmd(SEL1), 0x00), 0x02)
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0xA5)
 
     # A SEL0 write after a commit moves nothing until the next SEL1 write
     check_write(await host.xfer(write_cmd(SEL0), 0x3C))
-    assert outputs(dut) == (0, 0, 0x2A5)
+    assert outputs(dut) == (0, 0, 0, 0x2A5)
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0xA5)
     check_write(await host.xfer(write_cmd(SEL1), 0x08))
-    assert outputs(dut) == (1, 0, 0x03C)
+    assert outputs(dut) == (0, 1, 0, 0x03C)
 
     # A SEL1 write alone commits the shadow that is still standing
     check_write(await host.xfer(write_cmd(SEL1), 0x00))
-    assert outputs(dut) == (0, 0, 0x03C)
+    assert outputs(dut) == (0, 0, 0, 0x03C)
 
     rng = random.Random(0)
     for _ in range(16):
         sel0, sel1 = rng.randrange(256), rng.randrange(256)
         await write_both(host, sel0, sel1)
         check_read(await host.xfer(read_cmd(SEL0), 0x00), sel0)
-        check_read(await host.xfer(read_cmd(SEL1), 0x00), sel1 & 0x0F)
+        check_read(await host.xfer(read_cmd(SEL1), 0x00), sel1 & 0x1F)
+
+
+@cocotb.test()
+async def test_receiver_mode(dut):
+    """RO_READ is SEL1 bit 4: 0 after reset, and independent of RO_EN."""
+    host = await boot(dut)
+    assert dut.ro_read_o.value == 0
+
+    # Every value of SEL1 bits 4:0 commits and reads back bit for bit
+    for sel1 in range(32):
+        await write_both(host, 0x5A, sel1)
+        assert outputs(dut) == selected(0x5A, sel1)
+        check_read(await host.xfer(read_cmd(SEL1), 0x00), sel1)
+
+    # RO_EN starts the oscillator in either mode: each of the two bits moves
+    # while the other keeps its value
+    for sel1 in (0x00, 0x10, 0x18, 0x08, 0x00):
+        check_write(await host.xfer(write_cmd(SEL1), sel1))
+        assert outputs(dut) == selected(0x5A, sel1)
 
 
 @cocotb.test()
 async def test_atomic_update(dut):
-    """The 12 outputs move together, once, on the CLK edge that commits the SEL1 write."""
+    """The 13 outputs move together, once, on the CLK edge that commits the SEL1 write."""
     host = await boot(dut)
     await write_both(host, 0x11, 0x05)
     old = outputs(dut)
-    assert old == (0, 1, 0x111)
+    assert old == (0, 0, 1, 0x111)
 
     samples = []
     monitor = cocotb.start_soon(sample_outputs(dut, samples))
     sel0_frame = await host.xfer(write_cmd(SEL0), 0x2A)
-    sel1_frame = await host.xfer(write_cmd(SEL1), 0x0C)
+    sel1_frame = await host.xfer(write_cmd(SEL1), 0x1C)
     await ClockCycles(dut.clk, 4)
     monitor.kill()
-    new = selected(0x2A, 0x0C)
-    assert new == (1, 1, 0x02A)
+    new = selected(0x2A, 0x1C)
+    assert new == (1, 1, 1, 0x02A)
 
     values = [sample[1] for sample in samples]
     assert values and set(values) <= {old, new}, (
@@ -314,27 +344,27 @@ async def test_aborted_frame(dut):
     host = await boot(dut)
     await write_both(host, 0x5A, 0x00)
     standing = outputs(dut)
-    assert standing == (0, 0, 0x05A)
+    assert standing == (0, 0, 0, 0x05A)
 
     for rising_edges in range(0, 16):
         for cs_in_high_phase in (False, True):
             # Either frame would move every output bit, or the shadow
-            await host.xfer(write_cmd(SEL1), 0x0F, rising_edges, cs_in_high_phase)
+            await host.xfer(write_cmd(SEL1), 0x1F, rising_edges, cs_in_high_phase)
             assert outputs(dut) == standing
             await host.xfer(write_cmd(SEL0), 0xA5, rising_edges, cs_in_high_phase)
             assert outputs(dut) == standing
 
     # The shadow came through untouched
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0x5A)
-    check_write(await host.xfer(write_cmd(SEL1), 0x0F))
-    assert outputs(dut) == (1, 1, 0x35A)
+    check_write(await host.xfer(write_cmd(SEL1), 0x1F))
+    assert outputs(dut) == (1, 1, 1, 0x35A)
 
     # Two frames in one CS_N_SEL-low period: the first commits once, the rest is ignored
     await host.xfer(write_cmd(SEL0), 0x77, extra_mosi=byte_bits(write_cmd(SEL1), 0x02))
-    assert outputs(dut) == (1, 1, 0x35A)
+    assert outputs(dut) == (1, 1, 1, 0x35A)
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0x5A)
     check_write(await host.xfer(write_cmd(SEL1), 0x02))
-    assert outputs(dut) == (0, 0, 0x277)
+    assert outputs(dut) == (0, 0, 0, 0x277)
 
 
 @cocotb.test()
@@ -343,7 +373,7 @@ async def test_unknown_address(dut):
     host = await boot(dut)
     await write_both(host, 0xA5, 0x0A)
     standing = outputs(dut)
-    assert standing == (1, 0, 0x2A5)
+    assert standing == (0, 1, 0, 0x2A5)
 
     for addr in (0x02, 0x3F, 0x7F):
         check_write(await host.xfer(write_cmd(addr), 0xFF))
@@ -352,7 +382,7 @@ async def test_unknown_address(dut):
 
     # The shadow came through untouched
     check_write(await host.xfer(write_cmd(SEL1), 0x05))
-    assert outputs(dut) == (0, 1, 0x1A5)
+    assert outputs(dut) == (0, 0, 1, 0x1A5)
 
 
 @cocotb.test()
@@ -361,9 +391,9 @@ async def test_frames_while_unselected(dut):
     host = await boot(dut)
     await write_both(host, 0x5A, 0x03)
     standing = outputs(dut)
-    assert standing == (0, 0, 0x35A)
+    assert standing == (0, 0, 0, 0x35A)
 
-    for value in byte_bits(write_cmd(SEL1), 0x0C):
+    for value in byte_bits(write_cmd(SEL1), 0x1C):
         dut.spi_mosi.value = value
         dut.spi_sclk.value = 1
         await Timer(host.half_period, "ns")
@@ -375,8 +405,8 @@ async def test_frames_while_unselected(dut):
     assert dut.miso_o.value == 0
 
     # Nor did the shadow
-    check_write(await host.xfer(write_cmd(SEL1), 0x0C))
-    assert outputs(dut) == (1, 1, 0x05A)
+    check_write(await host.xfer(write_cmd(SEL1), 0x1C))
+    assert outputs(dut) == (1, 1, 1, 0x05A)
 
 
 @cocotb.test()
@@ -389,16 +419,16 @@ async def test_fastest_sclk_across_clock_phases(dut):
         sel0, sel1 = rng.randrange(256), rng.randrange(256)
         await write_both(host, sel0, sel1)
         check_read(await host.xfer(read_cmd(SEL0), 0x00), sel0)
-        check_read(await host.xfer(read_cmd(SEL1), 0x00), sel1 & 0x0F)
+        check_read(await host.xfer(read_cmd(SEL1), 0x00), sel1 & 0x1F)
 
 
 @cocotb.test()
 async def test_slower_sclk(dut):
     """A slower SPI_SCLK works as well."""
     host = await boot(dut, sclk_cycles=40, phase_ns=3)
-    await write_both(host, 0xC7, 0x0E)
+    await write_both(host, 0xC7, 0x1E)
     check_read(await host.xfer(read_cmd(SEL0), 0x00), 0xC7)
-    check_read(await host.xfer(read_cmd(SEL1), 0x00), 0x0E)
+    check_read(await host.xfer(read_cmd(SEL1), 0x00), 0x1E)
 
 
 def sel_reg_runner():

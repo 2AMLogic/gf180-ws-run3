@@ -2,10 +2,10 @@
 //
 // sel_reg: select register for the device-characterization block.
 //
-// A serial-bus slave that turns the bus frames into the block's 12 parallel
-// selection inputs: ADDR[9:0], MEAS_EN and RO_EN. The bus is SPI mode 0
-// (CPOL = 0, CPHA = 0), MSB first, with the antifuse controller's register-map
-// encoding so one host driver serves both blocks:
+// A serial-bus slave that turns the bus frames into the block's 13 parallel
+// selection inputs: ADDR[9:0], MEAS_EN, RO_EN and RO_READ. The bus is SPI
+// mode 0 (CPOL = 0, CPHA = 0), MSB first, with the antifuse controller's
+// register-map encoding so one host driver serves both blocks:
 //
 //   frame        one CS_N_SEL-low frame of 16 SPI_SCLK pulses, MSB first:
 //                command byte, then data byte
@@ -14,11 +14,12 @@
 //   | Addr  | Name | R/W | Reset | Contents                                  |
 //   |-------|------|-----|-------|-------------------------------------------|
 //   | 0x00  | SEL0 | R/W | 0x00  | ADDR[7:0]                                 |
-//   | 0x01  | SEL1 | R/W | 0x00  | [3:0] = {RO_EN, MEAS_EN, ADDR[9:8]}        |
-//   |       |      |     |       | [7:4] read 0, ignored on write            |
+//   | 0x01  | SEL1 | R/W | 0x00  | [4] = RO_READ                             |
+//   |       |      |     |       | [3:0] = {RO_EN, MEAS_EN, ADDR[9:8]}       |
+//   |       |      |     |       | [7:5] read 0, ignored on write            |
 //
 //   SEL0 write   loads a shadow byte only; the outputs do not move.
-//   SEL1 write   copies the shadow and the new upper bits to the 12 outputs
+//   SEL1 write   copies the shadow and the new upper bits to the 13 outputs
 //                in one CLK edge: the CLK edge that recognizes the 16th
 //                SPI_SCLK rising edge of the frame.
 //   Readback     returns the committed output value, not the shadow.
@@ -30,6 +31,12 @@
 //                falls until 1 to 2 CLK cycles after it rises, high-Z the rest
 //                of the time; 0 during the command byte and for a whole write
 //                frame, the read byte shifted out on SPI_SCLK falling edges.
+//
+// RO_READ is cryo-char's oscillator receiver-mode select (its complement
+// read_b is made on die): 0, the reset default, isolates the receiver for the
+// supply-current measurement and 1 passes the oscillator to the frequency
+// readout. RO_EN is independent of it and starts the oscillator in either
+// mode.
 //
 // Clocking: all logic runs in the CLK domain. SPI_SCLK, SPI_MOSI and CS_N_SEL
 // are asynchronous inputs; each passes a two-flop synchronizer and SPI_SCLK
@@ -58,7 +65,8 @@ module sel_reg (
 
     output wire [9:0] addr_o,    // ADDR[9:0], committed
     output wire       meas_en_o, // MEAS_EN, committed
-    output wire       ro_en_o    // RO_EN, committed
+    output wire       ro_en_o,   // RO_EN, committed
+    output wire       ro_read_o  // RO_READ, committed
 );
 
     localparam [4:0] FRAME_RISING_EDGES = 5'd16;
@@ -108,7 +116,8 @@ module sel_reg (
 
     // Register state
     logic [7:0]  shadow_sel0;  // SEL0 shadow: ADDR[7:0] waiting for a SEL1 write
-    logic [11:0] sel_q;        // committed outputs {RO_EN, MEAS_EN, ADDR[9:8], ADDR[7:0]}
+    logic [12:0] sel_q;        // committed outputs {RO_READ, RO_EN, MEAS_EN,
+                               // ADDR[9:8], ADDR[7:0]}
 
     // The byte arriving on a rising edge: the command byte on the 8th, the data byte on the 16th
     wire [7:0] rx_byte = {rx_shift[6:0], mosi_sync};
@@ -116,7 +125,7 @@ module sel_reg (
     function automatic [7:0] read_data(input logic [6:0] addr);
         case (addr)
             7'h00:   read_data = sel_q[7:0];
-            7'h01:   read_data = {4'b0000, sel_q[11:8]};
+            7'h01:   read_data = {3'b000, sel_q[12:8]};
             default: read_data = 8'h00;
         endcase
     endfunction
@@ -151,7 +160,7 @@ module sel_reg (
                 // 16th rising edge: a write frame is complete, commit it
                 case (cmd_q[6:0])
                     7'h00:   shadow_sel0 <= rx_byte;
-                    7'h01:   sel_q       <= {rx_byte[3:0], shadow_sel0};
+                    7'h01:   sel_q       <= {rx_byte[4:0], shadow_sel0};
                     default: ;
                 endcase
             end
@@ -165,7 +174,7 @@ module sel_reg (
     assign miso_o  = miso_q;
     assign miso_oe = ~cs_n_sync;
 
-    assign {ro_en_o, meas_en_o, addr_o} = sel_q;
+    assign {ro_read_o, ro_en_o, meas_en_o, addr_o} = sel_q;
 
 endmodule
 
