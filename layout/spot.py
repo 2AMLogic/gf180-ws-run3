@@ -20,6 +20,13 @@ under a 28800 s cap: an integration precheck, on a die with blocks in it,
 asks for it. ``heavylong`` runs on Spot capacity only, so ``submit`` refuses
 it together with ``--on-demand`` before staging anything.
 
+The precheck runs in COB mode (``--cob``, the default, issue #13): the die
+ships chip-on-board, so ``precheck.py`` adds ``KLayout.CheckPadMask``, which
+needs a pad opening on 37/0 at every position of the slot's golden mask, and
+checks that the ID cells sit where the template places them. ``--no-cob`` opts
+out for a run that is never the die's: ``record --is-die`` and ``is-die``
+refuse a precheck record whose pad mask check did not pass.
+
 The tarball is ``git archive`` of a committed HEAD plus the upstream trees at
 their pinned commits (``layout/vendor/``) and, for a precheck, the GDS under
 test (``layout/precheck/in/``). Scratch never enters git: it all lives under
@@ -428,7 +435,14 @@ def build_parser() -> argparse.ArgumentParser:
         if stage == "precheck":
             submit_p.add_argument("--gds", required=True)
             submit_p.add_argument("--label", required=True)
-            submit_p.add_argument("--cob", action="store_true")
+            submit_p.add_argument(
+                "--cob",
+                action=argparse.BooleanOptionalAction,
+                default=True,
+                help="run the COB checks (default): the die ships chip-on-board, "
+                "so every precheck checks the pad openings against the slot's "
+                "golden mask; --no-cob is for a run that is never the die's",
+            )
             submit_p.add_argument("--id", default="FFFFFFFF")
             submit_p.add_argument("--threads", default="")
             submit_p.add_argument("--workers", default="")

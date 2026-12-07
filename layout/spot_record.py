@@ -5,7 +5,8 @@ Sibling to ``layout/spot.py`` (staging, submission and collection): this module
 verifies collected Spot shards, writes append-only evidence records via
 ``layout.records``, recovers submit records for groups submitted from another
 checkout, and updates ``layout/die.json`` on ``--as-die`` / ``--is-die`` and
-by ``is-die``.
+by ``is-die``. A precheck record becomes the die's only if it ran in COB mode
+and passed the pad-opening check (:func:`cob_problems`, issue #13).
 
 A record carries numbered placeholders, not the cloud identifiers its shard
 brings back (issue gf180-cryo-char#321): see :class:`Redaction`.
@@ -260,6 +261,8 @@ def _precheck_fields(out: Path, staged: dict, result: dict, bundle: Path, args) 
         "wall_seconds",
         "image",
         "run_tag",
+        "golden_mask",
+        "pad_mask",
     ):
         fields[key] = job.get(key)
     return fields
@@ -307,10 +310,46 @@ def _die_from_build(record: dict) -> None:
     )
 
 
+PAD_MASK_LOG = "klayout-checkpadmask.log"
+PAD_MASK_SUCCESS = "Success: Pad mask matches!"
+
+
+def cob_problems(record: dict) -> list[str]:
+    """Why a precheck record cannot be the die's. The die ships chip-on-board,
+    so its precheck ran in COB mode and passed the pad-opening check; a record
+    without that is evidence of another kind of run, not of this die (issue
+    #13). The pass is read back from the step's own log, not taken from the
+    summary alone."""
+    problems = []
+    if (record.get("options") or {}).get("cob") is not True:
+        problems.append("it did not run in COB mode (options.cob is not true)")
+    pad_mask = record.get("pad_mask") or {}
+    status = pad_mask.get("status")
+    if status != "pass":
+        problems.append(f"its pad mask check did not pass (status {status!r})")
+        return problems
+    log = (
+        spot.STAGES["precheck"]["records"]
+        / record["record_id"]
+        / "flow"
+        / str(pad_mask.get("step_dir"))
+        / PAD_MASK_LOG
+    )
+    text = (_text(log) or "") if log.is_file() else ""
+    if PAD_MASK_SUCCESS not in text:
+        problems.append(f"{log.name} does not report a matching pad mask")
+    return problems
+
+
 def _die_prechecked_by(record: dict) -> None:
     """``--is-die``: ``die.json`` names this record as the die's precheck."""
     if record["status"] != "pass":
         return
+    if problems := cob_problems(record):
+        raise spot.DriverError(
+            "the die ships chip-on-board, so its precheck record must have passed "
+            "the COB checks, and this one did not: " + "; ".join(problems)
+        )
     die = spot.load_json(DIE)
     if not die:
         raise spot.DriverError("there is no layout/die.json to point at this record")
