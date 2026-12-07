@@ -26,6 +26,17 @@ if { $::env(CLOCK_PORT) == $::env(CLOCK_NET) } {
 puts "\[INFO] Using clock $clock_port…"
 create_clock {*}$port_args -name $clock_port -period $::env(CLOCK_PERIOD)
 
+# On-die self-test loop: cbcm_drive.phi1 clocks freq_counter channel 0's
+# asynchronous Gray/Johnson counter (`gen_osc[0].osc_j_ch` -> `j_meta` 2-FF CDC).
+set cbcm_phi1_drv [get_pins -quiet -of_objects [get_nets -quiet {*cbcm_phi1}] -filter "direction == output"]
+if { [llength $cbcm_phi1_drv] == 1 } {
+    puts "\[INFO] Using on-die oscillator clock cbcm_phi1_clk…"
+    create_clock $cbcm_phi1_drv -name cbcm_phi1_clk -period 4.0
+    set_clock_groups -asynchronous \
+        -group [get_clocks $clock_port] \
+        -group [get_clocks cbcm_phi1_clk]
+}
+
 set input_delay_value [expr $::env(CLOCK_PERIOD) * $::env(IO_DELAY_CONSTRAINT) / 100]
 set output_delay_value [expr $::env(CLOCK_PERIOD) * $::env(IO_DELAY_CONSTRAINT) / 100]
 puts "\[INFO] Setting output delay to: $output_delay_value"

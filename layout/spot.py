@@ -3,8 +3,8 @@
 Two heavy runs live here. Both run on the Spot batch fleet as ``repo-script``
 jobs on the heavy image, never on the submitting host:
 
-  build      the pinned wafer.space template -> chip_top.gds  (layout/build.sh)
-  precheck   the pinned wafer.space precheck on one GDS        (layout/precheck/run.sh)
+  build      this repository's committed die -> chip_top.gds  (layout/build.sh)
+  precheck   the pinned wafer.space precheck on one GDS       (layout/precheck/run.sh)
 
 Each is driven in separate steps so no single command outlives a shell:
 
@@ -27,10 +27,10 @@ checks that the ID cells sit where the template places them. ``--no-cob`` opts
 out for a run that is never the die's: ``record --is-die`` and ``is-die``
 refuse a precheck record whose pad mask check did not pass.
 
-The tarball is ``git archive`` of a committed HEAD plus the upstream trees at
-their pinned commits (``layout/vendor/``) and, for a precheck, the GDS under
-test (``layout/precheck/in/``). Scratch never enters git: it all lives under
-``layout/_work/``.
+The tarball is ``git archive`` of the stage's committed inputs at HEAD
+(``BUILD_PATHS`` for a build; ``layout/`` plus ``layout/vendor/precheck`` and
+the GDS under test under ``layout/precheck/in/`` for a precheck). Scratch never
+enters git: it all lives under ``layout/_work/``.
 
 A group may be submitted from one checkout and collected and recorded from
 another: the submit record ``record`` reads is then rebuilt from the collected
@@ -69,13 +69,26 @@ SUBMITTER = Path(
     or Path.home() / "GitHub/2am/infra/aws/repo-script-submit.py"
 )
 VENDOR = "layout/vendor"
+BUILD_PATHS = (
+    "Makefile",
+    "flake.lock",
+    "flake.nix",
+    "ip",
+    "layout",
+    "librelane",
+    "shell.nix",
+    "src",
+)
 STAGES = {
     "build": {
         "script": "layout/jobs/build.sh",
         "output": "build/out",
         "records": LAYOUT_DIR / "build" / "records",
         "schema": records.SCHEMA_BUILD,
-        "upstream": "template",
+        "upstream": None,
+        "label": "die",
+        "paths": BUILD_PATHS,
+        "clean": BUILD_PATHS,
         "evidence": (
             "console.log",
             "build.json",
@@ -199,20 +212,21 @@ def stage_tarball(
     with tempfile.TemporaryDirectory() as tmp:
         bare = Path(tmp) / "source.tar"
         git("archive", "--format=tar", "-o", str(bare), commit, *paths)
-        with tarfile.open(bare, "a") as tar:
-            for prefix, (clone, sha) in vendors.items():
-                data = subprocess.run(
-                    ["git", "-C", str(clone), "archive", "--format=tar", sha],
-                    check=True,
-                    stdout=subprocess.PIPE,
-                ).stdout
-                with tarfile.open(fileobj=io.BytesIO(data)) as source:
-                    for member in source.getmembers():
-                        member.name = f"{prefix}/{member.name}"
-                        stream = source.extractfile(member) if member.isfile() else None
-                        tar.addfile(member, stream)
-            for name, path in extra.items():
-                tar.add(path, arcname=name)
+        if vendors or extra:
+            with tarfile.open(bare, "a") as tar:
+                for prefix, (clone, sha) in vendors.items():
+                    data = subprocess.run(
+                        ["git", "-C", str(clone), "archive", "--format=tar", sha],
+                        check=True,
+                        stdout=subprocess.PIPE,
+                    ).stdout
+                    with tarfile.open(fileobj=io.BytesIO(data)) as source:
+                        for member in source.getmembers():
+                            member.name = f"{prefix}/{member.name}"
+                            stream = source.extractfile(member) if member.isfile() else None
+                            tar.addfile(member, stream)
+                for name, path in extra.items():
+                    tar.add(path, arcname=name)
         with (
             open(bare, "rb") as source,
             open(dest, "wb") as raw,
@@ -289,7 +303,11 @@ def cmd_submit(stage: str, args: argparse.Namespace) -> int:
     }
     if stage == "precheck":
         job_args = _stage_precheck(args, extra, staged)
-    vendors = {f"{VENDOR}/{spec['upstream']}": upstream(spec["upstream"], pins)}
+    vendors = (
+        {f"{VENDOR}/{spec['upstream']}": upstream(spec["upstream"], pins)}
+        if spec.get("upstream")
+        else {}
+    )
     tarball = WORK_DIR / "tarballs" / f"{group}.tar.gz"
     staged["tarball_sha256"] = stage_tarball(
         commit, vendors, extra, tarball, paths=spec.get("paths", ARCHIVE_PATHS)
@@ -457,7 +475,7 @@ def build_parser() -> argparse.ArgumentParser:
         record_p.add_argument("shard")
         record_p.add_argument("--group", default="")
         if stage == "build":
-            record_p.add_argument("--label", help="defaults to the submitted pad plan or template")
+            record_p.add_argument("--label", help="defaults to die")
             record_p.add_argument("--no-artifact", action="store_true")
             record_p.add_argument("--as-die", action="store_true")
         elif stage in IS_DIE_STAGES:

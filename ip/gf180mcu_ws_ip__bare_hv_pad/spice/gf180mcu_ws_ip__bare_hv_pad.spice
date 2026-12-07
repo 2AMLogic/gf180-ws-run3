@@ -1,0 +1,4 @@
+* SPDX-License-Identifier: Apache-2.0
+* Bare high-voltage bond pad with continuous IO-ring rails and no pad clamp.
+.SUBCKT gf180mcu_ws_ip__bare_hv_pad PAD DVDD DVSS VDD VSS
+.ENDS

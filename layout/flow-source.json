@@ -49,26 +49,26 @@
     {
       "path": "layout/jobs/precheck.sh",
       "source_path": "layout/jobs/precheck.sh",
-      "kind": "comments",
-      "change": "comment text only: the source repository's issue reference is prefixed with its name",
+      "kind": "edited",
+      "change": "comment text as above. Changed after the copy (2026-12-07, #2): default worker sizing uses 3 GiB per worker (measured peak 1.8 GiB) and raises the worker ceiling from 8 to 32 for 32-vCPU Spot instances",
       "source_sha256": "b03839bb4d0c0fa5a362d99541c07724afc01583273295cfd998e91e940e3293",
-      "sha256": "c521fb33d03be814f4955a1ad77aa8ba13d2274bff4d3781740fd3c0b0c27f06"
+      "sha256": "61dc181777f23184cb5e681acdbfeb3d872834baeed67a2863040949205a5421"
     },
     {
       "path": "layout/jobs/build.sh",
       "source_path": "layout/jobs/build.sh",
       "kind": "edited",
-      "change": "the source repository's pad-plan variant (--north-analog) is removed with its patch digest; comments as above. Removed after the copy (2026-12-07, #35): the --probe branch and the argument parse that read it; the script runs the flow only and takes no argument",
+      "change": "the source repository's pad-plan variant (--north-analog) is removed with its patch digest; comments as above. Removed after the copy (2026-12-07, #35): the --probe branch and the argument parse that read it; the script runs the flow only and takes no argument. Changed after the copy (2026-12-07, #2): ws_bootstrap, make, final/gds/chip_top.gds and librelane/runs run at the staged source root (.) instead of layout/vendor/template, make runs librelane-fast (deferring duplicate DRC, density and antenna checks to precheck), and any KLayout.Render PNG is copied to build/out/chip_top.png alongside chip_top.gds",
       "source_sha256": "ca0ea7c58ea2eda6442805edec935e53c34753db70d8ccfd07ea37d166613f05",
-      "sha256": "9a18bb273674b5c13c0225cf251dd2c313afc745f5d530ef035d5c95f116c2ef"
+      "sha256": "5b6b64b5629b8b7151ac1b29c37c8488de94dbccd9fdba73fe54d50ccd8f0121"
     },
     {
       "path": "layout/jobs/summary.py",
       "source_path": "layout/jobs/summary.py",
       "kind": "edited",
-      "change": "the die-check and re-route summaries and the pad-plan digest are removed with an import they alone used; comments as above. Removed after the copy (2026-12-07, #35): the build summary's probe argument and its pass and probe fields, which could not vary once the probe was gone. Added after the copy (2026-12-07, #13): the precheck summary names the slot's golden pad mask (path, sha256 and the precheck commit it shipped at) and reads the COB pad mask step's verdict from that step's own log (golden_mask and pad_mask), so a record carries what KLayout.CheckPadMask ran against",
+      "change": "the die-check and re-route summaries and the pad-plan digest are removed with an import they alone used; comments as above. Removed after the copy (2026-12-07, #35): the build summary's probe argument and its pass and probe fields, which could not vary once the probe was gone. Added after the copy (2026-12-07, #13): the precheck summary names the slot's golden pad mask (path, sha256 and the precheck commit it shipped at) and reads the COB pad mask step's verdict from that step's own log (golden_mask and pad_mask), so a record carries what KLayout.CheckPadMask ran against. Changed after the copy (2026-12-07, #2): observed_open_pdks takes the job's tree path (REPO_ROOT for a build, layout/vendor/precheck for a precheck) and build.json drops template_commit now that build.sh builds this repository's tree",
       "source_sha256": "1aa0d9571948b220279d04f3b396eebcb4ca28393cfbba7727d496e125ead46a",
-      "sha256": "f8135a565bdabdc3348f4f063026e1efb68b845c788683465c7b5872b8a87ec0"
+      "sha256": "441040789ac463a35a88bef4b7ab852882f14179efdc9b0b287097d8b3c5607f"
     },
     {
       "path": "layout/records.py",
@@ -90,17 +90,17 @@
       "path": "layout/spot.py",
       "source_path": "layout/spot.py",
       "kind": "edited",
-      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes. Removed after the copy (2026-12-07, #35): the build stage's submit no longer takes --probe. The copy had kept the flag but not the source's expression that forwarded it to the build's shard arguments, so it staged a full build; the flag is removed, not wired. Added after the copy (2026-12-07, #13): a precheck submit runs the COB checks by default (--cob is the default and --no-cob the opt-out), because the die ships chip-on-board; the shard's argument list carries --cob unless the run is marked as never the die's",
+      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes. Removed after the copy (2026-12-07, #35): the build stage's submit no longer takes --probe. The copy had kept the flag but not the source's expression that forwarded it to the build's shard arguments, so it staged a full build; the flag is removed, not wired. Added after the copy (2026-12-07, #13): a precheck submit runs the COB checks by default (--cob is the default and --no-cob the opt-out), because the die ships chip-on-board; the shard's argument list carries --cob unless the run is marked as never the die's. Changed after the copy (2026-12-07, #2): STAGES['build'] sets paths and clean to BUILD_PATHS (Makefile, flake.lock, flake.nix, ip, layout, librelane, shell.nix, src), upstream to None and default label to die, cmd_submit skips vendoring when upstream is None, and stage_tarball skips tarfile append mode when vendors and extra are both empty",
       "source_sha256": "e71fc1ef1848b52a1894f43908fe005e802f1ebef9f0b86e6d0de006e23455f9",
-      "sha256": "4e9eab85c92a9edf2e385ba437d5026bc6220fc593865545f5ee0279e2371c51"
+      "sha256": "1f9ac1a09b4c9fd6762e07440f95dfe836a25a2522f7af64365ccfcc366eed32"
     },
     {
       "path": "layout/spot_record.py",
       "source_path": "layout/spot_record.py",
       "kind": "edited",
-      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above. Removed after the copy (2026-12-07, #35): the build record no longer reads the job's pass field, which the build summary no longer writes. Removed after the copy (2026-12-07, #41): an uncalled private helper that swallowed a shard's invalid JSON and returned an empty object; its docstring promised a partial-JSON tolerance collect does not have, since shard JSON is read through spot.load_json, which raises on invalid JSON. Added after the copy (2026-12-07, #13): the precheck record carries the job summary's golden_mask and pad_mask, and record --is-die and is-die refuse a precheck record that did not run in COB mode or whose pad mask step did not pass (cob_problems reads the pass back from the step's log)",
+      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above. Removed after the copy (2026-12-07, #35): the build record no longer reads the job's pass field, which the build summary no longer writes. Removed after the copy (2026-12-07, #41): an uncalled private helper that swallowed a shard's invalid JSON and returned an empty object; its docstring promised a partial-JSON tolerance collect does not have, since shard JSON is read through spot.load_json, which raises on invalid JSON. Added after the copy (2026-12-07, #13): the precheck record carries the job summary's golden_mask and pad_mask, and record --is-die and is-die refuse a precheck record that did not run in COB mode or whose pad mask step did not pass (cob_problems reads the pass back from the step's log). Changed after the copy (2026-12-07, #2): a build record's default label comes from STAGES['build']['label'] ('die') instead of 'template'",
       "source_sha256": "dc7ec0a6964160b36b9738d7a53a6cb4e654c588fdc4fa0d3ffb638b4d7171fc",
-      "sha256": "506e8b943cf5c9f518f66f29a29ac4057d467242f481899ed6f7866536cdc7d7"
+      "sha256": "c505b0ff8e2e6151f3daabd6f975eb702a09564a3e35a5ca3b6417be07bbf0e9"
     }
   ]
 }
