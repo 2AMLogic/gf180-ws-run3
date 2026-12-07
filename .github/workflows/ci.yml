@@ -69,6 +69,22 @@ jobs:
         if: success() || failure()
         run: |
           nix develop --command make sel-reg-synth
+      - name: Run freq_counter RTL simulation
+        if: success() || failure()
+        run: |
+          nix develop --command make freq-counter-test
+      - name: Synthesize freq_counter and check its timing
+        if: success() || failure()
+        run: |
+          nix develop --command make freq-counter-synth
+      - name: Run cbcm_drive RTL simulation
+        if: success() || failure()
+        run: |
+          nix develop --command make cbcm-drive-test
+      - name: Synthesize cbcm_drive and check its timing
+        if: success() || failure()
+        run: |
+          nix develop --command make cbcm-drive-synth
   board-pinmap:
     runs-on: ubuntu-latest
     name: Board pin map

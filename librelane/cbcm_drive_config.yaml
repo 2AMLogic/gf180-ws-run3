@@ -1,0 +1,37 @@
+# Standalone check of src/cbcm_drive.sv: lint, synthesis and multi-corner
+# static timing at the 25 MHz die clock. No floorplan, placement or routing,
+# so nothing here touches the chip_top flow. Run it with `make cbcm-drive-synth`.
+meta:
+  version: 3
+  flow:
+    - Verilator.Lint
+    - Checker.LintTimingConstructs
+    - Checker.LintErrors
+    - Checker.LintWarnings
+    - Yosys.JsonHeader
+    - Yosys.Synthesis
+    - Checker.YosysUnmappedCells
+    - Checker.YosysSynthChecks
+    - Checker.NetlistAssignStatements
+    - OpenROAD.CheckSDCFiles
+    - OpenROAD.STAPrePNR
+    - Checker.SetupViolations
+    - Checker.HoldViolations
+
+DESIGN_NAME: cbcm_drive
+VERILOG_FILES:
+- dir::../src/cbcm_drive.sv
+
+# SDC files
+PNR_SDC_FILE: dir::cbcm_drive.sdc
+SIGNOFF_SDC_FILE: dir::cbcm_drive.sdc
+FALLBACK_SDC: dir::cbcm_drive.sdc
+
+# Clock: the 25 MHz die clock, as in config.yaml
+CLOCK_PORT: clk
+CLOCK_NET: clk
+CLOCK_PERIOD: 40
+
+# Two timing corners at a time: the block is small, the default would use
+# every core of the machine
+STA_THREADS: 2

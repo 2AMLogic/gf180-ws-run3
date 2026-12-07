@@ -1,4 +1,5 @@
 """Pin the selection rules of floorplan/optimize.py on a small fixed table."""
+
 import sys
 import unittest
 from pathlib import Path
@@ -9,10 +10,19 @@ import optimize  # noqa: E402
 
 
 def row(id, area, pads, value, requires=""):
-    r = {"id": id, "area_mm2": str(area), "ring_pads": str(pads),
-         "decides": str(value), "novel": "0", "power": "0", "ready": "1",
-         "requires": requires}
-    r["area"] = float(area); r["pads"] = pads; r["value"] = float(value)
+    r = {
+        "id": id,
+        "area_mm2": str(area),
+        "ring_pads": str(pads),
+        "decides": str(value),
+        "novel": "0",
+        "power": "0",
+        "ready": "1",
+        "requires": requires,
+    }
+    r["area"] = float(area)
+    r["pads"] = pads
+    r["value"] = float(value)
     r["req"] = [x for x in requires.split(";") if x]
     return r
 
@@ -37,10 +47,14 @@ class SolveTest(unittest.TestCase):
         for r in rows:
             self.assertTrue(set(r["req"]) <= ids, r["id"])
         _, sel, area, pads = optimize.solve(
-            rows, optimize.CORE_MM2 * optimize.FILL,
-            optimize.SIGNAL_PADS - optimize.SHARED_PADS)
+            rows,
+            optimize.CORE_MM2 * optimize.FILL,
+            optimize.SIGNAL_PADS - optimize.SHARED_PADS,
+        )
         self.assertLessEqual(area, optimize.CORE_MM2 * optimize.FILL)
         self.assertIn("sel-reg", sel)  # cryo-char infrastructure requires it
+        self.assertIn("freq-cnt", sel)  # cryo-char RO and rf-char require it
+        self.assertIn("cbcm-drv", sel)  # rf-char CBCM structures require it
 
 
 if __name__ == "__main__":
