@@ -58,17 +58,17 @@
       "path": "layout/jobs/build.sh",
       "source_path": "layout/jobs/build.sh",
       "kind": "edited",
-      "change": "the source repository's pad-plan variant (--north-analog) is removed with its patch digest; comments as above",
+      "change": "the source repository's pad-plan variant (--north-analog) is removed with its patch digest; comments as above. Removed after the copy (2026-12-07, #35): the --probe branch and the argument parse that read it; the script runs the flow only and takes no argument",
       "source_sha256": "ca0ea7c58ea2eda6442805edec935e53c34753db70d8ccfd07ea37d166613f05",
-      "sha256": "d0fbc7c5c7a02ca36f7abd3123fae102bcafd76113ec63db3123d3551c7d2b96"
+      "sha256": "9a18bb273674b5c13c0225cf251dd2c313afc745f5d530ef035d5c95f116c2ef"
     },
     {
       "path": "layout/jobs/summary.py",
       "source_path": "layout/jobs/summary.py",
       "kind": "edited",
-      "change": "the die-check and re-route summaries and the pad-plan digest are removed with an import they alone used; comments as above",
+      "change": "the die-check and re-route summaries and the pad-plan digest are removed with an import they alone used; comments as above. Removed after the copy (2026-12-07, #35): the build summary's probe argument and its pass and probe fields, which could not vary once the probe was gone",
       "source_sha256": "1aa0d9571948b220279d04f3b396eebcb4ca28393cfbba7727d496e125ead46a",
-      "sha256": "f3b7405d12aa10e540f00ededc7172f08817af14d65b1bb24e15f6119eb198f2"
+      "sha256": "6e0c667ae2dccfccb8d5ab07260027e549055f69ffcb5d7df69006330c55ee92"
     },
     {
       "path": "layout/records.py",
@@ -90,17 +90,17 @@
       "path": "layout/spot.py",
       "source_path": "layout/spot.py",
       "kind": "edited",
-      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes",
+      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes. Removed after the copy (2026-12-07, #35): the build stage's submit no longer takes --probe. The copy had kept the flag but not the source's expression that forwarded it to the build's shard arguments, so it staged a full build; the flag is removed, not wired",
       "source_sha256": "e71fc1ef1848b52a1894f43908fe005e802f1ebef9f0b86e6d0de006e23455f9",
-      "sha256": "3588f87747c4dafa22907d2c3f0f0f34b2fc0cd4870ba230346b9599c147a434"
+      "sha256": "aecb80effbcd6f612e6646cfd0ee875803340f82070639f3f7c3a71e213535e8"
     },
     {
       "path": "layout/spot_record.py",
       "source_path": "layout/spot_record.py",
       "kind": "edited",
-      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above",
+      "change": "the build and precheck field builders only: die-check, fill and re-route records, the pad-plan checks and die.json's die-check pointer are removed; comments as above. Removed after the copy (2026-12-07, #35): the build record no longer reads the job's pass field, which the build summary no longer writes",
       "source_sha256": "dc7ec0a6964160b36b9738d7a53a6cb4e654c588fdc4fa0d3ffb638b4d7171fc",
-      "sha256": "97791146c96f1fa90f952d4f9917fafaf899753b60ff03761ea59b128159acf6"
+      "sha256": "2140487d5df1494f943dd88951ae3d542801f2369a0e003bf389ab922ef2f80e"
     }
   ]
 }
