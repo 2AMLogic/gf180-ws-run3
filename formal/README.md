@@ -6,7 +6,9 @@ Dual-layer machine-checked formal verification for the Release A.0 digital spine
 [src/chip_core.sv](../src/chip_core.sv)) and Release A.1 peripheral digital blocks
 ([formal/rtl_a1/current_adc_ctrl.sv](rtl_a1/current_adc_ctrl.sv),
 [formal/rtl_a1/current_adc_aux_regs.sv](rtl_a1/current_adc_aux_regs.sv),
-[formal/rtl_a1/rf_sel_reg.sv](rtl_a1/rf_sel_reg.sv)).
+[formal/rtl_a1/rf_sel_reg.sv](rtl_a1/rf_sel_reg.sv),
+[formal/rtl_a1/efuse_spi_bridge.sv](rtl_a1/efuse_spi_bridge.sv),
+[formal/rtl_a1/chip_core_a1.sv](rtl_a1/chip_core_a1.sv)).
 
 ## Running
 

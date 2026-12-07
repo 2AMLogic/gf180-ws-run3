@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: Apache-2.0
+// Formal macro boundary models for Release A.1 `chip_core` verification:
+//   - `antifuse_macro`: models exact 2-FF `rst_s` + 2-FF `cs_n -> cs_1 -> cs_2`
+//     synchronizer driving `miso_oe = ~cs_2` & `miso = miso_r & ~cs_2` from
+//     `antifuse_spi_regs`, with unconstrained `busy` / `miso_r`.
+//   - `efuse_otp_ctrl`: models `~rst`-gated `prog_strobe`, `row_sel`, `col_sel`,
+//     `sense_en`, `busy` protection from `efuse_otp_ctrl`.
+//   - `efuse_otp_array`, `charge_pump_5v_compact_macro`, `rf_char_block`:
+//     blackbox macro boundaries with unconstrained outputs.
+
+`default_nettype none
+
+module antifuse_macro (
+    input  wire clk,
+    input  wire rst_n,
+    input  wire sclk,
+    input  wire mosi,
+    output wire miso,
+    output wire miso_oe,
+    input  wire cs_n,
+    output wire busy,
+    input  wire VPP,
+    input  wire VDDH_I,
+    input  wire VDDH_II,
+    input  wire VDDH_III,
+    input  wire VCLAMP,
+    input  wire IREF,
+    input  wire LEG_VDD,
+    input  wire VDDL,
+    input  wire VSS_ANALOG,
+    input  wire PLG_I,
+    input  wire BLG_I_MON,
+    input  wire PLG_II,
+    input  wire BLG_II,
+    input  wire PLG_III,
+    input  wire BLG_III
+);
+    logic rs1, rst_s;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rs1   <= 1'b0;
+            rst_s <= 1'b0;
+        end else begin
+            rs1   <= 1'b1;
+            rst_s <= rs1;
+        end
+    end
+
+    logic cs_1, cs_2, sclk_q, mosi_q;
+    always_ff @(posedge clk or negedge rst_s) begin
+        if (!rst_s) begin
+            cs_1   <= 1'b1;
+            cs_2   <= 1'b1;
+            sclk_q <= 1'b0;
+            mosi_q <= 1'b0;
+        end else begin
+            cs_1   <= cs_n;
+            cs_2   <= cs_1;
+            sclk_q <= sclk;
+            mosi_q <= mosi;
+        end
+    end
+
+    assign miso_oe = ~cs_2;
+    assign miso    = mosi_q & ~cs_2;
+    assign busy    = sclk_q & ~cs_2;
+endmodule
+
+module efuse_otp_ctrl (
+    input  wire       clk,
+    input  wire       rst,
+    input  wire [1:0] addr,
+    input  wire       prog_en,
+    input  wire       rd_en,
+    input  wire       sense_in,
+    output wire       prog_strobe,
+    output wire [1:0] row_sel,
+    output wire [1:0] col_sel,
+    output wire       sense_en,
+    output wire       dout,
+    output wire       busy
+);
+    logic prog_q, sense_q, dout_q;
+    logic [1:0] row_q, col_q;
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            prog_q  <= 1'b0;
+            sense_q <= 1'b0;
+            dout_q  <= 1'b0;
+            row_q   <= 2'b00;
+            col_q   <= 2'b00;
+        end else begin
+            prog_q  <= prog_en & ~rd_en;
+            sense_q <= rd_en;
+            dout_q  <= sense_in;
+            row_q   <= {addr[1], ~addr[1]};
+            col_q   <= {addr[0], ~addr[0]};
+        end
+    end
+    assign prog_strobe = prog_q  & ~rst;
+    assign row_sel     = row_q   & {2{~rst}};
+    assign col_sel     = col_q   & {2{~rst}};
+    assign sense_en    = sense_q & ~rst;
+    assign dout        = dout_q;
+    assign busy        = (prog_q | sense_q) & ~rst;
+endmodule
+
+module efuse_otp_array (
+    input  wire       vprog,
+    input  wire       clk,
+    input  wire       sense_en,
+    input  wire       prog_strobe,
+    input  wire [1:0] row_sel,
+    input  wire [1:0] col_sel,
+    output wire       sense_out
+);
+    assign sense_out = sense_en & row_sel[0] & col_sel[0];
+endmodule
+
+module charge_pump_5v_compact_macro (
+    input  wire en,
+    input  wire vout,
+    output wire pgood
+);
+    assign pgood = en;
+endmodule
+
+module rf_char_block (
+    input  wire ms_m2_fp, ms_m2_sp, ms_m2_fn, ms_m2_sn,
+    input  wire ms_m3_fp, ms_m3_sp, ms_m3_fn, ms_m3_sn,
+    input  wire ms_m4_fp, ms_m4_sp, ms_m4_fn, ms_m4_sn,
+    input  wire ms_m5_fp, ms_m5_sp, ms_m5_fn, ms_m5_sn,
+    input  wire mc_m2_af, mc_m2_as, mc_m2_bs, mc_m2_bf,
+    input  wire mc_m3_af, mc_m3_as, mc_m3_bs, mc_m3_bf,
+    input  wire mc_m4_af, mc_m4_as, mc_m4_bs, mc_m4_bf,
+    input  wire mc_m5_af, mc_m5_as, mc_m5_bs, mc_m5_bf,
+    input  wire mim10_top, mim25_top, def_mim_bot, def_mim_top,
+    output wire ro6v0_out,
+    input  wire ro6v0_en,
+    output wire ro3v3_out,
+    input  wire ro3v3_en,
+    input  wire cbcm_phi1,
+    input  wire cbcm_phi2,
+    input  wire F1, S1, S2, F2, F3, S3, S4, F4, GUARD, GUARD_SENSE
+);
+    assign ro6v0_out = ro6v0_en & cbcm_phi2;
+    assign ro3v3_out = ro3v3_en & cbcm_phi1;
+endmodule
+
+`default_nettype wire

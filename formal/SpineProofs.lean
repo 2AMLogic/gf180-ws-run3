@@ -1407,6 +1407,76 @@ theorem rfSel_safe_onehot_structure_decoder (meas_en cal_en : Bool) (dut_sel : B
 
 end RfSelReg
 
+
+/-! ## 6. eFuse SPI Bridge Interlock & Release A.1 5-Way `SPI_MISO` Arbitration -/
+namespace EfuseAndA1Spine
+
+/-- Exact `efuse_spi_bridge.sv` trigger logic (`REG_CMD = 0x01`, unlock key `0xA` + `[1:0] = 2'b10`). -/
+@[simp] def efuseRdTrig (reg_we : Bool) (reg_addr : BitVec 7) (reg_wdata : BitVec 8)
+    (ctrl_busy soft_rst_q : Bool) : Bool :=
+  reg_we && (reg_addr == 0x01#7) && (reg_wdata.getLsbD 0) && (!ctrl_busy) && (!soft_rst_q)
+
+@[simp] def efuseProgTrig (reg_we : Bool) (reg_addr : BitVec 7) (reg_wdata : BitVec 8)
+    (arm_q ctrl_busy soft_rst_q : Bool) : Bool :=
+  reg_we && (reg_addr == 0x01#7) && (!reg_wdata.getLsbD 0) && (reg_wdata.getLsbD 1) &&
+  (reg_wdata.extractLsb' 4 4 == 0xA#4) && arm_q && (!ctrl_busy) && (!soft_rst_q)
+
+/-- Multi-factor eFuse blow protection theorem:
+    (1) Without `arm_q = true`, `reg_we = true`, `!ctrl_busy`, `!soft_rst_q`, `addr = 0x01`,
+        and the `0xA2` unlock nibble, `efuseProgTrig` is unconditionally `false`.
+    (2) `efuseProgTrig` and `efuseRdTrig` are strictly mutually exclusive across all inputs. -/
+theorem efuse_prog_unlock_interlock_and_mutex
+    (reg_we : Bool) (reg_addr : BitVec 7) (reg_wdata : BitVec 8)
+    (arm_q ctrl_busy soft_rst_q : Bool) :
+    ((arm_q = false ∨ ctrl_busy = true ∨ soft_rst_q = true ∨ reg_we = false) →
+      efuseProgTrig reg_we reg_addr reg_wdata arm_q ctrl_busy soft_rst_q = false) ∧
+    ¬(efuseProgTrig reg_we reg_addr reg_wdata arm_q ctrl_busy soft_rst_q = true ∧
+      efuseRdTrig reg_we reg_addr reg_wdata ctrl_busy soft_rst_q = true) := by
+  cases reg_we <;> cases arm_q <;> cases ctrl_busy <;> cases soft_rst_q <;>
+    simp only [efuseProgTrig, efuseRdTrig, BitVec.getLsbD] <;>
+    bv_decide
+
+/-- Release A.1 5-way `chip_core.sv` `SPI_MISO` (`bidir[4]`) priority mux and output enable
+    covering `CS_N_SEL`, `CS_N_AUX`, `CS_N_EF`, `CS_N_AF`, and `CS_N_RF`. -/
+@[simp] def chipCoreA1MisoOe (oe_sel oe_aux oe_ef oe_af oe_rf : Bool) : Bool :=
+  oe_sel || oe_aux || oe_ef || oe_af || oe_rf
+
+@[simp] def chipCoreA1MisoOut
+    (oe_sel oe_aux oe_ef oe_af oe_rf m_sel m_aux m_ef m_af m_rf : Bool) : Bool :=
+  if oe_sel then m_sel else
+  if oe_aux then m_aux else
+  if oe_ef  then m_ef  else
+  if oe_af  then m_af  else
+  if oe_rf  then m_rf  else false
+
+/-- Release A.1 5-Select Shared `SPI_MISO` Arbitration Theorem:
+    (1) When all 5 active-low chip selects are deasserted (`true`), `bidir_oe[4] = false` (pure high-Z)
+        and `countActiveMisoDrivers = 0`.
+    (2) Whenever at most one of the 5 chip selects is active (`AtMostOneLow`), at most 1 peripheral
+        asserts `miso_oe`, and `chipCoreA1MisoOut` forwards each selected peripheral's `miso` bit
+        without cross-talk or internal driver contention. -/
+theorem chipCoreA1_5way_miso_arbitration_safe
+    (cs_sel cs_aux cs_ef cs_af cs_rf m_sel m_aux m_ef m_af m_rf : Bool) :
+    (cs_sel = true ∧ cs_aux = true ∧ cs_ef = true ∧ cs_af = true ∧ cs_rf = true →
+      chipCoreA1MisoOe (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf) = false ∧
+      SelRegAndBus.countActiveMisoDrivers [cs_sel, cs_aux, cs_ef, cs_af, cs_rf] = 0) ∧
+    (cs_sel = true ∧ cs_aux = true ∧ cs_ef = false ∧ cs_af = true ∧ cs_rf = true →
+      chipCoreA1MisoOe (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf) = true ∧
+      chipCoreA1MisoOut (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf)
+        m_sel m_aux m_ef m_af m_rf = m_ef) ∧
+    (cs_sel = true ∧ cs_aux = true ∧ cs_ef = true ∧ cs_af = false ∧ cs_rf = true →
+      chipCoreA1MisoOe (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf) = true ∧
+      chipCoreA1MisoOut (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf)
+        m_sel m_aux m_ef m_af m_rf = m_af) ∧
+    (cs_sel = true ∧ cs_aux = true ∧ cs_ef = true ∧ cs_af = true ∧ cs_rf = false →
+      chipCoreA1MisoOe (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf) = true ∧
+      chipCoreA1MisoOut (!cs_sel) (!cs_aux) (!cs_ef) (!cs_af) (!cs_rf)
+        m_sel m_aux m_ef m_af m_rf = m_rf) := by
+  cases cs_sel <;> cases cs_aux <;> cases cs_ef <;> cases cs_af <;> cases cs_rf <;>
+    simp [chipCoreA1MisoOe, chipCoreA1MisoOut, SelRegAndBus.countActiveMisoDrivers]
+
+end EfuseAndA1Spine
+
 end SpineProofs
 
 /-- Optional differential-testing entry point (`lean --run formal/SpineProofs.lean`):

@@ -105,6 +105,9 @@ EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
     "rfSel_step_preserves_regs_unless_valid_commit",
     "rfSel_unbounded_aborted_trace_preserves_regs",
     "rfSel_safe_onehot_structure_decoder",
+    # Section 6: eFuse SPI bridge unlock interlock & A.1 5-way MISO arbitration
+    "efuse_prog_unlock_interlock_and_mutex",
+    "chipCoreA1_5way_miso_arbitration_safe",
 )
 
 
@@ -117,6 +120,7 @@ class SmtSuite:
     lowering: str
     proof_file: str
     expected_checks: tuple[str, ...]
+    verilog_defines: tuple[str, ...] = ()
 
 
 SMT_SUITES: tuple[SmtSuite, ...] = (
@@ -254,6 +258,49 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "rf_rtl_matches_lean_spec",
         ),
     ),
+    SmtSuite(
+        name="efuse_spi_bridge",
+        top="efuse_spi_bridge",
+        base_dir=RTL_A1_DIR,
+        sources=("../..//src/spi_reg_bridge.sv", "efuse_spi_bridge.sv"),
+        lowering="dffunmap",
+        proof_file="efuse_spi_bridge_proofs.smt2",
+        expected_checks=(
+            "efuse_reset_no_spurious_blow_and_tristate",
+            "efuse_invariant_inductive",
+            "efuse_no_spurious_prog_en_interlock",
+            "efuse_prog_and_rd_single_pulse_and_mutex",
+            "efuse_cs_high_tristate_and_no_cs_fall_glitch",
+            "efuse_sclk_high_on_cs_fall_no_spurious_edge",
+            "efuse_register_readback_and_id_e2",
+        ),
+    ),
+    SmtSuite(
+        name="chip_core_a1",
+        top="chip_core",
+        base_dir=RTL_A1_DIR,
+        sources=(
+            "../../src/sel_reg.sv",
+            "../../src/spi_reg_bridge.sv",
+            "../../src/cbcm_drive.sv",
+            "../../src/freq_counter.sv",
+            "efuse_spi_bridge.sv",
+            "rf_sel_reg_a1.sv",
+            "a1_macro_models.sv",
+            "chip_core_a1.sv",
+        ),
+        lowering="clk2fflogic",
+        proof_file="chip_core_a1_proofs.smt2",
+        expected_checks=(
+            "a1_core_pad_controls_iddq_safe",
+            "a1_core_5way_miso_priority_mux_contention_free",
+            "a1_core_all_5_cs_high_releases_miso_tristate",
+            "a1_core_reset_disables_efuse_blow_and_charge_pump",
+            "a1_core_patched_rf_sel_reg_clean_miso",
+            "a1_core_aux_pump_rf_observation_and_cbcm_gate",
+        ),
+        verilog_defines=("SLOT_1X1",),
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SmtSuite] = {s.name: s for s in SMT_SUITES}
@@ -351,6 +398,16 @@ FAULT_SPECS: dict[str, FaultSpec] = {
         mutated="end else if (csn_rise && shreg_in[15]) begin",
         expected_failing_check="rf_aborted_and_read_frames_preserve_registers",
         description="Commit aborted <16-bit SPI frames on CS_N_RF rise",
+    ),
+    "efuse_unarmed_blow": FaultSpec(
+        name="efuse_unarmed_blow",
+        suite="efuse_spi_bridge",
+        base_dir=RTL_A1_DIR,
+        target_file="efuse_spi_bridge.sv",
+        original="&& arm_q && !ctrl_busy && !soft_rst_q;",
+        mutated="&& !ctrl_busy && !soft_rst_q;",
+        expected_failing_check="efuse_no_spurious_prog_en_interlock",
+        description="Bypass CTRL.ARM gate allowing unarmed CMD write to pulse ctrl_prog_en",
     ),
 }
 
@@ -456,11 +513,14 @@ def run_yosys_z3_raw(
     smt_queries: str,
     yosys_bin: str,
     z3_bin: str,
+    verilog_defines: tuple[str, ...] = (),
 ) -> dict[str, str]:
     """Synthesize `src_paths` under `top` and evaluate `smt_queries` in Z3."""
+    def_flags = " ".join(f"-D{d}" for d in verilog_defines)
+    read_cmd = f"read_verilog -sv {def_flags} {' '.join(src_paths)}".strip()
     with tempfile.NamedTemporaryFile("w+", suffix=f"_{top}.smt2") as smt_file:
         yosys_script = (
-            f"read_verilog -sv {' '.join(src_paths)}; "
+            f"{read_cmd}; "
             f"prep -top {top} -nordff; "
             f"{lowering}; "
             f"write_smt2 -wires {smt_file.name}"
@@ -502,10 +562,11 @@ def run_smt_suite(
     t0 = time.perf_counter()
     src_paths: list[str] = []
     for src_name in suite.sources:
-        if source_overrides and src_name in source_overrides:
-            src_paths.append(str(source_overrides[src_name]))
+        base_name = Path(src_name).name
+        if source_overrides and base_name in source_overrides:
+            src_paths.append(str(source_overrides[base_name]))
         else:
-            src_paths.append(str(suite.base_dir / src_name))
+            src_paths.append(str((suite.base_dir / src_name).resolve()))
 
     proof_text = (SMT_DIR / suite.proof_file).read_text(encoding="utf-8")
     verdicts = run_yosys_z3_raw(
@@ -515,6 +576,7 @@ def run_smt_suite(
         smt_queries=proof_text,
         yosys_bin=yosys_bin,
         z3_bin=z3_bin,
+        verilog_defines=suite.verilog_defines,
     )
     missing = [c for c in suite.expected_checks if c not in verdicts]
     if missing:
