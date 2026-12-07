@@ -14,6 +14,7 @@ constexpr char kVendor[] = "2AMLogic";
 constexpr char kModel[] = "gf180-run3-testboard";
 constexpr char kFirmwareVersion[] = "0.1.0";
 
+constexpr uint32_t kClockSourceHz = 150000000U;
 constexpr uint32_t kPowerGoodTimeoutMs = 1000;
 constexpr uint32_t kPowerGoodPollMs = 10;
 constexpr uint32_t kResetLowMs = 1;
@@ -25,13 +26,21 @@ constexpr uint8_t kSelRegisterSel0 = 0x00;
 constexpr uint8_t kSelRegisterSel1 = 0x01;
 
 constexpr uint8_t kCurrentMonitorAddress = 0x40;
-constexpr uint8_t kShuntVoltageRegister = 0x03;
+constexpr uint8_t kCurrentMonitorConfigRegister = 0x00;
+constexpr uint8_t kCurrentMonitorAdcRange1 = 0x10;
+constexpr uint8_t kShuntVoltageRegister = 0x04;
 constexpr uint8_t kTemperatureAddress = 0x48;
 constexpr uint8_t kTemperatureRegister = 0x00;
 constexpr int32_t kShuntLsbNumerator = 625;
 constexpr int32_t kShuntLsbDenominator = 8;
 
-constexpr Sig kSelectSigs[kSelectCount] = {Sig::CS_N_AF, Sig::CS_N_EF, Sig::CS_N_AUX, Sig::CS_N_SEL};constexpr char kHex[] = "0123456789ABCDEF";
+constexpr Sig kSelectSigs[kSelectCount] = {Sig::CS_N_AF, Sig::CS_N_EF, Sig::CS_N_AUX, Sig::CS_N_SEL};
+constexpr char kHex[] = "0123456789ABCDEF";
+
+uint32_t quantiseClockHz(uint32_t hz) {
+  const uint32_t divisor = (kClockSourceHz + hz / 2) / hz;
+  return kClockSourceHz / divisor;
+}
 
 void append(char *reply, size_t cap, const char *fmt, ...) {
   const size_t len = strlen(reply);
@@ -70,6 +79,7 @@ void BoardController::begin() {
   io_.write(Sig::SPI_SCLK, false);
   io_.write(Sig::SPI_MOSI, false);
   io_.write(Sig::DIE_EN, false);
+  configureCurrentMonitor();
 }
 
 void BoardController::setLink(bool up) {
@@ -89,7 +99,7 @@ const char *BoardController::handleLine(const char *line) {
 }
 
 void BoardController::applyClock() {
-  clockHz_ = io_.clock(clockOn_, requestedHz());
+  clockHz_ = io_.clock(clockOn_, quantiseClockHz(requestedHz()));
 }
 
 uint32_t BoardController::requestedHz() const {
@@ -182,6 +192,7 @@ BoardController::PowerResult BoardController::powerUp() {
     powerOff();
     return PowerResult::NoAnswer;
   }
+  configureCurrentMonitor();
   return PowerResult::Ok;
 }
 
@@ -236,7 +247,19 @@ int BoardController::monitorMillivolts(Sig sig, int32_t num, int32_t den) {
   return scaled > INT32_MAX ? INT32_MAX : scaled < 0 ? 0 : static_cast<int>(scaled);
 }
 
+bool BoardController::configureCurrentMonitor() {
+  const uint8_t config[2] = {0x00, kCurrentMonitorAdcRange1};
+  return io_.i2cWrite(kCurrentMonitorAddress, kCurrentMonitorConfigRegister, config, sizeof(config));
+}
+
 bool BoardController::currentNanoamps(int32_t &nanoamps) {
+  uint8_t config[2] = {};
+  if (!io_.i2cRead(kCurrentMonitorAddress, kCurrentMonitorConfigRegister, config, sizeof(config))) {
+    return false;
+  }
+  if ((config[1] & kCurrentMonitorAdcRange1) == 0 && !configureCurrentMonitor()) {
+    return false;
+  }
   uint8_t data[3] = {};
   if (!io_.i2cRead(kCurrentMonitorAddress, kShuntVoltageRegister, data, sizeof(data))) {
     return false;
@@ -255,7 +278,7 @@ bool BoardController::temperatureMillidegrees(int32_t &millidegrees) {
     return false;
   }
   const int32_t raw = signExtend((static_cast<uint32_t>(data[0]) << 8) | data[1], 16);
-  millidegrees = raw * 1000 / 128;
+  millidegrees = raw * 1000 / 256;
   return true;
 }
 

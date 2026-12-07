@@ -34,6 +34,9 @@ ADC = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int)
 I2C_READ = ctypes.CFUNCTYPE(
     ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, _U8P, ctypes.c_uint
 )
+I2C_WRITE = ctypes.CFUNCTYPE(
+    ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, _U8P, ctypes.c_uint
+)
 COUNT_EDGES = ctypes.CFUNCTYPE(
     ctypes.c_ulong, ctypes.c_void_p, ctypes.c_int, ctypes.c_uint
 )
@@ -49,6 +52,7 @@ class _Callbacks(ctypes.Structure):
         ("shift", SHIFT),
         ("adc", ADC),
         ("i2c_read", I2C_READ),
+        ("i2c_write", I2C_WRITE),
         ("count_edges", COUNT_EDGES),
         ("delay_ms", DELAY),
         ("delay_us", DELAY),
@@ -119,28 +123,54 @@ class Signals:
 
 
 class Ina228Model:
-    """The board's high-side current monitor: the INA228 at 0x40, read through its shunt-voltage
-    register (0x03, 24 bits) in the ±40.96 mV range, 78.125 nV per least-significant bit."""
+    """The board's high-side current monitor: the INA228 at 0x40.
+
+    Starts at its power-on configuration (``CONFIG`` 0x00 = 0x0000, ``ADCRANGE`` 0,
+    ±163.84 mV, 312.5 nV/LSB). Writing ``CONFIG`` with bit 4 set (0x0010) selects
+    ``ADCRANGE`` 1 (±40.96 mV, 78.125 nV/LSB) for ``VSHUNT`` (0x04, 24 bits,
+    20-bit two's-complement left-justified).
+    """
 
     address = 0x40
-    shunt_voltage_register = 0x03
-    shunt_lsb_volts = 78.125e-9
+    config_register = 0x00
+    adcrange_bit = 0x0010
+    shunt_voltage_register = 0x04
+    adcrange0_lsb_volts = 312.5e-9
+    adcrange1_lsb_volts = 78.125e-9
+    shunt_lsb_volts = adcrange1_lsb_volts
 
     def __init__(self, current_a: float = 0.0, shunt_ohms: float = 0.082) -> None:
         self.current_a = current_a
         self.shunt_ohms = shunt_ohms
+        self.config = 0x0000
+
+    @property
+    def active_lsb_volts(self) -> float:
+        return (
+            self.adcrange1_lsb_volts
+            if (self.config & self.adcrange_bit)
+            else self.adcrange0_lsb_volts
+        )
+
+    def write(self, reg: int, data: bytes) -> bool:
+        if reg != self.config_register or len(data) != 2:
+            return False
+        self.config = int.from_bytes(data, "big")
+        return True
 
     def read(self, reg: int, count: int) -> bytes | None:
+        if (reg, count) == (self.config_register, 2):
+            return self.config.to_bytes(2, "big")
         if (reg, count) != (self.shunt_voltage_register, 3):
             return None
-        lsb = round(self.current_a * self.shunt_ohms / self.shunt_lsb_volts)
+        lsb = round(self.current_a * self.shunt_ohms / self.active_lsb_volts)
         raw = (lsb & 0xFFFFF) << 4
         return raw.to_bytes(3, "big")
 
 
 class Lm75bModel:
     """The board's temperature sensor: the LM75B at 0x48, temperature register (0x00, 16 bits),
-    nine two's-complement bits of 0.5 °C at the top."""
+    two's-complement left-justified at 256 counts per °C (nine bits of 0.5 °C at the top)."""
 
     address = 0x48
     temperature_register = 0x00
@@ -151,7 +181,7 @@ class Lm75bModel:
     def read(self, reg: int, count: int) -> bytes | None:
         if (reg, count) != (self.temperature_register, 2):
             return None
-        return (round(self.temperature_c * 128) & 0xFFFF).to_bytes(2, "big")
+        return (round(self.temperature_c * 256) & 0xFFFF).to_bytes(2, "big")
 
 
 class SimHardware:
@@ -192,6 +222,7 @@ class SimHardware:
             SHIFT(self._on_shift),
             ADC(self._on_adc),
             I2C_READ(self._on_i2c_read),
+            I2C_WRITE(self._on_i2c_write),
             COUNT_EDGES(self._on_count),
             DELAY(self._on_delay_ms),
             DELAY(self._on_delay_us),
@@ -305,6 +336,20 @@ class SimHardware:
         for index, byte in enumerate(payload):
             data[index] = byte
         return 1
+
+    def _on_i2c_write(self, _ctx, address, reg, data, n) -> int:
+        payload = ctypes.string_at(data, n)
+        device = self.i2c_devices.get(address)
+        writer = getattr(device, "write", None)
+        ok = (
+            False
+            if writer is None
+            else bool(self._guard(f"I2C 0x{address:02X}", lambda: writer(reg, payload)))
+        )
+        self.events.append(
+            (self.time_us, "i2c_write", f"0x{address:02X}", (reg, payload, ok))
+        )
+        return int(ok)
 
     def _on_count(self, _ctx, sig, gate_ms) -> int:
         self.time_us += gate_ms * 1000

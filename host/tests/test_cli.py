@@ -238,3 +238,12 @@ def test_cli_against_the_rtl_select_register(sel_reg_sim, monkeypatch):
     assert code == 0
     assert out.getvalue().endswith("$ reg-read SEL SEL1\nSEL[SEL1] = 0x15\n")
     assert transport._sim is None
+
+
+def test_bad_serial_port_exits_cleanly_without_traceback(monkeypatch, capsys):
+    def fail_open(port, *, timeout=5.0):
+        raise OSError(f"could not open port {port}")
+
+    monkeypatch.setattr(cli, "SerialTransport", fail_open)
+    assert cli.main(["--port", "/dev/nonexistent", "identify"]) == 2
+    assert "wsboard: could not open port /dev/nonexistent" in capsys.readouterr().err

@@ -34,6 +34,10 @@ struct Sim final : ws::BoardIO {
     return cb.i2c_read(cb.ctx, address, reg, data, n) != 0;
   }
 
+  bool i2cWrite(uint8_t address, uint8_t reg, const uint8_t *data, size_t n) override {
+    return cb.i2c_write(cb.ctx, address, reg, data, n) != 0;
+  }
+
   uint32_t countEdges(ws::Sig sig, uint32_t gateMs) override {
     return cb.count_edges(cb.ctx, static_cast<int>(sig), gateMs);
   }
@@ -62,7 +66,8 @@ extern "C" {
 static bool complete(const ws_callbacks *callbacks) {
   return callbacks != nullptr && callbacks->write != nullptr && callbacks->read != nullptr &&
          callbacks->clock != nullptr && callbacks->shift != nullptr && callbacks->adc != nullptr &&
-         callbacks->i2c_read != nullptr && callbacks->count_edges != nullptr &&
+         callbacks->i2c_read != nullptr && callbacks->i2c_write != nullptr &&
+         callbacks->count_edges != nullptr &&
          callbacks->delay_ms != nullptr && callbacks->delay_us != nullptr;
 }
 

@@ -62,7 +62,9 @@ check.
 - **Serial number.** `*IDN?` reports the low 24 bits of the chip's OCOTP MAC,
   the number the USB serial number is derived from, so a port's `by-id` name
   matches what the board answers.
-- **Monitors.** The current monitor (INA228, 0x40) is read through its
-  shunt-voltage register with its power-on configuration, the temperature sensor
-  (LM75B, 0x48) through its temperature register, both as their data sheets
-  describe them. No board has been built yet; check both against the first one.
+- **Monitors.** The current monitor (INA228, 0x40) is configured to
+  `ADCRANGE = 1` (±40.96 mV, `CONFIG` register `0x00` = `0x0010`) and read
+  through its shunt-voltage register (`VSHUNT`, `0x04`), and the temperature
+  sensor (LM75B, 0x48) through its temperature register (`0x00`), both as their
+  data sheets describe them. No board has been built yet; check both against
+  the first one.

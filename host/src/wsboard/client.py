@@ -91,7 +91,8 @@ def _flag(pairs: dict[str, str], key: str, yes: str, no: str) -> bool:
 
 
 def _int(text: str, what: str) -> int:
-    if not text.lstrip("-").isdigit():
+    digits = text[1:] if text.startswith("-") else text
+    if not digits.isdigit():
         raise ProtocolViolation(f"malformed {what} {text!r}")
     return int(text)
 
@@ -271,18 +272,24 @@ class Board:
 
     def hv_arm(self, path: str) -> None:
         """Arm one program path's source enable (``VPP`` or ``VPROG``). The die supply must be on."""
+        path = self._path(path)
         self.hooks.before_hv_arm(self, path)
-        reply = _after_verb(self.query("HV", "ARM", self._path(path)), "HV")
-        self.hooks.after_hv_arm(self, path)
+        reply = _after_verb(self.query("HV", "ARM", path), "HV")
         if reply != f"{path} ARMED":
             raise ProtocolViolation(f"malformed HV reply {reply!r}")
+        self.hooks.after_hv_arm(self, path)
 
     def hv_disarm(self, path: str | None = None) -> None:
         """Disarm one program path, or both when ``path`` is ``None``."""
         paths = HV_PATHS if path is None else (self._path(path),)
+        expected = "DISARMED" if path is None else f"{paths[0]} DISARMED"
         for name in paths:
             self.hooks.before_hv_disarm(self, name)
-        self.query("HV", "DISARM", *(paths if path is not None else ()))
+        reply = _after_verb(
+            self.query("HV", "DISARM", *(paths if path is not None else ())), "HV"
+        )
+        if reply != expected:
+            raise ProtocolViolation(f"malformed HV reply {reply!r}")
         for name in paths:
             self.hooks.after_hv_disarm(self, name)
 

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Self
+from typing import TypeVar
+
+_TransportT = TypeVar("_TransportT", bound="Transport")
 
 
 class TransportError(Exception):
@@ -25,7 +27,7 @@ class Transport(ABC):
     def close(self) -> None:
         pass
 
-    def __enter__(self) -> Self:
+    def __enter__(self: _TransportT) -> _TransportT:
         return self
 
     def __exit__(self, *exc_info: object) -> None:

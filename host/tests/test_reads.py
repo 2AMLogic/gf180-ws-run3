@@ -139,11 +139,12 @@ def test_clock_frequency_and_state(link, board):
     assert board.clock() == ClockState(True, 100)
     assert link.hardware.clock_hz == 100_000
     board.clock_off()
-    assert board.set_clock_khz(12345) == 12345
-    assert board.clock() == ClockState(False, 12345)
+    # 150 MHz / round(150_000 / 12_345) = 150 MHz / 12 = 12_500 kHz.
+    assert board.set_clock_khz(12345) == 12500
+    assert board.clock() == ClockState(False, 12500)
     assert link.hardware.clock_on is False
     board.clock_on()
-    assert link.hardware.clock_hz == 12_345_000
+    assert link.hardware.clock_hz == 12_500_000
     board.set_clock_khz(25000)
     assert board.status().clock_khz == 25000
 
@@ -164,6 +165,12 @@ def test_readouts(link, board):
 
 
 def test_monitors_are_scaled_by_their_dividers(link, board):
+    # begin() already configured the fitted INA228 to ADCRANGE=1 (CONFIG=0x0010).
+    assert any(
+        event[1:3] == ("i2c_write", "0x40") and event[3] == (0x00, b"\x00\x10", True)
+        for event in link.hardware.events
+    )
+    link.hardware.events.clear()
     script_monitors(link)
     assert board.monitors() == {
         "VDIE_MON": 3300,
@@ -179,11 +186,71 @@ def test_monitors_are_scaled_by_their_dividers(link, board):
     assert board.supplies() == Supplies(3300, -250_000_000)
     reads = [event for event in link.hardware.events if event[1] == "i2c"]
     assert [(event[2], event[3]) for event in reads] == [
-        ("0x40", (0x03, 3, True)),
+        ("0x40", (0x00, 2, True)),
+        ("0x40", (0x04, 3, True)),
         ("0x48", (0x00, 2, True)),
         ("0x48", (0x00, 2, True)),
-        ("0x40", (0x03, 3, True)),
+        ("0x40", (0x00, 2, True)),
+        ("0x40", (0x04, 3, True)),
     ]
+    # Fresh power-on INA228 from script_monitors() had ADCRANGE=0, so the first
+    # SUPPLIES? wrote CONFIG=0x0010 once; the second did not need to rewrite it.
+    writes = [event for event in link.hardware.events if event[1] == "i2c_write"]
+    assert [(event[2], event[3]) for event in writes] == [
+        ("0x40", (0x00, b"\x00\x10", True)),
+    ]
+
+
+def test_monitor_conversions_match_datasheet_register_words(link, board):
+    class RawTemp:
+        def __init__(self, word: bytes) -> None:
+            self.word = word
+
+        def read(self, reg: int, count: int) -> bytes | None:
+            return self.word if (reg, count) == (0x00, 2) else None
+
+    class RawShunt:
+        def __init__(self, word: bytes) -> None:
+            self.word = word
+            self.config = b"\x00\x00"
+            self.writes: list[tuple[int, bytes]] = []
+
+        def write(self, reg: int, data: bytes) -> bool:
+            self.writes.append((reg, data))
+            if reg == 0x00 and len(data) == 2:
+                self.config = data
+                return True
+            return False
+
+        def read(self, reg: int, count: int) -> bytes | None:
+            if (reg, count) == (0x00, 2):
+                return self.config
+            if (reg, count) == (0x04, 3):
+                return self.word
+            return None
+
+    # LM75/LM75B datasheet values: 256 counts/°C left-justified in 16 bits.
+    for raw_word, expected_mc in (
+        (b"\x19\x00", 25_000),  # +25.0 °C
+        (b"\x17\x80", 23_500),  # +23.5 °C
+        (b"\xf6\x00", -10_000),  # -10.0 °C
+        (b"\xff\x80", -500),  # -0.5 °C
+        (b"\x00\x20", 125),  # +0.125 °C (LM75B 11-bit LSB)
+    ):
+        link.hardware.i2c_devices[Lm75bModel.address] = RawTemp(raw_word)
+        assert board.temperature_mc() == expected_mc
+
+    # INA228 datasheet VSHUNT (0x04, 20-bit signed left-justified) at ADCRANGE=1
+    # (78.125 nV/LSB) across the 0.082 Ω shunt:
+    # +1050 LSB -> 1050 * 625 * 1000 // (8 * 82) = 1_000_381 nA
+    # -262400 LSB -> -262400 * 625 * 1000 // (8 * 82) = -250_000_000 nA
+    raw_shunt = RawShunt(b"\x00\x41\xa0")
+    link.hardware.i2c_devices[Ina228Model.address] = raw_shunt
+    assert board.supplies().current_nanoamps == 1_000_381
+    assert raw_shunt.writes == [(0x00, b"\x00\x10")]
+    raw_shunt.word = b"\xbf\xf0\x00"
+    assert board.supplies().current_nanoamps == -250_000_000
+    assert raw_shunt.writes == [(0x00, b"\x00\x10")]
 
 
 def test_a_monitor_that_does_not_answer_is_not_fitted(link, board):

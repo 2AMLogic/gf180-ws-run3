@@ -13,6 +13,9 @@ on:
   # Manual Dispatch
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   # Behavior:
   # - Group all pull requests: latest push cancels previous ones

@@ -162,7 +162,16 @@ def test_reply_grammar():
         board.hv_arm("VPP")
     board, _ = board_with("OK HV VPP ARMED")
     board.hv_arm("VPP")
+    board, _ = board_with("OK HV VPROG DISARMED")
+    with pytest.raises(ProtocolViolation):
+        board.hv_disarm("VPP")
+    board, _ = board_with("OK HV VPP DISARMED")
+    with pytest.raises(ProtocolViolation):
+        board.hv_disarm()
     board, _ = board_with("OK TEMP warm")
+    with pytest.raises(ProtocolViolation):
+        board.temperature_mc()
+    board, _ = board_with("OK TEMP --5")
     with pytest.raises(ProtocolViolation):
         board.temperature_mc()
 
@@ -290,6 +299,25 @@ def test_instrument_hooks_follow_the_board():
     board.power_down()
     board.safe()
     board.hv_state()
+
+
+def test_hv_after_hooks_do_not_run_on_malformed_reply():
+    calls = []
+
+    class Hooks(InstrumentHooks):
+        def after_hv_arm(self, board, path):
+            calls.append(f"after_hv_arm {path}")
+
+        def after_hv_disarm(self, board, path):
+            calls.append(f"after_hv_disarm {path}")
+
+    board, _ = board_with("OK HV VPROG ARMED", hooks=Hooks())
+    with pytest.raises(ProtocolViolation):
+        board.hv_arm("VPP")
+    board, _ = board_with("OK HV VPROG DISARMED", hooks=Hooks())
+    with pytest.raises(ProtocolViolation):
+        board.hv_disarm("VPP")
+    assert calls == []
 
 
 def test_default_hooks_do_nothing():

@@ -20,6 +20,7 @@ public:
   virtual void shift(const uint8_t *mosi, uint8_t *miso, size_t n, uint32_t sclkHz, uint32_t csUs) = 0;
   virtual int adcMillivolts(Sig sig) = 0;
   virtual bool i2cRead(uint8_t address, uint8_t reg, uint8_t *data, size_t n) = 0;
+  virtual bool i2cWrite(uint8_t address, uint8_t reg, const uint8_t *data, size_t n) = 0;
   virtual uint32_t countEdges(Sig sig, uint32_t gateMs) = 0;
   virtual void delayMs(uint32_t ms) = 0;
   virtual void delayUs(uint32_t us) = 0;
@@ -54,6 +55,7 @@ private:
   uint32_t sclkHz() const;
   uint32_t settleUs() const;
   int monitorMillivolts(Sig sig, int32_t num, int32_t den);
+  bool configureCurrentMonitor();
   bool currentNanoamps(int32_t &nanoamps);
   bool temperatureMillidegrees(int32_t &millidegrees);
   const char *formatStatus();

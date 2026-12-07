@@ -59,8 +59,7 @@ bool TeensyIO::read(Sig sig) {
 }
 
 uint32_t TeensyIO::clock(bool on, uint32_t hz) {
-  const uint32_t modulo = (F_BUS_ACTUAL + hz / 2) / hz;
-  const uint32_t divisor = modulo < 1 ? 1 : modulo;
+  const uint32_t divisor = (F_BUS_ACTUAL + hz / 2) / hz;
   if (on) {
     analogWriteFrequency(pin(Sig::CLK), static_cast<float>(hz));
     analogWrite(pin(Sig::CLK), kPwmHalfDuty);
@@ -107,7 +106,17 @@ bool TeensyIO::i2cRead(uint8_t address, uint8_t reg, uint8_t *data, size_t n) {
   return true;
 }
 
+bool TeensyIO::i2cWrite(uint8_t address, uint8_t reg, const uint8_t *data, size_t n) {
+  Wire.beginTransmission(address);
+  Wire.write(reg);
+  for (size_t i = 0; i < n; ++i) {
+    Wire.write(data[i]);
+  }
+  return Wire.endTransmission(true) == 0;
+}
+
 uint32_t TeensyIO::countEdges(Sig sig, uint32_t gateMs) {
+  static_assert(WS_PINS[static_cast<int>(Sig::RO_OUT)] == 9, "FreqCount counts pin 9");
   if (sig != Sig::RO_OUT) {
     return 0;
   }

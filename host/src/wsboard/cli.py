@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.port is None
             else SerialTransport(args.port, timeout=args.timeout)
         )
-    except (ImportError, RuntimeError) as error:
+    except (ImportError, RuntimeError, OSError) as error:
         print(f"wsboard: {error}", file=sys.stderr)
         return 2
     commands = args.command_lines if args.command_lines else [None]

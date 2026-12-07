@@ -116,8 +116,9 @@ What the commands do:
   the pad.
 - **`SUPPLIES?`** returns the die supply voltage, as `MON?` does, and the die
   supply current in nanoamps from the board's high-side shunt monitor (INA228,
-  shunt-voltage register, 78.125 nV per bit over the 0.082 Ω shunt, so 0.95 µA
-  per bit), read with its power-on configuration.
+  configured to `ADCRANGE = 1` (±40.96 mV) in `CONFIG` register `0x00` and read
+  from `VSHUNT` register `0x04`, 78.125 nV per bit over the 0.082 Ω shunt, so
+  0.95 µA per bit).
 - **`TEMP?`** returns the temperature sensor next to the COB connector in
   millidegrees Celsius, in steps of 0.5 °C.
 - **`HV ARM`** energises the source-enable relay of one program path, `VPP` or
