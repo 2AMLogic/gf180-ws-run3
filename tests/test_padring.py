@@ -309,5 +309,43 @@ class EfuseOtp2x2MacroAndBridgeTest(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "src" / "efuse_spi_bridge.sv").is_file())
 
 
+class AntifuseMacroIntegrationTest(unittest.TestCase):
+    def test_antifuse_macro_views_provenance_and_subcell_prefixing(self):
+        mdir = REPO_ROOT / "ip" / "antifuse_macro"
+        prov_path = mdir / "provenance.json"
+        self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-antifuse")
+        self.assertEqual(prov["upstream_commit"], "8d71b901472c8250304b4de7b482438f446db2dd")
+        self.assertEqual(
+            prov["upstream_inputs"]["layout/antifuse_macro/antifuse_macro.gds"],
+            "c636e73a7dc5c3440b7acf4ba55d6342ccce2c46535a56abf0947e180c585a8e",
+        )
+
+        for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+            fpath = mdir / rel_path
+            self.assertTrue(fpath.is_file(), f"Missing staged antifuse view: {fpath}")
+            actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
+            self.assertEqual(actual_sha, expected_sha, f"SHA-256 drift in {fpath}")
+
+        gds_structs = parse_gds_struct_names((mdir / "gds" / "antifuse_macro.gds").read_bytes())
+        self.assertIn("antifuse_macro", gds_structs)
+        for sname in gds_structs:
+            if sname != "antifuse_macro":
+                self.assertTrue(
+                    sname.startswith("antifuse_macro__"),
+                    f"Unprefixed subcell {sname!r} in antifuse_macro.gds risks stream-out collision",
+                )
+
+        lef_text = (mdir / "lef" / "antifuse_macro.lef").read_text(encoding="utf-8")
+        self.assertIn("MACRO antifuse_macro", lef_text)
+        self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
+        self.assertIn("SIZE 896.000 BY 1274.000 ;", lef_text)
+
+        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
+        self.assertIn("i_chip_core.i_antifuse:", m5v)
+        self.assertIn("i_chip_core.i_antifuse VDD VSS VDD VSS", m5v)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,35 @@
+{
+  "macro": "antifuse_macro",
+  "variant": "region_i",
+  "total_measurement_cells": 352,
+  "upstream_repo": "https://github.com/2AMLogic/gf180-antifuse",
+  "upstream_commit": "8d71b901472c8250304b4de7b482438f446db2dd",
+  "upstream_pr": 856,
+  "upstream_inputs": {
+    "layout/antifuse_macro/antifuse_macro.gds": "c636e73a7dc5c3440b7acf4ba55d6342ccce2c46535a56abf0947e180c585a8e",
+    "layout/antifuse_macro/antifuse_macro.lef": "558ef1f683c37e9673a9a749960864c1b9b934ca4b6e840dc49c6a2336f3645b",
+    "layout/antifuse_macro/antifuse_macro.v": "f2f9d367b8cb973d0dad7ba4acb63e8e499b8fc164d9bc23aed95b2b3de5d6a2",
+    "layout/antifuse_macro/antifuse_macro.lib": "394149fff91f2359f1a6ba5357b58442d54d98235b3f42efb2430dd545b754d2",
+    "layout/antifuse_macro/antifuse_macro.cdl": "b519e23b10b5a73ecc9a6380b07ccbdd6873d381d4b8992a101f7ec1bb36d062",
+    "rtl/antifuse_decode.v": "614c57cdfec400f1c6e54e222d51a4887c5f399a20983fe53ee087cae8c53d39",
+    "rtl/antifuse_digital_top.v": "0277182b953869a18f23a4abdd9ed1bcaacc420601c8cc4704e328c611cc7a75",
+    "rtl/antifuse_spi_regs.v": "397b5ae9f8f43928bab0f2208f9514de70623100ab4ee88431f69a23570d837a"
+  },
+  "size_um": [
+    896.0,
+    1274.0
+  ],
+  "origin_shift_um": [
+    0.0,
+    0.0
+  ],
+  "gds_subcell_prefix": "antifuse_macro__",
+  "generated_outputs_sha256": {
+    "gds/antifuse_macro.gds": "c73fba20ede22f6c6ce6fa7a356ce23662851ce81ba2cb3c4dcb7d89d3cd0f5c",
+    "lef/antifuse_macro.lef": "558ef1f683c37e9673a9a749960864c1b9b934ca4b6e840dc49c6a2336f3645b",
+    "lib/antifuse_macro.lib": "394149fff91f2359f1a6ba5357b58442d54d98235b3f42efb2430dd545b754d2",
+    "vh/antifuse_macro.v": "f2f9d367b8cb973d0dad7ba4acb63e8e499b8fc164d9bc23aed95b2b3de5d6a2",
+    "vh/antifuse_macro_behav.v": "51c045354970b1756a4849d33f961861688cf16742a269e14e90d773176df68d",
+    "spice/antifuse_macro.spice": "b519e23b10b5a73ecc9a6380b07ccbdd6873d381d4b8992a101f7ec1bb36d062"
+  }
+}

@@ -246,4 +246,17 @@ if { $has_core_macros } {
             -grid efuse_array_grid \
             -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
     }
+
+    if { [[ord::get_db_block] findInst "i_chip_core.i_antifuse"] != "NULL" } {
+        define_pdn_grid \
+            -macro \
+            -instances i_chip_core.i_antifuse \
+            -name antifuse_grid \
+            -starts_with POWER \
+            -halo "1.0 1.0"
+
+        add_pdn_connect \
+            -grid antifuse_grid \
+            -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+    }
 }

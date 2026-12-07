@@ -109,6 +109,23 @@ MACROS:
         location: [2206.12, 2101.40]
         orientation: N
 
+  # P1a antifuse OTP 352-cell `region_i` macro (`floorplan/regions.csv` SE antifuse bay: die [2190..3490, 442..1842])
+  antifuse_macro:
+    gds:
+      - dir::../ip/antifuse_macro/gds/antifuse_macro.gds
+    lef:
+      - dir::../ip/antifuse_macro/lef/antifuse_macro.lef
+    vh:
+      - dir::../ip/antifuse_macro/vh/antifuse_macro.v
+    lib:
+      "*":
+        - dir::../ip/antifuse_macro/lib/antifuse_macro.lib
+    instances:
+      i_chip_core.i_antifuse:
+        location: [2506.28, 504.45]
+        orientation: N
+
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
 - "i_chip_core.i_efuse_array VDD VSS vdd33 vss"
+- "i_chip_core.i_antifuse VDD VSS VDD VSS"

@@ -82,6 +82,7 @@ module chip_core #(
 
     wire spi_sclk = bidir_in[PAD_SPI_SCLK];
     wire spi_mosi = bidir_in[PAD_SPI_MOSI];
+    wire cs_n_af  = bidir_in[PAD_CS_N_AF];
     wire cs_n_ef  = bidir_in[PAD_CS_N_EF];
     wire cs_n_aux = bidir_in[PAD_CS_N_AUX];
     wire cs_n_sel = bidir_in[PAD_CS_N_SEL];
@@ -241,11 +242,75 @@ module chip_core #(
         .sense_out   (ef_sense_out)
     );
 
+    // 6. P1a antifuse OTP 352-cell `region_i` macro (`CS_N_AF`, `BUSY_AF`, 8 analog + 7 bare-HV pads)
+    wire af_miso;
+    wire af_miso_oe;
+    wire af_busy;
+
+    `ifndef SLOT_1X1
+    wire af_vpp_unconn;
+    wire af_vddh_i_unconn;
+    wire af_vddh_ii_unconn;
+    wire af_vddh_iii_unconn;
+    wire af_blg_i_unconn;
+    wire af_blg_ii_unconn;
+    wire af_blg_iii_unconn;
+    `endif
+
+    antifuse_macro i_antifuse (
+        `ifdef USE_POWER_PINS
+        .VDD        (VDD),
+        .VSS        (VSS),
+        `endif
+        .clk        (clk),
+        .rst_n      (rst_n_sync),
+        .sclk       (spi_sclk),
+        .mosi       (spi_mosi),
+        .miso       (af_miso),
+        .miso_oe    (af_miso_oe),
+        .cs_n       (cs_n_af),
+        .busy       (af_busy),
+        `ifdef SLOT_1X1
+        .VPP        (hv[0]),
+        .VDDH_I     (hv[1]),
+        .VDDH_II    (hv[2]),
+        .VDDH_III   (hv[3]),
+        `else
+        .VPP        (af_vpp_unconn),
+        .VDDH_I     (af_vddh_i_unconn),
+        .VDDH_II    (af_vddh_ii_unconn),
+        .VDDH_III   (af_vddh_iii_unconn),
+        `endif
+        .VCLAMP     (analog[2]),
+        .IREF       (analog[3]),
+        .LEG_VDD    (analog[12]),
+        .VDDL       (analog[13]),
+        .VSS_ANALOG (analog[14]),
+        .PLG_I      (analog[15]),
+        `ifdef SLOT_1X1
+        .BLG_I_MON  (hv[6]),
+        `else
+        .BLG_I_MON  (af_blg_i_unconn),
+        `endif
+        .PLG_II     (analog[16]),
+        `ifdef SLOT_1X1
+        .BLG_II     (hv[7]),
+        `else
+        .BLG_II     (af_blg_ii_unconn),
+        `endif
+        .PLG_III    (analog[17]),
+        `ifdef SLOT_1X1
+        .BLG_III    (hv[8])
+        `else
+        .BLG_III    (af_blg_iii_unconn)
+        `endif
+    );
+
     // Auxiliary readback mux (`0x00..0x0F` freq_counter, `0x10..0x1F` cbcm_drive,
     // `0x20..0x23` spine observation & die signature)
     wire [7:0] obs_sel0 = sel_addr[7:0];
     wire [7:0] obs_sel1 = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
-    wire [7:0] obs_stat = {3'b000, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
+    wire [7:0] obs_stat = {2'b00, af_busy, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
 
     function automatic [7:0] mux_aux_rdata(
         input logic       is_freq,
@@ -292,14 +357,15 @@ module chip_core #(
     assign input_pu = '0;
     assign input_pd = {NUM_INPUT_PADS{1'b1}};
 
-    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL, CS_N_AUX, or CS_N_EF is active
-    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe | ef_miso_oe;
+    // - Shared SPI_MISO (`bidir[4]`): driven only when CS_N_SEL, CS_N_AUX, CS_N_EF, or CS_N_AF is active
+    wire spi_miso_oe  = sel_miso_oe | aux_miso_oe | ef_miso_oe | af_miso_oe;
     wire spi_miso_out = sel_miso_oe ? sel_miso :
                         aux_miso_oe ? aux_miso :
-                        ef_miso_oe  ? ef_miso  : 1'b0;
+                        ef_miso_oe  ? ef_miso  :
+                        af_miso_oe  ? af_miso  : 1'b0;
 
     // Bit-exact pad controls for `[14:11 spares, 10 BUSY_AF, 9:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
-    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-5){1'b0}},  spi_miso_out, 4'b0000};
+    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-11){1'b0}}, af_busy, 5'b00000, spi_miso_out, 4'b0000};
     wire [NUM_BIDIR_PADS-1:0] pad_oe  = {{(NUM_BIDIR_PADS-11){1'b0}}, 1'b1, 5'b00000, spi_miso_oe, 2'b00, 2'b11};
     wire [NUM_BIDIR_PADS-1:0] pad_pu  = {{(NUM_BIDIR_PADS-11){1'b0}}, 1'b0, 5'b11111, 5'b00000};
     wire [NUM_BIDIR_PADS-1:0] pad_pd  = {{(NUM_BIDIR_PADS-11){1'b1}}, 1'b0, 5'b00000, 1'b0, 2'b11, 2'b00};
@@ -319,7 +385,6 @@ module chip_core #(
         bidir_in[NUM_BIDIR_PADS-1:11],
         bidir_in[PAD_BUSY_AF],
         bidir_in[PAD_CS_N_RF],
-        bidir_in[PAD_CS_N_AF],
         bidir_in[PAD_SPI_MISO],
         bidir_in[PAD_READY],
         bidir_in[PAD_RO_OUT]
