@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
 
@@ -33,6 +34,12 @@ _spec = importlib.util.spec_from_file_location("record_version_under_test", SCRI
 record_version = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = record_version
 _spec.loader.exec_module(record_version)
+
+RENDER_SCRIPT_PATH = REPO_ROOT / "scripts" / "render_die.py"
+_render_spec = importlib.util.spec_from_file_location("render_die_under_test", RENDER_SCRIPT_PATH)
+render_die = importlib.util.module_from_spec(_render_spec)
+sys.modules[_render_spec.name] = render_die
+_render_spec.loader.exec_module(render_die)
 
 
 def make_minimal_png(width: int = 64, height: int = 80, rgb: tuple[int, int, int] = (20, 90, 160)) -> bytes:
@@ -348,6 +355,172 @@ class VersionLifecycleTest(unittest.TestCase):
                 readme_path=self.readme,
                 layout_dir=self.layout,
             )
+
+
+class ShowcaseRenderStyleTest(unittest.TestCase):
+    def test_wafer_space_showcase_lyp_palette_and_cli_defaults(self):
+        expected_lyp = REPO_ROOT / "librelane" / "wafer_space_showcase.lyp"
+        self.assertEqual(render_die.DEFAULT_LYP, expected_lyp)
+        self.assertTrue(expected_lyp.is_file())
+
+        tree = ET.parse(expected_lyp)
+        layers = [
+            (
+                prop.findtext("name"),
+                prop.findtext("source"),
+                prop.findtext("fill-color"),
+                prop.findtext("frame-color"),
+            )
+            for prop in tree.getroot().findall("properties")
+        ]
+        self.assertEqual(
+            layers,
+            [
+                ("COMP", "22/0@1", "#d3b5d0", "#d3b5d0"),
+                ("Metal1", "34/0@1", "#4b79c8", "#4b79c8"),
+                ("Metal2", "36/0@1", "#68c83c", "#68c83c"),
+                ("Metal3", "42/0@1", "#4898c8", "#4898c8"),
+                ("Metal4", "46/0@1", "#883c8c", "#883c8c"),
+                ("Metal5", "81/0@1", "#cdc16b", "#cdc16b"),
+                ("Dualgate", "55/0@1", "#bc6a57", "#bc6a57"),
+            ],
+        )
+
+        parser = render_die.build_parser()
+        defaults = parser.parse_args(["chip_top.gds", "-o", "docs/renders/A.0.png"])
+        self.assertEqual(defaults.lyp, expected_lyp)
+        self.assertEqual(defaults.background, "#ffffff")
+        self.assertEqual(defaults.resolution, 2048)
+        self.assertEqual(defaults.oversampling, 3)
+        self.assertAlmostEqual(defaults.margin_ratio, 0.015)
+        self.assertFalse(defaults.show_dummy)
+        self.assertFalse(defaults.no_showcase_clean)
+
+        override_lyp = REPO_ROOT / "librelane" / "gf180mcu_render.lyp"
+        overridden = parser.parse_args(
+            [
+                "chip_top.gds",
+                "-o",
+                "raw.png",
+                "--lyp",
+                str(override_lyp),
+                "--no-showcase-clean",
+                "--show-dummy",
+            ]
+        )
+        self.assertEqual(overridden.lyp, override_lyp)
+        self.assertTrue(overridden.no_showcase_clean)
+        self.assertTrue(overridden.show_dummy)
+
+        # 1x1 slot die (3932 x 5122 um) -> 2048 x 2668 px
+        self.assertEqual(render_die.compute_image_dimensions(3932.0, 5122.0, 2048), (2048, 2668))
+
+    def test_clean_layout_for_showcase_declutters_fill_dualgate_and_empty_stdcell_metal1(self):
+        class FakeShapes:
+            def __init__(self, count: int):
+                self.count = count
+
+            def clear(self) -> None:
+                self.count = 0
+
+        class FakeLayerInfo:
+            def __init__(self, layer: int, datatype: int):
+                self.layer = layer
+                self.datatype = datatype
+
+        class FakeCell:
+            def __init__(self, name: str, layer_counts: dict[int, int]):
+                self.name = name
+                self.cleared = False
+                self._shapes = {idx: FakeShapes(cnt) for idx, cnt in layer_counts.items()}
+
+            def clear(self) -> None:
+                self.cleared = True
+                for sh in self._shapes.values():
+                    sh.clear()
+
+            def shapes(self, idx: int) -> FakeShapes:
+                return self._shapes.setdefault(idx, FakeShapes(0))
+
+        class FakeLayout:
+            def __init__(self):
+                self._infos = {
+                    0: FakeLayerInfo(22, 0),  # COMP
+                    1: FakeLayerInfo(34, 0),  # Metal1
+                    2: FakeLayerInfo(55, 0),  # Dualgate
+                    3: FakeLayerInfo(81, 4),  # Metal5_Dummy
+                    4: FakeLayerInfo(22, 4),  # Dummy_COMP
+                }
+                self._cells = [
+                    FakeCell("Metal5_fill_cell", {3: 1}),
+                    FakeCell("METAL5_FILL", {}),
+                    FakeCell("POLY_SUB_FILL_1", {0: 2, 1: 22, 2: 2}),
+                    FakeCell("COMP_FILL", {4: 1}),
+                    FakeCell("gf180mcu_fd_io__fill5", {0: 4, 1: 8, 2: 2}),
+                    FakeCell("GF_NI_FILL5_1", {0: 5, 1: 4}),
+                    FakeCell("gf180mcu_fd_sc_mcu7t5v0__dffq_1", {0: 6, 1: 11, 2: 1}),
+                    FakeCell("gf180mcu_fd_sc_mcu7t5v0__tieh", {0: 2, 1: 4, 2: 1}),
+                    FakeCell("gf180mcu_fd_sc_mcu7t5v0__fill_1", {0: 0, 1: 2, 2: 1}),
+                    FakeCell("gf180mcu_fd_sc_mcu7t5v0__fillcap_16", {0: 8, 1: 10, 2: 1}),
+                    FakeCell("gf180mcu_fd_sc_mcu7t5v0__filltie", {0: 2, 1: 2, 2: 1}),
+                    FakeCell("gf180mcu_fd_sc_mcu7t5v0__endcap", {0: 2, 1: 2, 2: 1}),
+                ]
+
+            def layer_indexes(self):
+                return list(self._infos.keys())
+
+            def get_info(self, idx: int) -> FakeLayerInfo:
+                return self._infos[idx]
+
+            def clear_layer(self, idx: int) -> None:
+                for c in self._cells:
+                    c.shapes(idx).clear()
+
+            def find_layer(self, layer: int, datatype: int) -> int | None:
+                for idx, info in self._infos.items():
+                    if (info.layer, info.datatype) == (layer, datatype):
+                        return idx
+                return None
+
+            def each_cell(self):
+                return iter(self._cells)
+
+            def by_name(self) -> dict[str, FakeCell]:
+                return {c.name: c for c in self._cells}
+
+        fake = FakeLayout()
+        render_die.clean_layout_for_showcase(fake)
+        cells = fake.by_name()
+
+        # Dummy fill cells and datatype 4 layers are completely cleared
+        for dummy_name in ("Metal5_fill_cell", "METAL5_FILL", "POLY_SUB_FILL_1", "COMP_FILL"):
+            self.assertTrue(cells[dummy_name].cleared, dummy_name)
+        for cell in cells.values():
+            self.assertEqual(cell.shapes(3).count, 0)
+            self.assertEqual(cell.shapes(4).count, 0)
+
+        # Padring IO fill cells keep COMP, Metal1, and 5V Dualgate terracotta highlight
+        self.assertFalse(cells["gf180mcu_fd_io__fill5"].cleared)
+        self.assertEqual(cells["gf180mcu_fd_io__fill5"].shapes(2).count, 2)
+        self.assertEqual(cells["GF_NI_FILL5_1"].shapes(1).count, 4)
+
+        # Active core logic and tie cells lose Dualgate (55/0) but keep COMP (22/0) and Metal1 (34/0)
+        self.assertEqual(cells["gf180mcu_fd_sc_mcu7t5v0__dffq_1"].shapes(0).count, 6)
+        self.assertEqual(cells["gf180mcu_fd_sc_mcu7t5v0__dffq_1"].shapes(1).count, 11)
+        self.assertEqual(cells["gf180mcu_fd_sc_mcu7t5v0__dffq_1"].shapes(2).count, 0)
+        self.assertEqual(cells["gf180mcu_fd_sc_mcu7t5v0__tieh"].shapes(1).count, 4)
+        self.assertEqual(cells["gf180mcu_fd_sc_mcu7t5v0__tieh"].shapes(2).count, 0)
+
+        # Empty core fillers/decaps/endcaps lose both Dualgate (55/0) and Metal1 (34/0), keeping COMP (22/0)
+        for empty_sc, expected_comp in (
+            ("gf180mcu_fd_sc_mcu7t5v0__fill_1", 0),
+            ("gf180mcu_fd_sc_mcu7t5v0__fillcap_16", 8),
+            ("gf180mcu_fd_sc_mcu7t5v0__filltie", 2),
+            ("gf180mcu_fd_sc_mcu7t5v0__endcap", 2),
+        ):
+            self.assertEqual(cells[empty_sc].shapes(0).count, expected_comp, empty_sc)
+            self.assertEqual(cells[empty_sc].shapes(1).count, 0, empty_sc)
+            self.assertEqual(cells[empty_sc].shapes(2).count, 0, empty_sc)
 
 
 if __name__ == "__main__":

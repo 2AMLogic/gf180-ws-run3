@@ -6,9 +6,9 @@ Each recorded version pairs:
   1. a passing Spot build record (`layout/build/records/<id>/`) and its GDS sha256,
   2. a passing COB Spot precheck record (`layout/precheck/records/<id>/`) of that
      same GDS sha256 (`options.cob == True` and `KLayout.CheckPadMask` passing),
-  3. a top-level PNG render at `docs/renders/<version>.png` (copied from Spot's
-     pre-filler `build/out/chip_top.png` via `--png`, or rendered on demand from
-     `chip_top.gds` via `--gds` using `scripts/render_die.py`),
+  3. a top-level PNG render at `docs/renders/<version>.png` (rendered in the
+     wafer.space showcase style from `chip_top.gds` via `--gds` using
+     `scripts/render_die.py`, or copied from an explicit PNG via `--png`),
 and updates `docs/versions.json` plus the delimited `Shippable versions` gallery
 section in `README.md`.
 
