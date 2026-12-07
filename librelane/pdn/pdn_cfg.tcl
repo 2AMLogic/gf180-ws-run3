@@ -191,10 +191,23 @@ if { $::env(PDN_CORE_RING) == 1 } {
     }
 }
 
+# Only a core macro with supply pins needs the macro grid. A pinless block,
+# such as the art macro, has nothing to connect; counting it would define a
+# macro grid that matches no instance, and add_pdn_connect then fails
+# (PDN-0217). Its all-layer obstruction keeps the core grid's straps off it.
+proc has_supply_pins { master } {
+    foreach mterm [$master getMTerms] {
+        if { [$mterm getSigType] == "POWER" || [$mterm getSigType] == "GROUND" } {
+            return 1
+        }
+    }
+    return 0
+}
+
 set has_core_macros 0
 set core_area [[ord::get_db_block] getCoreArea]
 foreach inst [[ord::get_db_block] getInsts] {
-    if { [[$inst getMaster] getType] == "BLOCK" } {
+    if { [[$inst getMaster] getType] == "BLOCK" && [has_supply_pins [$inst getMaster]] } {
         set box [$inst getBBox]
         if { [$box xMax] > [$core_area xMin] && [$box xMin] < [$core_area xMax] &&
              [$box yMax] > [$core_area yMin] && [$box yMin] < [$core_area yMax] } {
