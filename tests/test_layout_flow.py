@@ -420,6 +420,133 @@ class ProbeFlagTest(unittest.TestCase):
         self.assertNotIn("--probe", read_text(LAYOUT / "README.md"))
 
 
+def job_summary():
+    """``layout/jobs/summary.py``, which runs standalone in the Spot job."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "layout_jobs_summary", LAYOUT / "jobs" / "summary.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class CobDefaultTest(unittest.TestCase):
+    """The die ships chip-on-board (#13): every precheck runs the COB checks
+    unless a run is explicitly marked as never becoming the die's."""
+
+    PRECHECK_SUBMIT = ("precheck", "submit", "--gds", "die.gds", "--label", "die")
+
+    def test_submit_passes_cob_unless_told_not_to(self):
+        from layout import spot
+
+        parser = spot.build_parser()
+        self.assertIs(parser.parse_args(self.PRECHECK_SUBMIT).cob, True)
+        self.assertIs(parser.parse_args([*self.PRECHECK_SUBMIT, "--cob"]).cob, True)
+        self.assertIs(parser.parse_args([*self.PRECHECK_SUBMIT, "--no-cob"]).cob, False)
+        self.assertIn("--cob", spot.precheck_job_args("die.gds", "out", "FFFFFFFF", True, None, None))
+        self.assertNotIn("--cob", spot.precheck_job_args("die.gds", "out", "FFFFFFFF", False, None, None))
+
+    def test_the_job_summary_reads_the_pad_mask_step_from_its_log(self):
+        import tempfile
+
+        from layout import spot_record
+
+        summary = job_summary()
+        pad_mask = summary.pad_mask
+        not_run = {"step": "KLayout.CheckPadMask", "status": "not_run", "step_dir": None}
+        self.assertEqual(summary.PAD_MASK_SUCCESS, spot_record.PAD_MASK_SUCCESS)
+        self.assertEqual(summary.PAD_MASK_LOG, spot_record.PAD_MASK_LOG)
+        self.assertEqual(pad_mask(None), not_run)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            self.assertEqual(pad_mask(run), not_run)
+            step = run / "04-klayout-checkpadmask"
+            step.mkdir()
+            log = step / summary.PAD_MASK_LOG
+            verdict = {"step": "KLayout.CheckPadMask", "step_dir": step.name}
+            log.write_text("Error: Pad mask does not match!\n", encoding="utf-8")
+            self.assertEqual(pad_mask(run), {**verdict, "status": "fail"})
+            log.write_text("Success: Pad mask matches!\n", encoding="utf-8")
+            self.assertEqual(pad_mask(run), {**verdict, "status": "pass"})
+            later = run / "05-klayout-generateid"
+            later.mkdir()
+            (later / "klayout-generateid.log").write_text("Inserted ID: FFFFFFFF\n", encoding="utf-8")
+            self.assertEqual(pad_mask(run), {**verdict, "status": "pass"})
+
+    def test_the_job_summary_names_the_golden_mask_by_content_and_commit(self):
+        import tempfile
+
+        pins = toolchain_pin.load()
+        with tempfile.TemporaryDirectory() as tmp:
+            masks = Path(tmp) / "assets" / "golden_masks"
+            masks.mkdir(parents=True)
+            (masks / "mask_1x1.gds").write_bytes(b"mask")
+            (masks / "mask_0p5x1.gds").write_bytes(b"other slot")
+            mask = job_summary().golden_mask(pins, Path(tmp))
+        self.assertEqual(mask["path"], "assets/golden_masks/mask_1x1.gds")
+        self.assertEqual(mask["sha256"], hashlib.sha256(b"mask").hexdigest())
+        self.assertEqual(mask["bytes"], 4)
+        self.assertEqual(mask["commit"], pins["wafer_space"]["precheck"]["commit"])
+        self.assertEqual(mask["repo"], pins["wafer_space"]["precheck"]["repo"])
+
+    def test_the_readme_sends_every_precheck_through_cob(self):
+        readme = read_text(LAYOUT / "README.md")
+        self.assertIn("`KLayout.CheckPadMask`", readme)
+        self.assertIn("[--no-cob]", readme)
+        self.assertNotIn("submit --gds FILE --label NAME [--cob]", readme)
+
+
+class CobGateTest(unittest.TestCase):
+    """``is-die`` refuses a precheck record that did not pass the COB checks."""
+
+    RECORD = LAYOUT / "precheck" / "records" / "20261206-183426-58091b7-template"
+
+    def setUp(self):
+        if not self.RECORD.is_dir():
+            self.skipTest("the non-COB template precheck record is not committed")
+
+    def test_the_non_cob_record_is_refused_and_says_why(self):
+        from layout import spot_record
+
+        problems = spot_record.cob_problems(records.load_record(self.RECORD))
+        self.assertEqual(
+            problems,
+            [
+                "it did not run in COB mode (options.cob is not true)",
+                "its pad mask check did not pass (status None)",
+            ],
+        )
+
+    def test_a_pass_that_the_log_does_not_back_is_refused(self):
+        from layout import spot_record
+
+        record = {
+            "record_id": self.RECORD.name,
+            "options": {"cob": True},
+            "pad_mask": {"status": "pass", "step_dir": "03-klayout-checksize"},
+        }
+        unbacked = ["klayout-checkpadmask.log does not report a matching pad mask"]
+        self.assertEqual(spot_record.cob_problems(record), unbacked)
+        record["pad_mask"]["step_dir"] = None
+        self.assertEqual(spot_record.cob_problems(record), unbacked)
+
+    def test_is_die_refuses_the_non_cob_record_before_touching_die_json(self):
+        import argparse
+        from unittest import mock
+
+        from layout import spot, spot_record
+
+        die = self.RECORD / "die.json"
+        with (
+            mock.patch.object(spot_record, "DIE", die),
+            self.assertRaisesRegex(spot.DriverError, "COB checks.*did not run in COB mode"),
+        ):
+            spot_record.cmd_is_die(argparse.Namespace(stage="precheck", record_id=self.RECORD.name))
+        self.assertFalse(die.exists())
+
+
 class DieGateTest(unittest.TestCase):
     """``layout/die.json`` only ever names a precheck-clean GDS."""
 
@@ -446,6 +573,49 @@ class DieGateTest(unittest.TestCase):
         self.assertEqual(toolchain_pin.moved_precheck_pins(record["pins"], self.pins), [])
         for key, value in record["metrics"].items():
             self.assertEqual(value, 0, f"{key} is not zero")
+
+    def precheck_record(self):
+        return records.load_record(LAYOUT / "precheck" / "records" / self.die["precheck_record"])
+
+    def test_the_die_precheck_ran_in_cob_mode_and_its_log_shows_the_pad_mask_passing(self):
+        from layout import spot_record
+
+        record = self.precheck_record()
+        self.assertEqual(spot_record.cob_problems(record), [])
+        self.assertIs(record["options"]["cob"], True)
+        self.assertEqual(record["options"]["slot"], self.pins["die"]["slot"])
+        self.assertEqual(record["pad_mask"]["status"], "pass")
+        bundle = LAYOUT / "precheck" / "records" / record["record_id"]
+        self.assertIn(
+            f"flow/{record['pad_mask']['step_dir']}/{spot_record.PAD_MASK_LOG}",
+            {entry["path"] for entry in record["evidence"]},
+        )
+        log = read_text(bundle / "flow" / record["pad_mask"]["step_dir"] / spot_record.PAD_MASK_LOG)
+        self.assertIn(spot_record.PAD_MASK_SUCCESS, log)
+        self.assertIn("Running 'KLayout.CheckPadMask' at", read_text(bundle / "console.log"))
+        self.assertIn("Running 'KLayout.CheckSize' at", read_text(bundle / "console.log"))
+
+    def test_the_die_precheck_records_the_golden_mask_and_the_commit_it_came_at(self):
+        record = self.precheck_record()
+        mask = record["golden_mask"]
+        slot = record["options"]["slot"]
+        self.assertEqual(mask["path"], f"assets/golden_masks/mask_{slot}.gds")
+        self.assertRegex(mask["sha256"], SHA64)
+        self.assertGreater(mask["bytes"], 0)
+        self.assertEqual(mask["commit"], record["pins"]["wafer_space"]["precheck"]["commit"])
+        self.assertEqual(mask["commit"], self.pins["wafer_space"]["precheck"]["commit"])
+        self.assertEqual(mask["repo"], self.pins["wafer_space"]["precheck"]["repo"])
+
+    def test_no_committed_precheck_record_passes_the_cob_gate_on_a_summary_alone(self):
+        """Every record that claims the pad mask passed names a step log in
+        its evidence that says so."""
+        from layout import spot_record
+
+        for record in precheck_records():
+            if (record.get("pad_mask") or {}).get("status") != "pass":
+                continue
+            with self.subTest(record=record["record_id"]):
+                self.assertEqual(spot_record.cob_problems(record), [])
 
     def test_die_gds_is_stored_and_names_its_build(self):
         manifest = json.loads((LAYOUT / "artifacts.json").read_text())

@@ -10,7 +10,7 @@ fleet and bring the evidence back.
 | `flow-source.json` | Where the flow came from: the repository and commit it was copied from, and the sha256 of every file here and of its source. |
 | `toolchain.json` | The pins: the wafer.space template, precheck and PDK commits, the Nix installer, the slot's die, and the `klt` commands the collectors call. |
 | `build.sh` | The pinned template to `chip_top.gds`, on Spot. |
-| `precheck/run.sh` | One GDS through the wafer.space precheck, on Spot. |
+| `precheck/run.sh` | One GDS through the wafer.space precheck, in COB mode, on Spot. |
 | `jobs/` | What the Spot instance runs. `nix-env.sh` is the bootstrap every job shares. |
 | `spot.py`, `spot_record.py`, `records.py`, `toolchain_pin.py` | The submit, collect and record driver; the record format; the one pin check every runner shares. |
 | `build/records/`, `precheck/records/` | Evidence records, append-only. |
@@ -55,7 +55,7 @@ layout/build.sh record layout/_work/runs/GROUP/s00 [--as-die]
 ```
 
 `precheck/run.sh` takes the same four steps, with
-`submit --gds FILE --label NAME [--cob] [--id HEX8] [--threads N] [--workers N]
+`submit --gds FILE --label NAME [--no-cob] [--id HEX8] [--threads N] [--workers N]
 [--image-profile PROFILE]` and `record SHARD_DIR --is-die`. Both also take
 `is-die RECORD_ID`, which points `layout/die.json` at a record committed
 earlier.
@@ -101,8 +101,33 @@ Each job runs as a `repo-script` shard on the batch fleet's heavy image:
 
 The build runs the template's own `librelane-condensed` target with the
 Makefile variables pinned in `toolchain.json`. The precheck runs
-`precheck.py --top chip_top --slot 1x1` from the pinned precheck tree; its exit
+`precheck.py --top chip_top --slot 1x1 --cob` from the pinned precheck tree; its exit
 code is the verdict.
+
+## COB mode
+
+The die ships as a chip-on-board assembly, so every precheck runs in COB mode
+(`--cob`, the default; #13). In that mode the pinned precheck inserts
+`KLayout.CheckPadMask` after `KLayout.CheckSize`, which still runs: the die
+needs a pad opening (layer 37/0) at every position of the slot's golden mask,
+`assets/golden_masks/mask_<slot>.gds` in the precheck tree. Extra openings,
+such as in-core probe pads, are allowed. `GenerateID` also checks that the four
+ID cells sit where the template places them. A bare `VPP` or `PUMP_OUT` pad
+keeps its template opening, so the COB check passes with it in place.
+
+The job summary names the mask it ran against (`golden_mask`: its path, sha256
+and the precheck commit it was shipped at) and reads the pad mask step's
+verdict from that step's own log (`pad_mask`); both are in the record. To
+check a record's mask against the pin:
+
+```
+git -C <clone of wafer-space/gf180mcu-precheck> show <golden_mask.commit>:<golden_mask.path> | sha256sum
+```
+
+`--no-cob` is for a run that is never the die's: `record --is-die` and
+`is-die` refuse a precheck record that did not run in COB mode or whose pad
+mask step did not pass, and `tests/test_layout_flow.py` holds
+`layout/die.json` to the same rule.
 
 ## Records
 
@@ -124,9 +149,9 @@ klt artifact get layout/artifacts.json#<entry name> -o chip_top.gds
 ## Keeping `main` precheck-clean
 
 The die `die.json` names must have a passing precheck record of the same
-sha256, run under the precheck and PDK commits `toolchain.json` pins now, and
-be in `artifacts.json`. CI fails when it does not. So a build and its precheck
-land together:
+sha256, run in COB mode, under the precheck and PDK commits `toolchain.json`
+pins now, and be in `artifacts.json`. CI fails when it does not. So a build
+and its precheck land together:
 
 ```
 layout/build.sh submit && layout/build.sh collect GROUP
@@ -137,4 +162,5 @@ layout/precheck/run.sh collect GROUP && layout/precheck/run.sh record layout/_wo
 ```
 
 A die that fails its precheck is recorded, not pointed at: `record --is-die`
-refuses a record that did not pass, and no finding is waived.
+refuses a record that did not pass or did not run in COB mode, and no finding
+is waived.
