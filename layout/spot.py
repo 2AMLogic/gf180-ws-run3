@@ -14,6 +14,12 @@ Each is driven in separate steps so no single command outlives a shell:
   <runner> record <shard dir>  verify what came back, write one append-only record
   <runner> is-die <record id>  point layout/die.json at a record committed earlier
 
+Both launch on the fleet's heavy image under the ``heavy`` profile's 7200 s
+per-job cap. ``submit --image-profile heavylong`` asks for the same image
+under a 28800 s cap: an integration precheck, on a die with blocks in it,
+asks for it. ``heavylong`` runs on Spot capacity only, so ``submit`` refuses
+it together with ``--on-demand`` before staging anything.
+
 The tarball is ``git archive`` of a committed HEAD plus the upstream trees at
 their pinned commits (``layout/vendor/``) and, for a precheck, the GDS under
 test (``layout/precheck/in/``). Scratch never enters git: it all lives under
@@ -49,6 +55,8 @@ RUNS_DIR = WORK_DIR / "runs"
 REPO_SLUG = "2AMLogic/gf180-ws-run3"
 ISSUE = "2"
 CAPACITY_WAIT = "600"
+IMAGE_PROFILES = ("heavy", "heavylong")
+DEFAULT_IMAGE_PROFILE = "heavy"
 SUBMITTER = Path(
     os.environ.get("REPO_SCRIPT_SUBMIT")
     or Path.home() / "GitHub/2am/infra/aws/repo-script-submit.py"
@@ -246,7 +254,19 @@ def precheck_job_args(gds, outdir, chip_id, cob, threads, workers) -> list[str]:
     return args
 
 
+def check_image_profile(profile: str, on_demand: bool) -> None:
+    """Refuse, before the tarball is staged, the one profile and capacity
+    combination the submitter refuses later: ``heavylong`` has no
+    on-demand capacity."""
+    if profile == "heavylong" and on_demand:
+        raise DriverError(
+            "heavylong runs on Spot capacity only: drop --on-demand, or ask "
+            "for --image-profile heavy"
+        )
+
+
 def cmd_submit(stage: str, args: argparse.Namespace) -> int:
+    check_image_profile(args.image_profile, args.on_demand)
     pins = check_pins()
     spec = STAGES[stage]
     commit = head_and_clean(spec.get("clean", CLEAN_PATHS))
@@ -288,6 +308,7 @@ def cmd_submit(stage: str, args: argparse.Namespace) -> int:
             dry_run=args.dry_run,
             wait=args.wait,
             on_demand=args.on_demand,
+            image_profile=args.image_profile,
             issue=spec.get("issue", ISSUE),
         )
     )
@@ -306,6 +327,7 @@ def submitter_args(
     dry_run: bool,
     wait: int,
     on_demand: bool = False,
+    image_profile: str = DEFAULT_IMAGE_PROFILE,
     issue: str = ISSUE,
 ) -> list[str]:
     """The submitter's argv. A shard's argument list is one option value
@@ -332,6 +354,8 @@ def submitter_args(
         group,
         "--requirements",
         "",
+        "--image-profile",
+        image_profile,
     ]
     if on_demand:
         argv += ["--capacity", "on-demand"]
@@ -387,6 +411,13 @@ def build_parser() -> argparse.ArgumentParser:
             action="store_true",
             help="launch on on-demand capacity: for a job Spot reclaimed, or "
             "one that cannot be sharded to fit between reclaims",
+        )
+        submit_p.add_argument(
+            "--image-profile",
+            choices=IMAGE_PROFILES,
+            default=DEFAULT_IMAGE_PROFILE,
+            help="heavy (default: 7200 s per job) or heavylong (28800 s, Spot "
+            "capacity only): a precheck on a populated die asks for heavylong",
         )
         if stage == "build":
             submit_p.add_argument(

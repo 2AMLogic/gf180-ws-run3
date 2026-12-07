@@ -314,6 +314,91 @@ class CommandLineTest(unittest.TestCase):
                 self.assertEqual((args.stage, args.action), (stage, "is-die"))
 
 
+class ImageProfileTest(unittest.TestCase):
+    """``submit`` names the image profile the job launches on, so a precheck
+    on a populated die can ask for ``heavylong``'s 28800 s cap: the empty
+    template die's precheck finished 51 s under ``heavy``'s 7200 s."""
+
+    SUBMIT = {
+        "tarball": LAYOUT / "_work" / "tarballs" / "g.tar.gz",
+        "commit": "0" * 40,
+        "group": "g",
+        "script": "layout/jobs/precheck.sh",
+        "output": "precheck/out",
+        "job_args": [],
+        "timeout": 0,
+        "dry_run": True,
+        "wait": 0,
+    }
+    SUBMIT_STAGES = (
+        ("build", []),
+        ("precheck", ["--gds", "die.gds", "--label", "die"]),
+    )
+
+    def test_the_image_profile_is_forwarded_heavy_by_default(self):
+        from layout import spot
+
+        argv = spot.submitter_args(**self.SUBMIT)
+        self.assertEqual(argv[argv.index("--image-profile") + 1], "heavy")
+        self.assertNotIn("--capacity", argv)
+
+    def test_heavylong_is_forwarded_on_spot_capacity(self):
+        from layout import spot
+
+        argv = spot.submitter_args(**self.SUBMIT, image_profile="heavylong")
+        self.assertEqual(argv[argv.index("--image-profile") + 1], "heavylong")
+        self.assertNotIn("--capacity", argv)
+
+    def test_both_runners_take_the_flag_and_offer_the_two_profiles_only(self):
+        import contextlib
+        import io
+
+        from layout import spot
+
+        for stage, required in self.SUBMIT_STAGES:
+            with self.subTest(stage=stage):
+                parser = spot.build_parser()
+                default = parser.parse_args([stage, "submit", *required]).image_profile
+                self.assertEqual(default, "heavy")
+                asked = parser.parse_args(
+                    [stage, "submit", *required, "--image-profile", "heavylong"]
+                )
+                self.assertEqual(asked.image_profile, "heavylong")
+                with (
+                    contextlib.redirect_stderr(io.StringIO()),
+                    self.assertRaises(SystemExit),
+                ):
+                    parser.parse_args(
+                        [stage, "submit", *required, "--image-profile", "lean"]
+                    )
+
+    def test_heavylong_on_demand_is_refused_before_anything_is_staged(self):
+        from unittest import mock
+
+        from layout import spot
+
+        for stage, required in self.SUBMIT_STAGES:
+            with self.subTest(stage=stage):
+                flags = [stage, "submit", *required, "--image-profile", "heavylong"]
+                args = spot.build_parser().parse_args([*flags, "--on-demand"])
+                gate = mock.patch.object(
+                    spot, "check_pins", side_effect=AssertionError("pins ran first")
+                )
+                with gate, self.assertRaisesRegex(
+                    spot.DriverError, "heavylong runs on Spot capacity only"
+                ):
+                    spot.cmd_submit(stage, args)
+
+    def test_the_readme_sends_an_integration_precheck_to_heavylong(self):
+        readme = read_text(LAYOUT / "README.md")
+        self.assertIn("[--image-profile PROFILE]", readme)
+        self.assertIn("--label die --image-profile heavylong", readme)
+        self.assertIn(
+            "An integration precheck on a populated die asks for `--image-profile",
+            readme,
+        )
+
+
 class DieGateTest(unittest.TestCase):
     """``layout/die.json`` only ever names a precheck-clean GDS."""
 
