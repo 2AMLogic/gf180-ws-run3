@@ -125,7 +125,24 @@ MACROS:
         location: [2506.28, 504.45]
         orientation: N
 
+  # P3 high-voltage charge pump (`floorplan/regions.csv` charge-pump bay: die [2640..3490, 1842..2876])
+  charge_pump_5v_compact_macro:
+    gds:
+      - dir::../ip/charge_pump_5v_compact_macro/gds/charge_pump_5v_compact_macro.gds
+    lef:
+      - dir::../ip/charge_pump_5v_compact_macro/lef/charge_pump_5v_compact_macro.lef
+    vh:
+      - dir::../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro.v
+    lib:
+      "*":
+        - dir::../ip/charge_pump_5v_compact_macro/lib/charge_pump_5v_compact_macro.lib
+    instances:
+      i_chip_core.i_charge_pump:
+        location: [2774.52, 1920.15]
+        orientation: N
+
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
 - "i_chip_core.i_efuse_array VDD VSS vdd33 vss"
 - "i_chip_core.i_antifuse VDD VSS VDD VSS"
+- "i_chip_core.i_charge_pump VDD VSS vdd vss"

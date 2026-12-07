@@ -259,4 +259,17 @@ if { $has_core_macros } {
             -grid antifuse_grid \
             -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
     }
+
+    if { [[ord::get_db_block] findInst "i_chip_core.i_charge_pump"] != "NULL" } {
+        define_pdn_grid \
+            -macro \
+            -instances i_chip_core.i_charge_pump \
+            -name charge_pump_grid \
+            -starts_with POWER \
+            -halo "0.0 0.0"
+
+        add_pdn_connect \
+            -grid charge_pump_grid \
+            -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+    }
 }

@@ -135,6 +135,7 @@ module chip_core #(
     wire       freq_sel  = (aux_addr[6:4] == 3'b000);
     wire       cbcm_sel  = (aux_addr[6:4] == 3'b001);
     wire       obs_sel   = (aux_addr[6:4] == 3'b010);
+    wire       pump_sel  = (aux_addr[6:4] == 3'b100);
 
     // 3. Shared CBCM non-overlapping two-phase clock generator (`0x10..0x13`)
     wire [7:0] cbcm_rdata;
@@ -306,22 +307,66 @@ module chip_core #(
         `endif
     );
 
+    // 7. P3 high-voltage charge pump (`CS_N_AUX` `0x40..0x41`, `east 12` `PUMP_OUT`, `east 13` `PUMP_PGOOD`)
+    logic pump_en;
+    always_ff @(posedge clk or negedge rst_n_sync) begin
+        if (!rst_n_sync) begin
+            pump_en <= 1'b0;
+        end else if (aux_we && pump_sel && (aux_addr[3:0] == 4'h0)) begin
+            pump_en <= aux_wdata[0];
+        end
+    end
+
+    `ifndef SLOT_1X1
+    wire cp_vout_unconn;
+    `endif
+
+    charge_pump_5v_compact_macro i_charge_pump (
+        `ifdef USE_POWER_PINS
+        .vdd   (VDD),
+        .vss   (VSS),
+        `endif
+        .en    (pump_en),
+        `ifdef SLOT_1X1
+        .vout  (hv[5]),
+        `else
+        .vout  (cp_vout_unconn),
+        `endif
+        .pgood (analog[11])
+    );
+
+    (* ASYNC_REG = "TRUE" *) logic pump_pgood_meta, pump_pgood_sync;
+    always_ff @(posedge clk or negedge rst_n_sync) begin
+        if (!rst_n_sync) begin
+            pump_pgood_meta <= 1'b0;
+            pump_pgood_sync <= 1'b0;
+        end else begin
+            pump_pgood_meta <= analog[11];
+            pump_pgood_sync <= pump_pgood_meta;
+        end
+    end
+
     // Auxiliary readback mux (`0x00..0x0F` freq_counter, `0x10..0x1F` cbcm_drive,
-    // `0x20..0x23` spine observation & die signature)
-    wire [7:0] obs_sel0 = sel_addr[7:0];
-    wire [7:0] obs_sel1 = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
-    wire [7:0] obs_stat = {2'b00, af_busy, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
+    // `0x20..0x23` spine observation & die signature, `0x40..0x41` P3 charge pump)
+    wire [7:0] obs_sel0  = sel_addr[7:0];
+    wire [7:0] obs_sel1  = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
+    wire [7:0] obs_stat  = {pump_en, pump_pgood_sync, af_busy, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
+    wire [7:0] pump_ctrl = {7'b000_0000, pump_en};
+    wire [7:0] pump_stat = {6'b00_0000, pump_en, pump_pgood_sync};
 
     function automatic [7:0] mux_aux_rdata(
         input logic       is_freq,
         input logic       is_cbcm,
         input logic       is_obs,
+        input logic       is_pump,
         input logic [3:0] low_addr,
         input logic [7:0] r_freq,
         input logic [7:0] r_cbcm,
         input logic [7:0] r_obs0,
         input logic [7:0] r_obs1,
-        input logic [7:0] r_stat
+        input logic [7:0] r_stat,
+        input logic [7:0] r_pctrl,
+        input logic [7:0] r_pstat
     );
         if (is_freq) begin
             mux_aux_rdata = r_freq;
@@ -335,6 +380,12 @@ module chip_core #(
                 4'h3:    mux_aux_rdata = 8'hA0;
                 default: mux_aux_rdata = 8'h00;
             endcase
+        end else if (is_pump) begin
+            case (low_addr)
+                4'h0:    mux_aux_rdata = r_pctrl;
+                4'h1:    mux_aux_rdata = r_pstat;
+                default: mux_aux_rdata = 8'h00;
+            endcase
         end else begin
             mux_aux_rdata = 8'h00;
         end
@@ -344,12 +395,15 @@ module chip_core #(
         freq_sel,
         cbcm_sel,
         obs_sel,
+        pump_sel,
         aux_addr[3:0],
         freq_rdata,
         cbcm_rdata,
         obs_sel0,
         obs_sel1,
-        obs_stat
+        obs_stat,
+        pump_ctrl,
+        pump_stat
     );
 
     // Pad controls:

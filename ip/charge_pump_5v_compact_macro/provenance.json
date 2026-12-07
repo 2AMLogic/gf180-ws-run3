@@ -1,0 +1,30 @@
+{
+  "macro": "charge_pump_5v_compact_macro",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-charge-pump",
+  "upstream_commit": "9fc926c1c646817ac487e5a736f42dd57213be54",
+  "upstream_pr": 323,
+  "upstream_inputs": {
+    "layout/hv/charge_pump_5v_compact_macro.gds": "8bae2c966de8cbec8b11146b1a98469705bb361ddfb3c74bc10aaacfb99f64a5",
+    "layout/hv/charge_pump_5v_compact_macro.lef": "9337ec1252499e7e82075c6b9a86df6d69e01d8d387397a9e19c6550a92b9432",
+    "layout/hv/charge_pump_5v_compact_macro.lib": "8fd2d7fc9bfdcf5b2b5de685b24f3d7a5c4c9217be214ad564db7482bf245026",
+    "layout/hv/charge_pump_5v_compact_macro.spice": "3954af45a529f1ec51078452d04abae7ae9dc96fcacf892630e4f80733c7d474",
+    "layout/hv/charge_pump_5v_compact_macro.v": "936148aae09ac23ad62ba045cfdc2a50d5246f58b634e4a2ee9678422d171310"
+  },
+  "size_um": [
+    558.43,
+    978.12
+  ],
+  "origin_shift_um": [
+    0.0,
+    0.0
+  ],
+  "gds_subcell_prefix": "charge_pump_5v_compact_macro__",
+  "generated_outputs_sha256": {
+    "gds/charge_pump_5v_compact_macro.gds": "c9f5dc62fc7dc8ce13bacca7f5d59892a58ce55dd806d12a9841c27f46430b03",
+    "lef/charge_pump_5v_compact_macro.lef": "22cd5cb278c314b3ab625d5aa4e7929766a3ac31688744049568400c9b142933",
+    "lib/charge_pump_5v_compact_macro.lib": "8fd2d7fc9bfdcf5b2b5de685b24f3d7a5c4c9217be214ad564db7482bf245026",
+    "vh/charge_pump_5v_compact_macro.v": "936148aae09ac23ad62ba045cfdc2a50d5246f58b634e4a2ee9678422d171310",
+    "vh/charge_pump_5v_compact_macro_behav.v": "929fb843905961ec2b3b8fd05669099318940ae642967853920835146584622d",
+    "spice/charge_pump_5v_compact_macro.spice": "3954af45a529f1ec51078452d04abae7ae9dc96fcacf892630e4f80733c7d474"
+  }
+}

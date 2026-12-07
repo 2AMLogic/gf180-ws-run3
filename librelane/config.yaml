@@ -69,6 +69,7 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__marker
 - efuse_otp_array
 - antifuse_macro
+- charge_pump_5v_compact_macro
 
 # Bare above-3.3 V bond pads (east 3..6 VPP/VDDH_I..III, east 11..12 VPROG/PUMP_OUT)
 EXTRA_LEFS:
@@ -84,6 +85,7 @@ EXTRA_SPICE_MODELS:
 - dir::../ip/efuse_otp_ctrl/spice/efuse_otp_ctrl.spice
 - dir::../ip/efuse_otp_array/spice/efuse_otp_array.spice
 - dir::../ip/antifuse_macro/spice/antifuse_macro.spice
+- dir::../ip/charge_pump_5v_compact_macro/spice/charge_pump_5v_compact_macro.spice
 
 PAD_PLACE_IO_TERMINALS:
 - gf180mcu_fd_io__asig_5p0/ASIG5V

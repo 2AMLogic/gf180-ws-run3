@@ -347,5 +347,45 @@ class AntifuseMacroIntegrationTest(unittest.TestCase):
         self.assertIn("i_chip_core.i_antifuse VDD VSS VDD VSS", m5v)
 
 
+class ChargePumpMacroIntegrationTest(unittest.TestCase):
+    def test_charge_pump_macro_views_provenance_and_subcell_prefixing(self):
+        mdir = REPO_ROOT / "ip" / "charge_pump_5v_compact_macro"
+        prov_path = mdir / "provenance.json"
+        self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-charge-pump")
+        self.assertEqual(prov["upstream_commit"], "9fc926c1c646817ac487e5a736f42dd57213be54")
+        self.assertEqual(
+            prov["upstream_inputs"]["layout/hv/charge_pump_5v_compact_macro.gds"],
+            "8bae2c966de8cbec8b11146b1a98469705bb361ddfb3c74bc10aaacfb99f64a5",
+        )
+
+        for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+            fpath = mdir / rel_path
+            self.assertTrue(fpath.is_file(), f"Missing staged charge-pump view: {fpath}")
+            actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
+            self.assertEqual(actual_sha, expected_sha, f"SHA-256 drift in {fpath}")
+
+        gds_structs = parse_gds_struct_names((mdir / "gds" / "charge_pump_5v_compact_macro.gds").read_bytes())
+        self.assertIn("charge_pump_5v_compact_macro", gds_structs)
+        for sname in gds_structs:
+            if sname != "charge_pump_5v_compact_macro":
+                self.assertTrue(
+                    sname.startswith("charge_pump_5v_compact_macro__"),
+                    f"Unprefixed subcell {sname!r} in charge_pump_5v_compact_macro.gds risks stream-out collision",
+                )
+
+        lef_text = (mdir / "lef" / "charge_pump_5v_compact_macro.lef").read_text(encoding="utf-8")
+        self.assertIn("MACRO charge_pump_5v_compact_macro", lef_text)
+        self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
+        self.assertIn("SIZE 558.430 BY 978.120 ;", lef_text)
+
+        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
+        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
+        self.assertEqual(m5v, m3v3)
+        self.assertIn("i_chip_core.i_charge_pump:", m5v)
+        self.assertIn("i_chip_core.i_charge_pump VDD VSS vdd vss", m5v)
+
+
 if __name__ == "__main__":
     unittest.main()

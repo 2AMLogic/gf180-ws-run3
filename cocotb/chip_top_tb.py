@@ -311,6 +311,24 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await ClockCycles(dut.clk_PAD, 16)
     assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x00
 
+    # 7. Exercise P3 `charge_pump_5v_compact_macro` over `CS_N_AUX` (`0x40..0x41`) + `PUMP_PGOOD` (`analog_PAD[11]`):
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x40)) == 0x00
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x00
+    assert pad_bit_char(dut.analog_PAD_net.value, 11) == "0", "Expected PUMP_PGOOD pad low while disabled"
+
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x40, data=0x01)  # PUMP_CTRL.EN = 1
+    await ClockCycles(dut.clk_PAD, 16)
+    assert pad_bit_char(dut.analog_PAD_net.value, 11) == "1", "Expected PUMP_PGOOD pad high once settled"
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x40)) == 0x01
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x03
+    obs_cp = await spi_xfer(dut, target="aux", rw_write=False, addr=0x22)
+    assert (obs_cp & 0xC0) == 0xC0, f"Expected AUX 0x22[7:6] == 2'b11 (pump_en, pump_pgood), got 0x{obs_cp:02x}"
+
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x40, data=0x00)  # PUMP_CTRL.EN = 0
+    await ClockCycles(dut.clk_PAD, 6)
+    assert pad_bit_char(dut.analog_PAD_net.value, 11) == "0", "Expected PUMP_PGOOD pad low after disable"
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x00
+
     # Verify MISO returns to pure high-Z after transactions finish
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
@@ -361,6 +379,7 @@ def chip_top_runner():
             proj_path / "../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl_behav.v",
             proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
             proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
+            proj_path / "../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]
