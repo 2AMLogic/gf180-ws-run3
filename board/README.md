@@ -31,7 +31,7 @@ or the library files under `lib/`, and regenerate.
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial connector, the translator, and the KiCad standard symbols the board uses |
 | `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint |
 | `lib/board.pretty/` | The Teensy 4.1 socket and the triaxial footprints |
-| `lib/kicad/` | Vendored copies of the 36 KiCad 10.0.8 standard footprints used by the board so `scripts/board_pcb.py` runs offline in CI without KiCad installed |
+| `lib/kicad/` | Vendored copies of the 38 KiCad 10.0.8 standard footprints used by the board so `scripts/board_pcb.py` runs offline in CI without KiCad installed |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -42,8 +42,12 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 
-The netlist has 164 components (`153` fitted plus the `11` unpopulated
-`SN74LVC1T45` translators) on 160 nets. It is a label-per-pin schematic:
+The schematic netlist has 164 electrical components (`153` fitted plus the `11`
+unpopulated `SN74LVC1T45` translators) on 160 nets; `board.kicad_pcb` adds 8
+board-only mechanical/assembly footprints (`H1`–`H4` corner M3 mounting holes
+centered inside `16.4 mm` bottom Subble silicone-foot landing zones, plus
+`FID1`–`FID4` corner global SMT optical fiducials) for 172 total footprints. It
+is a label-per-pin schematic:
 every symbol pin carries a short wire to one global label, and nets join by
 label name across sheets. That is deliberate. It makes the generated result
 exactly checkable against the pin map, which a hand-drawn schematic is not.
@@ -551,7 +555,7 @@ bare pads with no clamp on the die.
 - `lib/board.pretty`: the Teensy 4.1 socket is drawn from the board's
   dimensions, 2 × 24 pads at 0.1" (plus interior `VUSB` pad 49), rows 0.6"
   apart; the triaxial is the placeholder described above.
-- `lib/kicad/*.pretty`: copies of the 36 footprints used by the board from the
+- `lib/kicad/*.pretty`: copies of the 38 footprints used by the board from the
   KiCad 10.0.8 standard footprint libraries, CC BY-SA 4.0, matching the pattern
   used for `lib/board.kicad_sym` so `scripts/board_pcb.py` runs deterministically
   in CI without a KiCad installation while remaining byte-identical to KiCad
@@ -568,7 +572,7 @@ the exposed guard copper around the low-current bus does not oxidize:
 | Layer | Material | Thickness | Role |
 |---|---|---|---|
 | `F.SilkS` | White legend | — | Reference designators and pin-1 markers (omitted over the exposed guarded corridor) |
-| `F.Mask` | Green LPI solder mask | `0.010 mm` | Opened over the guarded low-current bus corridor (`Y = 22.8..67.5 mm`, `X ≥ 118.0 mm`) so bare ENIG guard rings surround each line without leaky mask resin |
+| `F.Mask` | Green LPI solder mask | `0.010 mm` | Opened over the guarded low-current bus corridor (`Y = 22.8..67.5 mm`, `X ≥ 108.0 mm`) so bare ENIG guard rings surround each line without leaky mask resin, and `3.0 mm` circular openings around `FID1`–`FID4` |
 | `F.Cu` | Copper (1 oz) | `0.035 mm` | All components, `0.40 mm`-pitch mezzanine (`J1`) fan-out, guarded low-current signal traces (`F1`–`F4`, `S1`–`S4`, `GUARD`, **zero vias**), top `SHIELD_*` guard rings, grounded HV/guard screen trace, local escapes |
 | Dielectric 1 | FR-4 prepreg | `0.200 mm` | Outer prepreg between `F.Cu` and `In1.Cu` |
 | `In1.Cu` | Copper (0.5 oz) | `0.0175 mm` | Continuous `GND` reference plane everywhere **except** inside `GUARD_KEEPOUT_POLY` beneath the guarded low-current bus, where only per-line inner `SHIELD_*` guard rings run |
@@ -595,23 +599,22 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   program pins 11 (`VPP`), 19 (`VPROG`), and 20 (`PUMP_OUT`) sit on the south
   pad row (`Y = 75.54 mm`).
 - **North edge — guarded low-current bus (`J20`–`J28` + `J13`).** The nine PTFE
-  triaxial connectors `J20`–`J28` occupy the north-east board edge at
-  `Y = 16.0 mm`, `X = 121.0..229.0 mm` (`13.5 mm` pitch), with the 9-way shield
-  strap block `J13` immediately west at `(100.0, 14.0)`. Each of the nine
-  low-current nets (`S1`, `F1`, `F2`, `S2`, `F3`, `S3`, `F4`, `S4`, `GUARD`)
-  routes exclusively on `F.Cu` with **zero vias** as an orthogonal river fan-out
-  from its `J1` pad straight north to pin 1 of its triaxial connector. Every
-  line is enclosed on **all four copper layers** (`F.Cu`, `In1.Cu`, `In2.Cu`,
-  `B.Cu`) by a continuous parallel-offset `SHIELD_<net>` guard ring tied to pin
-  2 of its triaxial connector, stitched vertically with `SHIELD_<net>` vias, and
-  carried along the north perimeter to its pin on `J13`.
-  `GUARD_KEEPOUT_POLY` keeps the `In1.Cu` `GND` plane and all non-guarded /
-  non-shield copper out of the guarded corridor on every layer, reducing
-  capacitive loading and eliminating leakage paths to `GND` or digital/supply
-  copper. Per-net `F.Mask` and `B.Mask` exposure strokes remove solder mask over
-  the guarded corridor (`Y = 22.8..67.5 mm`, `X ≥ 118.0 mm`) so surface
-  conduction occurs across clean ENIG-plated guard rings rather than solder-mask
-  polymer.
+  triaxial connectors `J20`–`J28` occupy the north board edge at `Y = 16.0 mm`,
+  `X = 110.2..215.0 mm` (`13.1 mm` pitch), with the 9-way shield strap block
+  `J13` immediately west at `(94.0, 14.0)`. Each of the nine low-current nets
+  (`S1`, `F1`, `F2`, `S2`, `F3`, `S3`, `F4`, `S4`, `GUARD`) routes exclusively
+  on `F.Cu` with **zero vias** as an orthogonal river fan-out from its `J1` pad
+  straight north to pin 1 of its triaxial connector. Every line is enclosed on
+  **all four copper layers** (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`) by a
+  continuous parallel-offset `SHIELD_<net>` guard ring tied to pin 2 of its
+  triaxial connector, stitched vertically with `SHIELD_<net>` vias, and carried
+  along the north perimeter to its pin on `J13`. `GUARD_KEEPOUT_POLY` keeps the
+  `In1.Cu` `GND` plane and all non-guarded / non-shield copper out of the
+  guarded corridor on every layer, reducing capacitive loading and eliminating
+  leakage paths to `GND` or digital/supply copper. Per-net `F.Mask` and `B.Mask`
+  exposure strokes remove solder mask over the guarded corridor
+  (`Y = 22.8..67.5 mm`, `X ≥ 108.0 mm`) so surface conduction occurs across
+  clean ENIG-plated guard rings rather than solder-mask polymer.
 - **South edge (opposite edge, `> 145 mm` away) — high-voltage program paths.**
   Screw terminals `J3` (`VPP_SRC`), `J4` (`VPROG_SRC`), and `J5` (`PUMP_PROT`)
   sit along the south board edge at `Y = 167.0 mm` (`X = 74.0, 108.0, 142.0 mm`)
@@ -638,6 +641,25 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   `J35`–`J36` + spare headers `J9`/`J10` (`South-East`, dynamically sized from
   `build/board.net` so reassigning spare mezzanine pins to `J11` or `J8`
   regenerates cleanly with `board_pcb.py --write`).
+- **Four-corner M3 mounting holes (`H1`–`H4`), `16.4 mm` Subble silicone-foot
+  landing zones, and global SMT optical fiducials (`FID1`–`FID4`).**
+  - `H1` (`(9.5, 9.5)`), `H2` (`(230.5, 9.5)`), `H3` (`(9.5, 170.5)`), and `H4`
+    (`(230.5, 170.5)`) place standard M3 non-plated `3.2 mm` mounting holes
+    (`MountingHole:MountingHole_3.2mm_M3`, `221.0 × 161.0 mm` bolt rectangle)
+    with `7.1 mm` diameter 4-layer screw-head copper keepouts. Each corner is
+    surrounded by a **`16.4 mm` (`0.65"`, ≥ `16.0 mm`) circular flat bottom
+    landing zone** marked on `B.SilkS` and protected by a `16.4 mm` `B.Cu`/via
+    keepout (`0` vias, `0` protruding through-hole pins, `0` bottom SMD parts,
+    and `0` `B.Cu` tracks inside the circle) so **`0.6"` (`15.2 mm`) Subble
+    adhesive silicone hemisphere feet** bond completely flat without rocking.
+  - `FID1` (`(22.5, 5.5)`), `FID2` (`(234.5, 22.5)`), `FID3` (`(19.5, 174.5)`),
+    and `FID4` (`(220.5, 174.5)`) place IPC-7351 global SMT optical fiducials
+    (`Fiducial:Fiducial_1mm_Mask3mm`: `1.0 mm` bare ENIG `F.Cu` dot, `3.0 mm`
+    `F.Mask` opening, no paste, `3.7 mm` 4-layer copper/plane keepout so
+    pick-and-place cameras see high-contrast gold on translucent FR-4). `FID1`
+    is intentionally offset `+3.0 mm` in `X` (`22.5 mm` vs `19.5 mm`) so
+    automated vision immediately detects `180°` board rotation; `FID1`–`FID4`
+    are emitted in `fab/board-pos.csv` and excluded from `fab/board-bom.csv`.
 
 ### High-voltage clearances and pending items
 

@@ -112,11 +112,11 @@ ROUTE_LAYERS = ("F.Cu", "In2.Cu", "B.Cu")
 ALL_CU_LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
 
 # Guarded low-current corridor polygon: no ground/power planes, no non-guarded signals.
-# Triax_0..8 sit at X = 120.0 + k * 13.5 (120.0 .. 228.0) at Y = 16.0, directly north-east of J1 pins 43..35!
+# Triax_0..8 sit at X = 110.2 + k * 13.1 (110.2 .. 215.0) at Y = 16.0, leaving >= 16.4 mm corner landing zones clear!
 GUARD_KEEPOUT_POLY = (
-    (117.5, 12.8),
-    (232.5, 12.8),
-    (232.5, 66.0),
+    (106.5, 12.8),
+    (218.5, 12.8),
+    (218.5, 66.0),
     (136.5, 68.8),
     (126.0, 76.0),
     (123.5, 76.0),
@@ -124,10 +124,39 @@ GUARD_KEEPOUT_POLY = (
     (119.85, 71.6),
     (119.85, 60.5),
     (119.5, 60.5),
-    (119.5, 36.0),
-    (117.5, 36.0),
+    (119.5, 39.5),
+    (106.5, 39.5),
 )
 J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
+
+# Mechanical corner mounting holes / 0.6" (15.2 mm) Subble silicone adhesive foot zones & global SMT fiducials
+SUBBLE_FOOT_DIAM = 16.4  # >= 16.0 mm (0.63") flat bottom zone for 0.6" (15.2 mm) Subble adhesive hemisphere feet
+SUBBLE_FOOT_RAD = SUBBLE_FOOT_DIAM / 2.0  # 8.20 mm
+M3_HEAD_KEEP_RAD = 3.55  # 7.10 mm (>= 7.0 mm) 4-layer copper keepout for M3 screw heads / standoffs
+FIDUCIAL_KEEP_RAD = 1.85  # 3.70 mm (> 3.0 mm F.Mask opening) 4-layer copper/plane keepout for optical contrast
+
+CORNER_MOUNTING_HOLES = (
+    ("H1", 9.5, 9.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (NW)"),
+    ("H2", 230.5, 9.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (NE)"),
+    ("H3", 9.5, 170.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (SW)"),
+    ("H4", 230.5, 170.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (SE)"),
+)
+CORNER_FIDUCIALS = (
+    ("FID1", 22.5, 5.5, "Global SMT optical fiducial (NW, +3.0 mm asymmetric X offset for rotation detection)"),
+    ("FID2", 234.5, 22.5, "Global SMT optical fiducial (NE)"),
+    ("FID3", 19.5, 174.5, "Global SMT optical fiducial (SW)"),
+    ("FID4", 220.5, 174.5, "Global SMT optical fiducial (SE)"),
+)
+
+
+def regular_ngon(cx: float, cy: float, rad: float, sides: int = 16) -> tuple[tuple[float, float], ...]:
+    return tuple(
+        (
+            round(cx + rad * math.cos(2.0 * math.pi * i / sides), 4),
+            round(cy + rad * math.sin(2.0 * math.pi * i / sides), 4),
+        )
+        for i in range(sides)
+    )
 
 
 class PcbError(Exception):
@@ -472,7 +501,7 @@ def place_components(
         raise PcbError(f"expected 1 mezzanine component, found {mezz_refs}")
     assign(mezz_refs[0], 116.0, 74.0, 0.0)
 
-    # 2. Guarded low-current bus: 9 PTFE triaxial connectors along the dedicated NORTH edge (X = 121.0 .. 229.0)
+    # 2. Guarded low-current bus: 9 PTFE triaxial connectors along the dedicated NORTH edge (X = 110.2 .. 215.0)
     for idx, gnet in enumerate(GUARDED_ORDER):
         triax = [
             r
@@ -481,12 +510,12 @@ def place_components(
         ]
         if len(triax) != 1:
             raise PcbError(f"expected 1 Triax_PTFE on {gnet}, found {triax}")
-        assign(triax[0], 121.0 + idx * 13.5, 16.0, 180.0)
+        assign(triax[0], 110.2 + idx * 13.1, 16.0, 180.0)
 
     # Shield strap terminal block (1x09) just West of Triax_0 along North-Center-West
     for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
         if "MKDS-1,5-9" in m.fp_id or (comp_nets(ref) & SHIELD_NETS and "TerminalBlock" in m.fp_id):
-            assign(ref, 100.0, 14.0, 270.0)
+            assign(ref, 94.0, 14.0, 270.0)
 
     # 3. West sector: Teensy 4.1 controller, UART header, Aux 2x18 header
     for ref in nl.find(part="Teensy_4.1"):
@@ -702,9 +731,44 @@ def place_components(
             assign(ref, 64.0 + (fallback_idx % 4) * 8.0, 84.0 + (fallback_idx // 4) * 8.0, 0.0)
             fallback_idx += 1
 
+    # 10. Board-only mechanical M3 corner mounting holes (H1-H4) & global SMT optical fiducials (FID1-FID4)
+    all_metas = dict(metas)
+    for href, hx, hy, hfunc in CORNER_MOUNTING_HOLES:
+        all_metas[href] = CompMeta(
+            ref=href,
+            value="MountingHole_3.2mm_M3",
+            fp_id="MountingHole:MountingHole_3.2mm_M3",
+            part="MountingHole",
+            sheetname="",
+            sheetfile="",
+            full_path=f"/{uid('mech:' + href)}",
+            datasheet="",
+            description="Mounting Hole 3.2mm, M3, non-plated, center of 16.4mm Subble silicone foot landing zone",
+            function=hfunc,
+            is_dnp=False,
+            excl_bom=True,
+        )
+        placements[href] = (round(hx, 3), round(hy, 3), 0.0)
+    for fref, fx, fy, ffunc in CORNER_FIDUCIALS:
+        all_metas[fref] = CompMeta(
+            ref=fref,
+            value="Fiducial_1mm_Mask3mm",
+            fp_id="Fiducial:Fiducial_1mm_Mask3mm",
+            part="Fiducial",
+            sheetname="",
+            sheetfile="",
+            full_path=f"/{uid('fid:' + fref)}",
+            datasheet="",
+            description="IPC-7351 global optical fiducial, 1.0mm bare ENIG F.Cu circle, 3.0mm F.Mask opening",
+            function=ffunc,
+            is_dnp=False,
+            excl_bom=True,
+        )
+        placements[fref] = (round(fx, 3), round(fy, 3), 0.0)
+
     # Instantiate PlacedComp objects with exact world pad coordinates
     placed: dict[str, PlacedComp] = {}
-    for ref, meta in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
+    for ref, meta in sorted(all_metas.items(), key=lambda kv: ref_sort_key(kv[0])):
         tmpl = load_footprint_template(meta.fp_id, lib_dir, cache)
         x, y, rot = placements[ref]
         pcomp = PlacedComp(meta=meta, template=tmpl, x=x, y=y, rot=rot)
@@ -811,19 +875,34 @@ def route_guarded_bus(
         top_y = ty - 2.3  # 13.7
         vy_k = round(66.4 - (k % 2) * 1.0, 4)  # 66.4 / 65.4, strictly above ry_k <= 71.5!
 
-        left_rail = [
-            (stem_x - d_stem, vy_k),
-            (stem_x - d_stem, turn_y - d_turn),
-            (tx - d_turn, turn_y - d_turn),
-            (tx - d_turn, ty + 2.2),
-            (p_shd.wx, p_shd.wy),
-            (p_shd.wx, top_y),
-            (tx + 1.30, top_y),
-            (tx + d_turn, ty + 2.2),
-            (tx + d_turn, turn_y + d_turn),
-            (stem_x + d_stem, turn_y + d_turn),
-            (stem_x + d_stem, vy_k),
-        ]
+        if tx >= stem_x:
+            left_rail = [
+                (stem_x - d_stem, vy_k),
+                (stem_x - d_stem, turn_y - d_turn),
+                (tx - d_turn, turn_y - d_turn),
+                (tx - d_turn, ty + 2.2),
+                (p_shd.wx, p_shd.wy),
+                (p_shd.wx, top_y),
+                (tx + 1.30, top_y),
+                (tx + d_turn, ty + 2.2),
+                (tx + d_turn, turn_y + d_turn),
+                (stem_x + d_stem, turn_y + d_turn),
+                (stem_x + d_stem, vy_k),
+            ]
+        else:
+            left_rail = [
+                (stem_x - d_stem, vy_k),
+                (stem_x - d_stem, turn_y + d_turn),
+                (tx - d_turn, turn_y + d_turn),
+                (tx - d_turn, ty + 2.2),
+                (p_shd.wx, p_shd.wy),
+                (p_shd.wx, top_y),
+                (tx + 1.30, top_y),
+                (tx + d_turn, ty + 2.2),
+                (tx + d_turn, turn_y - d_turn),
+                (stem_x + d_stem, turn_y - d_turn),
+                (stem_x + d_stem, vy_k),
+            ]
 
         for lyr in ALL_CU_LAYERS:
             for i in range(len(left_rail) - 1):
@@ -843,7 +922,7 @@ def route_guarded_bus(
         # 3. Non-crossing two-layer bus for SHIELD_<gnet> from (p_shd.wx, top_y) to J13:
         p_j13 = j13_by_net[shield_net]
         bus_y = round(8.2 - k * 0.65, 4)  # 8.20 down to 3.00
-        drop_x = round(92.0 - k * 1.00, 4)  # 92.0 down to 84.0 (West of J13 at X=100.0)
+        drop_x = round(87.0 - k * 1.00, 4)  # 87.0 down to 79.0 (West of J13 at X=94.0)
         vias.append(Via(round(p_shd.wx, 4), round(top_y, 4), 0.60, 0.30, shield_net))
         segments.append(Segment(p_shd.wx, top_y, p_shd.wx, bus_y, 0.20, "B.Cu", shield_net))
         segments.append(Segment(p_shd.wx, bus_y, drop_x, bus_y, 0.20, "B.Cu", shield_net))
@@ -987,6 +1066,10 @@ def fanout_mezzanine_and_gnd(
         if vx < 2.5 or vy < 2.5 or vx > BOARD_W - 2.5 or vy > BOARD_H - 2.5:
             return False
         if point_in_poly(vx, vy, GUARD_KEEPOUT_POLY):
+            return False
+        if any(math.hypot(vx - hx, vy - hy) < SUBBLE_FOOT_RAD + 0.4 for _, hx, hy, _ in CORNER_MOUNTING_HOLES):
+            return False
+        if any(math.hypot(vx - fx, vy - fy) < FIDUCIAL_KEEP_RAD + 0.4 for _, fx, fy, _ in CORNER_FIDUCIALS):
             return False
         # Stay clear of non-GND pads, existing vias, and existing non-GND segments
         stub_w = 0.18
@@ -1184,7 +1267,7 @@ class GridRouter:
                     self.hv_via_halo[base + gy] = -1
 
         # 2. Guarded low-current corridor + 1.5 mm margin blocked on ALL layers!
-        for gx in range(int(106.0 / GRID), int(230.0 / GRID) + 1):
+        for gx in range(int(103.0 / GRID), int(223.0 / GRID) + 1):
             wx = gx * GRID
             base = gx * GH
             for gy in range(int(11.0 / GRID), int(78.0 / GRID) + 1):
@@ -1198,6 +1281,23 @@ class GridRouter:
                         self.hv_halo[l][base + gy] = -1
                     self.via_halo[base + gy] = -1
                     self.hv_via_halo[base + gy] = -1
+
+        # 2b. Block corner M3 screw-head keepouts (all layers), 16.4 mm Subble bottom foot zones (vias + B.Cu),
+        #     and 4-layer optical fiducial keepouts so future A.1 routes never enter them!
+        for _href, hx, hy, _hfunc in CORNER_MOUNTING_HOLES:
+            self._mark_seg(self.via_halo, hx, hy, hx, hy, SUBBLE_FOOT_RAD + 0.45, -1)
+            self._mark_seg(self.hv_via_halo, hx, hy, hx, hy, SUBBLE_FOOT_RAD + 0.65, -1)
+            self._mark_seg(self.halo[2], hx, hy, hx, hy, SUBBLE_FOOT_RAD + 0.35, -1)
+            self._mark_seg(self.hv_halo[2], hx, hy, hx, hy, SUBBLE_FOOT_RAD + 0.65, -1)
+            for l in (0, 1):
+                self._mark_seg(self.halo[l], hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.35, -1)
+                self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.65, -1)
+        for _fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
+            self._mark_seg(self.via_halo, fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.45, -1)
+            self._mark_seg(self.hv_via_halo, fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.65, -1)
+            for l in range(3):
+                self._mark_seg(self.halo[l], fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.35, -1)
+                self._mark_seg(self.hv_halo[l], fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.65, -1)
 
         # 3. Block J1 SMD pad apron on F.Cu / vias (In2.Cu and B.Cu remain open beneath non-guarded J1!)
         self._mark_box(self.via_halo, 108.0, 71.0, 124.5, 77.0, -1)
@@ -1693,6 +1793,12 @@ def build_in1_gnd_zone(
         bx_k, by_k = GUARD_KEEPOUT_POLY[(idx_kp + 1) % len(GUARD_KEEPOUT_POLY)]
         carve_seg(ax_k, ay_k, bx_k, by_k, 0.45)
 
+    # Carve In1.Cu GND plane around M3 screw-head keepouts (r = 3.55 + 0.35) and optical fiducial windows (r = 1.85 + 0.35)
+    for _href, hx, hy, _hfunc in CORNER_MOUNTING_HOLES:
+        carve_seg(hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.35)
+    for _fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
+        carve_seg(fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.35)
+
     # Carve clearance around every non-GND through-hole pad, non-GND via, and In1.Cu segment (shield rings!)
     for pc in placed.values():
         for p in pc.pads:
@@ -1878,14 +1984,88 @@ def build_in1_gnd_zone(
     rule_pts = f"(xy {fmt(rx0)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry1)}) (xy {fmt(rx0)} {fmt(ry1)})"
     gnd_zone_outline = (
         f"(xy 2 2) (xy {fmt(BOARD_W - 2)} 2) (xy {fmt(BOARD_W - 2)} 12.2) "
-        f"(xy 117.0 12.2) (xy 117.0 36.4) (xy 119.1 36.4) (xy 119.1 67.2) "
+        f"(xy 106.0 12.2) (xy 106.0 40.0) (xy 119.1 40.0) (xy 119.1 67.2) "
         f"(xy 119.5 72.0) (xy 123.1 72.0) (xy 123.1 76.5) (xy 126.4 76.5) "
-        f"(xy 136.9 69.3) (xy 233.0 66.5) (xy 233.0 12.4) (xy {fmt(BOARD_W - 2)} 12.4) "
+        f"(xy 136.9 69.3) (xy 219.0 66.5) (xy 219.0 12.4) (xy {fmt(BOARD_W - 2)} 12.4) "
         f"(xy {fmt(BOARD_W - 2)} {fmt(BOARD_H - 2)}) (xy 2 {fmt(BOARD_H - 2)})"
     )
 
+    mech_keepouts = []
+    for href, hx, hy, _hfunc in CORNER_MOUNTING_HOLES:
+        m3_pts = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in regular_ngon(hx, hy, M3_HEAD_KEEP_RAD, 16))
+        mech_keepouts.append(
+            f"\t(zone\n"
+            f"\t\t(net 0)\n"
+            f'\t\t(net_name "")\n'
+            f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")\n'
+            f'\t\t(uuid "{uid("zone:keepout:m3:" + href)}")\n'
+            f'\t\t(name "m3_head_keepout_{href}")\n'
+            f"\t\t(hatch edge 0.5)\n"
+            f"\t\t(connect_pads (clearance 0))\n"
+            f"\t\t(min_thickness 0.2)\n"
+            f"\t\t(filled_areas_thickness no)\n"
+            f"\t\t(keepout\n"
+            f"\t\t\t(tracks not_allowed)\n"
+            f"\t\t\t(vias not_allowed)\n"
+            f"\t\t\t(pads allowed)\n"
+            f"\t\t\t(copperpour not_allowed)\n"
+            f"\t\t\t(footprints allowed)\n"
+            f"\t\t)\n"
+            f"\t\t(fill (thermal_gap 0.3) (thermal_bridge_width 0.3))\n"
+            f"\t\t(polygon (pts {m3_pts}))\n"
+            f"\t)\n"
+        )
+        foot_pts = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in regular_ngon(hx, hy, SUBBLE_FOOT_RAD, 24))
+        mech_keepouts.append(
+            f"\t(zone\n"
+            f"\t\t(net 0)\n"
+            f'\t\t(net_name "")\n'
+            f'\t\t(layer "B.Cu")\n'
+            f'\t\t(uuid "{uid("zone:keepout:foot:" + href)}")\n'
+            f'\t\t(name "subble_foot_bottom_keepout_{href}")\n'
+            f"\t\t(hatch edge 0.5)\n"
+            f"\t\t(connect_pads (clearance 0))\n"
+            f"\t\t(min_thickness 0.2)\n"
+            f"\t\t(filled_areas_thickness no)\n"
+            f"\t\t(keepout\n"
+            f"\t\t\t(tracks not_allowed)\n"
+            f"\t\t\t(vias not_allowed)\n"
+            f"\t\t\t(pads allowed)\n"
+            f"\t\t\t(copperpour not_allowed)\n"
+            f"\t\t\t(footprints allowed)\n"
+            f"\t\t)\n"
+            f"\t\t(fill (thermal_gap 0.3) (thermal_bridge_width 0.3))\n"
+            f"\t\t(polygon (pts {foot_pts}))\n"
+            f"\t)\n"
+        )
+    for fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
+        fid_pts = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in regular_ngon(fx, fy, FIDUCIAL_KEEP_RAD, 16))
+        mech_keepouts.append(
+            f"\t(zone\n"
+            f"\t\t(net 0)\n"
+            f'\t\t(net_name "")\n'
+            f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")\n'
+            f'\t\t(uuid "{uid("zone:keepout:fid:" + fref)}")\n'
+            f'\t\t(name "fiducial_keepout_{fref}")\n'
+            f"\t\t(hatch edge 0.5)\n"
+            f"\t\t(connect_pads (clearance 0))\n"
+            f"\t\t(min_thickness 0.2)\n"
+            f"\t\t(filled_areas_thickness no)\n"
+            f"\t\t(keepout\n"
+            f"\t\t\t(tracks not_allowed)\n"
+            f"\t\t\t(vias not_allowed)\n"
+            f"\t\t\t(pads allowed)\n"
+            f"\t\t\t(copperpour not_allowed)\n"
+            f"\t\t\t(footprints allowed)\n"
+            f"\t\t)\n"
+            f"\t\t(fill (thermal_gap 0.3) (thermal_bridge_width 0.3))\n"
+            f"\t\t(polygon (pts {fid_pts}))\n"
+            f"\t)\n"
+        )
+
     return (
-        f"\t(zone\n"
+        "".join(mech_keepouts)
+        + f"\t(zone\n"
         f"\t\t(net 0)\n"
         f'\t\t(net_name "")\n'
         f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")\n'
@@ -2004,7 +2184,13 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             rblk_new,
             count=1,
         )
-        if m.fp_id in ("Resistor_SMD:R_0603_1608Metric", "Diode_SMD:D_SOD-323", "Capacitor_SMD:C_0603_1608Metric"):
+        if m.fp_id in (
+            "Resistor_SMD:R_0603_1608Metric",
+            "Diode_SMD:D_SOD-323",
+            "Capacitor_SMD:C_0603_1608Metric",
+            "MountingHole:MountingHole_3.2mm_M3",
+            "Fiducial:Fiducial_1mm_Mask3mm",
+        ):
             if "(hide yes)" not in rblk_new:
                 rblk_new = rblk_new.replace('(layer "F.SilkS")', '(layer "F.SilkS")\n\t\t(hide yes)', 1)
         if "(uuid " not in rblk_new:
@@ -2170,7 +2356,7 @@ def render_pcb(
     mask_graphics = []
     for idx, seg in enumerate(segments):
         if seg.net in SHIELD_NETS and seg.layer in ("F.Cu", "B.Cu"):
-            if min(seg.x1, seg.x2) >= 118.0 and min(seg.y1, seg.y2) >= 22.8 and max(seg.y1, seg.y2) <= 67.5:
+            if min(seg.x1, seg.x2) >= 108.0 and min(seg.y1, seg.y2) >= 22.8 and max(seg.y1, seg.y2) <= 67.5:
                 mlyr = "F.Mask" if seg.layer == "F.Cu" else "B.Mask"
                 muid = uid(f"gr:mask:{idx}:{mlyr}")
                 mask_graphics.append(
@@ -2178,17 +2364,24 @@ def render_pcb(
                     f'(stroke (width {fmt(seg.width + 0.14)}) (type solid)) (layer "{mlyr}") (uuid "{muid}"))'
                 )
         elif seg.net in GUARDED_SET and seg.layer == "F.Cu":
-            if min(seg.x1, seg.x2) >= 118.0 and min(seg.y1, seg.y2) >= 22.8 and max(seg.y1, seg.y2) <= 67.5:
+            if min(seg.x1, seg.x2) >= 108.0 and min(seg.y1, seg.y2) >= 22.8 and max(seg.y1, seg.y2) <= 67.5:
                 muid = uid(f"gr:mask:sig:{idx}")
                 mask_graphics.append(
                     f"\t(gr_line (start {fmt(seg.x1)} {fmt(seg.y1)}) (end {fmt(seg.x2)} {fmt(seg.y2)}) "
                     f'(stroke (width {fmt(seg.width + 0.14)}) (type solid)) (layer "F.Mask") (uuid "{muid}"))'
                 )
 
+    foot_silk_guides = [
+        f"\t(gr_circle (center {fmt(hx)} {fmt(hy)}) (end {fmt(hx + SUBBLE_FOOT_RAD)} {fmt(hy)}) "
+        f'(stroke (width 0.15) (type solid)) (fill no) (layer "B.SilkS") (uuid "{uid("gr:foot:" + href)}"))'
+        for href, hx, hy, _hfunc in CORNER_MOUNTING_HOLES
+    ]
+
     graphics = [
         f'\t(gr_rect (start 0 0) (end {fmt(BOARD_W)} {fmt(BOARD_H)}) '
         f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
         *mask_graphics,
+        *foot_silk_guides,
         f'\t(gr_text "GF180MCU Run 3 COB Test Board — 4-Layer Guarded fA/HV Fixture" '
         f'(at 120 177.2 0) (layer "F.SilkS") (uuid "{uid("gr:title")}") '
         f'(effects (font (size 1.4 1.4) (thickness 0.2))))',
@@ -2600,8 +2793,13 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
                 txt_norm,
             )
             txt_norm = re.sub(
-                r"; DRILL file \{[^}]+\} date [^\n]+",
-                "; DRILL file {KiCad 10.0} date 2026-12-07T00:00:00+0000",
+                r"; DRILL file [^\n]+",
+                "; DRILL file KiCad 10.0 date 2026-12-07T00:00:00Z",
+                txt_norm,
+            )
+            txt_norm = re.sub(
+                r"; #@! TF\.CreationDate,[^\n]+",
+                "; #@! TF.CreationDate,2026-12-07T00:00:00+00:00",
                 txt_norm,
             )
             if txt_norm != txt:

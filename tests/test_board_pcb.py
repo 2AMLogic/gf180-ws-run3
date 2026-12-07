@@ -366,11 +366,13 @@ class StackupAndPlacementTest(unittest.TestCase):
         x1, y1 = _xy(edge_rects[0], "end")
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
-    def test_all_164_components_are_placed_inside_board_outline(self):
+    def test_all_164_schematic_and_8_mechanical_footprints_placed_inside_board(self):
+        mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
         self.assertEqual(
-            set(self.pcb.footprints.keys()), set(self.pcb.netlist.components.keys())
+            set(self.pcb.footprints.keys()),
+            set(self.pcb.netlist.components.keys()) | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 164)
+        self.assertEqual(len(self.pcb.footprints), 172)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -661,8 +663,8 @@ class GuardedBusLayoutTest(unittest.TestCase):
         ]
         self.assertEqual(len(triax_fps), 9)
         xs = sorted(fp["x"] for fp in triax_fps)
-        self.assertEqual(xs[0], 121.0)
-        self.assertEqual(xs[-1], 229.0)
+        self.assertAlmostEqual(xs[0], 110.2, places=3)
+        self.assertAlmostEqual(xs[-1], 215.0, places=3)
         for fp in triax_fps:
             self.assertEqual(fp["y"], 16.0, fp["ref"])
         j13 = self.pcb.footprints["J13"]
@@ -742,8 +744,12 @@ class GuardedBusLayoutTest(unittest.TestCase):
         # Check In1.Cu GND filled_polygon vertices never enter the interior of GUARD_KEEPOUT_POLY
         for gx, gy in self.pcb.gnd_fill_poly:
             self.assertFalse(
-                121.0 < gx < 231.0 and 14.0 < gy < 65.0,
+                121.0 < gx < 217.5 and 14.0 < gy < 65.0,
                 f"In1.Cu GND plane vertex ({gx}, {gy}) entered guarded corridor",
+            )
+            self.assertFalse(
+                107.5 < gx < 217.5 and 14.0 < gy < 38.5,
+                f"In1.Cu GND plane vertex ({gx}, {gy}) entered NW guarded triaxial corridor",
             )
 
 
@@ -918,12 +924,152 @@ class FabricationOutputsTest(unittest.TestCase):
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 164 total - 11 DNP translators - 17 TP_Pad test points (exclude_from_pos_files in KiCad standard library) = 136
-        self.assertEqual(len(pos_refs), 136)
-        for must_have in ("J1", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
+        # 164 schematic - 11 DNP translators - 17 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 140
+        self.assertEqual(len(pos_refs), 140)
+        for must_have in (
+            "J1",
+            "U1",
+            "J20",
+            "J28",
+            "J30",
+            "J32",
+            "J35",
+            "J36",
+            "FID1",
+            "FID2",
+            "FID3",
+            "FID4",
+        ):
             self.assertIn(must_have, pos_refs)
-        for dnp_ref in (f"U{n}" for n in range(10, 21)):
-            self.assertNotIn(dnp_ref, pos_refs)
+        for excluded_ref in [*(f"U{n}" for n in range(10, 21)), "H1", "H2", "H3", "H4"]:
+            self.assertNotIn(excluded_ref, pos_refs)
+
+
+class MechanicalAndFiducialTest(unittest.TestCase):
+    """Verify 4 corner M3 holes, >=16 mm flat Subble silicone-foot zones, and 4 asymmetric corner SMT fiducials."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pcb = get_pcb()
+
+    def test_four_corner_m3_holes_and_164mm_flat_subble_foot_zones(self):
+        expected_corners = {
+            "H1": (9.5, 9.5),
+            "H2": (230.5, 9.5),
+            "H3": (9.5, 170.5),
+            "H4": (230.5, 170.5),
+        }
+        b_silk_circles = [
+            c
+            for c in find_all(self.pcb.tree, "gr_circle")
+            if value(c, "layer") == "B.SilkS"
+        ]
+        self.assertEqual(len(b_silk_circles), 4)
+
+        npth_text = (FAB_DIR / "board-NPTH.drl").read_text(encoding="utf-8")
+        self.assertIn("T1C3.200", npth_text)
+        for drill_coord in ("X9.5Y-9.5", "X230.5Y-9.5", "X9.5Y-170.5", "X230.5Y-170.5"):
+            self.assertIn(drill_coord, npth_text)
+
+        zone_names = {value(z, "name") for z in self.pcb.zones}
+        for href, (hx, hy) in expected_corners.items():
+            fp = self.pcb.footprints[href]
+            self.assertEqual(fp["fp_id"], "MountingHole:MountingHole_3.2mm_M3")
+            self.assertEqual((fp["x"], fp["y"]), (hx, hy))
+            self.assertIn("exclude_from_bom", fp["attrs"])
+            self.assertIn("exclude_from_pos_files", fp["attrs"])
+            self.assertEqual(len(fp["pads"]), 1)
+            self.assertEqual(fp["pads"][0]["ptype"], "np_thru_hole")
+            self.assertAlmostEqual(fp["pads"][0]["drill"], 3.2, places=3)
+
+            # Keepouts exist for both the >=7.0 mm 4-layer M3 head zone and >=16.0 mm B.Cu Subble foot zone
+            self.assertIn(f"m3_head_keepout_{href}", zone_names)
+            self.assertIn(f"subble_foot_bottom_keepout_{href}", zone_names)
+
+            # Matching >= 16.0 mm B.SilkS placement circle exists at (hx, hy)
+            matching_circles = []
+            for c in b_silk_circles:
+                cx, cy = _xy(c, "center")
+                ex, ey = _xy(c, "end")
+                if abs(cx - hx) < 1e-3 and abs(cy - hy) < 1e-3:
+                    matching_circles.append(2.0 * math.hypot(ex - cx, ey - cy))
+            self.assertEqual(len(matching_circles), 1, href)
+            self.assertGreaterEqual(matching_circles[0], 16.0, href)
+
+            # Verify 100% flat bottom landing zone (r = 8.2 mm -> 16.4 mm diam):
+            # zero vias, zero B.Cu tracks, and zero other component pads/pins inside r = 8.2 mm!
+            for v in self.pcb.vias:
+                self.assertGreater(
+                    math.hypot(v["x"] - hx, v["y"] - hy) - v["size"] / 2,
+                    8.2,
+                    f"via {v['net']} at ({v['x']}, {v['y']}) intrudes into {href} Subble foot zone",
+                )
+            for s in self.pcb.segments:
+                rad_req = 8.2 if s["layer"] == "B.Cu" else 3.55
+                d = math.sqrt(
+                    bp.seg_dist_sq(s["x1"], s["y1"], s["x2"], s["y2"], hx, hy)
+                ) - s["w"] / 2
+                self.assertGreater(
+                    d,
+                    rad_req,
+                    f"track {s['net']} on {s['layer']} intrudes into {href} keepout",
+                )
+            for p in self.pcb.pads:
+                if p["ref"] == href:
+                    continue
+                if "B.Cu" in p["cu_layers"] or p["drill"] > 0:
+                    d = math.hypot(p["wx"] - hx, p["wy"] - hy) - max(p["w"], p["h"]) / 2
+                    self.assertGreater(
+                        d,
+                        8.2,
+                        f"pad {p['ref']}:{p['num']} protrudes into {href} bottom Subble foot zone",
+                    )
+
+    def test_four_corner_optical_fiducials_with_rotation_asymmetry_and_plane_keepout(self):
+        expected_fids = {
+            "FID1": (22.5, 5.5),
+            "FID2": (234.5, 22.5),
+            "FID3": (19.5, 174.5),
+            "FID4": (220.5, 174.5),
+        }
+        zone_names = {value(z, "name") for z in self.pcb.zones}
+        for fref, (fx, fy) in expected_fids.items():
+            fp = self.pcb.footprints[fref]
+            self.assertEqual(fp["fp_id"], "Fiducial:Fiducial_1mm_Mask3mm")
+            self.assertEqual((fp["x"], fp["y"]), (fx, fy))
+            self.assertIn("exclude_from_bom", fp["attrs"])
+            self.assertNotIn("exclude_from_pos_files", fp["attrs"])
+            self.assertEqual(len(fp["pads"]), 1)
+            self.assertAlmostEqual(fp["pads"][0]["w"], 1.0, places=3)
+            self.assertEqual(fp["pads"][0]["cu_layers"], ("F.Cu",))
+            self.assertIn(f"fiducial_keepout_{fref}", zone_names)
+
+            # Verify zero vias, zero tracks, and zero In1.Cu GND vertices inside r = 1.80 mm optical window
+            for v in self.pcb.vias:
+                self.assertGreater(
+                    math.hypot(v["x"] - fx, v["y"] - fy) - v["size"] / 2,
+                    1.80,
+                    f"via near {fref}",
+                )
+            for s in self.pcb.segments:
+                d = math.sqrt(
+                    bp.seg_dist_sq(s["x1"], s["y1"], s["x2"], s["y2"], fx, fy)
+                ) - s["w"] / 2
+                self.assertGreater(d, 1.80, f"track near {fref}")
+            for gx, gy in self.pcb.gnd_fill_poly:
+                self.assertGreater(
+                    math.hypot(gx - fx, gy - fy),
+                    1.80,
+                    f"In1.Cu GND vertex ({gx}, {gy}) behind {fref} optical mask window",
+                )
+
+        # Verify 180-degree board rotation does NOT map the 4 fiducials onto themselves!
+        orig_set = {(round(x, 2), round(y, 2)) for x, y in expected_fids.values()}
+        rot180_set = {
+            (round(240.0 - x, 2), round(180.0 - y, 2))
+            for x, y in expected_fids.values()
+        }
+        self.assertNotEqual(orig_set, rot180_set)
 
 
 if __name__ == "__main__":
