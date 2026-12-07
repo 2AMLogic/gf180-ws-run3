@@ -27,6 +27,9 @@ AUX_SPINE_SOURCES: tuple[Path, ...] = (
     REPO_ROOT / "src" / "spi_reg_bridge.sv",
     REPO_ROOT / "src" / "freq_counter.sv",
     REPO_ROOT / "src" / "cbcm_drive.sv",
+    REPO_ROOT / "src" / "efuse_spi_bridge.sv",
+    REPO_ROOT / "src" / "rf_sel_reg.sv",
+    REPO_ROOT / "formal" / "rtl_a1" / "a1_macro_models.sv",
     REPO_ROOT / "src" / "chip_core.sv",
 )
 AUX_SIM_TESTBENCH = REPO_ROOT / "firmware" / "test" / "aux_spine_sim_tb.v"
@@ -66,6 +69,7 @@ def compile_aux_sim(
         [
             "iverilog",
             "-g2012",
+            "-DSLOT_1X1",
             "-o",
             str(output),
             str(testbench),

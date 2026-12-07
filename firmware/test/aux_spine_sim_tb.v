@@ -17,22 +17,24 @@ module aux_spine_sim_tb;
 
   wire [11:0] input_pu;
   wire [11:0] input_pd;
-  wire [24:0] bidir_in;
-  wire [24:0] bidir_out;
-  wire [24:0] bidir_oe;
-  wire [24:0] bidir_cs;
-  wire [24:0] bidir_sl;
-  wire [24:0] bidir_ie;
-  wire [24:0] bidir_pu;
-  wire [24:0] bidir_pd;
-  wire [10:0] analog_bus;
+  wire [14:0] bidir_in;
+  wire [14:0] bidir_out;
+  wire [14:0] bidir_oe;
+  wire [14:0] bidir_cs;
+  wire [14:0] bidir_sl;
+  wire [14:0] bidir_ie;
+  wire [14:0] bidir_pu;
+  wire [14:0] bidir_pd;
+  wire [17:0] analog_bus;
+  wire [8:0]  hv_bus;
 
-  assign bidir_in = {16'd0, cs_n_sel, cs_n_aux, 2'b11, 1'b0, spi_mosi, spi_sclk, 2'b00};
+  assign bidir_in = {5'b00000, 1'b1, cs_n_sel, cs_n_aux, 2'b11, 1'b0, spi_mosi, spi_sclk, 2'b00};
 
   chip_core #(
     .NUM_INPUT_PADS(12),
-    .NUM_BIDIR_PADS(25),
-    .NUM_ANALOG_PADS(11)
+    .NUM_BIDIR_PADS(15),
+    .NUM_ANALOG_PADS(18),
+    .NUM_HV_PADS(9)
   ) dut (
     .clk(clk),
     .rst_n(rst_n),
@@ -47,7 +49,8 @@ module aux_spine_sim_tb;
     .bidir_ie(bidir_ie),
     .bidir_pu(bidir_pu),
     .bidir_pd(bidir_pd),
-    .analog(analog_bus)
+    .analog(analog_bus),
+    .hv(hv_bus)
   );
 
   wire miso_o  = bidir_out[4];
