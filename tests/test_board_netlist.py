@@ -10,7 +10,9 @@ test, board/build/board.net, is the kicad-cli export of board/board.kicad_sch,
 which scripts/board_schematic.py generates from docs/board/pinmap.csv.
 """
 
+import contextlib
 import importlib.util
+import io
 import re
 import shutil
 import subprocess
@@ -782,7 +784,13 @@ class FailureTest(unittest.TestCase):
     def test_unparseable_netlist_is_rejected(self):
         report, error = run_check(self.write('(export (version "E") (nets'))
         self.assertIsNone(report)
-        self.assertIsInstance(error, check.NetlistError)
+        self.assertIsInstance(error, (check.NetlistError, ValueError))
+
+    def test_stray_parenthesis_is_rejected_by_the_reader(self):
+        report, error = run_check(self.write('(export (version "E") (nets)) )'))
+        self.assertIsNone(report)
+        self.assertIsInstance(error, ValueError)
+        self.assertIn("unbalanced parentheses", str(error))
 
     def test_missing_netlist_is_rejected(self):
         report, error = run_check(REPO_ROOT / "board/build/does-not-exist.net")
@@ -846,6 +854,27 @@ class CliTest(unittest.TestCase):
                 NETLIST.read_text(encoding="utf-8"),
                 sheet,
             )
+
+
+class SchematicInputTest(unittest.TestCase):
+    """A damaged input file is reported as an error, never as a traceback."""
+
+    def test_generator_reports_a_truncated_upstream_schematic(self):
+        spec = importlib.util.spec_from_file_location("board_schematic", GENERATOR)
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+        text = UPSTREAM.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            cut = Path(tmp) / "motherboards.kicad_sch"
+            cut.write_text(text[: text.index("\n\t(")], encoding="utf-8")
+            generator.UPSTREAM_SCH = cut
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = generator.main([])
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "ERROR: motherboards.kicad_sch: unbalanced parentheses", stderr.getvalue()
+        )
 
 
 class SchematicCurrentTest(unittest.TestCase):
