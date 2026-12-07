@@ -1,0 +1,1216 @@
+2026-12-07 16:49:18 +0000: Memory Usage (420956K) : Starting running GF180MCU Klayout DRC runset on /var/tmp/eda-job-ws3-precheck-20261207T150901Z-s00/src/precheck/flow/runs/RUN_2026-12-07_15-21-54/05-klayout-generateid/chip_top.gds
+2026-12-07 16:49:18 +0000: Memory Usage (421084K) : Ruby Version for klayout: 3.4.9
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : Input file: /var/tmp/eda-job-ws3-precheck-20261207T150901Z-s00/src/precheck/flow/runs/RUN_2026-12-07_15-21-54/05-klayout-generateid/chip_top.gds
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : DRC Run Report: /var/tmp/eda-job-ws3-precheck-20261207T150901Z-s00/src/precheck/flow/runs/RUN_2026-12-07_15-21-54/15-klayout-drc/reports/drc.klayout.lyrdb
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : MIM Option selected: B
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : Verbose enabled: false
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : Number of parallel workers: 8
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : Number of threads for DRC functions: 2
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : Run mode: deep
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : metal_top selected: 11K
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : metal_level selected: 5LM
+2026-12-07 16:49:18 +0000: Memory Usage (422620K) : Selected decks: V1.1, V1.2a, V1.2b, V1.3a, V1.3c, V1.3d, V1.4a, V1.4b, V1.4c, V2.1, V2.2a, V2.2b, V2.3b, V2.3c, V2.3d, V2.4a, V2.4b, V2.4c, V3.1, V3.2a, V3.2b, V3.3b, V3.3c, V3.3d, V3.4a, V3.4b, V3.4c, V4.1, V4.2a, V4.2b, V4.3b, V4.3c, V4.3d, V4.4a, V4.4b, V4.4c, V5.1, V5.2a, V5.2b, V5.3b, V5.3c, V5.3d, V5.4a, V5.4b, V5.4c, geom_base_1, geom_base_2, geom_dbu, geom_m1m2, geom_m3, geom_m4, geom_m5, geom_metaltop, geom_topmarkers, CO.10_no_contact_on_poly_gate, CO.11_no_contact_on_field_oxide, CO.1_min_max_contact_size, CO.2a_min_contact_spacing, CO.2b_contact_array_spacing, CO.3_poly2_overlap, CO.4_comp_overlap, CO.5a_nplus_overlap_butted, CO.5b_pplus_overlap_butted, CO.6_metal1_overlap, CO.6a_metal1_eol_overlap, CO.6b_adjacent_edge_overlap, CO.7_comp_to_poly_spacing, CO.8_poly_to_comp_spacing, CO.9_no_contact_on_butting_edge, df_10, df_11, df_12, df_13_lv, df_13_mv, df_14_lv, df_14_mv, df_16_lv, df_16_mv, df_17_lv, df_17_mv, df_18, df_19_lv, df_19_mv, df_1a_lv, df_1a_mv, df_1c, df_2a_lv, df_2a_mv, df_2b, df_3a_lv, df_3a_mv, df_3b, df_3c_lv, df_3c_mv, df_4a_lv, df_4a_mv, df_4b_lv, df_4b_mv, df_4c_lv, df_4c_mv, df_4d_lv, df_4d_mv, df_4e_lv, df_4e_mv, df_5_lv, df_5_mv, df_6_lv, df_6_mv, df_7_lv, df_7_mv, df_8_lv, df_8_mv, df_9, dnwell, drc_bjt, dualgate, dummy_comp, dummy_exclude, dummy_metal1, dummy_metal2, dummy_metal3, dummy_metal4, dummy_metal5, dummy_metal6, dummy_poly2, efuse, esd, guard_ring, guard_ring_wedge, hres, ldnmos, ldpmos, lres, lvpwell, lvs_bjt, mcell, metal1, metal2, metal3, metal4, metal5, metaltop, metaltop_30k, mim_a, mim_b, mslot1, mslot2, mslot3, mslot4, mslot5, mslot6, nat, nplus, nwell, otp_mk, poly2, pplus, pres, sab, sram_3p3, sram_5p0, ymtp_mk
+2026-12-07 16:49:21 +0000: Memory Usage (637796K) : Total area of the design is 20139704.0 um^2.
+2026-12-07 16:49:21 +0000: Memory Usage (637796K) : Read in polygons from layers
+2026-12-07 16:49:21 +0000: Memory Usage (638308K) : comp has 3077482 polygons
+2026-12-07 16:49:21 +0000: Memory Usage (638308K) : dnwell has 0 polygons
+2026-12-07 16:49:21 +0000: Memory Usage (638308K) : nwell has 282825 polygons
+2026-12-07 16:49:22 +0000: Memory Usage (638308K) : lvpwell has 311303 polygons
+2026-12-07 16:49:22 +0000: Memory Usage (638308K) : dualgate has 316297 polygons
+2026-12-07 16:49:22 +0000: Memory Usage (638308K) : poly2_drawn has 2942156 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : nplus has 320655 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : pplus has 382891 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : sab has 2390 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : esd has 0 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : resistor has 0 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : fhres has 0 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : fusetop has 0 polygons
+2026-12-07 16:49:23 +0000: Memory Usage (638308K) : fusewindow_d has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : polyfuse has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : mvsd has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : mvpsd has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : nat has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : comp_dummy has 24865 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : poly2_dummy has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : schottky_diode has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : zener has 0 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : res_mk has 1068 polygons
+2026-12-07 16:49:24 +0000: Memory Usage (638308K) : opc_drc has 0 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : v5_xtor has 266603 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : cap_mk has 0 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : mos_cap_mk has 35732 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : ind_mk has 0 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : diode_mk has 962 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : drc_bjt has 0 polygons
+2026-12-07 16:49:25 +0000: Memory Usage (638308K) : lvs_bjt has 0 polygons
+2026-12-07 16:49:26 +0000: Memory Usage (638308K) : mim_l_mk has 0 polygons
+2026-12-07 16:49:26 +0000: Memory Usage (638308K) : latchup_mk has 124 polygons
+2026-12-07 16:49:26 +0000: Memory Usage (638308K) : guard_ring_mk has 4 polygons
+2026-12-07 16:49:26 +0000: Memory Usage (638308K) : otp_mk has 0 polygons
+2026-12-07 16:49:26 +0000: Memory Usage (638308K) : mtpmark has 0 polygons
+2026-12-07 16:49:26 +0000: Memory Usage (638308K) : neo_ee_mk has 0 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : sramcore has 10420 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : lvs_rf has 0 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : lvs_drain has 0 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : hvpolyrs has 0 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : lvs_io has 108 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : probe_mk has 0 polygons
+2026-12-07 16:49:27 +0000: Memory Usage (638308K) : esd_mk has 108 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : lvs_source has 1080 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : well_diode_mk has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : ldmos_xtor has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : plfuse has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : efuse_mk has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : mcell_feol_mk has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : ymtp_mk has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : dev_wf_mk has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : comp_label has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : poly2_label has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : mdiode has 0 polygons
+2026-12-07 16:49:28 +0000: Memory Usage (638308K) : ndmy has 2 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : pmndmy has 4 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : pad has 82 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : ubmpperi has 0 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : ubmparray has 0 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : ubmeplate has 0 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : pr_bndry has 274945 polygons
+2026-12-07 16:49:29 +0000: Memory Usage (638308K) : border has 0 polygons
+2026-12-07 16:49:30 +0000: Memory Usage (638308K) : contact has 19957020 polygons
+2026-12-07 16:49:30 +0000: Memory Usage (638308K) : metal1_drawn has 8033814 polygons
+2026-12-07 16:49:30 +0000: Memory Usage (638308K) : metal1_slot has 0 polygons
+2026-12-07 16:49:30 +0000: Memory Usage (638308K) : metal1_dummy has 0 polygons
+2026-12-07 16:49:31 +0000: Memory Usage (638308K) : metal1_label has 0 polygons
+2026-12-07 16:49:31 +0000: Memory Usage (638308K) : metal1_blk has 0 polygons
+2026-12-07 16:49:31 +0000: Memory Usage (638308K) : metal1_res has 0 polygons
+2026-12-07 16:49:31 +0000: Memory Usage (638308K) : via1 has 2030767 polygons
+2026-12-07 16:49:32 +0000: Memory Usage (651108K) : metal2_drawn has 1482574 polygons
+2026-12-07 16:49:32 +0000: Memory Usage (651108K) : metal2_slot has 0 polygons
+2026-12-07 16:49:32 +0000: Memory Usage (651108K) : metal2_dummy has 0 polygons
+2026-12-07 16:49:32 +0000: Memory Usage (651108K) : metal2_blk has 0 polygons
+2026-12-07 16:49:32 +0000: Memory Usage (651108K) : metal2_label has 0 polygons
+2026-12-07 16:49:32 +0000: Memory Usage (651108K) : metal2_res has 0 polygons
+2026-12-07 16:49:33 +0000: Memory Usage (657764K) : via2 has 2784735 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : metal3_drawn has 1246948 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : metal3_slot has 0 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : metal3_dummy has 0 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : metal3_blk has 0 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : metal3_label has 0 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : metal3_res has 0 polygons
+2026-12-07 16:49:34 +0000: Memory Usage (687460K) : via3 has 11151508 polygons
+2026-12-07 16:49:35 +0000: Memory Usage (722276K) : metal4_drawn has 1009276 polygons
+2026-12-07 16:49:36 +0000: Memory Usage (722276K) : metal4_slot has 0 polygons
+2026-12-07 16:49:36 +0000: Memory Usage (722276K) : metal4_dummy has 0 polygons
+2026-12-07 16:49:36 +0000: Memory Usage (722276K) : metal4_blk has 0 polygons
+2026-12-07 16:49:36 +0000: Memory Usage (722276K) : metal4_label has 0 polygons
+2026-12-07 16:49:36 +0000: Memory Usage (722276K) : metal4_res has 0 polygons
+2026-12-07 16:49:36 +0000: Memory Usage (722276K) : via4 has 9808386 polygons
+2026-12-07 16:49:37 +0000: Memory Usage (738020K) : metal5_drawn has 658164 polygons
+2026-12-07 16:49:37 +0000: Memory Usage (738020K) : metal5_slot has 0 polygons
+2026-12-07 16:49:37 +0000: Memory Usage (738020K) : metal5_dummy has 0 polygons
+2026-12-07 16:49:37 +0000: Memory Usage (738020K) : metal5_blk has 0 polygons
+2026-12-07 16:49:37 +0000: Memory Usage (738020K) : metal5_label has 74 polygons
+2026-12-07 16:49:38 +0000: Memory Usage (738020K) : metal5_res has 0 polygons
+2026-12-07 16:51:02 +0000: Memory Usage (979436K) : Rule requiring connectivity detected, constructing connectivity for the design.
+2026-12-07 16:51:02 +0000: Memory Usage (979564K) : Connectivity rules enabled, Netlist object will be generated.
+2026-12-07 17:02:55 +0000: Memory Usage (1539436K) : # Setup took 816.447042563 seconds
+2026-12-07 17:02:55 +0000: Memory Usage (1539436K) : Starting GF180MCU DRC rules.
+2026-12-07 17:02:55 +0000: Memory Usage (1539436K) : Starting DRC in isolated parallel mode: executing 162 deck(s).
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.1
+2026-12-07 17:02:55 +0000: Memory Usage (1350008K) : Executing rule V1.1
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.2a
+2026-12-07 17:02:55 +0000: Memory Usage (1350008K) : Executing rule V1.2a
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.2b
+2026-12-07 17:02:55 +0000: Memory Usage (1350072K) : Executing rule V1.2b
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.3a
+2026-12-07 17:02:55 +0000: Memory Usage (1350072K) : Executing rule V1.3a
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.3c
+2026-12-07 17:02:55 +0000: Memory Usage (1350072K) : Executing rule V1.3c
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.3d
+2026-12-07 17:02:55 +0000: Memory Usage (1350072K) : Executing rule V1.3d
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.4a
+2026-12-07 17:02:55 +0000: Memory Usage (1350072K) : Executing rule V1.4a
+2026-12-07 17:02:55 +0000: Memory Usage (1347444K) : Executing deck : V1.4b
+2026-12-07 17:02:55 +0000: Memory Usage (1350072K) : Executing rule V1.4b
+2026-12-07 17:02:56 +0000: Memory Usage (1380896K) : Completed deck : V1.2a
+2026-12-07 17:02:58 +0000: Memory Usage (1347444K) : Executing deck : V1.4c
+2026-12-07 17:02:58 +0000: Memory Usage (1350072K) : Executing rule V1.4c
+2026-12-07 17:03:02 +0000: Memory Usage (1404540K) : Completed deck : V1.3a
+2026-12-07 17:03:04 +0000: Memory Usage (1347444K) : Executing deck : V2.1
+2026-12-07 17:03:04 +0000: Memory Usage (1350072K) : Executing rule V2.1
+2026-12-07 17:03:07 +0000: Memory Usage (1376344K) : Completed deck : V1.2b
+2026-12-07 17:03:09 +0000: Memory Usage (1347444K) : Executing deck : V2.2a
+2026-12-07 17:03:09 +0000: Memory Usage (1350072K) : Executing rule V2.2a
+2026-12-07 17:03:10 +0000: Memory Usage (1489316K) : Completed deck : V1.1
+2026-12-07 17:03:10 +0000: Memory Usage (1384296K) : Completed deck : V2.2a
+2026-12-07 17:03:12 +0000: Memory Usage (1347444K) : Executing deck : V2.2b
+2026-12-07 17:03:12 +0000: Memory Usage (1350072K) : Executing rule V2.2b
+2026-12-07 17:03:12 +0000: Memory Usage (1347444K) : Executing deck : V2.3b
+2026-12-07 17:03:12 +0000: Memory Usage (1350072K) : Executing rule V2.3b
+2026-12-07 17:03:22 +0000: Memory Usage (1525836K) : Completed deck : V2.1
+2026-12-07 17:03:24 +0000: Memory Usage (1347444K) : Executing deck : V2.3c
+2026-12-07 17:03:24 +0000: Memory Usage (1350072K) : Executing rule V2.3c
+2026-12-07 17:03:25 +0000: Memory Usage (1396920K) : Completed deck : V2.2b
+2026-12-07 17:03:27 +0000: Memory Usage (1347444K) : Executing deck : V2.3d
+2026-12-07 17:03:27 +0000: Memory Usage (1350072K) : Executing rule V2.3d
+2026-12-07 17:04:41 +0000: Memory Usage (1407268K) : Completed deck : V1.4a
+2026-12-07 17:04:42 +0000: Memory Usage (1347448K) : Executing deck : V2.4a
+2026-12-07 17:04:42 +0000: Memory Usage (1350076K) : Executing rule V2.4a
+2026-12-07 17:05:06 +0000: Memory Usage (1410932K) : Completed deck : V2.3b
+2026-12-07 17:05:08 +0000: Memory Usage (1347444K) : Executing deck : V2.4b
+2026-12-07 17:05:08 +0000: Memory Usage (1350072K) : Executing rule V2.4b
+2026-12-07 17:05:27 +0000: Memory Usage (2405340K) : Completed deck : V1.3d
+2026-12-07 17:05:29 +0000: Memory Usage (1347444K) : Executing deck : V2.4c
+2026-12-07 17:05:29 +0000: Memory Usage (1350072K) : Executing rule V2.4c
+2026-12-07 17:06:20 +0000: Memory Usage (1411484K) : Completed deck : V2.4a
+2026-12-07 17:06:22 +0000: Memory Usage (1347448K) : Executing deck : V3.1
+2026-12-07 17:06:22 +0000: Memory Usage (1350076K) : Executing rule V3.1
+2026-12-07 17:07:11 +0000: Memory Usage (1551044K) : Completed deck : V3.1
+2026-12-07 17:07:13 +0000: Memory Usage (1347448K) : Executing deck : V3.2a
+2026-12-07 17:07:13 +0000: Memory Usage (1350076K) : Executing rule V3.2a
+2026-12-07 17:07:14 +0000: Memory Usage (1381012K) : Completed deck : V3.2a
+2026-12-07 17:07:16 +0000: Memory Usage (1347448K) : Executing deck : V3.2b
+2026-12-07 17:07:16 +0000: Memory Usage (1350076K) : Executing rule V3.2b
+2026-12-07 17:07:42 +0000: Memory Usage (1429648K) : Completed deck : V3.2b
+2026-12-07 17:07:44 +0000: Memory Usage (1347444K) : Executing deck : V3.3b
+2026-12-07 17:07:44 +0000: Memory Usage (1350072K) : Executing rule V3.3b
+2026-12-07 17:08:29 +0000: Memory Usage (1559648K) : Completed deck : V1.4b
+2026-12-07 17:08:31 +0000: Memory Usage (1347444K) : Executing deck : V3.3c
+2026-12-07 17:08:31 +0000: Memory Usage (1350072K) : Executing rule V3.3c
+2026-12-07 17:09:05 +0000: Memory Usage (1437368K) : Completed deck : V2.4b
+2026-12-07 17:09:07 +0000: Memory Usage (1347444K) : Executing deck : V3.3d
+2026-12-07 17:09:07 +0000: Memory Usage (1350072K) : Executing rule V3.3d
+2026-12-07 17:09:36 +0000: Memory Usage (1430188K) : Completed deck : V3.3b
+2026-12-07 17:09:37 +0000: Memory Usage (1347448K) : Executing deck : V3.4a
+2026-12-07 17:09:37 +0000: Memory Usage (1350076K) : Executing rule V3.4a
+2026-12-07 17:09:51 +0000: Memory Usage (1407364K) : Completed deck : V3.4a
+2026-12-07 17:09:53 +0000: Memory Usage (1347448K) : Executing deck : V3.4b
+2026-12-07 17:09:53 +0000: Memory Usage (1350076K) : Executing rule V3.4b
+2026-12-07 17:10:13 +0000: Memory Usage (1501100K) : Completed deck : V1.4c
+2026-12-07 17:10:14 +0000: Memory Usage (1347444K) : Executing deck : V3.4c
+2026-12-07 17:10:14 +0000: Memory Usage (1350072K) : Executing rule V3.4c
+2026-12-07 17:10:45 +0000: Memory Usage (1505840K) : Completed deck : V2.3d
+2026-12-07 17:10:47 +0000: Memory Usage (1347444K) : Executing deck : V4.1
+2026-12-07 17:10:47 +0000: Memory Usage (1350072K) : Executing rule V4.1
+2026-12-07 17:10:58 +0000: Memory Usage (1552552K) : Completed deck : V3.4b
+2026-12-07 17:11:00 +0000: Memory Usage (1347448K) : Executing deck : V4.2a
+2026-12-07 17:11:00 +0000: Memory Usage (1350076K) : Executing rule V4.2a
+2026-12-07 17:11:01 +0000: Memory Usage (1384468K) : Completed deck : V4.2a
+2026-12-07 17:11:03 +0000: Memory Usage (1347448K) : Executing deck : V4.2b
+2026-12-07 17:11:03 +0000: Memory Usage (1350076K) : Executing rule V4.2b
+2026-12-07 17:11:27 +0000: Memory Usage (1556964K) : Completed deck : V2.4c
+2026-12-07 17:11:29 +0000: Memory Usage (1347444K) : Executing deck : V4.3b
+2026-12-07 17:11:29 +0000: Memory Usage (1350072K) : Executing rule V4.3b
+2026-12-07 17:11:30 +0000: Memory Usage (1425980K) : Completed deck : V4.2b
+2026-12-07 17:11:31 +0000: Memory Usage (1347444K) : Executing deck : V4.3c
+2026-12-07 17:11:31 +0000: Memory Usage (1350072K) : Executing rule V4.3c
+2026-12-07 17:11:32 +0000: Memory Usage (1575216K) : Completed deck : V3.4c
+2026-12-07 17:11:34 +0000: Memory Usage (1347444K) : Executing deck : V4.3d
+2026-12-07 17:11:34 +0000: Memory Usage (1350072K) : Executing rule V4.3d
+2026-12-07 17:11:35 +0000: Memory Usage (1566548K) : Completed deck : V4.1
+2026-12-07 17:11:37 +0000: Memory Usage (1347444K) : Executing deck : V4.4a
+2026-12-07 17:11:37 +0000: Memory Usage (1350072K) : Executing rule V4.4a
+2026-12-07 17:11:42 +0000: Memory Usage (1388964K) : Completed deck : V4.3b
+2026-12-07 17:11:44 +0000: Memory Usage (1347444K) : Executing deck : V4.4b
+2026-12-07 17:11:44 +0000: Memory Usage (1350072K) : Executing rule V4.4b
+2026-12-07 17:11:46 +0000: Memory Usage (1412240K) : Completed deck : V4.4a
+2026-12-07 17:11:47 +0000: Memory Usage (1347444K) : Executing deck : V4.4c
+2026-12-07 17:11:47 +0000: Memory Usage (1350072K) : Executing rule V4.4c
+2026-12-07 17:12:50 +0000: Memory Usage (1569832K) : Completed deck : V4.4b
+2026-12-07 17:12:52 +0000: Memory Usage (1347444K) : Executing deck : V5.1
+2026-12-07 17:12:52 +0000: Memory Usage (1351000K) : Completed deck : V5.1
+2026-12-07 17:12:52 +0000: Memory Usage (2135124K) : Completed deck : V4.3c
+2026-12-07 17:12:53 +0000: Memory Usage (1347444K) : Executing deck : V5.2a
+2026-12-07 17:12:53 +0000: Memory Usage (1351000K) : Completed deck : V5.2a
+2026-12-07 17:12:54 +0000: Memory Usage (1347444K) : Executing deck : V5.2b
+2026-12-07 17:12:54 +0000: Memory Usage (1351000K) : Completed deck : V5.2b
+2026-12-07 17:12:55 +0000: Memory Usage (1347444K) : Executing deck : V5.3b
+2026-12-07 17:12:55 +0000: Memory Usage (1351000K) : Completed deck : V5.3b
+2026-12-07 17:12:56 +0000: Memory Usage (1347444K) : Executing deck : V5.3c
+2026-12-07 17:12:56 +0000: Memory Usage (1351000K) : Completed deck : V5.3c
+2026-12-07 17:12:57 +0000: Memory Usage (1347444K) : Executing deck : V5.3d
+2026-12-07 17:12:57 +0000: Memory Usage (1351000K) : Completed deck : V5.3d
+2026-12-07 17:12:57 +0000: Memory Usage (1570432K) : Completed deck : V4.3d
+2026-12-07 17:12:57 +0000: Memory Usage (1347444K) : Executing deck : V5.4a
+2026-12-07 17:12:57 +0000: Memory Usage (1351000K) : Completed deck : V5.4a
+2026-12-07 17:12:59 +0000: Memory Usage (1347444K) : Executing deck : V5.4b
+2026-12-07 17:12:59 +0000: Memory Usage (1351000K) : Completed deck : V5.4b
+2026-12-07 17:12:59 +0000: Memory Usage (1347444K) : Executing deck : V5.4c
+2026-12-07 17:12:59 +0000: Memory Usage (1351000K) : Completed deck : V5.4c
+2026-12-07 17:12:59 +0000: Memory Usage (1347444K) : Executing deck : geom_base_1
+2026-12-07 17:12:59 +0000: Memory Usage (1350072K) : OFFGRID-ANGLES section (geom_base_1)
+2026-12-07 17:12:59 +0000: Memory Usage (1350072K) : Executing rule comp_OFFGRID
+2026-12-07 17:13:01 +0000: Memory Usage (1347444K) : Executing deck : geom_base_2
+2026-12-07 17:13:01 +0000: Memory Usage (1350136K) : OFFGRID-ANGLES section (geom_base_2)
+2026-12-07 17:13:01 +0000: Memory Usage (1350136K) : Executing rule mim_l_mk_OFFGRID
+2026-12-07 17:13:01 +0000: Memory Usage (1353764K) : Executing rule mim_l_mk_ACUTE
+2026-12-07 17:13:01 +0000: Memory Usage (1347444K) : Executing deck : geom_dbu
+2026-12-07 17:13:01 +0000: Memory Usage (1350008K) : Executing rule DBU
+2026-12-07 17:13:01 +0000: Memory Usage (1350936K) : Completed deck : geom_dbu
+2026-12-07 17:13:03 +0000: Memory Usage (1347444K) : Executing deck : geom_m1m2
+2026-12-07 17:13:03 +0000: Memory Usage (1350008K) : OFFGRID-ANGLES section (geom_m1m2)
+2026-12-07 17:13:03 +0000: Memory Usage (1350008K) : Executing rule contact_OFFGRID
+2026-12-07 17:13:03 +0000: Memory Usage (1392600K) : Executing rule latchup_mk_OFFGRID
+2026-12-07 17:13:04 +0000: Memory Usage (1358788K) : Executing rule comp_ACUTE
+2026-12-07 17:13:04 +0000: Memory Usage (1405072K) : Executing rule latchup_mk_ACUTE
+2026-12-07 17:13:06 +0000: Memory Usage (1405328K) : Executing rule guard_ring_mk_OFFGRID
+2026-12-07 17:13:07 +0000: Memory Usage (1395856K) : Executing rule dnwell_OFFGRID
+2026-12-07 17:13:07 +0000: Memory Usage (1395856K) : Executing rule dnwell_ACUTE
+2026-12-07 17:13:08 +0000: Memory Usage (1405584K) : Executing rule guard_ring_mk_ACUTE
+2026-12-07 17:13:09 +0000: Memory Usage (1407312K) : Executing rule nwell_OFFGRID
+2026-12-07 17:13:09 +0000: Memory Usage (1570080K) : Completed deck : V4.4c
+2026-12-07 17:13:09 +0000: Memory Usage (1405584K) : Executing rule otp_mk_OFFGRID
+2026-12-07 17:13:09 +0000: Memory Usage (1405584K) : Executing rule otp_mk_ACUTE
+2026-12-07 17:13:10 +0000: Memory Usage (1347444K) : Executing deck : geom_m3
+2026-12-07 17:13:10 +0000: Memory Usage (1350008K) : OFFGRID-ANGLES section (geom_m3)
+2026-12-07 17:13:10 +0000: Memory Usage (1350008K) : Executing rule via2_OFFGRID
+2026-12-07 17:13:11 +0000: Memory Usage (1406176K) : Executing rule mtpmark_OFFGRID
+2026-12-07 17:13:11 +0000: Memory Usage (1406176K) : Executing rule mtpmark_ACUTE
+2026-12-07 17:13:13 +0000: Memory Usage (1406176K) : Executing rule neo_ee_mk_OFFGRID
+2026-12-07 17:13:13 +0000: Memory Usage (1406176K) : Executing rule neo_ee_mk_ACUTE
+2026-12-07 17:13:13 +0000: Memory Usage (1471824K) : Executing rule nwell_ACUTE
+2026-12-07 17:13:15 +0000: Memory Usage (1406176K) : Executing rule sramcore_OFFGRID
+2026-12-07 17:13:15 +0000: Memory Usage (1471824K) : Executing rule lvpwell_OFFGRID
+2026-12-07 17:13:16 +0000: Memory Usage (1358604K) : Executing rule via2_ACUTE
+2026-12-07 17:13:16 +0000: Memory Usage (1412480K) : Executing rule sramcore_ACUTE
+2026-12-07 17:13:18 +0000: Memory Usage (1412480K) : Executing rule lvs_rf_OFFGRID
+2026-12-07 17:13:18 +0000: Memory Usage (1412480K) : Executing rule lvs_rf_ACUTE
+2026-12-07 17:13:19 +0000: Memory Usage (1417624K) : Executing rule metal3_OFFGRID
+2026-12-07 17:13:19 +0000: Memory Usage (1406336K) : Executing rule lvs_drain_OFFGRID
+2026-12-07 17:13:20 +0000: Memory Usage (1406336K) : Executing rule lvs_drain_ACUTE
+2026-12-07 17:13:20 +0000: Memory Usage (1358464K) : Executing rule contact_ACUTE
+2026-12-07 17:13:20 +0000: Memory Usage (1475576K) : Executing rule lvpwell_ACUTE
+2026-12-07 17:13:21 +0000: Memory Usage (1406336K) : Executing rule hvpolyrs_OFFGRID
+2026-12-07 17:13:21 +0000: Memory Usage (1406336K) : Executing rule hvpolyrs_ACUTE
+2026-12-07 17:13:22 +0000: Memory Usage (1475576K) : Executing rule dualgate_OFFGRID
+2026-12-07 17:13:23 +0000: Memory Usage (1406336K) : Executing rule lvs_io_OFFGRID
+2026-12-07 17:13:23 +0000: Memory Usage (1478476K) : Executing rule metal1_OFFGRID
+2026-12-07 17:13:24 +0000: Memory Usage (1406336K) : Executing rule lvs_io_ACUTE
+2026-12-07 17:13:26 +0000: Memory Usage (1406336K) : Executing rule probe_mk_OFFGRID
+2026-12-07 17:13:26 +0000: Memory Usage (1406336K) : Executing rule probe_mk_ACUTE
+2026-12-07 17:13:27 +0000: Memory Usage (1486100K) : Executing rule dualgate_ACUTE
+2026-12-07 17:13:27 +0000: Memory Usage (1412480K) : Executing rule esd_mk_OFFGRID
+2026-12-07 17:13:29 +0000: Memory Usage (1406336K) : Executing rule esd_mk_ACUTE
+2026-12-07 17:13:29 +0000: Memory Usage (1486100K) : Executing rule poly2_OFFGRID
+2026-12-07 17:13:30 +0000: Memory Usage (1406336K) : Executing rule lvs_source_OFFGRID
+2026-12-07 17:13:32 +0000: Memory Usage (1412480K) : Executing rule lvs_source_ACUTE
+2026-12-07 17:13:32 +0000: Memory Usage (1766268K) : Completed deck : V2.3c
+2026-12-07 17:13:33 +0000: Memory Usage (1412480K) : Executing rule well_diode_mk_OFFGRID
+2026-12-07 17:13:33 +0000: Memory Usage (1412480K) : Executing rule well_diode_mk_ACUTE
+2026-12-07 17:13:34 +0000: Memory Usage (1507220K) : Executing rule poly2_ACUTE
+2026-12-07 17:13:34 +0000: Memory Usage (1347444K) : Executing deck : geom_m4
+2026-12-07 17:13:34 +0000: Memory Usage (1350072K) : OFFGRID-ANGLES section (geom_m4)
+2026-12-07 17:13:34 +0000: Memory Usage (1350072K) : Executing rule via3_OFFGRID
+2026-12-07 17:13:35 +0000: Memory Usage (1412480K) : Executing rule ldmos_xtor_OFFGRID
+2026-12-07 17:13:35 +0000: Memory Usage (1412480K) : Executing rule ldmos_xtor_ACUTE
+2026-12-07 17:13:36 +0000: Memory Usage (1507220K) : Executing rule nplus_OFFGRID
+2026-12-07 17:13:37 +0000: Memory Usage (1412480K) : Executing rule plfuse_OFFGRID
+2026-12-07 17:13:37 +0000: Memory Usage (1412480K) : Executing rule plfuse_ACUTE
+2026-12-07 17:13:38 +0000: Memory Usage (1412480K) : Executing rule efuse_mk_OFFGRID
+2026-12-07 17:13:38 +0000: Memory Usage (1412480K) : Executing rule efuse_mk_ACUTE
+2026-12-07 17:13:40 +0000: Memory Usage (1412480K) : Executing rule mcell_feol_mk_OFFGRID
+2026-12-07 17:13:40 +0000: Memory Usage (1412480K) : Executing rule mcell_feol_mk_ACUTE
+2026-12-07 17:13:41 +0000: Memory Usage (1507220K) : Executing rule nplus_ACUTE
+2026-12-07 17:13:41 +0000: Memory Usage (1412480K) : Executing rule ymtp_mk_OFFGRID
+2026-12-07 17:13:41 +0000: Memory Usage (1412480K) : Executing rule ymtp_mk_ACUTE
+2026-12-07 17:13:43 +0000: Memory Usage (1507220K) : Executing rule pplus_OFFGRID
+2026-12-07 17:13:43 +0000: Memory Usage (1412480K) : Executing rule dev_wf_mk_OFFGRID
+2026-12-07 17:13:43 +0000: Memory Usage (1412480K) : Executing rule dev_wf_mk_ACUTE
+2026-12-07 17:13:45 +0000: Memory Usage (1371412K) : Executing rule via3_ACUTE
+2026-12-07 17:13:45 +0000: Memory Usage (1412480K) : Executing rule comp_label_OFFGRID
+2026-12-07 17:13:45 +0000: Memory Usage (1412480K) : Executing rule comp_label_ACUTE
+2026-12-07 17:13:46 +0000: Memory Usage (1412480K) : Executing rule poly2_label_OFFGRID
+2026-12-07 17:13:46 +0000: Memory Usage (1412480K) : Executing rule poly2_label_ACUTE
+2026-12-07 17:13:48 +0000: Memory Usage (1468832K) : Executing rule metal4_OFFGRID
+2026-12-07 17:13:48 +0000: Memory Usage (1412480K) : Executing rule mdiode_OFFGRID
+2026-12-07 17:13:48 +0000: Memory Usage (1412480K) : Executing rule mdiode_ACUTE
+2026-12-07 17:13:49 +0000: Memory Usage (1507220K) : Executing rule pplus_ACUTE
+2026-12-07 17:13:49 +0000: Memory Usage (1412864K) : Completed deck : geom_base_2
+2026-12-07 17:13:51 +0000: Memory Usage (1347444K) : Executing deck : geom_m5
+2026-12-07 17:13:51 +0000: Memory Usage (1350072K) : OFFGRID-ANGLES section (geom_m5)
+2026-12-07 17:13:51 +0000: Memory Usage (1350072K) : Executing rule via4_OFFGRID
+2026-12-07 17:13:52 +0000: Memory Usage (1507220K) : Executing rule sab_OFFGRID
+2026-12-07 17:13:53 +0000: Memory Usage (1480408K) : Executing rule sab_ACUTE
+2026-12-07 17:13:55 +0000: Memory Usage (1480408K) : Executing rule esd_OFFGRID
+2026-12-07 17:13:55 +0000: Memory Usage (1480408K) : Executing rule esd_ACUTE
+2026-12-07 17:13:56 +0000: Memory Usage (1480472K) : Executing rule resistor_OFFGRID
+2026-12-07 17:13:56 +0000: Memory Usage (1480472K) : Executing rule resistor_ACUTE
+2026-12-07 17:13:58 +0000: Memory Usage (1480472K) : Executing rule fhres_OFFGRID
+2026-12-07 17:13:58 +0000: Memory Usage (1480472K) : Executing rule fhres_ACUTE
+2026-12-07 17:14:00 +0000: Memory Usage (1480472K) : Executing rule fusetop_OFFGRID
+2026-12-07 17:14:00 +0000: Memory Usage (1480472K) : Executing rule fusetop_ACUTE
+2026-12-07 17:14:01 +0000: Memory Usage (1480472K) : Executing rule fusewindow_d_OFFGRID
+2026-12-07 17:14:01 +0000: Memory Usage (1480472K) : Executing rule fusewindow_d_ACUTE
+2026-12-07 17:14:02 +0000: Memory Usage (1358476K) : Executing rule via4_ACUTE
+2026-12-07 17:14:03 +0000: Memory Usage (1480472K) : Executing rule polyfuse_OFFGRID
+2026-12-07 17:14:03 +0000: Memory Usage (1480472K) : Executing rule polyfuse_ACUTE
+2026-12-07 17:14:04 +0000: Memory Usage (1480472K) : Executing rule mvsd_OFFGRID
+2026-12-07 17:14:04 +0000: Memory Usage (1480472K) : Executing rule mvsd_ACUTE
+2026-12-07 17:14:05 +0000: Memory Usage (1470744K) : Executing rule metal5_OFFGRID
+2026-12-07 17:14:06 +0000: Memory Usage (1485608K) : Executing rule metal4_ACUTE
+2026-12-07 17:14:06 +0000: Memory Usage (1480472K) : Executing rule mvpsd_OFFGRID
+2026-12-07 17:14:06 +0000: Memory Usage (1480472K) : Executing rule mvpsd_ACUTE
+2026-12-07 17:14:08 +0000: Memory Usage (1480472K) : Executing rule nat_OFFGRID
+2026-12-07 17:14:08 +0000: Memory Usage (1480472K) : Executing rule nat_ACUTE
+2026-12-07 17:14:08 +0000: Memory Usage (1485608K) : Executing rule metal4_dummy_OFFGRID
+2026-12-07 17:14:08 +0000: Memory Usage (1485608K) : Executing rule metal4_dummy_ACUTE
+2026-12-07 17:14:09 +0000: Memory Usage (1480472K) : Executing rule comp_dummy_OFFGRID
+2026-12-07 17:14:10 +0000: Memory Usage (1485596K) : Executing rule metal4_label_OFFGRID
+2026-12-07 17:14:10 +0000: Memory Usage (1485596K) : Executing rule metal4_label_ACUTE
+2026-12-07 17:14:11 +0000: Memory Usage (1480472K) : Executing rule comp_dummy_ACUTE
+2026-12-07 17:14:12 +0000: Memory Usage (1485596K) : Executing rule metal4_blk_OFFGRID
+2026-12-07 17:14:12 +0000: Memory Usage (1485596K) : Executing rule metal4_blk_ACUTE
+2026-12-07 17:14:12 +0000: Memory Usage (1480472K) : Executing rule poly2_dummy_OFFGRID
+2026-12-07 17:14:12 +0000: Memory Usage (1480472K) : Executing rule poly2_dummy_ACUTE
+2026-12-07 17:14:13 +0000: Memory Usage (1485596K) : Executing rule metal4_res_OFFGRID
+2026-12-07 17:14:13 +0000: Memory Usage (1485596K) : Executing rule metal4_res_ACUTE
+2026-12-07 17:14:14 +0000: Memory Usage (1480472K) : Executing rule schottky_diode_OFFGRID
+2026-12-07 17:14:14 +0000: Memory Usage (1480472K) : Executing rule schottky_diode_ACUTE
+2026-12-07 17:14:15 +0000: Memory Usage (1485852K) : Completed deck : geom_m4
+2026-12-07 17:14:16 +0000: Memory Usage (1480472K) : Executing rule zener_OFFGRID
+2026-12-07 17:14:16 +0000: Memory Usage (1480472K) : Executing rule zener_ACUTE
+2026-12-07 17:14:17 +0000: Memory Usage (1347444K) : Executing deck : geom_metaltop
+2026-12-07 17:14:17 +0000: Memory Usage (1351000K) : Completed deck : geom_metaltop
+2026-12-07 17:14:17 +0000: Memory Usage (1480472K) : Executing rule res_mk_OFFGRID
+2026-12-07 17:14:19 +0000: Memory Usage (1347444K) : Executing deck : geom_topmarkers
+2026-12-07 17:14:19 +0000: Memory Usage (1350072K) : OFFGRID-ANGLES section (geom_topmarkers)
+2026-12-07 17:14:19 +0000: Memory Usage (1350072K) : Executing rule pad_OFFGRID
+2026-12-07 17:14:19 +0000: Memory Usage (1480472K) : Executing rule res_mk_ACUTE
+2026-12-07 17:14:20 +0000: Memory Usage (1358056K) : Executing rule pad_ACUTE
+2026-12-07 17:14:21 +0000: Memory Usage (1480472K) : Executing rule opc_drc_OFFGRID
+2026-12-07 17:14:21 +0000: Memory Usage (1480472K) : Executing rule opc_drc_ACUTE
+2026-12-07 17:14:22 +0000: Memory Usage (1484224K) : Executing rule metal5_ACUTE
+2026-12-07 17:14:22 +0000: Memory Usage (1480472K) : Executing rule ndmy_OFFGRID
+2026-12-07 17:14:23 +0000: Memory Usage (1394000K) : Executing rule ubmpperi_OFFGRID
+2026-12-07 17:14:23 +0000: Memory Usage (1394000K) : Executing rule ubmpperi_ACUTE
+2026-12-07 17:14:23 +0000: Memory Usage (1480472K) : Executing rule ndmy_ACUTE
+2026-12-07 17:14:24 +0000: Memory Usage (1405828K) : Executing rule ubmparray_OFFGRID
+2026-12-07 17:14:24 +0000: Memory Usage (1405828K) : Executing rule ubmparray_ACUTE
+2026-12-07 17:14:24 +0000: Memory Usage (1484224K) : Executing rule metal5_dummy_OFFGRID
+2026-12-07 17:14:25 +0000: Memory Usage (1484224K) : Executing rule metal5_dummy_ACUTE
+2026-12-07 17:14:25 +0000: Memory Usage (1480472K) : Executing rule pmndmy_OFFGRID
+2026-12-07 17:14:26 +0000: Memory Usage (1405828K) : Executing rule ubmeplate_OFFGRID
+2026-12-07 17:14:26 +0000: Memory Usage (1484248K) : Executing rule metal5_label_OFFGRID
+2026-12-07 17:14:26 +0000: Memory Usage (1405828K) : Executing rule ubmeplate_ACUTE
+2026-12-07 17:14:27 +0000: Memory Usage (1480472K) : Executing rule pmndmy_ACUTE
+2026-12-07 17:14:27 +0000: Memory Usage (1484248K) : Executing rule metal5_label_ACUTE
+2026-12-07 17:14:28 +0000: Memory Usage (1405828K) : Executing rule pr_bndry_OFFGRID
+2026-12-07 17:14:29 +0000: Memory Usage (1480472K) : Executing rule v5_xtor_OFFGRID
+2026-12-07 17:14:29 +0000: Memory Usage (1484248K) : Executing rule metal5_blk_OFFGRID
+2026-12-07 17:14:29 +0000: Memory Usage (1484248K) : Executing rule metal5_blk_ACUTE
+2026-12-07 17:14:30 +0000: Memory Usage (1484248K) : Executing rule metal5_res_OFFGRID
+2026-12-07 17:14:30 +0000: Memory Usage (1484248K) : Executing rule metal5_res_ACUTE
+2026-12-07 17:14:32 +0000: Memory Usage (1484504K) : Completed deck : geom_m5
+2026-12-07 17:14:33 +0000: Memory Usage (1512896K) : Executing rule pr_bndry_ACUTE
+2026-12-07 17:14:34 +0000: Memory Usage (1506920K) : Executing rule v5_xtor_ACUTE
+2026-12-07 17:14:34 +0000: Memory Usage (1347444K) : Executing deck : CO.10_no_contact_on_poly_gate
+2026-12-07 17:14:34 +0000: Memory Usage (1350072K) : Executing rule CO.10
+2026-12-07 17:14:34 +0000: Memory Usage (1700036K) : Executing rule metal1_ACUTE
+2026-12-07 17:14:35 +0000: Memory Usage (1512896K) : Executing rule border_OFFGRID
+2026-12-07 17:14:35 +0000: Memory Usage (1512896K) : Executing rule border_ACUTE
+2026-12-07 17:14:36 +0000: Memory Usage (1506920K) : Executing rule cap_mk_OFFGRID
+2026-12-07 17:14:36 +0000: Memory Usage (1506920K) : Executing rule cap_mk_ACUTE
+2026-12-07 17:14:36 +0000: Memory Usage (1359428K) : Completed deck : CO.10_no_contact_on_poly_gate
+2026-12-07 17:14:36 +0000: Memory Usage (1515072K) : Completed deck : geom_topmarkers
+2026-12-07 17:14:37 +0000: Memory Usage (1480472K) : Executing rule mos_cap_mk_OFFGRID
+2026-12-07 17:14:38 +0000: Memory Usage (1347444K) : Executing deck : CO.11_no_contact_on_field_oxide
+2026-12-07 17:14:38 +0000: Memory Usage (1350072K) : Executing rule CO.11
+2026-12-07 17:14:38 +0000: Memory Usage (1347444K) : Executing deck : CO.1_min_max_contact_size
+2026-12-07 17:14:38 +0000: Memory Usage (1350072K) : Executing rule CO.1
+2026-12-07 17:14:38 +0000: Memory Usage (1480472K) : Executing rule mos_cap_mk_ACUTE
+2026-12-07 17:14:40 +0000: Memory Usage (1480472K) : Executing rule ind_mk_OFFGRID
+2026-12-07 17:14:40 +0000: Memory Usage (1480472K) : Executing rule ind_mk_ACUTE
+2026-12-07 17:14:42 +0000: Memory Usage (1702480K) : Executing rule metal1_slot_OFFGRID
+2026-12-07 17:14:42 +0000: Memory Usage (1480472K) : Executing rule diode_mk_OFFGRID
+2026-12-07 17:14:42 +0000: Memory Usage (1702480K) : Executing rule metal1_slot_ACUTE
+2026-12-07 17:14:43 +0000: Memory Usage (1480472K) : Executing rule diode_mk_ACUTE
+2026-12-07 17:14:44 +0000: Memory Usage (1702480K) : Executing rule metal1_blk_OFFGRID
+2026-12-07 17:14:44 +0000: Memory Usage (1702480K) : Executing rule metal1_blk_ACUTE
+2026-12-07 17:14:45 +0000: Memory Usage (1480472K) : Executing rule drc_bjt_OFFGRID
+2026-12-07 17:14:45 +0000: Memory Usage (1480472K) : Executing rule drc_bjt_ACUTE
+2026-12-07 17:14:45 +0000: Memory Usage (1702480K) : Executing rule metal1_label_OFFGRID
+2026-12-07 17:14:45 +0000: Memory Usage (1702480K) : Executing rule metal1_label_ACUTE
+2026-12-07 17:14:47 +0000: Memory Usage (1480472K) : Executing rule lvs_bjt_OFFGRID
+2026-12-07 17:14:47 +0000: Memory Usage (1480472K) : Executing rule lvs_bjt_ACUTE
+2026-12-07 17:14:47 +0000: Memory Usage (1702480K) : Executing rule metal1_res_OFFGRID
+2026-12-07 17:14:47 +0000: Memory Usage (1702480K) : Executing rule metal1_res_ACUTE
+2026-12-07 17:14:48 +0000: Memory Usage (1375192K) : Completed deck : CO.11_no_contact_on_field_oxide
+2026-12-07 17:14:49 +0000: Memory Usage (1480904K) : Completed deck : geom_base_1
+2026-12-07 17:14:49 +0000: Memory Usage (1702480K) : Executing rule via1_OFFGRID
+2026-12-07 17:14:50 +0000: Memory Usage (1347444K) : Executing deck : CO.2a_min_contact_spacing
+2026-12-07 17:14:50 +0000: Memory Usage (1350136K) : Executing rule CO.2a
+2026-12-07 17:14:50 +0000: Memory Usage (1347444K) : Executing deck : CO.2b_contact_array_spacing
+2026-12-07 17:14:50 +0000: Memory Usage (1350072K) : Executing rule CO.2b
+2026-12-07 17:14:55 +0000: Memory Usage (1385216K) : Completed deck : CO.2a_min_contact_spacing
+2026-12-07 17:14:55 +0000: Memory Usage (1719760K) : Executing rule via1_ACUTE
+2026-12-07 17:14:56 +0000: Memory Usage (1347444K) : Executing deck : CO.3_poly2_overlap
+2026-12-07 17:14:56 +0000: Memory Usage (1350072K) : Executing rule CO.3
+2026-12-07 17:14:57 +0000: Memory Usage (1719760K) : Executing rule metal2_OFFGRID
+2026-12-07 17:15:23 +0000: Memory Usage (1398956K) : Completed deck : CO.2b_contact_array_spacing
+2026-12-07 17:15:25 +0000: Memory Usage (1347444K) : Executing deck : CO.4_comp_overlap
+2026-12-07 17:15:25 +0000: Memory Usage (1350072K) : Executing rule CO.4
+2026-12-07 17:15:31 +0000: Memory Usage (1401244K) : Completed deck : CO.3_poly2_overlap
+2026-12-07 17:15:33 +0000: Memory Usage (1347444K) : Executing deck : CO.5a_nplus_overlap_butted
+2026-12-07 17:15:33 +0000: Memory Usage (1350072K) : Executing rule CO.5a
+2026-12-07 17:15:35 +0000: Memory Usage (1579896K) : Completed deck : V3.3d
+2026-12-07 17:15:37 +0000: Memory Usage (1361960K) : Completed deck : CO.5a_nplus_overlap_butted
+2026-12-07 17:15:37 +0000: Memory Usage (1347444K) : Executing deck : CO.5b_pplus_overlap_butted
+2026-12-07 17:15:37 +0000: Memory Usage (1350136K) : Executing rule CO.5b
+2026-12-07 17:15:39 +0000: Memory Usage (1347444K) : Executing deck : CO.6_metal1_overlap
+2026-12-07 17:15:39 +0000: Memory Usage (1350072K) : Executing rule CO.6
+2026-12-07 17:15:50 +0000: Memory Usage (1634588K) : Completed deck : CO.1_min_max_contact_size
+2026-12-07 17:15:52 +0000: Memory Usage (1347444K) : Executing deck : CO.6a_metal1_eol_overlap
+2026-12-07 17:15:52 +0000: Memory Usage (1350072K) : Executing rule CO.6a
+2026-12-07 17:15:58 +0000: Memory Usage (1487476K) : Completed deck : CO.5b_pplus_overlap_butted
+2026-12-07 17:16:00 +0000: Memory Usage (1347444K) : Executing deck : CO.6b_adjacent_edge_overlap
+2026-12-07 17:16:00 +0000: Memory Usage (1350136K) : Executing rule CO.6b
+2026-12-07 17:16:01 +0000: Memory Usage (1459712K) : Completed deck : CO.4_comp_overlap
+2026-12-07 17:16:02 +0000: Memory Usage (1347444K) : Executing deck : CO.7_comp_to_poly_spacing
+2026-12-07 17:16:02 +0000: Memory Usage (1350136K) : Executing rule CO.7
+2026-12-07 17:16:14 +0000: Memory Usage (2134076K) : Completed deck : V3.3c
+2026-12-07 17:16:14 +0000: Memory Usage (1422988K) : Completed deck : CO.7_comp_to_poly_spacing
+2026-12-07 17:16:16 +0000: Memory Usage (1347448K) : Executing deck : CO.8_poly_to_comp_spacing
+2026-12-07 17:16:16 +0000: Memory Usage (1350140K) : Executing rule CO.8
+2026-12-07 17:16:16 +0000: Memory Usage (1347444K) : Executing deck : CO.9_no_contact_on_butting_edge
+2026-12-07 17:16:16 +0000: Memory Usage (1350136K) : Executing rule CO.9
+2026-12-07 17:16:24 +0000: Memory Usage (1361512K) : Completed deck : CO.8_poly_to_comp_spacing
+2026-12-07 17:16:25 +0000: Memory Usage (1393252K) : Completed deck : CO.9_no_contact_on_butting_edge
+2026-12-07 17:16:26 +0000: Memory Usage (1347444K) : Executing deck : df_10
+2026-12-07 17:16:26 +0000: Memory Usage (1350072K) : Executing rule DF.10
+2026-12-07 17:16:26 +0000: Memory Usage (1347444K) : Executing deck : df_11
+2026-12-07 17:16:26 +0000: Memory Usage (1350072K) : Executing rule DF.11
+2026-12-07 17:16:27 +0000: Memory Usage (1396796K) : Completed deck : CO.6_metal1_overlap
+2026-12-07 17:16:29 +0000: Memory Usage (1347444K) : Executing deck : df_12
+2026-12-07 17:16:29 +0000: Memory Usage (1350072K) : Executing rule DF.12
+2026-12-07 17:16:36 +0000: Memory Usage (1394004K) : Completed deck : df_11
+2026-12-07 17:16:38 +0000: Memory Usage (1347444K) : Executing deck : df_13_lv
+2026-12-07 17:16:38 +0000: Memory Usage (1350072K) : Preparations for rule DF.13_LV
+2026-12-07 17:16:38 +0000: Memory Usage (1397128K) : Completed deck : df_12
+2026-12-07 17:16:40 +0000: Memory Usage (1347444K) : Executing deck : df_13_mv
+2026-12-07 17:16:40 +0000: Memory Usage (1350072K) : Preparations for rule DF.13_MV
+2026-12-07 17:16:53 +0000: Memory Usage (1493676K) : Executing rule metal3_ACUTE
+2026-12-07 17:16:55 +0000: Memory Usage (1493676K) : Executing rule metal3_dummy_OFFGRID
+2026-12-07 17:16:55 +0000: Memory Usage (1493676K) : Executing rule metal3_dummy_ACUTE
+2026-12-07 17:16:57 +0000: Memory Usage (1489112K) : Executing rule metal3_label_OFFGRID
+2026-12-07 17:16:57 +0000: Memory Usage (1489112K) : Executing rule metal3_label_ACUTE
+2026-12-07 17:16:59 +0000: Memory Usage (1489112K) : Executing rule metal3_blk_OFFGRID
+2026-12-07 17:16:59 +0000: Memory Usage (1489112K) : Executing rule metal3_blk_ACUTE
+2026-12-07 17:17:00 +0000: Memory Usage (1489112K) : Executing rule metal3_res_OFFGRID
+2026-12-07 17:17:00 +0000: Memory Usage (1489112K) : Executing rule metal3_res_ACUTE
+2026-12-07 17:17:02 +0000: Memory Usage (1489536K) : Completed deck : geom_m3
+2026-12-07 17:17:04 +0000: Memory Usage (1347448K) : Executing deck : df_14_lv
+2026-12-07 17:17:04 +0000: Memory Usage (1350076K) : Executing rule DF.14_LV
+2026-12-07 17:17:08 +0000: Memory Usage (1362388K) : Completed deck : df_14_lv
+2026-12-07 17:17:10 +0000: Memory Usage (1347448K) : Executing deck : df_14_mv
+2026-12-07 17:17:10 +0000: Memory Usage (1350076K) : Executing rule DF.14_MV
+2026-12-07 17:17:24 +0000: Memory Usage (1455244K) : Completed deck : df_14_mv
+2026-12-07 17:17:25 +0000: Memory Usage (1347444K) : Executing deck : df_16_lv
+2026-12-07 17:17:57 +0000: Memory Usage (1546504K) : Executing rule DF.16_LV
+2026-12-07 17:18:00 +0000: Memory Usage (1548872K) : Completed deck : df_16_lv
+2026-12-07 17:18:01 +0000: Memory Usage (1347444K) : Executing deck : df_16_mv
+2026-12-07 17:18:30 +0000: Memory Usage (1521720K) : Executing rule DF.16_MV
+2026-12-07 17:18:39 +0000: Memory Usage (1524472K) : Completed deck : df_16_mv
+2026-12-07 17:18:40 +0000: Memory Usage (1347444K) : Executing deck : df_17_lv
+2026-12-07 17:19:15 +0000: Memory Usage (1586148K) : Executing rule DF.17_LV
+2026-12-07 17:19:16 +0000: Memory Usage (1587856K) : Completed deck : df_17_lv
+2026-12-07 17:19:18 +0000: Memory Usage (1347444K) : Executing deck : df_17_mv
+2026-12-07 17:19:49 +0000: Memory Usage (1522512K) : Executing rule DF.17_MV
+2026-12-07 17:19:53 +0000: Memory Usage (1649776K) : Executing rule DF.13_MV
+2026-12-07 17:19:54 +0000: Memory Usage (1556368K) : Completed deck : df_17_mv
+2026-12-07 17:19:56 +0000: Memory Usage (1347444K) : Executing deck : df_18
+2026-12-07 17:19:57 +0000: Memory Usage (1654576K) : Completed deck : df_13_mv
+2026-12-07 17:19:58 +0000: Memory Usage (2456972K) : Completed deck : CO.6b_adjacent_edge_overlap
+2026-12-07 17:19:59 +0000: Memory Usage (1347444K) : Executing deck : df_19_lv
+2026-12-07 17:20:00 +0000: Memory Usage (1347448K) : Executing deck : df_19_mv
+2026-12-07 17:20:01 +0000: Memory Usage (1359652K) : Executing rule DF.18
+2026-12-07 17:20:02 +0000: Memory Usage (1360740K) : Completed deck : df_18
+2026-12-07 17:20:03 +0000: Memory Usage (1347448K) : Executing deck : df_1a_lv
+2026-12-07 17:20:04 +0000: Memory Usage (1719760K) : Executing rule metal2_ACUTE
+2026-12-07 17:20:07 +0000: Memory Usage (1719760K) : Executing rule metal2_label_OFFGRID
+2026-12-07 17:20:07 +0000: Memory Usage (1719760K) : Executing rule metal2_label_ACUTE
+2026-12-07 17:20:08 +0000: Memory Usage (1724752K) : Executing rule metal2_slot_OFFGRID
+2026-12-07 17:20:08 +0000: Memory Usage (1724752K) : Executing rule metal2_slot_ACUTE
+2026-12-07 17:20:10 +0000: Memory Usage (1724752K) : Executing rule metal2_blk_OFFGRID
+2026-12-07 17:20:10 +0000: Memory Usage (1724752K) : Executing rule metal2_blk_ACUTE
+2026-12-07 17:20:12 +0000: Memory Usage (1724752K) : Executing rule metal2_res_OFFGRID
+2026-12-07 17:20:12 +0000: Memory Usage (1724752K) : Executing rule metal2_res_ACUTE
+2026-12-07 17:20:13 +0000: Memory Usage (1725008K) : Completed deck : geom_m1m2
+2026-12-07 17:20:15 +0000: Memory Usage (1347444K) : Executing deck : df_1a_mv
+2026-12-07 17:20:21 +0000: Memory Usage (1459084K) : Executing rule DF.19_MV
+2026-12-07 17:20:21 +0000: Memory Usage (1564536K) : Executing rule DF.1a_LV
+2026-12-07 17:20:22 +0000: Memory Usage (1565880K) : Completed deck : df_1a_lv
+2026-12-07 17:20:23 +0000: Memory Usage (1533928K) : Executing rule DF.19_LV
+2026-12-07 17:20:24 +0000: Memory Usage (1347444K) : Executing deck : df_1c
+2026-12-07 17:20:24 +0000: Memory Usage (1350072K) : Executing rule DF.1c
+2026-12-07 17:20:25 +0000: Memory Usage (1549228K) : Completed deck : df_19_lv
+2026-12-07 17:20:26 +0000: Memory Usage (1502924K) : Completed deck : df_19_mv
+2026-12-07 17:20:26 +0000: Memory Usage (1361904K) : Completed deck : df_1c
+2026-12-07 17:20:27 +0000: Memory Usage (1347448K) : Executing deck : df_2a_lv
+2026-12-07 17:20:28 +0000: Memory Usage (1347444K) : Executing deck : df_2a_mv
+2026-12-07 17:20:28 +0000: Memory Usage (1347444K) : Executing deck : df_2b
+2026-12-07 17:20:28 +0000: Memory Usage (1350072K) : Executing rule DF.2b
+2026-12-07 17:20:29 +0000: Memory Usage (1451072K) : Executing rule DF.1a_MV
+2026-12-07 17:20:29 +0000: Memory Usage (1452416K) : Completed deck : df_1a_mv
+2026-12-07 17:20:31 +0000: Memory Usage (1347444K) : Executing deck : df_3a_lv
+2026-12-07 17:20:34 +0000: Memory Usage (1361924K) : Completed deck : df_2b
+2026-12-07 17:20:35 +0000: Memory Usage (1347444K) : Executing deck : df_3a_mv
+2026-12-07 17:20:36 +0000: Memory Usage (1647680K) : Executing rule DF.13_LV
+2026-12-07 17:20:38 +0000: Memory Usage (1648256K) : Completed deck : df_13_lv
+2026-12-07 17:20:40 +0000: Memory Usage (1347444K) : Executing deck : df_3b
+2026-12-07 17:20:41 +0000: Memory Usage (1453200K) : Executing rule DF.2a_MV
+2026-12-07 17:20:43 +0000: Memory Usage (1360752K) : Executing rule DF.3b
+2026-12-07 17:20:45 +0000: Memory Usage (1506856K) : Executing rule DF.2a_LV
+2026-12-07 17:20:49 +0000: Memory Usage (1450860K) : Executing rule DF.3a_MV
+2026-12-07 17:20:50 +0000: Memory Usage (1517652K) : Executing rule DF.3a_LV
+2026-12-07 17:20:51 +0000: Memory Usage (1519380K) : Completed deck : df_3a_lv
+2026-12-07 17:20:51 +0000: Memory Usage (1473680K) : Completed deck : df_2a_lv
+2026-12-07 17:20:52 +0000: Memory Usage (1452716K) : Completed deck : df_3a_mv
+2026-12-07 17:20:52 +0000: Memory Usage (1347444K) : Executing deck : df_3c_lv
+2026-12-07 17:20:53 +0000: Memory Usage (1347444K) : Executing deck : df_3c_mv
+2026-12-07 17:20:54 +0000: Memory Usage (1347444K) : Executing deck : df_4a_lv
+2026-12-07 17:20:54 +0000: Memory Usage (1353332K) : Executing rule DF.4a_LV
+2026-12-07 17:20:54 +0000: Memory Usage (1355244K) : Completed deck : df_4a_lv
+2026-12-07 17:20:55 +0000: Memory Usage (1474908K) : Completed deck : df_2a_mv
+2026-12-07 17:20:56 +0000: Memory Usage (1347448K) : Executing deck : df_4a_mv
+2026-12-07 17:20:56 +0000: Memory Usage (1353336K) : Executing rule DF.4a_MV
+2026-12-07 17:20:56 +0000: Memory Usage (1355248K) : Completed deck : df_4a_mv
+2026-12-07 17:20:57 +0000: Memory Usage (1347444K) : Executing deck : df_4b_lv
+2026-12-07 17:20:57 +0000: Memory Usage (1353332K) : Executing rule DF.4b_LV
+2026-12-07 17:20:57 +0000: Memory Usage (1355244K) : Completed deck : df_4b_lv
+2026-12-07 17:20:58 +0000: Memory Usage (1347448K) : Executing deck : df_4b_mv
+2026-12-07 17:20:58 +0000: Memory Usage (1353336K) : Executing rule DF.4b_MV
+2026-12-07 17:20:58 +0000: Memory Usage (1355248K) : Completed deck : df_4b_mv
+2026-12-07 17:20:59 +0000: Memory Usage (1347444K) : Executing deck : df_4c_lv
+2026-12-07 17:20:59 +0000: Memory Usage (1350072K) : Executing rule DF.4c_LV
+2026-12-07 17:21:00 +0000: Memory Usage (1347444K) : Executing deck : df_4c_mv
+2026-12-07 17:21:00 +0000: Memory Usage (1350072K) : Executing rule DF.4c_MV
+2026-12-07 17:21:02 +0000: Memory Usage (1803860K) : Completed deck : df_3b
+2026-12-07 17:21:04 +0000: Memory Usage (1347444K) : Executing deck : df_4d_lv
+2026-12-07 17:21:06 +0000: Memory Usage (1451296K) : Executing rule DF.3c_MV
+2026-12-07 17:21:07 +0000: Memory Usage (1452000K) : Completed deck : df_3c_mv
+2026-12-07 17:21:08 +0000: Memory Usage (1347444K) : Executing deck : df_4d_mv
+2026-12-07 17:21:09 +0000: Memory Usage (1433704K) : Completed deck : df_4c_lv
+2026-12-07 17:21:10 +0000: Memory Usage (1517800K) : Executing rule DF.3c_LV
+2026-12-07 17:21:11 +0000: Memory Usage (1347444K) : Executing deck : df_4e_lv
+2026-12-07 17:21:11 +0000: Memory Usage (1353588K) : Executing rule DF.4e_LV
+2026-12-07 17:21:11 +0000: Memory Usage (1518916K) : Completed deck : df_3c_lv
+2026-12-07 17:21:11 +0000: Memory Usage (1355500K) : Completed deck : df_4e_lv
+2026-12-07 17:21:13 +0000: Memory Usage (1347444K) : Executing deck : df_4e_mv
+2026-12-07 17:21:13 +0000: Memory Usage (1353588K) : Executing rule DF.4e_MV
+2026-12-07 17:21:13 +0000: Memory Usage (1347444K) : Executing deck : df_5_lv
+2026-12-07 17:21:13 +0000: Memory Usage (1350072K) : Executing rule DF.5_LV
+2026-12-07 17:21:13 +0000: Memory Usage (1355500K) : Completed deck : df_4e_mv
+2026-12-07 17:21:13 +0000: Memory Usage (1355500K) : Completed deck : df_5_lv
+2026-12-07 17:21:15 +0000: Memory Usage (1347444K) : Executing deck : df_5_mv
+2026-12-07 17:21:15 +0000: Memory Usage (1350072K) : Executing rule DF.5_MV
+2026-12-07 17:21:15 +0000: Memory Usage (1347444K) : Executing deck : df_6_lv
+2026-12-07 17:21:15 +0000: Memory Usage (1355500K) : Completed deck : df_5_mv
+2026-12-07 17:21:17 +0000: Memory Usage (1347444K) : Executing deck : df_6_mv
+2026-12-07 17:21:17 +0000: Memory Usage (1457044K) : Completed deck : df_4c_mv
+2026-12-07 17:21:19 +0000: Memory Usage (1347444K) : Executing deck : df_7_lv
+2026-12-07 17:21:19 +0000: Memory Usage (1353588K) : Executing rule DF.7_LV
+2026-12-07 17:21:19 +0000: Memory Usage (1355500K) : Completed deck : df_7_lv
+2026-12-07 17:21:21 +0000: Memory Usage (1347444K) : Executing deck : df_7_mv
+2026-12-07 17:21:21 +0000: Memory Usage (1353588K) : Executing rule DF.7_MV
+2026-12-07 17:21:21 +0000: Memory Usage (1355500K) : Completed deck : df_7_mv
+2026-12-07 17:21:23 +0000: Memory Usage (1347444K) : Executing deck : df_8_lv
+2026-12-07 17:21:23 +0000: Memory Usage (1350072K) : Executing rule DF.8_LV
+2026-12-07 17:21:23 +0000: Memory Usage (1355500K) : Completed deck : df_8_lv
+2026-12-07 17:21:25 +0000: Memory Usage (1347416K) : Executing deck : df_8_mv
+2026-12-07 17:21:25 +0000: Memory Usage (1350044K) : Executing rule DF.8_MV
+2026-12-07 17:21:25 +0000: Memory Usage (1355472K) : Completed deck : df_8_mv
+2026-12-07 17:21:25 +0000: Memory Usage (1564436K) : Executing rule DF.4d_LV
+2026-12-07 17:21:26 +0000: Memory Usage (1431508K) : Executing rule DF.4d_MV
+2026-12-07 17:21:27 +0000: Memory Usage (1347448K) : Executing deck : df_9
+2026-12-07 17:21:27 +0000: Memory Usage (1350076K) : Executing rule DF.9
+2026-12-07 17:21:28 +0000: Memory Usage (1566036K) : Completed deck : df_4d_lv
+2026-12-07 17:21:29 +0000: Memory Usage (1347444K) : Executing deck : dnwell
+2026-12-07 17:21:29 +0000: Memory Usage (1350008K) : Executing rule DN.1
+2026-12-07 17:21:30 +0000: Memory Usage (1423532K) : Executing rule DF.6_MV
+2026-12-07 17:21:31 +0000: Memory Usage (1359088K) : Completed deck : df_9
+2026-12-07 17:21:33 +0000: Memory Usage (1565008K) : Executing rule DF.6_LV
+2026-12-07 17:21:33 +0000: Memory Usage (1347448K) : Executing deck : drc_bjt
+2026-12-07 17:21:33 +0000: Memory Usage (1350076K) : Executing rule BJT.1
+2026-12-07 17:21:34 +0000: Memory Usage (1448980K) : Completed deck : df_4d_mv
+2026-12-07 17:21:36 +0000: Memory Usage (1347444K) : Executing deck : dualgate
+2026-12-07 17:21:36 +0000: Memory Usage (1350072K) : Executing rule DV.1
+2026-12-07 17:21:36 +0000: Memory Usage (1354988K) : Executing rule DV.2
+2026-12-07 17:21:37 +0000: Memory Usage (1398216K) : Executing rule DN.2a
+2026-12-07 17:21:37 +0000: Memory Usage (1398216K) : Executing rule DN.2b
+2026-12-07 17:21:37 +0000: Memory Usage (1398216K) : Executing rule DN.3
+2026-12-07 17:21:37 +0000: Memory Usage (1360020K) : Executing rule BJT.2
+2026-12-07 17:21:43 +0000: Memory Usage (1406240K) : Executing rule DV.3
+2026-12-07 17:21:51 +0000: Memory Usage (1453152K) : Executing rule BJT.3
+2026-12-07 17:21:51 +0000: Memory Usage (1453792K) : Completed deck : drc_bjt
+2026-12-07 17:21:53 +0000: Memory Usage (1347444K) : Executing deck : dummy_comp
+2026-12-07 17:21:53 +0000: Memory Usage (1350072K) : Executing rule DCF.2b
+2026-12-07 17:21:54 +0000: Memory Usage (1360480K) : Executing rule DCF.4
+2026-12-07 17:21:56 +0000: Memory Usage (1360628K) : Executing rule DCF.5
+2026-12-07 17:21:57 +0000: Memory Usage (2346144K) : Completed deck : CO.6a_metal1_eol_overlap
+2026-12-07 17:21:59 +0000: Memory Usage (1360628K) : Executing rule DCF.6a
+2026-12-07 17:21:59 +0000: Memory Usage (1347444K) : Executing deck : dummy_exclude
+2026-12-07 17:21:59 +0000: Memory Usage (1350136K) : Executing rule DE.2
+2026-12-07 17:22:01 +0000: Memory Usage (1358056K) : Executing rule DE.3
+2026-12-07 17:22:01 +0000: Memory Usage (1360628K) : Executing rule DCF.6b
+2026-12-07 17:22:01 +0000: Memory Usage (1360628K) : Executing rule DCF.6c
+2026-12-07 17:22:03 +0000: Memory Usage (1358824K) : Executing rule DE.4
+2026-12-07 17:22:03 +0000: Memory Usage (1362492K) : Completed deck : dummy_exclude
+2026-12-07 17:22:04 +0000: Memory Usage (1360628K) : Executing rule DCF.6d
+2026-12-07 17:22:05 +0000: Memory Usage (1347444K) : Executing deck : dummy_metal1
+2026-12-07 17:22:05 +0000: Memory Usage (1350072K) : Executing rule DM1.2b
+2026-12-07 17:22:05 +0000: Memory Usage (1354348K) : Executing rule DM1.3
+2026-12-07 17:22:05 +0000: Memory Usage (1354348K) : Executing rule DM1.8
+2026-12-07 17:22:06 +0000: Memory Usage (1355116K) : Completed deck : dummy_metal1
+2026-12-07 17:22:07 +0000: Memory Usage (1360628K) : Executing rule DCF.8a
+2026-12-07 17:22:07 +0000: Memory Usage (1360628K) : Executing rule DCF.11a
+2026-12-07 17:22:08 +0000: Memory Usage (1347444K) : Executing deck : dummy_metal2
+2026-12-07 17:22:08 +0000: Memory Usage (1350136K) : Executing rule DM2.2b
+2026-12-07 17:22:08 +0000: Memory Usage (1360628K) : Executing rule DCF.12
+2026-12-07 17:22:08 +0000: Memory Usage (1354348K) : Executing rule DM2.3
+2026-12-07 17:22:08 +0000: Memory Usage (1360756K) : Completed deck : dummy_comp
+2026-12-07 17:22:08 +0000: Memory Usage (1354348K) : Executing rule DM2.8
+2026-12-07 17:22:09 +0000: Memory Usage (1990840K) : Completed deck : df_6_lv
+2026-12-07 17:22:09 +0000: Memory Usage (1355116K) : Completed deck : dummy_metal2
+2026-12-07 17:22:10 +0000: Memory Usage (1347448K) : Executing deck : dummy_metal3
+2026-12-07 17:22:10 +0000: Memory Usage (1350140K) : Executing rule DM3.2b
+2026-12-07 17:22:10 +0000: Memory Usage (1354352K) : Executing rule DM3.3
+2026-12-07 17:22:10 +0000: Memory Usage (1354352K) : Executing rule DM3.8
+2026-12-07 17:22:11 +0000: Memory Usage (1347448K) : Executing deck : dummy_metal4
+2026-12-07 17:22:11 +0000: Memory Usage (1350140K) : Executing rule DM4.2b
+2026-12-07 17:22:11 +0000: Memory Usage (1355120K) : Completed deck : dummy_metal3
+2026-12-07 17:22:11 +0000: Memory Usage (1354352K) : Executing rule DM4.3
+2026-12-07 17:22:11 +0000: Memory Usage (1347444K) : Executing deck : dummy_metal5
+2026-12-07 17:22:11 +0000: Memory Usage (1350136K) : Executing rule DM5.2b
+2026-12-07 17:22:11 +0000: Memory Usage (1354352K) : Executing rule DM4.8
+2026-12-07 17:22:11 +0000: Memory Usage (1354348K) : Executing rule DM5.3
+2026-12-07 17:22:11 +0000: Memory Usage (1354348K) : Executing rule DM5.8
+2026-12-07 17:22:12 +0000: Memory Usage (1355120K) : Completed deck : dummy_metal4
+2026-12-07 17:22:12 +0000: Memory Usage (1355116K) : Completed deck : dummy_metal5
+2026-12-07 17:22:13 +0000: Memory Usage (1347444K) : Executing deck : dummy_metal6
+2026-12-07 17:22:13 +0000: Memory Usage (1351064K) : Completed deck : dummy_metal6
+2026-12-07 17:22:14 +0000: Memory Usage (1347444K) : Executing deck : dummy_poly2
+2026-12-07 17:22:14 +0000: Memory Usage (1350136K) : Starting Dummy Poly2 derivations
+2026-12-07 17:22:14 +0000: Memory Usage (1350136K) : Executing rule DPF.1
+2026-12-07 17:22:14 +0000: Memory Usage (1354092K) : Executing rule DPF.2b
+2026-12-07 17:22:14 +0000: Memory Usage (1347444K) : Executing deck : efuse
+2026-12-07 17:22:14 +0000: Memory Usage (1350072K) : Starting EFUSE derivations
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.4
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.5
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.6a
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.6b
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.6c
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.6d
+2026-12-07 17:22:14 +0000: Memory Usage (1354604K) : Executing rule DPF.8
+2026-12-07 17:22:14 +0000: Memory Usage (1347448K) : Executing deck : esd
+2026-12-07 17:22:14 +0000: Memory Usage (1350012K) : Starting ESD derivations
+2026-12-07 17:22:15 +0000: Memory Usage (1354892K) : Executing rule EF.01
+2026-12-07 17:22:15 +0000: Memory Usage (1354604K) : Executing rule DPF.9
+2026-12-07 17:22:15 +0000: Memory Usage (1354604K) : Executing rule DPF.11
+2026-12-07 17:22:15 +0000: Memory Usage (1354604K) : Executing rule DPF.14
+2026-12-07 17:22:15 +0000: Memory Usage (1354604K) : Executing rule DPF.16
+2026-12-07 17:22:15 +0000: Memory Usage (1354604K) : Executing rule DPF.19
+2026-12-07 17:22:15 +0000: Memory Usage (1355852K) : Executing rule EF.02
+2026-12-07 17:22:15 +0000: Memory Usage (1355244K) : Completed deck : dummy_poly2
+2026-12-07 17:22:16 +0000: Memory Usage (1360952K) : Executing rule EF.03
+2026-12-07 17:22:16 +0000: Memory Usage (1359700K) : Executing rule ESD.1
+2026-12-07 17:22:16 +0000: Memory Usage (1360660K) : Executing rule ESD.2
+2026-12-07 17:22:17 +0000: Memory Usage (1360660K) : Executing rule ESD.3a
+2026-12-07 17:22:17 +0000: Memory Usage (1360660K) : Executing rule ESD.3b
+2026-12-07 17:22:17 +0000: Memory Usage (1360916K) : Executing rule ESD.4a
+2026-12-07 17:22:17 +0000: Memory Usage (1347444K) : Executing deck : guard_ring
+2026-12-07 17:22:17 +0000: Memory Usage (1794236K) : Completed deck : df_6_mv
+2026-12-07 17:22:20 +0000: Memory Usage (1347444K) : Executing deck : guard_ring_wedge
+2026-12-07 17:22:20 +0000: Memory Usage (1350072K) : Executing rule GR.11
+2026-12-07 17:22:21 +0000: Memory Usage (1361024K) : Completed deck : guard_ring_wedge
+2026-12-07 17:22:22 +0000: Memory Usage (1367524K) : Executing rule ESD.4b
+2026-12-07 17:22:22 +0000: Memory Usage (1360732K) : Executing rule GR.1
+2026-12-07 17:22:22 +0000: Memory Usage (1367524K) : Executing rule ESD.5a
+2026-12-07 17:22:22 +0000: Memory Usage (1367524K) : Executing rule ESD.5b
+2026-12-07 17:22:22 +0000: Memory Usage (1367652K) : Executing rule ESD.6
+2026-12-07 17:22:23 +0000: Memory Usage (1361168K) : Executing rule GR.2
+2026-12-07 17:22:24 +0000: Memory Usage (1363100K) : Executing rule EF.04a
+2026-12-07 17:22:24 +0000: Memory Usage (1347444K) : Executing deck : hres
+2026-12-07 17:22:24 +0000: Memory Usage (1350072K) : Starting HRES derivations
+2026-12-07 17:22:24 +0000: Memory Usage (1363100K) : Executing rule EF.04b
+2026-12-07 17:22:24 +0000: Memory Usage (1363100K) : Executing rule EF.04c
+2026-12-07 17:22:25 +0000: Memory Usage (1363100K) : Executing rule EF.04d
+2026-12-07 17:22:25 +0000: Memory Usage (1363100K) : Executing rule EF.05
+2026-12-07 17:22:26 +0000: Memory Usage (1363868K) : Executing rule EF.06
+2026-12-07 17:22:28 +0000: Memory Usage (1363872K) : Executing rule EF.07
+2026-12-07 17:22:28 +0000: Memory Usage (1363872K) : Executing rule EF.08
+2026-12-07 17:22:30 +0000: Memory Usage (1363872K) : Executing rule EF.09
+2026-12-07 17:22:30 +0000: Memory Usage (1363872K) : Executing rule EF.10
+2026-12-07 17:22:30 +0000: Memory Usage (1364128K) : Executing rule EF.11
+2026-12-07 17:22:30 +0000: Memory Usage (1364128K) : Executing rule EF.12
+2026-12-07 17:22:30 +0000: Memory Usage (1364256K) : Executing rule EF.13
+2026-12-07 17:22:31 +0000: Memory Usage (1364256K) : Executing rule EF.14
+2026-12-07 17:22:31 +0000: Memory Usage (1364256K) : Executing rule EF.15
+2026-12-07 17:22:31 +0000: Memory Usage (1364256K) : Executing rule EF.16a
+2026-12-07 17:22:31 +0000: Memory Usage (1364256K) : Executing rule EF.16b
+2026-12-07 17:22:31 +0000: Memory Usage (1364256K) : Executing rule EF.17
+2026-12-07 17:22:31 +0000: Memory Usage (1364256K) : Executing rule EF.18
+2026-12-07 17:22:34 +0000: Memory Usage (1364256K) : Executing rule EF.19
+2026-12-07 17:22:34 +0000: Memory Usage (1364256K) : Executing rule EF.20
+2026-12-07 17:22:35 +0000: Memory Usage (5679188K) : Completed deck : V1.3c
+2026-12-07 17:22:35 +0000: Memory Usage (1364256K) : Executing rule EF.21
+2026-12-07 17:22:37 +0000: Memory Usage (1369320K) : Executing rule ESD.7
+2026-12-07 17:22:37 +0000: Memory Usage (1360844K) : Executing rule HRES.1
+2026-12-07 17:22:37 +0000: Memory Usage (1361856K) : Executing rule HRES.2
+2026-12-07 17:22:37 +0000: Memory Usage (1369320K) : Executing rule ESD.8
+2026-12-07 17:22:37 +0000: Memory Usage (1361984K) : Executing rule HRES.3
+2026-12-07 17:22:37 +0000: Memory Usage (1347448K) : Executing deck : ldnmos
+2026-12-07 17:22:37 +0000: Memory Usage (1350076K) : Starting 10V LDNMOS derivations
+2026-12-07 17:22:37 +0000: Memory Usage (1361984K) : Executing rule HRES.4
+2026-12-07 17:22:38 +0000: Memory Usage (1362112K) : Executing rule HRES.5
+2026-12-07 17:22:38 +0000: Memory Usage (1364168K) : Executing rule EF.22a
+2026-12-07 17:22:39 +0000: Memory Usage (1362112K) : Executing rule HRES.6
+2026-12-07 17:22:39 +0000: Memory Usage (1362112K) : Executing rule HRES.7
+2026-12-07 17:22:39 +0000: Memory Usage (1364168K) : Executing rule EF.22b
+2026-12-07 17:22:40 +0000: Memory Usage (1362112K) : Executing rule HRES.8
+2026-12-07 17:22:40 +0000: Memory Usage (1362112K) : Executing rule HRES.9
+2026-12-07 17:22:40 +0000: Memory Usage (1364308K) : Completed deck : efuse
+2026-12-07 17:22:41 +0000: Memory Usage (1653364K) : Executing rule DV.5
+2026-12-07 17:22:42 +0000: Memory Usage (1347444K) : Executing deck : ldpmos
+2026-12-07 17:22:43 +0000: Memory Usage (1362756K) : Executing rule HRES.10
+2026-12-07 17:22:45 +0000: Memory Usage (1399288K) : Executing rule ESD.pl
+2026-12-07 17:22:48 +0000: Memory Usage (1360144K) : Executing rule MDP.1
+2026-12-07 17:22:48 +0000: Memory Usage (1360976K) : Executing rule MDP.1a
+2026-12-07 17:22:48 +0000: Memory Usage (1361232K) : Executing rule MDP.2
+2026-12-07 17:22:48 +0000: Memory Usage (1361232K) : Executing rule MDP.3
+2026-12-07 17:22:49 +0000: Memory Usage (1361712K) : Executing rule MDN.1
+2026-12-07 17:22:56 +0000: Memory Usage (1408268K) : Executing rule MDN.2a
+2026-12-07 17:22:56 +0000: Memory Usage (1408268K) : Executing rule MDN.2b
+2026-12-07 17:22:56 +0000: Memory Usage (1408268K) : Executing rule MDN.3a
+2026-12-07 17:22:57 +0000: Memory Usage (1408268K) : Executing rule MDN.3b
+2026-12-07 17:22:57 +0000: Memory Usage (1408268K) : Executing rule MDN.4a
+2026-12-07 17:22:57 +0000: Memory Usage (1408268K) : Executing rule MDN.4b
+2026-12-07 17:22:57 +0000: Memory Usage (1408268K) : Executing rule MDN.5ai
+2026-12-07 17:22:57 +0000: Memory Usage (1450952K) : Executing rule HRES.12a
+2026-12-07 17:22:57 +0000: Memory Usage (1469816K) : Executing rule ESD.9
+2026-12-07 17:22:57 +0000: Memory Usage (1408268K) : Executing rule MDN.5aii
+2026-12-07 17:22:58 +0000: Memory Usage (1469816K) : Executing rule ESD.10
+2026-12-07 17:22:58 +0000: Memory Usage (1408268K) : Executing rule MDN.5b
+2026-12-07 17:22:58 +0000: Memory Usage (1470072K) : Completed deck : esd
+2026-12-07 17:22:58 +0000: Memory Usage (1408268K) : Executing rule MDN.5c
+2026-12-07 17:22:59 +0000: Memory Usage (1378276K) : Executing rule MDP.3ai
+2026-12-07 17:23:00 +0000: Memory Usage (1347448K) : Executing deck : lres
+2026-12-07 17:23:00 +0000: Memory Usage (1350076K) : Starting LRES derivations
+2026-12-07 17:23:00 +0000: Memory Usage (1427852K) : Executing rule MDN.6
+2026-12-07 17:23:01 +0000: Memory Usage (1427852K) : Executing rule MDN.6a
+2026-12-07 17:23:01 +0000: Memory Usage (1427852K) : Executing rule MDN.7
+2026-12-07 17:23:02 +0000: Memory Usage (1427852K) : Executing rule MDN.7a
+2026-12-07 17:23:03 +0000: Memory Usage (1410788K) : Executing rule MDP.3aii
+2026-12-07 17:23:03 +0000: Memory Usage (1755396K) : Executing rule DV.6
+2026-12-07 17:23:04 +0000: Memory Usage (1427852K) : Executing rule MDN.8a
+2026-12-07 17:23:04 +0000: Memory Usage (1427852K) : Executing rule MDN.8b
+2026-12-07 17:23:04 +0000: Memory Usage (1427852K) : Executing rule MDN.9
+2026-12-07 17:23:04 +0000: Memory Usage (1427852K) : Executing rule MDN.10a
+2026-12-07 17:23:06 +0000: Memory Usage (1410788K) : Executing rule MDP.3b
+2026-12-07 17:23:06 +0000: Memory Usage (1410788K) : Executing rule MDP.3c
+2026-12-07 17:23:07 +0000: Memory Usage (1360844K) : Executing rule LRES.1
+2026-12-07 17:23:07 +0000: Memory Usage (1475400K) : Executing rule HRES.12b
+2026-12-07 17:23:07 +0000: Memory Usage (1361952K) : Executing rule LRES.2
+2026-12-07 17:23:07 +0000: Memory Usage (1411428K) : Executing rule MDP.3d
+2026-12-07 17:23:07 +0000: Memory Usage (1361952K) : Executing rule LRES.3
+2026-12-07 17:23:08 +0000: Memory Usage (1362080K) : Executing rule LRES.4
+2026-12-07 17:23:09 +0000: Memory Usage (1411556K) : Executing rule MDP.4
+2026-12-07 17:23:09 +0000: Memory Usage (1444744K) : Completed deck : hres
+2026-12-07 17:23:11 +0000: Memory Usage (1347444K) : Executing deck : lvpwell
+2026-12-07 17:23:11 +0000: Memory Usage (1350072K) : Starting LVPWELL derivations
+2026-12-07 17:23:12 +0000: Memory Usage (1353332K) : Executing rule LPW.1_LV
+2026-12-07 17:23:12 +0000: Memory Usage (1354732K) : Executing rule LPW.1_MV
+2026-12-07 17:23:12 +0000: Memory Usage (1475468K) : Executing rule MDN.10b
+2026-12-07 17:23:13 +0000: Memory Usage (1362212K) : Executing rule LRES.5
+2026-12-07 17:23:13 +0000: Memory Usage (1362212K) : Executing rule LRES.6
+2026-12-07 17:23:13 +0000: Memory Usage (1362212K) : Executing rule LRES.7
+2026-12-07 17:23:14 +0000: Memory Usage (1362212K) : Executing rule LRES.9a
+2026-12-07 17:23:17 +0000: Memory Usage (1364288K) : Executing rule LRES.9b
+2026-12-07 17:23:19 +0000: Memory Usage (1364800K) : Completed deck : lres
+2026-12-07 17:23:20 +0000: Memory Usage (1398408K) : Executing rule LPW.2a_LV
+2026-12-07 17:23:21 +0000: Memory Usage (1398408K) : Executing rule LPW.2a_MV
+2026-12-07 17:23:21 +0000: Memory Usage (1398408K) : Executing rule LPW.2b_LV
+2026-12-07 17:23:21 +0000: Memory Usage (1398408K) : Executing rule LPW.2b_MV
+2026-12-07 17:23:21 +0000: Memory Usage (1347448K) : Executing deck : lvs_bjt
+2026-12-07 17:23:21 +0000: Memory Usage (1350076K) : Executing rule LVS_BJT.1
+2026-12-07 17:23:21 +0000: Memory Usage (1398408K) : Executing rule LPW.3_LV
+2026-12-07 17:23:21 +0000: Memory Usage (1398536K) : Executing rule LPW.5
+2026-12-07 17:23:21 +0000: Memory Usage (1354992K) : Completed deck : lvs_bjt
+2026-12-07 17:23:22 +0000: Memory Usage (1476620K) : Executing rule MDN.10c
+2026-12-07 17:23:23 +0000: Memory Usage (1476620K) : Executing rule MDN.10d
+2026-12-07 17:23:23 +0000: Memory Usage (1347444K) : Executing deck : mcell
+2026-12-07 17:23:23 +0000: Memory Usage (1350072K) : Executing rule MC.1
+2026-12-07 17:23:24 +0000: Memory Usage (1354540K) : Executing rule MC.2
+2026-12-07 17:23:24 +0000: Memory Usage (1354540K) : Executing rule MC.3
+2026-12-07 17:23:24 +0000: Memory Usage (1354668K) : Executing rule MC.4
+2026-12-07 17:23:24 +0000: Memory Usage (1355436K) : Completed deck : mcell
+2026-12-07 17:23:26 +0000: Memory Usage (1347448K) : Executing deck : metal1
+2026-12-07 17:23:26 +0000: Memory Usage (1350076K) : Executing rule M1.1
+2026-12-07 17:23:26 +0000: Memory Usage (1703884K) : Executing rule DV.7
+2026-12-07 17:23:30 +0000: Memory Usage (1442876K) : Executing rule LPW.11
+2026-12-07 17:23:30 +0000: Memory Usage (1442876K) : Executing rule LPW.12
+2026-12-07 17:23:33 +0000: Memory Usage (1451580K) : Completed deck : lvpwell
+2026-12-07 17:23:35 +0000: Memory Usage (1347444K) : Executing deck : metal2
+2026-12-07 17:23:35 +0000: Memory Usage (1350072K) : Executing rule M2.1
+2026-12-07 17:23:59 +0000: Memory Usage (2019664K) : Executing rule DV.8
+2026-12-07 17:24:32 +0000: Memory Usage (1832680K) : Executing rule DV.9
+2026-12-07 17:24:47 +0000: Memory Usage (2308692K) : Executing rule MDN.10ei
+2026-12-07 17:24:50 +0000: Memory Usage (1834192K) : Completed deck : dualgate
+2026-12-07 17:24:52 +0000: Memory Usage (1347444K) : Executing deck : metal3
+2026-12-07 17:24:52 +0000: Memory Usage (1350072K) : Executing rule M3.1
+2026-12-07 17:24:52 +0000: Memory Usage (1534924K) : Executing rule M1.2a
+2026-12-07 17:25:23 +0000: Memory Usage (2341012K) : Executing rule MDN.10eii
+2026-12-07 17:25:41 +0000: Memory Usage (2341000K) : Executing rule MDN.10f
+2026-12-07 17:25:42 +0000: Memory Usage (2341000K) : Executing rule MDN.11
+2026-12-07 17:25:49 +0000: Memory Usage (2383772K) : Executing rule MDN.12
+2026-12-07 17:25:54 +0000: Memory Usage (2383772K) : Executing rule MDN.13a
+2026-12-07 17:25:55 +0000: Memory Usage (2383772K) : Executing rule MDN.13b
+2026-12-07 17:26:05 +0000: Memory Usage (2400284K) : Executing rule MDN.13c
+2026-12-07 17:26:10 +0000: Memory Usage (2279024K) : Executing rule MDP.4a
+2026-12-07 17:26:10 +0000: Memory Usage (2279024K) : Executing rule MDP.4b
+2026-12-07 17:26:11 +0000: Memory Usage (2400284K) : Executing rule MDN.13d
+2026-12-07 17:26:12 +0000: Memory Usage (2279536K) : Executing rule MDP.5
+2026-12-07 17:26:19 +0000: Memory Usage (2192800K) : Executing rule MDP.5a
+2026-12-07 17:26:20 +0000: Memory Usage (2192800K) : Executing rule MDP.6
+2026-12-07 17:26:20 +0000: Memory Usage (2192800K) : Executing rule MDP.6a
+2026-12-07 17:26:20 +0000: Memory Usage (2192800K) : Executing rule MDP.7
+2026-12-07 17:26:20 +0000: Memory Usage (2192800K) : Executing rule MDP.8
+2026-12-07 17:26:21 +0000: Memory Usage (2192800K) : Executing rule MDP.9a
+2026-12-07 17:26:21 +0000: Memory Usage (2192800K) : Executing rule MDP.9b
+2026-12-07 17:26:21 +0000: Memory Usage (2400284K) : Executing rule MDN.14
+2026-12-07 17:26:21 +0000: Memory Usage (2400284K) : Executing rule MDN.15a
+2026-12-07 17:26:21 +0000: Memory Usage (2400284K) : Executing rule MDN.15b
+2026-12-07 17:26:22 +0000: Memory Usage (2400284K) : Executing rule MDN.17
+2026-12-07 17:26:22 +0000: Memory Usage (2400412K) : Completed deck : ldnmos
+2026-12-07 17:26:24 +0000: Memory Usage (1347444K) : Executing deck : metal4
+2026-12-07 17:26:24 +0000: Memory Usage (1350072K) : Executing rule M4.1
+2026-12-07 17:26:28 +0000: Memory Usage (2214560K) : Executing rule MDP.9c
+2026-12-07 17:26:39 +0000: Memory Usage (2214944K) : Executing rule MDP.9d
+2026-12-07 17:26:42 +0000: Memory Usage (1380768K) : Executing rule M4.2a
+2026-12-07 17:27:07 +0000: Memory Usage (1400048K) : Executing rule M4.2b
+2026-12-07 17:27:21 +0000: Memory Usage (2231072K) : Executing rule MDP.9ei
+2026-12-07 17:27:21 +0000: Memory Usage (2231072K) : Executing rule MDP.9eii
+2026-12-07 17:27:23 +0000: Memory Usage (1446664K) : Executing rule M4.3
+2026-12-07 17:27:23 +0000: Memory Usage (1447048K) : Completed deck : metal4
+2026-12-07 17:27:25 +0000: Memory Usage (1347444K) : Executing deck : metal5
+2026-12-07 17:27:25 +0000: Memory Usage (1351000K) : Completed deck : metal5
+2026-12-07 17:27:27 +0000: Memory Usage (1347444K) : Executing deck : metaltop
+2026-12-07 17:27:27 +0000: Memory Usage (1350072K) : MetalTop thickness 9k/11k section
+2026-12-07 17:27:27 +0000: Memory Usage (1350072K) : Executing rule MT.1
+2026-12-07 17:27:27 +0000: Memory Usage (2231072K) : Executing rule MDP.9f
+2026-12-07 17:27:35 +0000: Memory Usage (2231072K) : Executing rule MDP.10
+2026-12-07 17:27:43 +0000: Memory Usage (2233376K) : Executing rule MDP.10a
+2026-12-07 17:27:43 +0000: Memory Usage (2233376K) : Executing rule MDP.10b
+2026-12-07 17:27:44 +0000: Memory Usage (2233376K) : Executing rule MDP.11
+2026-12-07 17:27:44 +0000: Memory Usage (1358952K) : Executing rule MT.2a
+2026-12-07 17:27:46 +0000: Memory Usage (2251808K) : Executing rule MDP.12
+2026-12-07 17:27:54 +0000: Memory Usage (2251808K) : Executing rule MDP.13a
+2026-12-07 17:28:03 +0000: Memory Usage (2251808K) : Executing rule MDP.13b
+2026-12-07 17:28:04 +0000: Memory Usage (2251808K) : Executing rule MDP.13c
+2026-12-07 17:28:11 +0000: Memory Usage (1366708K) : Executing rule MT.2b
+2026-12-07 17:28:13 +0000: Memory Usage (2026624K) : Executing rule M1.2b
+2026-12-07 17:28:24 +0000: Memory Usage (1382580K) : Executing rule M3.2a
+2026-12-07 17:28:40 +0000: Memory Usage (2755400K) : Executing rule MDP.15
+2026-12-07 17:28:41 +0000: Memory Usage (2755400K) : Executing rule MDP.16a
+2026-12-07 17:28:41 +0000: Memory Usage (2755400K) : Executing rule MDP.16b
+2026-12-07 17:28:41 +0000: Memory Usage (2755400K) : Executing rule MDP.17a
+2026-12-07 17:28:45 +0000: Memory Usage (2627592K) : Executing rule MDP.17c
+2026-12-07 17:28:45 +0000: Memory Usage (2627720K) : Completed deck : ldpmos
+2026-12-07 17:28:47 +0000: Memory Usage (1347444K) : Executing deck : metaltop_30k
+2026-12-07 17:28:47 +0000: Memory Usage (1351064K) : Completed deck : metaltop_30k
+2026-12-07 17:28:49 +0000: Memory Usage (1347444K) : Executing deck : mim_a
+2026-12-07 17:28:49 +0000: Memory Usage (1351000K) : Completed deck : mim_a
+2026-12-07 17:28:51 +0000: Memory Usage (1347444K) : Executing deck : mim_b
+2026-12-07 17:28:51 +0000: Memory Usage (1350072K) : MIM Capacitor Option B section
+2026-12-07 17:28:51 +0000: Memory Usage (1353732K) : Executing rule MIMTM.1
+2026-12-07 17:28:51 +0000: Memory Usage (1354860K) : Executing rule MIMTM.2
+2026-12-07 17:28:52 +0000: Memory Usage (1512844K) : Executing rule M2.2a
+2026-12-07 17:28:52 +0000: Memory Usage (1354988K) : Executing rule MIMTM.3
+2026-12-07 17:28:52 +0000: Memory Usage (1354988K) : Executing rule MIMTM.4
+2026-12-07 17:28:52 +0000: Memory Usage (1354988K) : Executing rule MIMTM.5
+2026-12-07 17:29:10 +0000: Memory Usage (1363504K) : Executing rule MIMTM.6
+2026-12-07 17:29:11 +0000: Memory Usage (1363504K) : Executing rule MIMTM.7
+2026-12-07 17:29:11 +0000: Memory Usage (1363504K) : Executing rule MIMTM.8a
+2026-12-07 17:29:11 +0000: Memory Usage (1363504K) : Executing rule MIMTM.8b
+2026-12-07 17:29:11 +0000: Memory Usage (1363504K) : Executing rule MIMTM.9
+2026-12-07 17:29:11 +0000: Memory Usage (1363504K) : Executing rule MIMTM.10
+2026-12-07 17:29:12 +0000: Memory Usage (1363504K) : Executing rule MIMTM.11
+2026-12-07 17:29:12 +0000: Memory Usage (1363760K) : Completed deck : mim_b
+2026-12-07 17:29:13 +0000: Memory Usage (1347444K) : Executing deck : mslot1
+2026-12-07 17:29:13 +0000: Memory Usage (1350072K) : Starting Metal Slotting rules derivations
+2026-12-07 17:29:18 +0000: Memory Usage (1403652K) : Checking slots for Metal1
+2026-12-07 17:31:11 +0000: Memory Usage (3392460K) : Executing rule M1.3
+2026-12-07 17:31:11 +0000: Memory Usage (1583448K) : Executing rule MSLOT1.1
+2026-12-07 17:31:12 +0000: Memory Usage (3392844K) : Completed deck : metal1
+2026-12-07 17:31:12 +0000: Memory Usage (1583448K) : Executing rule MSLOT1.2
+2026-12-07 17:31:13 +0000: Memory Usage (1584364K) : Executing rule MSLOT1.3
+2026-12-07 17:31:13 +0000: Memory Usage (1584364K) : Executing rule MSLOT1.4
+2026-12-07 17:31:13 +0000: Memory Usage (1584748K) : Executing rule MSLOT1.5
+2026-12-07 17:31:14 +0000: Memory Usage (1347444K) : Executing deck : mslot2
+2026-12-07 17:31:14 +0000: Memory Usage (1350072K) : Starting Metal Slotting rules derivations
+2026-12-07 17:31:14 +0000: Memory Usage (1584748K) : Executing rule MSLOT1.7
+2026-12-07 17:31:14 +0000: Memory Usage (1584748K) : Executing rule MSLOT1.8
+2026-12-07 17:31:15 +0000: Memory Usage (1584748K) : Executing rule MSLOT1.9
+2026-12-07 17:31:15 +0000: Memory Usage (1584876K) : Completed deck : mslot1
+2026-12-07 17:31:17 +0000: Memory Usage (1347444K) : Executing deck : mslot3
+2026-12-07 17:31:17 +0000: Memory Usage (1350072K) : Starting Metal Slotting rules derivations
+2026-12-07 17:31:19 +0000: Memory Usage (1403776K) : Checking slots for Metal2
+2026-12-07 17:31:19 +0000: Memory Usage (1552976K) : Executing rule MT.4
+2026-12-07 17:31:20 +0000: Memory Usage (1553260K) : Completed deck : metaltop
+2026-12-07 17:31:21 +0000: Memory Usage (1347444K) : Executing deck : mslot4
+2026-12-07 17:31:21 +0000: Memory Usage (1350072K) : Starting Metal Slotting rules derivations
+2026-12-07 17:31:22 +0000: Memory Usage (1403796K) : Checking slots for Metal3
+2026-12-07 17:31:27 +0000: Memory Usage (1403928K) : Checking slots for Metal4
+2026-12-07 17:32:08 +0000: Memory Usage (1407456K) : Executing rule MSLOT4.1
+2026-12-07 17:32:08 +0000: Memory Usage (1407456K) : Executing rule MSLOT4.2
+2026-12-07 17:32:09 +0000: Memory Usage (1388596K) : Executing rule MSLOT4.3
+2026-12-07 17:32:10 +0000: Memory Usage (1388596K) : Executing rule MSLOT4.4
+2026-12-07 17:32:10 +0000: Memory Usage (1388980K) : Executing rule MSLOT4.5
+2026-12-07 17:32:10 +0000: Memory Usage (1388980K) : Executing rule MSLOT4.7
+2026-12-07 17:32:11 +0000: Memory Usage (1388980K) : Executing rule MSLOT4.8
+2026-12-07 17:32:11 +0000: Memory Usage (1388980K) : Executing rule MSLOT4.9
+2026-12-07 17:32:11 +0000: Memory Usage (1389108K) : Completed deck : mslot4
+2026-12-07 17:32:13 +0000: Memory Usage (1347444K) : Executing deck : mslot5
+2026-12-07 17:32:13 +0000: Memory Usage (1350072K) : Starting Metal Slotting rules derivations
+2026-12-07 17:32:17 +0000: Memory Usage (1392616K) : Executing rule M3.2b
+2026-12-07 17:32:18 +0000: Memory Usage (1403840K) : Checking slots for Metal5
+2026-12-07 17:32:44 +0000: Memory Usage (1476428K) : Executing rule M3.3
+2026-12-07 17:32:45 +0000: Memory Usage (1476688K) : Completed deck : metal3
+2026-12-07 17:32:46 +0000: Memory Usage (1347444K) : Executing deck : mslot6
+2026-12-07 17:32:46 +0000: Memory Usage (1351000K) : Completed deck : mslot6
+2026-12-07 17:32:48 +0000: Memory Usage (1347444K) : Executing deck : nat
+2026-12-07 17:32:48 +0000: Memory Usage (1350072K) : Starting NAT derivations
+2026-12-07 17:32:48 +0000: Memory Usage (1353588K) : Executing rule NAT.1
+2026-12-07 17:32:50 +0000: Memory Usage (1407672K) : Executing rule MSLOT5.1
+2026-12-07 17:32:50 +0000: Memory Usage (1407672K) : Executing rule MSLOT5.2
+2026-12-07 17:32:51 +0000: Memory Usage (1408568K) : Executing rule MSLOT5.3
+2026-12-07 17:32:51 +0000: Memory Usage (1408568K) : Executing rule MSLOT5.4
+2026-12-07 17:32:52 +0000: Memory Usage (1408952K) : Executing rule MSLOT5.5
+2026-12-07 17:32:52 +0000: Memory Usage (1408952K) : Executing rule MSLOT5.7
+2026-12-07 17:32:52 +0000: Memory Usage (1409080K) : Executing rule MSLOT5.8
+2026-12-07 17:32:52 +0000: Memory Usage (1409080K) : Executing rule MSLOT5.9
+2026-12-07 17:32:52 +0000: Memory Usage (1361624K) : Executing rule NAT.2
+2026-12-07 17:32:53 +0000: Memory Usage (1409336K) : Completed deck : mslot5
+2026-12-07 17:32:53 +0000: Memory Usage (1361624K) : Executing rule NAT.3
+2026-12-07 17:32:53 +0000: Memory Usage (1361624K) : Executing rule NAT.4
+2026-12-07 17:32:54 +0000: Memory Usage (1347444K) : Executing deck : nplus
+2026-12-07 17:32:54 +0000: Memory Usage (1350072K) : Starting NPLUS derivations
+2026-12-07 17:32:56 +0000: Memory Usage (1363588K) : Executing rule NAT.5
+2026-12-07 17:33:06 +0000: Memory Usage (1407236K) : Executing rule NAT.6
+2026-12-07 17:33:06 +0000: Memory Usage (1407236K) : Executing rule NAT.7
+2026-12-07 17:33:06 +0000: Memory Usage (1407236K) : Executing rule NAT.8
+2026-12-07 17:33:06 +0000: Memory Usage (1407236K) : Executing rule NAT.9
+2026-12-07 17:33:07 +0000: Memory Usage (1407236K) : Executing rule NAT.10
+2026-12-07 17:33:07 +0000: Memory Usage (1407236K) : Executing rule NAT.11
+2026-12-07 17:33:07 +0000: Memory Usage (1407236K) : Executing rule NAT.12
+2026-12-07 17:33:08 +0000: Memory Usage (1407492K) : Completed deck : nat
+2026-12-07 17:33:09 +0000: Memory Usage (1347444K) : Executing deck : nwell
+2026-12-07 17:33:09 +0000: Memory Usage (1350072K) : Starting NWELL derivations
+2026-12-07 17:33:21 +0000: Memory Usage (1443248K) : Executing rule NW.1a_LV
+2026-12-07 17:33:22 +0000: Memory Usage (1444368K) : Executing rule NW.1a_MV
+2026-12-07 17:33:22 +0000: Memory Usage (1444368K) : Executing rule NW.1b_LV
+2026-12-07 17:33:24 +0000: Memory Usage (1459876K) : Executing rule NW.1b_MV
+2026-12-07 17:33:25 +0000: Memory Usage (1466056K) : Executing rule NP.1
+2026-12-07 17:33:30 +0000: Memory Usage (1467376K) : Executing rule NP.2
+2026-12-07 17:33:35 +0000: Memory Usage (1491152K) : Executing rule NP.3a
+2026-12-07 17:33:51 +0000: Memory Usage (1491280K) : Executing rule NP.3bi
+2026-12-07 17:33:52 +0000: Memory Usage (1491280K) : Executing rule NP.3bii
+2026-12-07 17:33:52 +0000: Memory Usage (1491280K) : Executing rule NP.3ci
+2026-12-07 17:33:57 +0000: Memory Usage (1519080K) : Executing rule M2.2b
+2026-12-07 17:34:03 +0000: Memory Usage (1491280K) : Executing rule NP.3cii
+2026-12-07 17:34:07 +0000: Memory Usage (1447648K) : Executing rule NW.2a_LV
+2026-12-07 17:34:07 +0000: Memory Usage (1447648K) : Executing rule NW.2a_MV
+2026-12-07 17:34:07 +0000: Memory Usage (1447648K) : Executing rule NW.2b_LV
+2026-12-07 17:34:07 +0000: Memory Usage (1447648K) : Executing rule NW.2b_MV
+2026-12-07 17:34:07 +0000: Memory Usage (1447648K) : Executing rule NW.3
+2026-12-07 17:34:07 +0000: Memory Usage (1447648K) : Executing rule NW.4
+2026-12-07 17:34:09 +0000: Memory Usage (1451872K) : Executing rule NW.5_LV
+2026-12-07 17:34:09 +0000: Memory Usage (1451872K) : Executing rule NW.5_MV
+2026-12-07 17:34:10 +0000: Memory Usage (1451872K) : Executing rule NW.6
+2026-12-07 17:34:10 +0000: Memory Usage (1452128K) : Completed deck : nwell
+2026-12-07 17:34:12 +0000: Memory Usage (1347444K) : Executing deck : otp_mk
+2026-12-07 17:34:12 +0000: Memory Usage (1350072K) : Starting OTP_MK derivations
+2026-12-07 17:34:12 +0000: Memory Usage (1576644K) : Executing rule M2.3
+2026-12-07 17:34:13 +0000: Memory Usage (1576900K) : Completed deck : metal2
+2026-12-07 17:34:14 +0000: Memory Usage (1359888K) : Executing rule O.DF.3a
+2026-12-07 17:34:14 +0000: Memory Usage (1360720K) : Executing rule O.DF.6
+2026-12-07 17:34:14 +0000: Memory Usage (1360720K) : Executing rule O.DF.9
+2026-12-07 17:34:14 +0000: Memory Usage (1360848K) : Executing rule O.PL.2
+2026-12-07 17:34:15 +0000: Memory Usage (1347444K) : Executing deck : poly2
+2026-12-07 17:34:15 +0000: Memory Usage (1350072K) : Starting POLY2 derivations
+2026-12-07 17:34:15 +0000: Memory Usage (1491280K) : Executing rule NP.3d
+2026-12-07 17:34:15 +0000: Memory Usage (1362692K) : Executing rule O.PL.3a
+2026-12-07 17:34:17 +0000: Memory Usage (1491280K) : Executing rule NP.3e
+2026-12-07 17:34:20 +0000: Memory Usage (1491280K) : Executing rule NP.4a
+2026-12-07 17:34:21 +0000: Memory Usage (1363588K) : Executing rule O.PL.4
+2026-12-07 17:34:21 +0000: Memory Usage (1363588K) : Executing rule O.SB.2
+2026-12-07 17:34:21 +0000: Memory Usage (1363588K) : Executing rule O.SB.3
+2026-12-07 17:34:28 +0000: Memory Usage (1368488K) : Executing rule O.SB.4
+2026-12-07 17:34:28 +0000: Memory Usage (1368616K) : Executing rule O.SB.5b_LV
+2026-12-07 17:34:31 +0000: Memory Usage (1368616K) : Executing rule O.SB.9
+2026-12-07 17:34:31 +0000: Memory Usage (1368616K) : Executing rule O.SB.11
+2026-12-07 17:34:31 +0000: Memory Usage (1368616K) : Executing rule O.SB.13_LV
+2026-12-07 17:34:31 +0000: Memory Usage (1368616K) : Executing rule O.SB.13_MV
+2026-12-07 17:34:31 +0000: Memory Usage (1368616K) : Executing rule O.CO.7
+2026-12-07 17:34:32 +0000: Memory Usage (1368616K) : Executing rule O.PL.ORT
+2026-12-07 17:34:33 +0000: Memory Usage (1410732K) : Completed deck : otp_mk
+2026-12-07 17:34:35 +0000: Memory Usage (1409672K) : Executing rule PL.1_LV
+2026-12-07 17:34:35 +0000: Memory Usage (1347444K) : Executing deck : pplus
+2026-12-07 17:34:35 +0000: Memory Usage (1350072K) : Starting PPLUS derivations
+2026-12-07 17:34:36 +0000: Memory Usage (1410908K) : Executing rule PL.1_MV
+2026-12-07 17:34:36 +0000: Memory Usage (1410908K) : Executing rule PL.1a_LV
+2026-12-07 17:34:37 +0000: Memory Usage (1410908K) : Executing rule PL.1a_MV
+2026-12-07 17:34:37 +0000: Memory Usage (1410908K) : Executing rule PL.2_LV
+2026-12-07 17:34:41 +0000: Memory Usage (1411972K) : Executing rule PL.2_MV
+2026-12-07 17:34:48 +0000: Memory Usage (1488888K) : Executing rule NP.4b
+2026-12-07 17:34:58 +0000: Memory Usage (1632752K) : Executing rule NP.5a
+2026-12-07 17:35:00 +0000: Memory Usage (1413004K) : Executing rule PL.3a
+2026-12-07 17:35:07 +0000: Memory Usage (1650672K) : Executing rule PP.5b
+2026-12-07 17:35:15 +0000: Memory Usage (1365796K) : Executing rule PL.4_LV
+2026-12-07 17:35:18 +0000: Memory Usage (1381060K) : Executing rule MSLOT3.1
+2026-12-07 17:35:19 +0000: Memory Usage (1381060K) : Executing rule MSLOT3.2
+2026-12-07 17:35:20 +0000: Memory Usage (1424600K) : Executing rule MSLOT3.3
+2026-12-07 17:35:20 +0000: Memory Usage (1424600K) : Executing rule MSLOT3.4
+2026-12-07 17:35:20 +0000: Memory Usage (1424984K) : Executing rule MSLOT3.5
+2026-12-07 17:35:21 +0000: Memory Usage (1424984K) : Executing rule MSLOT3.7
+2026-12-07 17:35:21 +0000: Memory Usage (1424984K) : Executing rule MSLOT3.8
+2026-12-07 17:35:21 +0000: Memory Usage (1424984K) : Executing rule MSLOT3.9
+2026-12-07 17:35:22 +0000: Memory Usage (1425112K) : Completed deck : mslot3
+2026-12-07 17:35:23 +0000: Memory Usage (1347444K) : Executing deck : pres
+2026-12-07 17:35:23 +0000: Memory Usage (1350072K) : Starting PRES derivations
+2026-12-07 17:35:26 +0000: Memory Usage (1666784K) : Executing rule PP.1
+2026-12-07 17:35:30 +0000: Memory Usage (1397540K) : Executing rule PL.4_MV
+2026-12-07 17:35:31 +0000: Memory Usage (1361028K) : Executing rule PRES.1
+2026-12-07 17:35:32 +0000: Memory Usage (1362096K) : Executing rule PRES.2
+2026-12-07 17:35:32 +0000: Memory Usage (1362500K) : Executing rule PRES.3
+2026-12-07 17:35:32 +0000: Memory Usage (1678908K) : Executing rule PP.2
+2026-12-07 17:35:36 +0000: Memory Usage (1694388K) : Executing rule NP.5ci
+2026-12-07 17:35:38 +0000: Memory Usage (1367108K) : Executing rule PRES.4
+2026-12-07 17:35:39 +0000: Memory Usage (1680060K) : Executing rule PP.3a
+2026-12-07 17:35:43 +0000: Memory Usage (1367108K) : Executing rule PRES.5
+2026-12-07 17:35:46 +0000: Memory Usage (1367236K) : Executing rule PRES.6
+2026-12-07 17:35:46 +0000: Memory Usage (1367236K) : Executing rule PRES.7
+2026-12-07 17:35:50 +0000: Memory Usage (1367236K) : Executing rule PRES.9a
+2026-12-07 17:35:52 +0000: Memory Usage (1407524K) : Executing rule PL.5a_LV
+2026-12-07 17:35:53 +0000: Memory Usage (1697716K) : Executing rule NP.5cii
+2026-12-07 17:35:55 +0000: Memory Usage (1680316K) : Executing rule PP.3bi
+2026-12-07 17:35:56 +0000: Memory Usage (1407524K) : Executing rule PL.5a_MV
+2026-12-07 17:35:56 +0000: Memory Usage (1680316K) : Executing rule PP.3bii
+2026-12-07 17:35:56 +0000: Memory Usage (1680316K) : Executing rule PP.3ci
+2026-12-07 17:35:59 +0000: Memory Usage (1368852K) : Executing rule PRES.9b
+2026-12-07 17:36:01 +0000: Memory Usage (1369492K) : Completed deck : pres
+2026-12-07 17:36:02 +0000: Memory Usage (1407780K) : Executing rule PL.5b_LV
+2026-12-07 17:36:02 +0000: Memory Usage (1347444K) : Executing deck : sab
+2026-12-07 17:36:02 +0000: Memory Usage (1350072K) : Starting sab derivations
+2026-12-07 17:36:06 +0000: Memory Usage (1407780K) : Executing rule PL.5b_MV
+2026-12-07 17:36:09 +0000: Memory Usage (1701652K) : Executing rule NP.5di
+2026-12-07 17:36:11 +0000: Memory Usage (1680316K) : Executing rule PP.3cii
+2026-12-07 17:36:11 +0000: Memory Usage (1407780K) : Executing rule PL.6
+2026-12-07 17:36:13 +0000: Memory Usage (1360968K) : Executing rule SB.1
+2026-12-07 17:36:14 +0000: Memory Usage (1362048K) : Executing rule SB.2
+2026-12-07 17:36:14 +0000: Memory Usage (1362580K) : Executing rule SB.3
+2026-12-07 17:36:17 +0000: Memory Usage (1362708K) : Executing rule SB.4
+2026-12-07 17:36:19 +0000: Memory Usage (1362836K) : Executing rule SB.5a
+2026-12-07 17:36:29 +0000: Memory Usage (1407928K) : Executing rule PL.7_LV
+2026-12-07 17:36:30 +0000: Memory Usage (1363104K) : Executing rule SB.5b
+2026-12-07 17:36:31 +0000: Memory Usage (1680316K) : Executing rule PP.3d
+2026-12-07 17:36:32 +0000: Memory Usage (1456992K) : Executing rule PL.7_MV
+2026-12-07 17:36:33 +0000: Memory Usage (1680316K) : Executing rule PP.3e
+2026-12-07 17:36:36 +0000: Memory Usage (1680316K) : Executing rule PP.4a
+2026-12-07 17:36:36 +0000: Memory Usage (1363104K) : Executing rule SB.6
+2026-12-07 17:36:37 +0000: Memory Usage (1363104K) : Executing rule SB.7
+2026-12-07 17:36:37 +0000: Memory Usage (1363104K) : Executing rule SB.8
+2026-12-07 17:36:38 +0000: Memory Usage (1363104K) : Executing rule SB.9
+2026-12-07 17:36:38 +0000: Memory Usage (1739876K) : Executing rule NP.5dii
+2026-12-07 17:36:38 +0000: Memory Usage (1363104K) : Executing rule SB.10
+2026-12-07 17:36:38 +0000: Memory Usage (1363104K) : Executing rule SB.11
+2026-12-07 17:36:39 +0000: Memory Usage (1363104K) : Executing rule SB.12
+2026-12-07 17:36:41 +0000: Memory Usage (1363108K) : Executing rule SB.13
+2026-12-07 17:36:41 +0000: Memory Usage (1363108K) : Executing rule SB.14a
+2026-12-07 17:36:42 +0000: Memory Usage (1680432K) : Executing rule PP.4b
+2026-12-07 17:36:45 +0000: Memory Usage (1464496K) : Executing rule PL.9
+2026-12-07 17:36:46 +0000: Memory Usage (1562100K) : Executing rule MSLOT2.1
+2026-12-07 17:36:46 +0000: Memory Usage (1562100K) : Executing rule MSLOT2.2
+2026-12-07 17:36:47 +0000: Memory Usage (1563016K) : Executing rule MSLOT2.3
+2026-12-07 17:36:47 +0000: Memory Usage (1364644K) : Executing rule SB.14b
+2026-12-07 17:36:47 +0000: Memory Usage (1563016K) : Executing rule MSLOT2.4
+2026-12-07 17:36:48 +0000: Memory Usage (1563400K) : Executing rule MSLOT2.5
+2026-12-07 17:36:48 +0000: Memory Usage (1563400K) : Executing rule MSLOT2.7
+2026-12-07 17:36:48 +0000: Memory Usage (1563400K) : Executing rule MSLOT2.8
+2026-12-07 17:36:49 +0000: Memory Usage (1563400K) : Executing rule MSLOT2.9
+2026-12-07 17:36:49 +0000: Memory Usage (1364644K) : Executing rule SB.15a
+2026-12-07 17:36:49 +0000: Memory Usage (1563528K) : Completed deck : mslot2
+2026-12-07 17:36:51 +0000: Memory Usage (1347444K) : Executing deck : sram_3p3
+2026-12-07 17:36:51 +0000: Memory Usage (1350072K) : Starting 3.3V SRAM derivations
+2026-12-07 17:36:52 +0000: Memory Usage (1360556K) : Executing rule S.DF.4c_LV
+2026-12-07 17:36:53 +0000: Memory Usage (1361644K) : Executing rule S.DF.16_LV
+2026-12-07 17:36:57 +0000: Memory Usage (1377520K) : Executing rule S.CO.3_LV
+2026-12-07 17:36:58 +0000: Memory Usage (1377520K) : Executing rule S.CO.4_LV
+2026-12-07 17:36:58 +0000: Memory Usage (1377520K) : Executing rule S.CO.6_ii_LV
+2026-12-07 17:36:58 +0000: Memory Usage (1394608K) : Executing rule SB.15b
+2026-12-07 17:37:02 +0000: Memory Usage (1379224K) : Executing rule S.M1.1_LV
+2026-12-07 17:37:02 +0000: Memory Usage (1379352K) : Completed deck : sram_3p3
+2026-12-07 17:37:04 +0000: Memory Usage (1347444K) : Executing deck : sram_5p0
+2026-12-07 17:37:04 +0000: Memory Usage (1350072K) : Starting 5V SRAM derivations
+2026-12-07 17:37:08 +0000: Memory Usage (1369280K) : Executing rule S.DF.4c_MV
+2026-12-07 17:37:09 +0000: Memory Usage (1422960K) : Executing rule SB.16
+2026-12-07 17:37:10 +0000: Memory Usage (1464496K) : Executing rule PL.11
+2026-12-07 17:37:10 +0000: Memory Usage (1424260K) : Completed deck : sab
+2026-12-07 17:37:12 +0000: Memory Usage (1372424K) : Executing rule S.DF.6_MV
+2026-12-07 17:37:12 +0000: Memory Usage (1347444K) : Executing deck : ymtp_mk
+2026-12-07 17:37:12 +0000: Memory Usage (1350072K) : Starting YMTP_MK derivations
+2026-12-07 17:37:12 +0000: Memory Usage (1372424K) : Executing rule S.DF.7_MV
+2026-12-07 17:37:13 +0000: Memory Usage (1353588K) : Executing rule Y.NW.2b_LV
+2026-12-07 17:37:13 +0000: Memory Usage (1372424K) : Executing rule S.DF.8_MV
+2026-12-07 17:37:13 +0000: Memory Usage (1354860K) : Executing rule Y.NW.2b_MV
+2026-12-07 17:37:13 +0000: Memory Usage (1354860K) : Executing rule Y.DF.6_MV
+2026-12-07 17:37:13 +0000: Memory Usage (1372424K) : Executing rule S.DF.16_MV
+2026-12-07 17:37:14 +0000: Memory Usage (1356036K) : Executing rule Y.DF.16_LV
+2026-12-07 17:37:14 +0000: Memory Usage (1356036K) : Executing rule Y.DF.16_MV
+2026-12-07 17:37:14 +0000: Memory Usage (1356036K) : Executing rule Y.PL.1_LV
+2026-12-07 17:37:14 +0000: Memory Usage (1356172K) : Executing rule Y.PL.1_MV
+2026-12-07 17:37:14 +0000: Memory Usage (1356172K) : Executing rule Y.PL.2_LV
+2026-12-07 17:37:16 +0000: Memory Usage (1865660K) : Executing rule PP.5a
+2026-12-07 17:37:17 +0000: Memory Usage (1362752K) : Executing rule Y.PL.2_MV
+2026-12-07 17:37:18 +0000: Memory Usage (1379788K) : Executing rule S.PL.5a_MV
+2026-12-07 17:37:20 +0000: Memory Usage (1380432K) : Executing rule S.PL.5b_MV
+2026-12-07 17:37:20 +0000: Memory Usage (1362752K) : Executing rule Y.PL.4_MV
+2026-12-07 17:37:20 +0000: Memory Usage (1362752K) : Executing rule Y.PL.5a_LV
+2026-12-07 17:37:20 +0000: Memory Usage (1362752K) : Executing rule Y.PL.5a_MV
+2026-12-07 17:37:20 +0000: Memory Usage (1362752K) : Executing rule Y.PL.5b_LV
+2026-12-07 17:37:21 +0000: Memory Usage (1362752K) : Executing rule Y.PL.5b_MV
+2026-12-07 17:37:21 +0000: Memory Usage (1362880K) : Completed deck : ymtp_mk
+2026-12-07 17:37:21 +0000: Memory Usage (1561524K) : Executing rule PL.12
+2026-12-07 17:37:21 +0000: Memory Usage (1381328K) : Executing rule S.CO.4_MV
+2026-12-07 17:37:22 +0000: Memory Usage (1739816K) : Executing rule NP.6
+2026-12-07 17:37:24 +0000: Memory Usage (1381584K) : Completed deck : sram_5p0
+2026-12-07 17:37:31 +0000: Memory Usage (1883964K) : Executing rule PP.5b
+2026-12-07 17:37:49 +0000: Memory Usage (1751596K) : Executing rule NP.7
+2026-12-07 17:37:55 +0000: Memory Usage (1751596K) : Executing rule NP.8a
+2026-12-07 17:37:55 +0000: Memory Usage (1751596K) : Executing rule NP.8b
+2026-12-07 17:37:56 +0000: Memory Usage (1751724K) : Executing rule NP.9
+2026-12-07 17:37:58 +0000: Memory Usage (1936696K) : Executing rule PP.5ci
+2026-12-07 17:38:06 +0000: Memory Usage (1751724K) : Executing rule NP.10
+2026-12-07 17:38:07 +0000: Memory Usage (1742616K) : Completed deck : poly2
+2026-12-07 17:38:13 +0000: Memory Usage (1751724K) : Executing rule NP.11
+2026-12-07 17:38:17 +0000: Memory Usage (1936880K) : Executing rule PP.5cii
+2026-12-07 17:38:17 +0000: Memory Usage (1742176K) : Executing rule NP.12
+2026-12-07 17:38:31 +0000: Memory Usage (1810896K) : Completed deck : nplus
+2026-12-07 17:38:35 +0000: Memory Usage (1936992K) : Executing rule PP.5di
+2026-12-07 17:38:48 +0000: Memory Usage (1936992K) : Executing rule PP.5dii
+2026-12-07 17:38:59 +0000: Memory Usage (1936992K) : Executing rule PP.6
+2026-12-07 17:39:18 +0000: Memory Usage (1936992K) : Executing rule PP.7
+2026-12-07 17:39:26 +0000: Memory Usage (1936992K) : Executing rule PP.8a
+2026-12-07 17:39:26 +0000: Memory Usage (1937120K) : Executing rule PP.8b
+2026-12-07 17:39:27 +0000: Memory Usage (1937120K) : Executing rule PP.9
+2026-12-07 17:39:38 +0000: Memory Usage (1937120K) : Executing rule PP.10
+2026-12-07 17:39:45 +0000: Memory Usage (1937120K) : Executing rule PP.11
+2026-12-07 17:39:49 +0000: Memory Usage (1937120K) : Executing rule PP.12
+2026-12-07 17:40:03 +0000: Memory Usage (1776352K) : Executing rule GR.3
+2026-12-07 17:40:10 +0000: Memory Usage (1790944K) : Executing rule GR.4
+2026-12-07 17:40:12 +0000: Memory Usage (1929312K) : Completed deck : pplus
+2026-12-07 17:45:43 +0000: Memory Usage (2557608K) : Completed deck : dnwell
+2026-12-07 17:50:23 +0000: Memory Usage (3716628K) : Completed deck : df_10
+2026-12-07 17:50:40 +0000: Memory Usage (1960140K) : Executing rule GR.6
+2026-12-07 17:50:41 +0000: Memory Usage (1960268K) : Completed deck : guard_ring
+2026-12-07 17:50:43 +0000: Memory Usage (1540012K) : 
+2026-12-07 17:50:43 +0000: Memory Usage (1540012K) : DRC RESULT: SUCCESS (0 violations)
+2026-12-07 17:50:43 +0000: Memory Usage (1540012K) : # DRC Total Run time 3684.647046551 seconds

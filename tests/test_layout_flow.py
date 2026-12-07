@@ -389,14 +389,12 @@ class ImageProfileTest(unittest.TestCase):
                 ):
                     spot.cmd_submit(stage, args)
 
-    def test_the_readme_sends_an_integration_precheck_to_heavylong(self):
+    def test_the_readme_sends_every_precheck_to_heavylong(self):
         readme = read_text(LAYOUT / "README.md")
         self.assertIn("[--image-profile PROFILE]", readme)
         self.assertIn("--label die --image-profile heavylong", readme)
-        self.assertIn(
-            "An integration precheck on a populated die asks for `--image-profile",
-            readme,
-        )
+        self.assertIn("Every precheck asks for `--image-profile heavylong`", readme)
+        self.assertIn("20261207-175132-9400ba6-template-cob", readme)
 
 
 class ProbeFlagTest(unittest.TestCase):

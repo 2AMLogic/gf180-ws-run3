@@ -79,14 +79,15 @@ the precheck about 1 h 30 min on the fleet's heavy instances.
 allowed `ec2:RunInstances`, which a loom-worker is refused; hand that submit to
 an attended session.
 
-**An integration precheck on a populated die asks for `--image-profile
-heavylong`.** Both jobs launch on the fleet's heavy image, under the `heavy`
-profile's 7200 s cap. The empty template die's precheck used 7149 s of it
-(record `20261206-183426-58091b7-template`), so a die with blocks in it cannot
-count on finishing: a job that runs past its cap is killed with no verdict.
-`heavylong` is the same image under a 28800 s cap. It runs on Spot capacity
-only, so `submit` refuses `--image-profile heavylong --on-demand` before
-anything is staged.
+**Every precheck asks for `--image-profile heavylong`.** Both jobs launch on
+the fleet's heavy image, under the `heavy` profile's 7200 s cap. The empty
+template die's precheck used 7149 s of it on an `m6i.4xlarge` (record
+`20261206-183426-58091b7-template`) and 9082 s in COB mode on an `r5.4xlarge`
+(record `20261207-175132-9400ba6-template-cob`), where `heavy` would have killed
+it with no verdict: the fleet's instance types differ in clock speed, so no die
+can count on finishing under `heavy`. `heavylong` is the same image under a
+28800 s cap. It runs on Spot capacity only, so `submit` refuses
+`--image-profile heavylong --on-demand` before anything is staged.
 
 ## What the job does
 
