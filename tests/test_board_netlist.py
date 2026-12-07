@@ -48,7 +48,14 @@ def run_check(netlist_path=NETLIST, **kwargs):
     """Return (report, netlist) for a netlist, or (None, error) when the input is rejected."""
     try:
         netlist, rows, grounds, lib_fp = load_inputs(netlist_path)
-    except (check.NetlistError, OSError, KeyError, IndexError, ValueError) as error:
+    except (
+        check.NetlistError,
+        OSError,
+        KeyError,
+        IndexError,
+        ValueError,
+        check.board_pinmap.PinmapError,
+    ) as error:
         return None, error
     return check.check_all(
         netlist, rows, grounds, kwargs.get("lib_fp", lib_fp)
@@ -874,6 +881,26 @@ class SchematicInputTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(
             "ERROR: motherboards.kicad_sch: unbalanced parentheses", stderr.getvalue()
+        )
+
+    def test_generator_refuses_a_motherboard_schematic_without_the_70_pin_symbol(self):
+        spec = importlib.util.spec_from_file_location("board_schematic", GENERATOR)
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+        text = UPSTREAM.read_text(encoding="utf-8")
+        renumbered = text.replace('(number "70"\n', '(number "700"\n', 1)
+        self.assertNotEqual(renumbered, text)
+        with tempfile.TemporaryDirectory() as tmp:
+            edited = Path(tmp) / "motherboards.kicad_sch"
+            edited.write_text(renumbered, encoding="utf-8")
+            generator.UPSTREAM_SCH = edited
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = generator.main([])
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "ERROR: motherboard symbol: expected one symbol with pins 1 to 70, found 0",
+            stderr.getvalue(),
         )
 
 

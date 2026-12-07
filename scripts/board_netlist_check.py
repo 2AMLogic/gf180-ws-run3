@@ -46,8 +46,6 @@ Exits 0 when every check passes, 1 otherwise, printing each failure.
 from __future__ import annotations
 
 import argparse
-import csv
-import importlib.util
 import re
 import sys
 from dataclasses import dataclass, field
@@ -57,11 +55,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kicad_sexp import block, find_all, parse_sexp, value  # noqa: E402
+import board_pinmap  # noqa: E402
+from board_pinmap import ground_pins, read_pinmap  # noqa: E402
 
 PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
 NETLIST_FILE = REPO_ROOT / "board/build/board.net"
 SYMBOL_LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
-BOARD_PINMAP = REPO_ROOT / "scripts/board_pinmap.py"
 
 MEZZANINE_REF = "J1"
 MEZZANINE_PART = "70pin_ws_default_mezzanine_motherboard"
@@ -249,47 +248,6 @@ def read_netlist(path):
     if not netlist.components or not netlist.nets:
         raise NetlistError(f"{path}: no components or no nets")
     return netlist
-
-
-def load_board_pinmap():
-    spec = importlib.util.spec_from_file_location("board_pinmap", BOARD_PINMAP)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["board_pinmap"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-def read_pinmap(path):
-    with path.open(encoding="utf-8", newline="") as handle:
-        lines = [line for line in handle if not line.startswith("#")]
-    rows = []
-    for row in csv.DictReader(lines):
-        if row.get("board_mezzanine_pin"):
-            row["board_mezzanine_pin"] = int(row["board_mezzanine_pin"])
-            rows.append(row)
-    return rows
-
-
-def ground_pins(sch_text):
-    """Pins named GND on the board-side mezzanine symbol of the vendored upstream schematic."""
-    root = parse_sexp(sch_text, "motherboards.kicad_sch")[0]
-    libraries = find_all(root, "lib_symbols")
-    if len(libraries) != 1:
-        raise NetlistError("motherboards.kicad_sch: expected one lib_symbols block")
-    for symbol in libraries[0]:
-        if not (
-            isinstance(symbol, list)
-            and symbol
-            and symbol[0] == "symbol"
-            and symbol[1].endswith(MEZZANINE_PART)
-        ):
-            continue
-        return {
-            int(value(pin, "number"))
-            for pin in find_all(symbol, "pin")
-            if (value(pin, "name") or "").upper() == GROUND_NET
-        }
-    raise NetlistError("motherboards.kicad_sch: board-side mezzanine symbol not found")
 
 
 def library_footprint(lib_text):
@@ -899,9 +857,8 @@ def main(argv=None):
     parser.add_argument("--quiet", action="store_true", help="print failures only")
     args = parser.parse_args(argv)
     try:
-        module = load_board_pinmap()
-        expected = module.UPSTREAM_FILES["motherboards.kicad_sch"][1]
-        actual = module.sha256_file(args.upstream)
+        expected = board_pinmap.UPSTREAM_FILES["motherboards.kicad_sch"][1]
+        actual = board_pinmap.sha256_file(args.upstream)
         if actual != expected:
             raise NetlistError(
                 f"{args.upstream}: sha256 {actual} is not the pinned {expected}"
@@ -911,7 +868,14 @@ def main(argv=None):
         grounds = ground_pins(args.upstream.read_text(encoding="utf-8"))
         lib_fp = library_footprint(args.library.read_text(encoding="utf-8"))
         report = check_all(netlist, rows, grounds, lib_fp)
-    except (NetlistError, OSError, KeyError, IndexError, ValueError) as error:
+    except (
+        NetlistError,
+        OSError,
+        KeyError,
+        IndexError,
+        ValueError,
+        board_pinmap.PinmapError,
+    ) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     if not args.quiet or report.failures:

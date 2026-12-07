@@ -222,6 +222,19 @@ class CobBondMapTest(unittest.TestCase):
             sorted(p for p, name in pins.items() if name == "GND"), BOARD_GND_PINS
         )
 
+    def test_ground_pins_are_the_motherboard_symbol_pins_named_gnd(self):
+        self.assertEqual(
+            board_pinmap.ground_pins(read_text(MOTHERBOARDS)), set(BOARD_GND_PINS)
+        )
+
+    def test_ground_pins_refuse_a_schematic_without_the_70_pin_symbol(self):
+        sch = read_text(MOTHERBOARDS).replace('(number "70"\n', '(number "700"\n', 1)
+        self.assertNotEqual(sch, read_text(MOTHERBOARDS))
+        with self.assertRaisesRegex(
+            board_pinmap.PinmapError, "expected one symbol with pins 1 to 70, found 0"
+        ):
+            board_pinmap.ground_pins(sch)
+
 
 class RingNumberingTest(unittest.TestCase):
     @classmethod
@@ -530,6 +543,14 @@ class GeneratedFilesTest(unittest.TestCase):
         first_row = next(i for i, line in enumerate(lines) if not line.startswith("#"))
         self.assertEqual(lines[first_row].split(","), COLUMNS)
         self.assertTrue(all(line.startswith("# ") for line in lines[:first_row]))
+
+    def test_read_pinmap_returns_the_rows_on_a_board_mezzanine_pin(self):
+        rows = board_pinmap.read_pinmap(COMMITTED)
+        pins = [row["board_mezzanine_pin"] for row in rows]
+        self.assertEqual(len(rows), 64)
+        self.assertEqual(sorted(pins), sorted(set(range(1, 71)) - set(BOARD_GND_PINS)))
+        self.assertTrue(all(isinstance(pin, int) for pin in pins))
+        self.assertTrue(all(row["cob_net"] != "GND" for row in rows))
 
     def run_cli(self, *args):
         return subprocess.run(
