@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Dual-layer formal verification runner for the Release A.0 digital spine.
+"""Dual-layer formal verification runner for Release A.0 & A.1 digital spine RTL.
 
 Layer A — Direct SystemVerilog RTL verification via Yosys + Z3 (`formal/smt/`):
-  Synthesizes `src/cbcm_drive.sv`, `src/sel_reg.sv`, `src/spi_reg_bridge.sv`,
-  `src/freq_counter.sv`, and `src/chip_core.sv` into SMT-LIB2 transition systems
-  and proves 31 unbounded k-induction, CDC, non-interference, and RTL-to-Lean
-  symbolic equivalence properties with Z3.
+  Synthesizes Release A.0 (`src/cbcm_drive.sv`, `src/sel_reg.sv`,
+  `src/spi_reg_bridge.sv`, `src/freq_counter.sv`, `src/chip_core.sv`) and
+  Release A.1 (`formal/rtl_a1/current_adc_ctrl.sv`,
+  `formal/rtl_a1/current_adc_aux_regs.sv`, `formal/rtl_a1/rf_sel_reg.sv`) into
+  SMT-LIB2 transition systems and proves 48 unbounded k-induction, CDC,
+  pulse-to-count, ranking-function liveness, shadow non-interference, and
+  RTL-to-Lean symbolic equivalence properties with Z3.
 
 Layer B — Machine-checked unbounded Lean 4 proofs (`formal/SpineProofs.lean`):
-  Verifies 42 machine-checked theorems in Lean 4 with zero `sorry` or custom
-  axioms, and cross-checks runtime execution vectors emitted by Lean's compiled
-  transition functions against an independent bit-accurate Python reference.
+  Verifies 57 machine-checked theorems in Lean 4 with zero `sorry` or custom
+  axioms across all 5 hardware subsystems, and cross-checks runtime execution
+  vectors emitted by Lean's compiled transition functions.
 
-Negative Controls — Deliberate fault injection:
-  Injects 6 classes of real hardware bugs into isolated temporary copies of the
-  RTL (never modifying `src/*.sv`) and verifies that the formal engine detects
-  each bug (`sat` counterexample) and exits non-zero under `--inject-fault`.
+A.1 Defect Audit & Patch Closure + Negative Controls:
+  1. Confirms Z3 `sat` counterexamples on unpatched A.1 RTL hazards (unsynchronized
+     comparator multi-fanout split in `current_adc_ctrl.sv`, and write-frame MISO
+     leak + CS-fall stale-MISO glitch in `rf_sel_reg.sv`), then verifies in-memory
+     minimal RTL patches close all counterexamples to `unsat`.
+  2. Injects 8 classes of deliberate hardware bugs into temporary RTL copies and
+     verifies Z3 catches each (`sat`) and `--inject-fault` exits non-zero.
 """
 
 from __future__ import annotations
@@ -36,6 +42,7 @@ import time
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "src"
 FORMAL_DIR = REPO_ROOT / "formal"
+RTL_A1_DIR = FORMAL_DIR / "rtl_a1"
 SMT_DIR = FORMAL_DIR / "smt"
 LEAN_FILE = FORMAL_DIR / "SpineProofs.lean"
 
@@ -82,6 +89,22 @@ EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
     "miso_bus_all_high_pure_tristate",
     "miso_bus_disjoint_cs_no_contention",
     "chipCore_miso_arbitration_safe",
+    # Section 4: Current-ADC digital controller (pulse-to-count, saturation, liveness)
+    "adc_reset_inv",
+    "adc_step_preserves_inv",
+    "adc_reachable_inv",
+    "adc_pulse_to_count_exact",
+    "adc_overflow_saturates_32767_and_stops_at_32768",
+    "adc_fout_silent_outside_integrate",
+    "adc_r3_encodings_identical",
+    "adc_ranking_strictly_decreases_no_deadlock",
+    # Section 5: RF characterization SPI selector & safe one-hot structure decoder
+    "rfSel_reset_clears_all",
+    "rfSel_reachable_bit_cnt_le_16",
+    "rfSel_cs_high_immediate_tristate",
+    "rfSel_step_preserves_regs_unless_valid_commit",
+    "rfSel_unbounded_aborted_trace_preserves_regs",
+    "rfSel_safe_onehot_structure_decoder",
 )
 
 
@@ -89,6 +112,7 @@ EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
 class SmtSuite:
     name: str
     top: str
+    base_dir: Path
     sources: tuple[str, ...]
     lowering: str
     proof_file: str
@@ -99,6 +123,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
     SmtSuite(
         name="cbcm_drive",
         top="cbcm_drive",
+        base_dir=SRC_DIR,
         sources=("cbcm_drive.sv",),
         lowering="dffunmap",
         proof_file="cbcm_drive_proofs.smt2",
@@ -116,6 +141,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
     SmtSuite(
         name="sel_reg",
         top="sel_reg",
+        base_dir=SRC_DIR,
         sources=("sel_reg.sv",),
         lowering="dffunmap",
         proof_file="sel_reg_proofs.smt2",
@@ -133,6 +159,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
     SmtSuite(
         name="spi_reg_bridge",
         top="spi_reg_bridge",
+        base_dir=SRC_DIR,
         sources=("spi_reg_bridge.sv",),
         lowering="dffunmap",
         proof_file="spi_reg_bridge_proofs.smt2",
@@ -147,6 +174,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
     SmtSuite(
         name="freq_counter",
         top="freq_counter",
+        base_dir=SRC_DIR,
         sources=("freq_counter.sv",),
         lowering="clk2fflogic",
         proof_file="freq_counter_proofs.smt2",
@@ -161,6 +189,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
     SmtSuite(
         name="chip_core",
         top="chip_core",
+        base_dir=SRC_DIR,
         sources=(
             "sel_reg.sv",
             "spi_reg_bridge.sv",
@@ -178,6 +207,53 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "core_aux_observation_and_a0_signature",
         ),
     ),
+    SmtSuite(
+        name="current_adc_ctrl",
+        top="current_adc_ctrl",
+        base_dir=RTL_A1_DIR,
+        sources=("current_adc_ctrl.sv",),
+        lowering="dffunmap",
+        proof_file="current_adc_ctrl_proofs.smt2",
+        expected_checks=(
+            "adc_reset_establishes_invariant",
+            "adc_invariant_inductive",
+            "adc_exact_pulse_to_count_and_32768_saturation",
+            "adc_reset_switch_and_comparator_clear_timing",
+            "adc_range_decode_strict_ranking_no_deadlock",
+            "adc_r3_equivalence_and_idle_hold",
+            "adc_rtl_matches_lean_spec",
+        ),
+    ),
+    SmtSuite(
+        name="current_adc_aux_regs",
+        top="current_adc_aux_regs",
+        base_dir=RTL_A1_DIR,
+        sources=("current_adc_ctrl.sv", "current_adc_aux_regs.sv"),
+        lowering="dffunmap",
+        proof_file="current_adc_aux_regs_proofs.smt2",
+        expected_checks=(
+            "adc_aux_reset_defaults",
+            "adc_aux_register_map_and_id_c1",
+            "adc_aux_self_clearing_start_and_range_latch",
+        ),
+    ),
+    SmtSuite(
+        name="rf_sel_reg",
+        top="rf_sel_reg",
+        base_dir=RTL_A1_DIR,
+        sources=("rf_sel_reg.sv",),
+        lowering="dffunmap",
+        proof_file="rf_sel_reg_proofs.smt2",
+        expected_checks=(
+            "rf_reset_all_zero_and_tristate",
+            "rf_invariant_inductive",
+            "rf_cs_high_combinational_miso_tristate",
+            "rf_aborted_and_read_frames_preserve_registers",
+            "rf_sclk_high_on_cs_fall_no_spurious_bit",
+            "rf_read_mux_and_id_0x52",
+            "rf_rtl_matches_lean_spec",
+        ),
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SmtSuite] = {s.name: s for s in SMT_SUITES}
@@ -187,6 +263,7 @@ SUITE_BY_NAME: dict[str, SmtSuite] = {s.name: s for s in SMT_SUITES}
 class FaultSpec:
     name: str
     suite: str
+    base_dir: Path
     target_file: str
     original: str
     mutated: str
@@ -198,6 +275,7 @@ FAULT_SPECS: dict[str, FaultSpec] = {
     "cbcm_overlap": FaultSpec(
         name="cbcm_overlap",
         suite="cbcm_drive",
+        base_dir=SRC_DIR,
         target_file="cbcm_drive.sv",
         original="phi2_q     <= (state_next == S_PHI2);",
         mutated="phi2_q     <= (state_next == S_PHI2 || state_next == S_PHI1);",
@@ -207,6 +285,7 @@ FAULT_SPECS: dict[str, FaultSpec] = {
     "cbcm_no_deadtime": FaultSpec(
         name="cbcm_no_deadtime",
         suite="cbcm_drive",
+        base_dir=SRC_DIR,
         target_file="cbcm_drive.sv",
         original="state_next = S_DEAD1;",
         mutated="state_next = S_PHI2;",
@@ -216,6 +295,7 @@ FAULT_SPECS: dict[str, FaultSpec] = {
     "johnson_gray_break": FaultSpec(
         name="johnson_gray_break",
         suite="freq_counter",
+        base_dir=SRC_DIR,
         target_file="freq_counter.sv",
         original="osc_j_ch <= {osc_j_ch[6:0], ~osc_j_ch[7]};",
         mutated="osc_j_ch <= osc_j_ch + 8'd1;",
@@ -225,6 +305,7 @@ FAULT_SPECS: dict[str, FaultSpec] = {
     "johnson_sync_reset_trap": FaultSpec(
         name="johnson_sync_reset_trap",
         suite="freq_counter",
+        base_dir=SRC_DIR,
         target_file="freq_counter.sv",
         original="always_ff @(posedge osc_in[gi] or negedge osc_rst_n_q) begin",
         mutated="always_ff @(posedge osc_in[gi]) begin",
@@ -234,6 +315,7 @@ FAULT_SPECS: dict[str, FaultSpec] = {
     "sel0_shadow_leak": FaultSpec(
         name="sel0_shadow_leak",
         suite="sel_reg",
+        base_dir=SRC_DIR,
         target_file="sel_reg.sv",
         original="7'h00:   shadow_sel0 <= rx_byte;",
         mutated="7'h00:   begin shadow_sel0 <= rx_byte; sel_q[7:0] <= rx_byte; end",
@@ -243,11 +325,32 @@ FAULT_SPECS: dict[str, FaultSpec] = {
     "miso_oe_contention": FaultSpec(
         name="miso_oe_contention",
         suite="sel_reg",
+        base_dir=SRC_DIR,
         target_file="sel_reg.sv",
         original="assign miso_oe = ~cs_n_sync;",
         mutated="assign miso_oe = 1'b1;",
         expected_failing_check="sel_cs_high_forces_miso_tristate",
         description="Hold miso_oe asserted while CS_N is high (shared SPI_MISO bus contention)",
+    ),
+    "adc_overflow_off_by_one": FaultSpec(
+        name="adc_overflow_off_by_one",
+        suite="current_adc_ctrl",
+        base_dir=RTL_A1_DIR,
+        target_file="current_adc_ctrl.sv",
+        original="if (count == 15'd32767) begin",
+        mutated="if (count == 15'd32766) begin",
+        expected_failing_check="adc_invariant_inductive",
+        description="Prematurely saturate ADC counter on 32,767-th pulse instead of 32,768-th",
+    ),
+    "rf_abort_leak": FaultSpec(
+        name="rf_abort_leak",
+        suite="rf_sel_reg",
+        base_dir=RTL_A1_DIR,
+        target_file="rf_sel_reg.sv",
+        original="end else if (csn_rise && bit_cnt == 5'd16 && shreg_in[15]) begin",
+        mutated="end else if (csn_rise && shreg_in[15]) begin",
+        expected_failing_check="rf_aborted_and_read_frames_preserve_registers",
+        description="Commit aborted <16-bit SPI frames on CS_N_RF rise",
     ),
 }
 
@@ -345,6 +448,49 @@ def parse_z3_checks(stdout: str) -> dict[str, str]:
     return results
 
 
+def run_yosys_z3_raw(
+    *,
+    top: str,
+    src_paths: list[str],
+    lowering: str,
+    smt_queries: str,
+    yosys_bin: str,
+    z3_bin: str,
+) -> dict[str, str]:
+    """Synthesize `src_paths` under `top` and evaluate `smt_queries` in Z3."""
+    with tempfile.NamedTemporaryFile("w+", suffix=f"_{top}.smt2") as smt_file:
+        yosys_script = (
+            f"read_verilog -sv {' '.join(src_paths)}; "
+            f"prep -top {top} -nordff; "
+            f"{lowering}; "
+            f"write_smt2 -wires {smt_file.name}"
+        )
+        y_res = subprocess.run(
+            [yosys_bin, "-q", "-p", yosys_script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if y_res.returncode != 0:
+            raise RuntimeError(f"Yosys failed on {top}:\n{y_res.stderr}")
+
+        smt_file.seek(0, os.SEEK_END)
+        smt_file.write("\n" + smt_queries)
+        smt_file.flush()
+
+        z_res = subprocess.run(
+            [z3_bin, smt_file.name],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if z_res.returncode != 0:
+            raise RuntimeError(
+                f"Z3 failed on {top}:\n{z_res.stdout}\n{z_res.stderr}"
+            )
+    return parse_z3_checks(z_res.stdout)
+
+
 def run_smt_suite(
     suite: SmtSuite,
     *,
@@ -359,49 +505,230 @@ def run_smt_suite(
         if source_overrides and src_name in source_overrides:
             src_paths.append(str(source_overrides[src_name]))
         else:
-            src_paths.append(str(SRC_DIR / src_name))
+            src_paths.append(str(suite.base_dir / src_name))
 
     proof_text = (SMT_DIR / suite.proof_file).read_text(encoding="utf-8")
-
-    with tempfile.NamedTemporaryFile("w+", suffix=f"_{suite.name}.smt2") as smt_file:
-        yosys_script = (
-            f"read_verilog -sv {' '.join(src_paths)}; "
-            f"prep -top {suite.top} -nordff; "
-            f"{suite.lowering}; "
-            f"write_smt2 -wires {smt_file.name}"
-        )
-        y_res = subprocess.run(
-            [yosys_bin, "-q", "-p", yosys_script],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if y_res.returncode != 0:
-            raise RuntimeError(
-                f"Yosys failed on {suite.name} (rc={y_res.returncode}):\n{y_res.stderr}"
-            )
-
-        smt_file.seek(0, os.SEEK_END)
-        smt_file.write("\n" + proof_text)
-        smt_file.flush()
-
-        z_res = subprocess.run(
-            [z3_bin, smt_file.name],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if z_res.returncode != 0:
-            raise RuntimeError(
-                f"Z3 failed on {suite.name} (rc={z_res.returncode}):\n"
-                f"{z_res.stdout}\n{z_res.stderr}"
-            )
-
-    verdicts = parse_z3_checks(z_res.stdout)
+    verdicts = run_yosys_z3_raw(
+        top=suite.top,
+        src_paths=src_paths,
+        lowering=suite.lowering,
+        smt_queries=proof_text,
+        yosys_bin=yosys_bin,
+        z3_bin=z3_bin,
+    )
     missing = [c for c in suite.expected_checks if c not in verdicts]
     if missing:
         raise RuntimeError(f"Missing Z3 checks in {suite.name}: {missing}")
     return verdicts, time.perf_counter() - t0
+
+
+def verify_a1_findings_and_patches(*, yosys_bin: str, z3_bin: str) -> tuple[int, float]:
+    """Prove Z3 counterexamples on unpatched A.1 hazards and verify minimal RTL patches close them."""
+    t0 = time.perf_counter()
+
+    # 1. rf_sel_reg.sv findings:
+    #    (R1) RW=1 write frame loads non-zero readback into shreg_out instead of 8'h00.
+    #    (R2) Leftover miso_q=1 from prior read drives a 1-CLK stale-bit glitch when miso_oe asserts.
+    rf_hazard_smt = """
+(declare-const s0 |rf_sel_reg_s|)
+(declare-const s1 |rf_sel_reg_s|)
+(declare-const s2 |rf_sel_reg_s|)
+(assert (|rf_sel_reg_t| s0 s1))
+(assert (|rf_sel_reg_t| s1 s2))
+
+(push 1)
+(assert (|rf_sel_reg_n rst_n| s0))
+(assert (not (|rf_sel_reg_n csn_fall| s0)))
+(assert (|rf_sel_reg_n csn_active| s0))
+(assert (|rf_sel_reg_n sclk_rise| s0))
+(assert (= (|rf_sel_reg_n bit_cnt| s0) #b00111))
+(assert (= ((_ extract 6 6) (|rf_sel_reg_n shreg_in| s0)) #b1))
+(assert (not (= (|rf_sel_reg_n shreg_out| s1) #x00)))
+(echo "CHECK:rf_write_frame_nonzero_miso")
+(check-sat)
+(pop 1)
+
+(push 1)
+(assert (|rf_sel_reg_n rst_n| s0))
+(assert (|rf_sel_reg_n rst_n| s1))
+(assert (|rf_sel_reg_n rst_n| s2))
+(assert (= (|rf_sel_reg_n csn_sync| s0) #b111))
+(assert (|rf_sel_reg_n spi_cs_n| s0))
+(assert (not (|rf_sel_reg_n spi_cs_n| s1)))
+(assert (not (|rf_sel_reg_n spi_cs_n| s2)))
+; s0 -> s1 (csn_sync=111) -> s2 (csn_sync=110); take one more step s3 (csn_sync=100, miso_oe=1)!
+(declare-const s3 |rf_sel_reg_s|)
+(assert (|rf_sel_reg_t| s2 s3))
+(assert (not (|rf_sel_reg_n spi_cs_n| s3)))
+(assert (and (|rf_sel_reg_n miso_oe| s3) (|rf_sel_reg_n miso_o| s3)))
+(echo "CHECK:rf_cs_fall_stale_miso_glitch")
+(check-sat)
+(pop 1)
+"""
+    rf_orig_path = RTL_A1_DIR / "rf_sel_reg.sv"
+    unpatched_rf = run_yosys_z3_raw(
+        top="rf_sel_reg",
+        src_paths=[str(rf_orig_path)],
+        lowering="dffunmap",
+        smt_queries=rf_hazard_smt,
+        yosys_bin=yosys_bin,
+        z3_bin=z3_bin,
+    )
+    if unpatched_rf != {
+        "rf_write_frame_nonzero_miso": "sat",
+        "rf_cs_fall_stale_miso_glitch": "sat",
+    }:
+        raise AssertionError(
+            f"Expected Z3 `sat` witnesses on unpatched rf_sel_reg, got {unpatched_rf}"
+        )
+
+    # Apply minimal 2-line patch to rf_sel_reg.sv in temp dir and prove both hazards turn `unsat`
+    rf_patched_txt = (
+        rf_orig_path.read_text(encoding="utf-8")
+        .replace(
+            "shreg_out <= read_mux({shreg_in[5:0], mosi_sync[1]}, ctrl_q, dut_sel_q);",
+            "shreg_out <= shreg_in[6] ? 8'h00 : read_mux({shreg_in[5:0], mosi_sync[1]}, ctrl_q, dut_sel_q);",
+            1,
+        )
+        .replace(
+            "end else if (csn_rise && bit_cnt == 5'd16 && shreg_in[15]) begin",
+            "end else begin\n                miso_q <= 1'b0;\n                if (csn_rise && bit_cnt == 5'd16 && shreg_in[15]) begin",
+            1,
+        )
+        .replace(
+            "                endcase\n            end",
+            "                endcase\n                end\n            end",
+            1,
+        )
+    )
+
+    # 2. current_adc_ctrl.sv finding:
+    #    (A1) Asynchronous `comp_out` directly modifies `{state, done, ovf, rst_sw, r2_active_q}`
+    #         on 1 CLK edge (0-cycle path from raw input `comp_out` to all 5 registers), whereas
+    #         adding a 2-FF `comp_meta_q -> comp_sync_q` synchronizer makes 0-cycle influence of
+    #         raw `comp_out` on `{state, done, ovf, rst_sw, r2_active_q}` strictly `unsat`!
+    adc_cdc_smt = """
+(declare-const a0 |current_adc_ctrl_s|)
+(declare-const a1 |current_adc_ctrl_s|)
+(declare-const b0 |current_adc_ctrl_s|)
+(declare-const b1 |current_adc_ctrl_s|)
+(assert (|current_adc_ctrl_t| a0 a1))
+(assert (|current_adc_ctrl_t| b0 b1))
+; Two identical internal register states differing ONLY on raw asynchronous input `comp_out` at t=0:
+(assert (= (|current_adc_ctrl_n rst_n| a0)          (|current_adc_ctrl_n rst_n| b0)))
+(assert (= (|current_adc_ctrl_n start| a0)          (|current_adc_ctrl_n start| b0)))
+(assert (= (|current_adc_ctrl_n range| a0)          (|current_adc_ctrl_n range| b0)))
+(assert (= (|current_adc_ctrl_n state| a0)          (|current_adc_ctrl_n state| b0)))
+(assert (= (|current_adc_ctrl_n start_d| a0)        (|current_adc_ctrl_n start_d| b0)))
+(assert (= (|current_adc_ctrl_n done| a0)           (|current_adc_ctrl_n done| b0)))
+(assert (= (|current_adc_ctrl_n ovf| a0)            (|current_adc_ctrl_n ovf| b0)))
+(assert (= (|current_adc_ctrl_n count| a0)          (|current_adc_ctrl_n count| b0)))
+(assert (= (|current_adc_ctrl_n rst_sw| a0)         (|current_adc_ctrl_n rst_sw| b0)))
+(assert (= (|current_adc_ctrl_n range_r2| a0)       (|current_adc_ctrl_n range_r2| b0)))
+(assert (= (|current_adc_ctrl_n rst_cnt| a0)        (|current_adc_ctrl_n rst_cnt| b0)))
+(assert (= (|current_adc_ctrl_n div_cnt| a0)        (|current_adc_ctrl_n div_cnt| b0)))
+(assert (= (|current_adc_ctrl_n r1_pulse_q| a0)     (|current_adc_ctrl_n r1_pulse_q| b0)))
+(assert (= (|current_adc_ctrl_n r2_active_q| a0)    (|current_adc_ctrl_n r2_active_q| b0)))
+(assert (= (|current_adc_ctrl_n rst_comp_clr_q| a0) (|current_adc_ctrl_n rst_comp_clr_q| b0)))
+(assert (or
+  (not (= (|current_adc_ctrl_n state| a1)       (|current_adc_ctrl_n state| b1)))
+  (not (= (|current_adc_ctrl_n done| a1)        (|current_adc_ctrl_n done| b1)))
+  (not (= (|current_adc_ctrl_n rst_sw| a1)      (|current_adc_ctrl_n rst_sw| b1)))
+  (not (= (|current_adc_ctrl_n r2_active_q| a1) (|current_adc_ctrl_n r2_active_q| b1)))
+))
+(echo "CHECK:adc_unsync_comp_out_direct_fsm_fanout")
+(check-sat)
+"""
+    adc_orig_path = RTL_A1_DIR / "current_adc_ctrl.sv"
+    unpatched_adc = run_yosys_z3_raw(
+        top="current_adc_ctrl",
+        src_paths=[str(adc_orig_path)],
+        lowering="dffunmap",
+        smt_queries=adc_cdc_smt,
+        yosys_bin=yosys_bin,
+        z3_bin=z3_bin,
+    )
+    if unpatched_adc != {"adc_unsync_comp_out_direct_fsm_fanout": "sat"}:
+        raise AssertionError(
+            f"Expected Z3 `sat` witness for unsynchronized comp_out fanout, got {unpatched_adc}"
+        )
+
+    adc_patched_txt = (
+        adc_orig_path.read_text(encoding="utf-8")
+        .replace(
+            "    logic        start_d;",
+            '    (* ASYNC_REG = "TRUE" *) logic comp_meta_q, comp_sync_q;\n    logic        start_d;',
+            1,
+        )
+        .replace(
+            "            state          <= ST_IDLE;",
+            "            comp_meta_q    <= 1'b0;\n            comp_sync_q    <= 1'b0;\n            state          <= ST_IDLE;",
+            1,
+        )
+        .replace(
+            "            start_d <= start;",
+            "            comp_meta_q <= comp_out;\n            comp_sync_q <= comp_meta_q;\n            start_d <= start;",
+            1,
+        )
+        .replace("end else if (comp_out) begin", "end else if (comp_sync_q) begin")
+    )
+
+    adc_cdc_patched_smt = adc_cdc_smt.replace(
+        "(assert (or",
+        "(assert (= (|current_adc_ctrl_n comp_meta_q| a0) (|current_adc_ctrl_n comp_meta_q| b0)))\n"
+        "(assert (= (|current_adc_ctrl_n comp_sync_q| a0) (|current_adc_ctrl_n comp_sync_q| b0)))\n"
+        "(assert (or",
+        1,
+    )
+
+    with tempfile.TemporaryDirectory(prefix="a1_patch_verify_") as td:
+        rf_p = Path(td) / "rf_sel_reg.sv"
+        rf_p.write_text(rf_patched_txt, encoding="utf-8")
+        patched_rf = run_yosys_z3_raw(
+            top="rf_sel_reg",
+            src_paths=[str(rf_p)],
+            lowering="dffunmap",
+            smt_queries=rf_hazard_smt,
+            yosys_bin=yosys_bin,
+            z3_bin=z3_bin,
+        )
+        if patched_rf != {
+            "rf_write_frame_nonzero_miso": "unsat",
+            "rf_cs_fall_stale_miso_glitch": "unsat",
+        }:
+            raise AssertionError(f"RF patch failed to close hazards: {patched_rf}")
+
+        adc_p = Path(td) / "current_adc_ctrl.sv"
+        adc_p.write_text(adc_patched_txt, encoding="utf-8")
+        patched_adc = run_yosys_z3_raw(
+            top="current_adc_ctrl",
+            src_paths=[str(adc_p)],
+            lowering="dffunmap",
+            smt_queries=adc_cdc_patched_smt,
+            yosys_bin=yosys_bin,
+            z3_bin=z3_bin,
+        )
+        if patched_adc != {"adc_unsync_comp_out_direct_fsm_fanout": "unsat"}:
+            raise AssertionError(f"ADC 2-FF patch failed to close CDC fanout: {patched_adc}")
+
+        # Verify all inductive invariants (except exact 0-lag raw comp_out Lean miter) still hold!
+        adc_inv_verdicts, _ = run_smt_suite(
+            SUITE_BY_NAME["current_adc_ctrl"],
+            yosys_bin=yosys_bin,
+            z3_bin=z3_bin,
+            source_overrides={"current_adc_ctrl.sv": adc_p},
+        )
+        for k in (
+            "adc_reset_establishes_invariant",
+            "adc_invariant_inductive",
+            "adc_exact_pulse_to_count_and_32768_saturation",
+            "adc_reset_switch_and_comparator_clear_timing",
+            "adc_range_decode_strict_ranking_no_deadlock",
+        ):
+            if adc_inv_verdicts.get(k) != "unsat":
+                raise AssertionError(f"Patched ADC broke invariant {k}: {adc_inv_verdicts}")
+
+    return 3, time.perf_counter() - t0
 
 
 def expected_reference_vectors() -> dict[str, str]:
@@ -472,14 +799,12 @@ def expected_reference_vectors() -> dict[str, str]:
             phi2_q = 1 if st_n == 3 else 0
         c_parts.append(f"{state_q}:{phi1_q}:{phi2_q}:{cnt_q}")
 
-    # 3. sel_reg shadow write (0x80A5, 16 edges), aborted SEL1 (0x811F, 12 edges),
-    #    and overlong 24-edge SEL1 commit (0x811D -> 0x1DA5 = 7589)
-    s_str = f"{0xA5}:0,{0xA5}:0,{0xA5}:{(0x1D << 8) | 0xA5}"
-
     return {
         "JOHNSON": ",".join(j_parts),
         "CBCM": ",".join(c_parts),
-        "SELREG": s_str,
+        "SELREG": f"{0xA5}:0,{0xA5}:0,{0xA5}:{(0x1D << 8) | 0xA5}",
+        "ADC": "0:1:0:5:5",
+        "RFSEL": f"7:0,7:0,7:{0xA5}",
     }
 
 
@@ -526,7 +851,7 @@ def run_injected_fault(
     z3_bin: str,
 ) -> tuple[list[str], float]:
     """Mutate an isolated temporary copy of `fault.target_file` and return failing checks."""
-    orig_path = SRC_DIR / fault.target_file
+    orig_path = fault.base_dir / fault.target_file
     src_text = orig_path.read_text(encoding="utf-8")
     if fault.original not in src_text:
         raise RuntimeError(
@@ -569,7 +894,6 @@ def verify_all(
     z3_bin = tools["z3"]
     assert lean_bin and yosys_bin and z3_bin
 
-    # Explicit fault-injection mode: must detect the injected bug and return non-zero!
     if inject_fault is not None:
         fault = FAULT_SPECS[inject_fault]
         failing, elapsed = run_injected_fault(fault, yosys_bin=yosys_bin, z3_bin=z3_bin)
@@ -586,8 +910,7 @@ def verify_all(
         )
         return 0
 
-    # Run Layer B (Lean 4) and Layer A (5 Yosys+Z3 RTL suites) concurrently for <5s wall time
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         lean_future = pool.submit(run_lean_proofs, lean_bin)
         smt_futures = {
             suite.name: pool.submit(
@@ -595,12 +918,16 @@ def verify_all(
             )
             for suite in SMT_SUITES
         }
+        patch_future = pool.submit(
+            verify_a1_findings_and_patches, yosys_bin=yosys_bin, z3_bin=z3_bin
+        )
 
         theorems, lean_dt = lean_future.result()
         smt_results: list[tuple[SmtSuite, dict[str, str], float]] = []
         for suite in SMT_SUITES:
             verdicts, dt = smt_futures[suite.name].result()
             smt_results.append((suite, verdicts, dt))
+        closed_hazards, patch_dt = patch_future.result()
 
     failed_checks: list[str] = []
     total_smt_checks = 0
@@ -610,7 +937,7 @@ def verify_all(
         failed_checks.extend(bad)
         if not quiet:
             print(
-                f"[LAYER A | Yosys+Z3] {suite.name:15s}: "
+                f"[LAYER A | Yosys+Z3] {suite.name:20s}: "
                 f"{len(verdicts):2d}/{len(suite.expected_checks):2d} unbounded proofs UNSAT ({dt:.3f}s)"
             )
 
@@ -620,14 +947,18 @@ def verify_all(
 
     if not quiet:
         print(
-            f"[LAYER B | Lean 4  ] SpineProofs.lean: "
+            f"[LAYER B | Lean 4  ] SpineProofs.lean    : "
             f"{len(theorems)} theorems checked (0 sorry, 0 custom axioms) + "
-            f"RTL vector cross-check OK ({lean_dt:.3f}s)"
+            f"5-block vector cross-check OK ({lean_dt:.3f}s)"
+        )
+        print(
+            f"[A.1 FIX | PatchChk] {closed_hazards}/{closed_hazards} A.1 silicon hazards "
+            f"reproduced (`sat`) & verified closed (`unsat`) under minimal RTL patches ({patch_dt:.3f}s)"
         )
 
     if run_negative_controls:
         t_neg = time.perf_counter()
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=8) as pool:
             neg_futures = {
                 name: pool.submit(
                     run_injected_fault, spec, yosys_bin=yosys_bin, z3_bin=z3_bin
@@ -653,7 +984,8 @@ def verify_all(
     if not quiet:
         print(
             f"PASS: {total_smt_checks} Yosys+Z3 RTL proofs, {len(theorems)} Lean 4 theorems, "
-            f"and {len(FAULT_SPECS) if run_negative_controls else 0} fault-injection controls "
+            f"{closed_hazards} A.1 patch-closure proofs, and "
+            f"{len(FAULT_SPECS) if run_negative_controls else 0} fault-injection controls "
             f"verified in {total_dt:.3f}s."
         )
     return 0

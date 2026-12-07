@@ -879,6 +879,534 @@ theorem chipCore_miso_arbitration_safe (cs_sel cs_aux sel_m aux_m : Bool) :
 
 end SelRegAndBus
 
+
+/-! ## 4. Current-Integrating ADC Controller (`formal/rtl_a1/current_adc_ctrl.sv`) -/
+namespace CurrentAdc
+
+/-- Full register state of `current_adc_ctrl.sv` (`RESET_CYCLES = 16`), augmented with a
+    16-bit formal observer `pulse_acc` counting emitted `f_out` pulses across the conversion. -/
+structure AdcState where
+  state          : BitVec 2
+  start_d        : Bool
+  done           : Bool
+  ovf            : Bool
+  count          : BitVec 15
+  rst_sw         : Bool
+  range_r2       : Bool
+  rst_cnt        : BitVec 8
+  div_cnt        : BitVec 4
+  r1_pulse_q     : Bool
+  r2_active_q    : Bool
+  rst_comp_clr_q : Bool
+  pulse_acc      : BitVec 16
+  deriving DecidableEq, Repr
+
+/-- Synchronous input bundle for `current_adc_ctrl` (with synchronized comparator decision). -/
+structure AdcInput where
+  rst_n    : Bool
+  start    : Bool
+  range    : BitVec 2
+  comp_out : Bool
+  deriving DecidableEq, Repr
+
+@[simp] def ADC_IDLE      : BitVec 2 := 0#2
+@[simp] def ADC_RESET     : BitVec 2 := 1#2
+@[simp] def ADC_INTEGRATE : BitVec 2 := 2#2
+
+/-- Hardware reset state (`!rst_n` in `current_adc_ctrl.sv` lines 92-105). -/
+@[simp] def adcResetState : AdcState := {
+  state          := ADC_IDLE
+  start_d        := false
+  done           := false
+  ovf            := false
+  count          := 0#15
+  rst_sw         := true
+  range_r2       := false
+  rst_cnt        := 0#8
+  div_cnt        := 0#4
+  r1_pulse_q     := false
+  r2_active_q    := false
+  rst_comp_clr_q := false
+  pulse_acc      := 0#16
+}
+
+@[simp] def adcBusy (s : AdcState) : Bool := !(s.state == ADC_IDLE)
+@[simp] def adcFOut (s : AdcState) (clk : Bool) : Bool :=
+  if s.range_r2 then (!clk) && s.r2_active_q else s.r1_pulse_q
+@[simp] def adcCompClk (s : AdcState) (clk : Bool) : Bool :=
+  s.rst_comp_clr_q || adcFOut s clk
+
+/-- Single `CLK`-edge transition of `current_adc_ctrl.sv` (`RESET_CYCLES = 16`). -/
+@[simp] def adcStep (s : AdcState) (inp : AdcInput) : AdcState :=
+  if !inp.rst_n then
+    adcResetState
+  else
+    let startRise : Bool := inp.start && (!s.start_d)
+    if s.state == ADC_IDLE then
+      if startRise then
+        { s with
+          start_d        := inp.start
+          rst_sw         := true
+          r1_pulse_q     := false
+          r2_active_q    := false
+          rst_comp_clr_q := false
+          range_r2       := !(inp.range == 0#2)
+          done           := false
+          ovf            := false
+          count          := 0#15
+          rst_cnt        := 16#8
+          div_cnt        := 0#4
+          state          := ADC_RESET
+          pulse_acc      := 0#16 }
+      else
+        { s with
+          start_d        := inp.start
+          rst_sw         := true
+          r1_pulse_q     := false
+          r2_active_q    := false
+          rst_comp_clr_q := false }
+    else if s.state == ADC_RESET then
+      if s.rst_cnt ≤ 1#8 then
+        { s with
+          start_d        := inp.start
+          rst_cnt        := 0#8
+          rst_comp_clr_q := false
+          rst_sw         := false
+          div_cnt        := 0#4
+          r1_pulse_q     := false
+          r2_active_q    := s.range_r2
+          state          := ADC_INTEGRATE }
+      else
+        { s with
+          start_d        := inp.start
+          rst_sw         := true
+          r1_pulse_q     := false
+          r2_active_q    := false
+          rst_comp_clr_q := (3#8 ≤ s.rst_cnt) && (s.rst_cnt ≤ 5#8)
+          rst_cnt        := s.rst_cnt - 1#8 }
+    else if s.state == ADC_INTEGRATE then
+      if s.range_r2 then
+        let pNext : BitVec 16 := s.pulse_acc + (if s.r2_active_q then 1#16 else 0#16)
+        if s.count == 32767#15 then
+          { s with
+            start_d        := inp.start
+            rst_comp_clr_q := false
+            count          := 32767#15
+            ovf            := true
+            done           := true
+            r2_active_q    := false
+            rst_sw         := true
+            state          := ADC_IDLE
+            pulse_acc      := pNext }
+        else if inp.comp_out then
+          { s with
+            start_d        := inp.start
+            rst_comp_clr_q := false
+            count          := s.count + 1#15
+            ovf            := false
+            done           := true
+            r2_active_q    := false
+            rst_sw         := true
+            state          := ADC_IDLE
+            pulse_acc      := pNext }
+        else
+          { s with
+            start_d        := inp.start
+            rst_comp_clr_q := false
+            count          := s.count + 1#15
+            pulse_acc      := pNext }
+      else
+        if s.div_cnt == 4#4 then
+          let pNext : BitVec 16 := s.pulse_acc + (if !s.r1_pulse_q then 1#16 else 0#16)
+          { s with
+            start_d        := inp.start
+            rst_comp_clr_q := false
+            div_cnt        := 5#4
+            r1_pulse_q     := true
+            pulse_acc      := pNext }
+        else if s.div_cnt == 9#4 then
+          if s.count == 32767#15 then
+            { s with
+              start_d        := inp.start
+              rst_comp_clr_q := false
+              div_cnt        := 0#4
+              r1_pulse_q     := false
+              count          := 32767#15
+              ovf            := true
+              done           := true
+              rst_sw         := true
+              state          := ADC_IDLE }
+          else if inp.comp_out then
+            { s with
+              start_d        := inp.start
+              rst_comp_clr_q := false
+              div_cnt        := 0#4
+              r1_pulse_q     := false
+              count          := s.count + 1#15
+              ovf            := false
+              done           := true
+              rst_sw         := true
+              state          := ADC_IDLE }
+          else
+            { s with
+              start_d        := inp.start
+              rst_comp_clr_q := false
+              div_cnt        := 0#4
+              r1_pulse_q     := false
+              count          := s.count + 1#15 }
+        else
+          { s with
+            start_d        := inp.start
+            rst_comp_clr_q := false
+            div_cnt        := s.div_cnt + 1#4 }
+    else
+      { s with
+        start_d        := inp.start
+        state          := ADC_IDLE
+        rst_sw         := true
+        r1_pulse_q     := false
+        r2_active_q    := false
+        rst_comp_clr_q := false }
+
+/-- Inductive reachability relation for `current_adc_ctrl`. -/
+inductive AdcReachable : AdcState → Prop where
+  | reset : AdcReachable adcResetState
+  | step  : ∀ {s : AdcState} (inp : AdcInput),
+              AdcReachable s → AdcReachable (adcStep s inp)
+
+/-- Strengthened Boolean inductive invariant coupling FSM state, divider, `rst_sw`,
+    comparator clear strobe, 15-bit saturating `count`, and 16-bit `pulse_acc`. -/
+@[simp] def adcInvB (s : AdcState) : Bool :=
+  let stIdle := (s.state == ADC_IDLE)
+  let stRst  := (s.state == ADC_RESET)
+  let stInt  := (s.state == ADC_INTEGRATE)
+  let cnt16  : BitVec 16 := 0#1 ++ s.count
+  (s.state ≤ 2#2) &&
+  (s.div_cnt ≤ 9#4) &&
+  (s.rst_cnt ≤ 16#8) &&
+  (s.rst_comp_clr_q == (stRst && (2#8 ≤ s.rst_cnt) && (s.rst_cnt ≤ 4#8))) &&
+  ((!stInt) == s.rst_sw) &&
+  (stInt || ((!s.r1_pulse_q) && (!s.r2_active_q))) &&
+  ((!stRst) || ((1#8 ≤ s.rst_cnt) && (s.count == 0#15) && (!s.done) && (!s.ovf) && (s.pulse_acc == 0#16))) &&
+  ((!stInt) || ((!s.done) && (!s.ovf) &&
+    (if s.range_r2 then
+      s.r2_active_q && (!s.r1_pulse_q) && (s.pulse_acc == cnt16)
+    else
+      (!s.r2_active_q) && (s.r1_pulse_q == (5#4 ≤ s.div_cnt)) &&
+      (s.pulse_acc == (cnt16 + (if 5#4 ≤ s.div_cnt then 1#16 else 0#16)))))) &&
+  ((!(stIdle && (!s.done))) || ((!s.ovf) && (s.count == 0#15) && (s.pulse_acc == 0#16))) &&
+  ((!(stIdle && s.done)) ||
+    (if s.ovf then
+      (s.count == 32767#15) && (s.pulse_acc == 32768#16)
+    else
+      (1#15 ≤ s.count) && (s.pulse_acc == cnt16)))
+
+/-- Strict 20-bit ranking function (`≤ 327,696` on R1, `≤ 32,784` on R2/R3, `0` when idle).
+    Uses shift-add `((x <<< 3) + (x <<< 1))` for `10 * x`. -/
+@[simp] def adcRank (s : AdcState) : BitVec 20 :=
+  if s.state == ADC_IDLE then 0#20 else
+  if s.state == ADC_RESET then
+    let base : BitVec 20 := if s.range_r2 then 32768#20 else 327680#20
+    let rc20 : BitVec 20 := 0#12 ++ s.rst_cnt
+    base + (if rc20 == 0#20 then 1#20 else rc20)
+  else
+    let cnt20 : BitVec 20 := 0#5 ++ s.count
+    if s.range_r2 then
+      32768#20 - cnt20
+    else
+      let remCnt : BitVec 20 := 32767#20 - cnt20
+      let rem10  : BitVec 20 := (remCnt <<< 3) + (remCnt <<< 1)
+      let dc20   : BitVec 20 := 0#16 ++ s.div_cnt
+      rem10 + (10#20 - dc20)
+
+/-- Base case: `adcResetState` satisfies `adcInvB`. -/
+theorem adc_reset_inv : adcInvB adcResetState = true := by
+  decide
+
+/-- Inductive step: `adcStep` preserves `adcInvB` across ALL inputs and ranges. -/
+theorem adc_step_preserves_inv (s : AdcState) (inp : AdcInput) (h : adcInvB s = true) :
+    adcInvB (adcStep s inp) = true := by
+  cases s with
+  | mk st sd dn ov cnt rsw r2 rc dc r1p r2a rcc pa =>
+    cases inp with
+    | mk rst strt rng comp =>
+      simp only [adcInvB, adcStep, adcResetState, ADC_IDLE, ADC_RESET, ADC_INTEGRATE] at *
+      bv_decide
+
+/-- Every reachable ADC controller state satisfies `adcInvB`. -/
+theorem adc_reachable_inv {s : AdcState} (hr : AdcReachable s) : adcInvB s = true := by
+  induction hr with
+  | reset => exact adc_reset_inv
+  | step inp _ ih => exact adc_step_preserves_inv _ inp ih
+
+/-- Exact Pulse-to-Count Invariant (non-overflow, `1 .. 32,767`):
+    Whenever `done = true` and `ovf = false`, `1 ≤ count ≤ 32,767` and `pulse_acc == count`. -/
+theorem adc_pulse_to_count_exact {s : AdcState} (hr : AdcReachable s)
+    (hd : s.done = true) (hno : s.ovf = false) :
+    1#15 ≤ s.count ∧ s.pulse_acc = 0#1 ++ s.count := by
+  have hinv := adc_reachable_inv hr
+  cases s with
+  | mk st sd dn ov cnt rsw r2 rc dc r1p r2a rcc pa =>
+    simp only [adcInvB, ADC_IDLE, ADC_RESET, ADC_INTEGRATE] at *
+    bv_decide
+
+/-- Below-Floor Overflow Saturation Invariant (`32,768`-th count clock):
+    Whenever `done = true` and `ovf = true`, `count` saturates at `32,767` (`0x7FFF`)
+    and `f_out` emitted `32,768` (`0x8000`) pulses before stopping cleanly. -/
+theorem adc_overflow_saturates_32767_and_stops_at_32768 {s : AdcState} (hr : AdcReachable s)
+    (hd : s.done = true) (hovf : s.ovf = true) :
+    s.count = 32767#15 ∧ s.pulse_acc = 32768#16 := by
+  have hinv := adc_reachable_inv hr
+  cases s with
+  | mk st sd dn ov cnt rsw r2 rc dc r1p r2a rcc pa =>
+    simp only [adcInvB, ADC_IDLE, ADC_RESET, ADC_INTEGRATE] at *
+    bv_decide
+
+/-- Post-Completion & Reset Silence Theorem:
+    Outside `ADC_INTEGRATE` (including throughout `ADC_RESET` and after `done`/`ovf` in `ADC_IDLE`),
+    `f_out` is unconditionally `false` on both clock phases and `rst_sw` is closed (`true`). -/
+theorem adc_fout_silent_outside_integrate {s : AdcState} (clk : Bool) (hr : AdcReachable s)
+    (hnot : s.state ≠ ADC_INTEGRATE) :
+    adcFOut s clk = false ∧ s.rst_sw = true := by
+  have hinv := adc_reachable_inv hr
+  cases s with
+  | mk st sd dn ov cnt rsw r2 rc dc r1p r2a rcc pa =>
+    cases clk <;>
+      simp only [adcInvB, adcFOut, ADC_IDLE, ADC_RESET, ADC_INTEGRATE] at *
+    all_goals bv_decide
+
+/-- Reserved R3 Encoding Equivalence: `range = 2'b10` and `range = 2'b11` produce identical
+    next states across every possible state and input combination. -/
+theorem adc_r3_encodings_identical (s : AdcState) (rst_n start comp_out : Bool) :
+    adcStep s ⟨rst_n, start, 2#2, comp_out⟩ = adcStep s ⟨rst_n, start, 3#2, comp_out⟩ := by
+  cases s with
+  | mk st sd dn ov cnt rsw r2 rc dc r1p r2a rcc pa =>
+    cases rst_n <;> cases start <;> cases sd <;>
+      simp [adcStep]
+
+/-- Bounded Termination / Zero-Deadlock Theorem (all ranges `00`, `01`, `10`, `11`):
+    In every reachable state with `busy = true` and `rst_n = true`, `adcRank` is bounded
+    by `327,696` (`R1`) / `32,784` (`R2`/`R3`) and strictly decreases on every `CLK` edge
+    until `busy` clears to `false`. -/
+theorem adc_ranking_strictly_decreases_no_deadlock {s : AdcState} (inp : AdcInput)
+    (hr : AdcReachable s) (hrst : inp.rst_n = true) (hbusy : adcBusy s = true) :
+    adcRank s ≤ (if s.range_r2 then 32784#20 else 327696#20) ∧
+    (adcBusy (adcStep s inp) = false ∨ adcRank (adcStep s inp) < adcRank s) := by
+  have hinv := adc_reachable_inv hr
+  cases s with
+  | mk st sd dn ov cnt rsw r2 rc dc r1p r2a rcc pa =>
+    cases inp with
+    | mk rst strt rng comp =>
+      simp only [adcInvB, adcStep, adcResetState, adcBusy, adcRank,
+                 ADC_IDLE, ADC_RESET, ADC_INTEGRATE] at *
+      bv_decide
+
+end CurrentAdc
+
+
+/-! ## 5. RF Characterization SPI Selector & Safe One-Hot Structure Decoding (`formal/rtl_a1/rf_sel_reg.sv`) -/
+namespace RfSelReg
+
+/-- Full register & oversampled CDC synchronizer state of `rf_sel_reg.sv`. -/
+structure RfSelState where
+  sclk_sync : BitVec 3
+  csn_sync  : BitVec 3
+  mosi_sync : BitVec 2
+  shreg_in  : BitVec 16
+  shreg_out : BitVec 8
+  bit_cnt   : BitVec 5
+  miso_q    : Bool
+  ctrl_q    : BitVec 4
+  dut_sel_q : BitVec 8
+  deriving DecidableEq, Repr
+
+/-- Asynchronous SPI pad inputs sampled on each 25 MHz `CLK` rising edge. -/
+structure RfSelInput where
+  rst_n    : Bool
+  spi_sclk : Bool
+  spi_mosi : Bool
+  spi_cs_n : Bool
+  deriving DecidableEq, Repr
+
+@[simp] def rfSelResetState : RfSelState := {
+  sclk_sync := 0#3
+  csn_sync  := 7#3
+  mosi_sync := 0#2
+  shreg_in  := 0#16
+  shreg_out := 0#8
+  bit_cnt   := 0#5
+  miso_q    := false
+  ctrl_q    := 0#4
+  dut_sel_q := 0#8
+}
+
+@[simp] def rfCsnActive (s : RfSelState) : Bool := !(s.csn_sync.getLsbD 1)
+@[simp] def rfCsnFall   (s : RfSelState) : Bool := (s.csn_sync.getLsbD 2) && !(s.csn_sync.getLsbD 1)
+@[simp] def rfCsnRise   (s : RfSelState) : Bool := !(s.csn_sync.getLsbD 2) && (s.csn_sync.getLsbD 1)
+@[simp] def rfSclkRise  (s : RfSelState) : Bool := !(s.sclk_sync.getLsbD 2) && (s.sclk_sync.getLsbD 1)
+@[simp] def rfSclkFall  (s : RfSelState) : Bool := (s.sclk_sync.getLsbD 2) && !(s.sclk_sync.getLsbD 1)
+
+/-- Combinational MISO output enable (`assign miso_oe = ~spi_cs_n & csn_active`). -/
+@[simp] def rfSelMisoOe (s : RfSelState) (inp : RfSelInput) : Bool :=
+  (!inp.spi_cs_n) && rfCsnActive s
+
+@[simp] def rfReadMux (addr : BitVec 7) (ctrl : BitVec 4) (sel : BitVec 8) : BitVec 8 :=
+  if addr == 0x00#7 then 0#4 ++ ctrl else
+  if addr == 0x01#7 then sel else
+  if addr == 0x02#7 then 0x52#8 else
+  0x00#8
+
+/-- Single `CLK`-edge transition of `rf_sel_reg.sv`. -/
+@[simp] def rfSelStep (s : RfSelState) (inp : RfSelInput) : RfSelState :=
+  if !inp.rst_n then
+    rfSelResetState
+  else
+    let sclkNext : BitVec 3 := (s.sclk_sync.extractLsb' 0 2) ++ (if inp.spi_sclk then 1#1 else 0#1)
+    let csnNext  : BitVec 3 := (s.csn_sync.extractLsb' 0 2)  ++ (if inp.spi_cs_n then 1#1 else 0#1)
+    let mosiNext : BitVec 2 := (s.mosi_sync.extractLsb' 0 1) ++ (if inp.spi_mosi then 1#1 else 0#1)
+    let mBit     : BitVec 1 := s.mosi_sync.extractLsb' 1 1
+    if rfCsnFall s then
+      { s with
+        sclk_sync := sclkNext
+        csn_sync  := csnNext
+        mosi_sync := mosiNext
+        bit_cnt   := 0#5
+        shreg_in  := 0#16
+        shreg_out := 0#8
+        miso_q    := false }
+    else if rfCsnActive s then
+      let doRise := rfSclkRise s && (s.bit_cnt < 16#5)
+      let doFall := rfSclkFall s && (8#5 ≤ s.bit_cnt) && (s.bit_cnt ≤ 15#5)
+      let shIn1  := if doRise then (s.shreg_in.extractLsb' 0 15) ++ mBit else s.shreg_in
+      let bc1    := if doRise then s.bit_cnt + 1#5 else s.bit_cnt
+      let shOutR := if doRise && (s.bit_cnt == 7#5) then
+                      rfReadMux ((s.shreg_in.extractLsb' 0 6) ++ mBit) s.ctrl_q s.dut_sel_q
+                    else s.shreg_out
+      let miso1  := if doFall then shOutR.getLsbD 7 else s.miso_q
+      let shOut1 := if doFall then (shOutR.extractLsb' 0 7) ++ 0#1 else shOutR
+      { s with
+        sclk_sync := sclkNext
+        csn_sync  := csnNext
+        mosi_sync := mosiNext
+        shreg_in  := shIn1
+        shreg_out := shOut1
+        bit_cnt   := bc1
+        miso_q    := miso1 }
+    else if rfCsnRise s && (s.bit_cnt == 16#5) && (s.shreg_in.getLsbD 15) then
+      let addr := s.shreg_in.extractLsb' 8 7
+      { s with
+        sclk_sync := sclkNext
+        csn_sync  := csnNext
+        mosi_sync := mosiNext
+        ctrl_q    := if addr == 0x00#7 then s.shreg_in.extractLsb' 0 4 else s.ctrl_q
+        dut_sel_q := if addr == 0x01#7 then s.shreg_in.extractLsb' 0 8 else s.dut_sel_q }
+    else
+      { s with
+        sclk_sync := sclkNext
+        csn_sync  := csnNext
+        mosi_sync := mosiNext }
+
+def rfSelRun : RfSelState → List RfSelInput → RfSelState
+  | s, []          => s
+  | s, inp :: rest => rfSelRun (rfSelStep s inp) rest
+
+inductive RfSelReachable : RfSelState → Prop where
+  | reset : RfSelReachable rfSelResetState
+  | step  : ∀ {s : RfSelState} (inp : RfSelInput),
+              RfSelReachable s → RfSelReachable (rfSelStep s inp)
+
+@[simp] def rfIsValidWriteCommit (s : RfSelState) (inp : RfSelInput) : Bool :=
+  inp.rst_n && (!rfCsnFall s) && (!rfCsnActive s) && rfCsnRise s &&
+  (s.bit_cnt == 16#5) && (s.shreg_in.getLsbD 15)
+
+/-- Reset zeroes all RF control/DUT outputs and frame counters. -/
+theorem rfSel_reset_clears_all (s : RfSelState) (inp : RfSelInput) (hrst : inp.rst_n = false) :
+    (rfSelStep s inp).ctrl_q = 0#4 ∧
+    (rfSelStep s inp).dut_sel_q = 0#8 ∧
+    (rfSelStep s inp).bit_cnt = 0#5 := by
+  simp [rfSelStep, hrst, rfSelResetState]
+
+private theorem rfSel_step_preserves_bit_cnt_le_16 (s : RfSelState) (inp : RfSelInput)
+    (h : s.bit_cnt ≤ 16#5) : (rfSelStep s inp).bit_cnt ≤ 16#5 := by
+  cases s with
+  | mk sc cs mo shi sho bc mq ct ds =>
+    cases inp with
+    | mk rst sclk mosi csn =>
+      simp only [rfSelStep, rfSelResetState, rfCsnFall, rfCsnActive, rfCsnRise,
+                 rfSclkRise, rfSclkFall, BitVec.getLsbD] at *
+      bv_decide
+
+/-- Unbounded `bit_cnt ≤ 16` Saturation Theorem: overlong `> 16`-clock SPI frames
+    saturate at `16` and never wrap around 5 bits. -/
+theorem rfSel_reachable_bit_cnt_le_16 {s : RfSelState} (hr : RfSelReachable s) :
+    s.bit_cnt ≤ 16#5 := by
+  induction hr with
+  | reset => decide
+  | step inp _ ih => exact rfSel_step_preserves_bit_cnt_le_16 _ inp ih
+
+/-- Immediate Combinational MISO Release Theorem: whenever `spi_cs_n = true` at the pad,
+    `miso_oe = false` in 0 `CLK` cycles regardless of internal synchronizer state. -/
+theorem rfSel_cs_high_immediate_tristate (s : RfSelState) (inp : RfSelInput)
+    (hcs : inp.spi_cs_n = true) : rfSelMisoOe s inp = false := by
+  simp [rfSelMisoOe, hcs]
+
+/-- Single-Step Abort & Read Protection Theorem: while `rst_n = true`, any step that is not
+    a completed `16`-edge write commit on `csn_rise` leaves `ctrl_q` and `dut_sel_q` unchanged. -/
+theorem rfSel_step_preserves_regs_unless_valid_commit (s : RfSelState) (inp : RfSelInput)
+    (hrst : inp.rst_n = true) (hno : rfIsValidWriteCommit s inp = false) :
+    (rfSelStep s inp).ctrl_q = s.ctrl_q ∧
+    (rfSelStep s inp).dut_sel_q = s.dut_sel_q := by
+  cases s with
+  | mk sc cs mo shi sho bc mq ct ds =>
+    cases inp with
+    | mk rst sclk mosi csn =>
+      simp only [rfSelStep, rfIsValidWriteCommit, rfCsnFall, rfCsnActive, rfCsnRise,
+                 rfSclkRise, rfSclkFall, BitVec.getLsbD] at *
+      bv_decide
+
+def RfNoResetOrValidCommit : RfSelState → List RfSelInput → Prop
+  | _, []          => True
+  | s, inp :: rest =>
+      inp.rst_n = true ∧
+      rfIsValidWriteCommit s inp = false ∧
+      RfNoResetOrValidCommit (rfSelStep s inp) rest
+
+/-- Unbounded Multi-Frame Abort/Read Isolation Theorem: arbitrary sequences of `< 16`-edge
+    aborted frames, read frames, and idle clocks leave `ctrl_q` and `dut_sel_q` invariant. -/
+theorem rfSel_unbounded_aborted_trace_preserves_regs (s : RfSelState) (trace : List RfSelInput)
+    (hsafe : RfNoResetOrValidCommit s trace) :
+    (rfSelRun s trace).ctrl_q = s.ctrl_q ∧
+    (rfSelRun s trace).dut_sel_q = s.dut_sel_q := by
+  induction trace generalizing s with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons inp rest ih =>
+    rcases hsafe with ⟨hrst, hno, hrest⟩
+    have hstep := rfSel_step_preserves_regs_unless_valid_commit s inp hrst hno
+    have htail := ih (rfSelStep s inp) hrest
+    simp only [rfSelRun]
+    exact ⟨htail.1.trans hstep.1, htail.2.trans hstep.2⟩
+
+/-- Reference gated binary-to-one-hot DUT switch decoder for shared Kelvin/CBCM analog banks:
+    activates at most one DUT branch (`1 <<< dut_sel[2:0]`) only when `meas_en && !cal_en`. -/
+@[simp] def decodeRfDutOneHot (meas_en cal_en : Bool) (dut_sel : BitVec 8) : BitVec 8 :=
+  if meas_en && (!cal_en) then
+    (1#8 <<< (0#5 ++ dut_sel.extractLsb' 0 3))
+  else
+    0#8
+
+/-- Safe One-Hot Analog Structure Decoding Theorem:
+    Across ALL `(meas_en, cal_en, dut_sel)` register values, at most one DUT switch is active
+    (`popcount8BV ≤ 1`), calibration (`cal_en = true`) and DUT switches never fight simultaneously,
+    and disabling `meas_en` opens all switches (`0x00`). -/
+theorem rfSel_safe_onehot_structure_decoder (meas_en cal_en : Bool) (dut_sel : BitVec 8) :
+    JohnsonCDC.popcount8BV (decodeRfDutOneHot meas_en cal_en dut_sel) ≤ 1#4 ∧
+    ((meas_en = false ∨ cal_en = true) → decodeRfDutOneHot meas_en cal_en dut_sel = 0#8) := by
+  cases meas_en <;> cases cal_en <;>
+    simp only [decodeRfDutOneHot, JohnsonCDC.popcount8BV] <;>
+    bv_decide
+
+end RfSelReg
+
 end SpineProofs
 
 /-- Optional differential-testing entry point (`lean --run formal/SpineProofs.lean`):
@@ -934,3 +1462,38 @@ def main : IO Unit := do
   let sr2 := spiXfer sr1 0x811F 12 -- aborted 12-edge SEL1 write (outputs & shadow preserved)
   let sr3 := spiXfer sr2 0x811D 24 -- 16-edge SEL1=0x1D commit + 8 extra ignored edges -> 0x1DA5
   IO.println s!"SELREG {sr1.shadow_sel0.toNat}:{sr1.sel_q.toNat},{sr2.shadow_sel0.toNat}:{sr2.sel_q.toNat},{sr3.shadow_sel0.toNat}:{sr3.sel_q.toNat}"
+
+  -- Exercise CurrentAdc on R2 (start -> 16 RESET cycles -> 5 INTEGRATE cycles -> comp_out trip -> count=5, pulses=5)
+  let mut adc := SpineProofs.CurrentAdc.adcResetState
+  adc := SpineProofs.CurrentAdc.adcStep adc ⟨true, true, 1#2, false⟩ -- start_rise on R2
+  for _ in List.range 16 do
+    adc := SpineProofs.CurrentAdc.adcStep adc ⟨true, false, 1#2, false⟩ -- 16 RESET cycles -> INTEGRATE
+  for _ in List.range 4 do
+    adc := SpineProofs.CurrentAdc.adcStep adc ⟨true, false, 1#2, false⟩ -- 4 count clocks (comp_out=0)
+  adc := SpineProofs.CurrentAdc.adcStep adc ⟨true, false, 1#2, true⟩    -- 5th count clock trips!
+  let adcDone := if adc.done then 1 else 0
+  let adcOvf  := if adc.ovf  then 1 else 0
+  IO.println s!"ADC {adc.state.toNat}:{adcDone}:{adcOvf}:{adc.count.toNat}:{adc.pulse_acc.toNat}"
+
+  -- Exercise RfSelReg across RF_CTRL=0x07 write, aborted 10-edge DUT_SEL write, and valid DUT_SEL=0xA5 write
+  let rfStepN (st : SpineProofs.RfSelReg.RfSelState) (inp : SpineProofs.RfSelReg.RfSelInput) (n : Nat) :
+      SpineProofs.RfSelReg.RfSelState :=
+    (List.replicate n inp).foldl SpineProofs.RfSelReg.rfSelStep st
+
+  let rfXfer (st0 : SpineProofs.RfSelReg.RfSelState) (word16 : Nat) (edges : Nat) :
+      SpineProofs.RfSelReg.RfSelState := Id.run do
+    let mut st := rfStepN st0 ⟨true, false, false, false⟩ 4
+    for i in List.range edges do
+      let bitPos := if i < 16 then 15 - i else 0
+      let mosi := ((word16 >>> bitPos) &&& 1) == 1
+      st := rfStepN st ⟨true, false, mosi, false⟩ 4
+      st := rfStepN st ⟨true, true,  mosi, false⟩ 4
+    st := rfStepN st ⟨true, false, false, false⟩ 4
+    st := rfStepN st ⟨true, false, false, true⟩  4
+    return st
+
+  let rf0 := SpineProofs.RfSelReg.rfSelResetState
+  let rf1 := rfXfer rf0 0x8007 16 -- RF_CTRL = 0x07
+  let rf2 := rfXfer rf1 0x81FF 10 -- aborted 10-edge DUT_SEL write (ignored)
+  let rf3 := rfXfer rf2 0x81A5 20 -- 16-edge DUT_SEL = 0xA5 + 4 extra edges (saturates at 16 & commits 0xA5)
+  IO.println s!"RFSEL {rf1.ctrl_q.toNat}:{rf1.dut_sel_q.toNat},{rf2.ctrl_q.toNat}:{rf2.dut_sel_q.toNat},{rf3.ctrl_q.toNat}:{rf3.dut_sel_q.toNat}"

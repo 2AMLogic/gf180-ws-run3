@@ -28,11 +28,11 @@ class FormalSpineStaticTest(unittest.TestCase):
             self.assertTrue(proof_path.is_file(), f"Missing {proof_path}")
             content = proof_path.read_text(encoding="utf-8")
             for chk in suite.expected_checks:
-                self.assertIn(f'CHECK:{chk}', content)
+                self.assertIn(f"CHECK:{chk}", content)
 
     def test_fault_injection_anchors_match_current_rtl(self) -> None:
         for name, spec in verify_spine.FAULT_SPECS.items():
-            rtl_text = (verify_spine.SRC_DIR / spec.target_file).read_text(encoding="utf-8")
+            rtl_text = (spec.base_dir / spec.target_file).read_text(encoding="utf-8")
             self.assertIn(
                 spec.original,
                 rtl_text,
@@ -62,6 +62,15 @@ class FormalSpineToolVerificationTest(unittest.TestCase):
             15.0,
             f"Formal verification suite exceeded 15s budget: {elapsed:.3f}s",
         )
+
+    def test_a1_hazard_witnesses_and_minimal_patches_close_to_unsat(self) -> None:
+        yosys_bin = self.tools["yosys"]
+        z3_bin = self.tools["z3"]
+        assert yosys_bin and z3_bin
+        closed, _ = verify_spine.verify_a1_findings_and_patches(
+            yosys_bin=yosys_bin, z3_bin=z3_bin
+        )
+        self.assertEqual(closed, 3)
 
     def test_cli_exits_nonzero_on_each_injected_hardware_fault(self) -> None:
         script = str(REPO_ROOT / "formal" / "verify_spine.py")
