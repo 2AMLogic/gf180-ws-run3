@@ -399,6 +399,27 @@ class ImageProfileTest(unittest.TestCase):
         )
 
 
+class ProbeFlagTest(unittest.TestCase):
+    """``build submit --probe`` was accepted and dropped (#35): it staged the
+    full build while the README promised a check that takes minutes. The flag
+    is removed, not wired."""
+
+    def test_a_build_submit_refuses_probe(self):
+        import contextlib
+        import io
+
+        from layout import spot
+
+        with (
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
+            spot.build_parser().parse_args(["build", "submit", "--probe"])
+
+    def test_the_readme_promises_no_probe(self):
+        self.assertNotIn("--probe", read_text(LAYOUT / "README.md"))
+
+
 class DieGateTest(unittest.TestCase):
     """``layout/die.json`` only ever names a precheck-clean GDS."""
 

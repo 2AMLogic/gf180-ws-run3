@@ -147,17 +147,14 @@ def cmd_tools() -> None:
 
 
 def cmd_build(argv: list[str]) -> None:
-    out_arg, gds_arg, run_dir, target, probe_arg, *make_vars = argv
+    out_arg, gds_arg, run_dir, target, *make_vars = argv
     out = Path(out_arg)
-    is_probe = probe_arg == "1"
     pinned = load_json(LAYOUT_DIR / "toolchain.json")
     pdk_name = pinned["wafer_space"]["pdk"]["name"]
     write_summary(
         out,
         "build.json",
         {
-            "pass": not is_probe,
-            "probe": is_probe,
             "template_commit": pinned["wafer_space"]["template"]["commit"],
             "target": target,
             "make": dict(argument.split("=", 1) for argument in make_vars),
@@ -219,7 +216,7 @@ def main(argv: list[str]) -> int:
         cmd_verify_klt()
     elif action == "tools" and not rest:
         cmd_tools()
-    elif action == "build" and len(rest) >= 5:
+    elif action == "build" and len(rest) >= 4:
         cmd_build(rest)
     elif action == "precheck" and len(rest) == 8:
         cmd_precheck(rest)
