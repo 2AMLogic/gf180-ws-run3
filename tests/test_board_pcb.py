@@ -1,0 +1,930 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for scripts/board_pcb.py, board/board.kicad_pcb, and board/fab/*.
+
+Run from the repository root with:
+
+    python3 -m unittest discover -s tests -p "test_*.py" -v
+
+Only the Python standard library is used; KiCad is not needed to run these
+tests in CI.
+"""
+
+from __future__ import annotations
+
+import csv
+import importlib.util
+import math
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from kicad_sexp import block, find_all, parse_sexp, value, values  # noqa: E402
+
+_check_spec = importlib.util.spec_from_file_location(
+    "board_netlist_check", SCRIPTS_DIR / "board_netlist_check.py"
+)
+bnc = importlib.util.module_from_spec(_check_spec)
+sys.modules["board_netlist_check"] = bnc
+_check_spec.loader.exec_module(bnc)
+
+_pcb_spec = importlib.util.spec_from_file_location(
+    "board_pcb", SCRIPTS_DIR / "board_pcb.py"
+)
+bp = importlib.util.module_from_spec(_pcb_spec)
+sys.modules["board_pcb"] = bp
+_pcb_spec.loader.exec_module(bp)
+
+BOARD_DIR = REPO_ROOT / "board"
+PCB_FILE = BOARD_DIR / "board.kicad_pcb"
+DRU_FILE = BOARD_DIR / "board.kicad_dru"
+NETLIST_FILE = BOARD_DIR / "build/board.net"
+SCH_PDF_FILE = BOARD_DIR / "build/board-sch.pdf"
+FAB_DIR = BOARD_DIR / "fab"
+PCB_SCRIPT = SCRIPTS_DIR / "board_pcb.py"
+
+
+def _child(node: list, tag: str) -> list | None:
+    for item in node[1:]:
+        if isinstance(item, list) and item and item[0] == tag:
+            return item
+    return None
+
+
+def _xy(node: list, tag: str) -> tuple[float, float]:
+    sub = _child(node, tag)
+    assert sub is not None, f"missing {tag} in {node[:3]}"
+    return float(sub[1]), float(sub[2])
+
+
+def _expand_layers(layer_tokens: list[str]) -> tuple[str, ...]:
+    out = []
+    for tok in layer_tokens:
+        if tok == "*.Cu":
+            for lyr in bp.ALL_CU_LAYERS:
+                if lyr not in out:
+                    out.append(lyr)
+        elif tok == "F&B.Cu":
+            for lyr in ("F.Cu", "B.Cu"):
+                if lyr not in out:
+                    out.append(lyr)
+        elif tok.endswith(".Cu") and tok not in out:
+            out.append(tok)
+    return tuple(out)
+
+
+class ParsedPcb:
+    """In-memory view of board/board.kicad_pcb parsed once for the test suite."""
+
+    def __init__(self, path: Path) -> None:
+        self.text = path.read_text(encoding="utf-8")
+        self.tree = parse_sexp(self.text, str(path))[0]
+        self.netlist = bnc.read_netlist(NETLIST_FILE)
+
+        # Top-level net table: id -> name
+        self.nets_by_id: dict[int, str] = {}
+        for item in self.tree[1:]:
+            if isinstance(item, list) and item and item[0] == "net" and len(item) >= 3:
+                self.nets_by_id[int(item[1])] = item[2]
+
+        # Footprints and world-space pads
+        self.footprints: dict[str, dict] = {}
+        self.pads: list[dict] = []
+        for fp in find_all(self.tree, "footprint"):
+            fp_id = fp[1]
+            at = _child(fp, "at")
+            fx = float(at[1])
+            fy = float(at[2])
+            frot = float(at[3]) if len(at) > 3 else 0.0
+            props = {
+                p[1]: (p[2] if len(p) > 2 else "")
+                for p in fp[1:]
+                if isinstance(p, list) and p and p[0] == "property"
+            }
+            ref = props["Reference"]
+            attr_blk = _child(fp, "attr")
+            attrs = set(attr_blk[1:]) if attr_blk else set()
+            fp_pads = []
+            for pad in find_all(fp, "pad"):
+                pnum = pad[1]
+                ptype = pad[2]
+                pshape = pad[3]
+                pat = _child(pad, "at")
+                lx = float(pat[1])
+                ly = float(pat[2])
+                pang = float(pat[3]) if len(pat) > 3 else frot
+                psize = _child(pad, "size")
+                sx = float(psize[1])
+                sy = float(psize[2])
+                wx, wy = bp.local_to_world(fx, fy, frot, lx, ly)
+                total_rot = round(pang) % 180
+                if total_rot == 90:
+                    w, h = sy, sx
+                else:
+                    w, h = sx, sy
+                layers_blk = _child(pad, "layers")
+                cu_layers = _expand_layers(layers_blk[1:] if layers_blk else [])
+                net_blk = _child(pad, "net")
+                pnet = net_blk[2] if (net_blk and len(net_blk) >= 3) else ""
+                drill_blk = _child(pad, "drill")
+                drill = (
+                    float(drill_blk[1])
+                    if (drill_blk and len(drill_blk) > 1 and not isinstance(drill_blk[1], list))
+                    else 0.0
+                )
+                pinfo = {
+                    "ref": ref,
+                    "num": pnum,
+                    "ptype": ptype,
+                    "shape": pshape,
+                    "wx": wx,
+                    "wy": wy,
+                    "w": w,
+                    "h": h,
+                    "drill": drill,
+                    "cu_layers": cu_layers,
+                    "net": pnet,
+                }
+                fp_pads.append(pinfo)
+                self.pads.append(pinfo)
+
+            self.footprints[ref] = {
+                "ref": ref,
+                "fp_id": fp_id,
+                "x": fx,
+                "y": fy,
+                "rot": frot,
+                "props": props,
+                "attrs": attrs,
+                "pads": fp_pads,
+            }
+
+        # Segments and vias
+        self.segments: list[dict] = []
+        for seg in find_all(self.tree, "segment"):
+            x1, y1 = _xy(seg, "start")
+            x2, y2 = _xy(seg, "end")
+            w = float(value(seg, "width"))
+            lyr = value(seg, "layer")
+            nid = int(value(seg, "net"))
+            self.segments.append(
+                {
+                    "x1": x1,
+                    "y1": y1,
+                    "x2": x2,
+                    "y2": y2,
+                    "w": w,
+                    "layer": lyr,
+                    "net": self.nets_by_id.get(nid, ""),
+                }
+            )
+
+        self.vias: list[dict] = []
+        for via in find_all(self.tree, "via"):
+            vx, vy = _xy(via, "at")
+            size = float(value(via, "size"))
+            drill = float(value(via, "drill"))
+            nid = int(value(via, "net"))
+            self.vias.append(
+                {
+                    "x": vx,
+                    "y": vy,
+                    "size": size,
+                    "drill": drill,
+                    "net": self.nets_by_id.get(nid, ""),
+                }
+            )
+
+        self.zones = find_all(self.tree, "zone")
+        self.gnd_fill_poly: tuple[tuple[float, float], ...] = ()
+        for z in self.zones:
+            if value(z, "net_name") == "GND" and value(z, "layer") == "In1.Cu":
+                fp_nodes = find_all(z, "filled_polygon")
+                if fp_nodes:
+                    pts_blk = _child(fp_nodes[0], "pts")
+                    self.gnd_fill_poly = tuple(
+                        (float(xy[1]), float(xy[2])) for xy in find_all(pts_blk, "xy")
+                    )
+
+
+_PARSED_PCB: ParsedPcb | None = None
+
+
+def get_pcb() -> ParsedPcb:
+    global _PARSED_PCB
+    if _PARSED_PCB is None:
+        _PARSED_PCB = ParsedPcb(PCB_FILE)
+    return _PARSED_PCB
+
+
+def parse_ipcd356_pads(path: Path) -> dict[tuple[str, str], str]:
+    """Parse component pad records from a KiCad IPC-D-356A netlist file."""
+    aliases: dict[str, str] = {}
+    pad_nets: dict[tuple[str, str], str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("P  NNAME"):
+            parts = line[3:].strip().split(None, 1)
+            if len(parts) == 2:
+                aliases[parts[0][5:]] = parts[1].strip()
+        elif line.startswith(("317", "327")) and len(line) >= 32:
+            raw_net = line[3:17].strip()
+            net = aliases.get(raw_net, raw_net)
+            ref = line[20:26].strip()
+            pin = line[27:31].strip()
+            if ref and ref != "VIA" and pin:
+                pad_nets[(ref, pin)] = net
+    return pad_nets
+
+
+class PcbGeneratorTest(unittest.TestCase):
+    """Verify deterministic --write / check mode and dynamic A.1 netlist resize."""
+
+    def test_check_mode_passes_on_committed_files(self):
+        proc = subprocess.run(
+            [sys.executable, str(PCB_SCRIPT)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("2 PCB files are current", proc.stdout)
+
+    def test_generate_is_byte_identical_to_committed_pcb_and_dru(self):
+        generated = bp.generate(netlist_path=NETLIST_FILE)
+        self.assertEqual(set(generated.keys()), {"board.kicad_pcb", "board.kicad_dru"})
+        self.assertEqual(generated["board.kicad_pcb"], PCB_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(generated["board.kicad_dru"], DRU_FILE.read_text(encoding="utf-8"))
+
+    def test_stale_pcb_fails_check_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            (tmp_dir / "board.kicad_pcb").write_text("(kicad_pcb)\n", encoding="utf-8")
+            (tmp_dir / "board.kicad_dru").write_text(
+                DRU_FILE.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            proc = subprocess.run(
+                [sys.executable, str(PCB_SCRIPT), "--output", str(tmp_dir)],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("stale or missing: board.kicad_pcb", proc.stderr)
+
+    def test_missing_netlist_reports_clean_error(self):
+        proc = subprocess.run(
+            [sys.executable, str(PCB_SCRIPT), "--netlist", "/nonexistent/board.net"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("ERROR:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_dynamic_a1_spare_reassignment_to_expanded_j11_routes_cleanly(self):
+        """Simulate moving 12 spare pins from J10 onto an expanded 2x17 J11 header."""
+        src = NETLIST_FILE.read_text(encoding="utf-8")
+        # J11 is the sole 2x05 header; expand it to 2x17, drop J10's (comp ...), and remap J10 pins onto J11 pins 11..34
+        self.assertIn("PinHeader_2x05_P2.54mm_Vertical", src)
+        mutated = src.replace(
+            "PinHeader_2x05_P2.54mm_Vertical", "PinHeader_2x17_P2.54mm_Vertical"
+        )
+        j10_start = mutated.index('(comp\n\t\t\t(ref "J10")')
+        j10_block = block(mutated, j10_start)
+        mutated = mutated[:j10_start] + mutated[j10_start + len(j10_block) :]
+
+        def _remap_j10_node(match: re.Match[str]) -> str:
+            old_pin = int(match.group(1))
+            new_pin = old_pin + 10
+            return f'(ref "J11") (pin "{new_pin}")'
+
+        mutated, remapped_nodes = re.subn(
+            r'\(ref "J10"\)\s*\(pin "(\d+)"\)', _remap_j10_node, mutated
+        )
+        self.assertEqual(remapped_nodes, 24)
+        with tempfile.TemporaryDirectory() as tmp:
+            mut_net = Path(tmp) / "board_a1.net"
+            mut_net.write_text(mutated, encoding="utf-8")
+            out = bp.generate(netlist_path=mut_net)
+            self.assertTrue(
+                "PinHeader_2x17_P2.54mm_Vertical" in out["board.kicad_pcb"],
+                "expanded PinHeader_2x17_P2.54mm_Vertical missing from generated PCB",
+            )
+            self.assertFalse(
+                '(property "Reference" "J10"' in out["board.kicad_pcb"],
+                "removed J10 should not appear in generated PCB",
+            )
+
+
+class StackupAndPlacementTest(unittest.TestCase):
+    """Verify 4-layer stack-up, 240x180 mm outline, 164 components, J1, and SMAs."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pcb = get_pcb()
+
+    def test_four_layer_stackup_and_enig_finish(self):
+        layers_blk = _child(self.pcb.tree, "layers")
+        self.assertIsNotNone(layers_blk)
+        cu_layers = [
+            item[1]
+            for item in layers_blk[1:]
+            if isinstance(item, list) and len(item) >= 3 and item[1].endswith(".Cu")
+        ]
+        self.assertEqual(cu_layers, ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"])
+
+        setup_blk = _child(self.pcb.tree, "setup")
+        stackup = _child(setup_blk, "stackup")
+        self.assertIsNotNone(stackup)
+        self.assertEqual(value(stackup, "copper_finish"), "ENIG")
+        thickness = sum(
+            float(value(lyr, "thickness"))
+            for lyr in find_all(stackup, "layer")
+            if value(lyr, "thickness") is not None
+        )
+        self.assertAlmostEqual(thickness, 1.61, delta=0.05)
+
+    def test_board_outline_is_240_by_180_mm(self):
+        edge_rects = [
+            r
+            for r in find_all(self.pcb.tree, "gr_rect")
+            if value(r, "layer") == "Edge.Cuts"
+        ]
+        self.assertEqual(len(edge_rects), 1)
+        x0, y0 = _xy(edge_rects[0], "start")
+        x1, y1 = _xy(edge_rects[0], "end")
+        self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
+
+    def test_all_164_components_are_placed_inside_board_outline(self):
+        self.assertEqual(
+            set(self.pcb.footprints.keys()), set(self.pcb.netlist.components.keys())
+        )
+        self.assertEqual(len(self.pcb.footprints), 164)
+        dnp_refs = {
+            ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
+        }
+        self.assertEqual(dnp_refs, {f"U{n}" for n in range(10, 21)})
+        for ref, fp in self.pcb.footprints.items():
+            self.assertGreater(fp["x"], 2.0, ref)
+            self.assertLess(fp["x"], 238.0, ref)
+            self.assertGreater(fp["y"], 2.0, ref)
+            self.assertLess(fp["y"], 178.0, ref)
+
+    def test_mezzanine_j1_has_70_unshorted_04mm_pitch_pads(self):
+        j1 = self.pcb.footprints["J1"]
+        self.assertEqual(
+            j1["fp_id"],
+            "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02",
+        )
+        pads_by_num = {int(p["num"]): p for p in j1["pads"] if p["num"].isdigit()}
+        self.assertEqual(set(pads_by_num.keys()), set(range(1, 71)))
+        for row_start in (1, 36):
+            for pin in range(row_start, row_start + 34):
+                p_a = pads_by_num[pin]
+                p_b = pads_by_num[pin + 1]
+                self.assertAlmostEqual(p_a["w"], 0.20, places=3)
+                self.assertAlmostEqual(p_a["h"], 0.70, places=3)
+                dx = abs(p_b["wx"] - p_a["wx"])
+                self.assertAlmostEqual(dx, 0.40, places=3)
+                edge_gap = dx - (p_a["w"] + p_b["w"]) / 2
+                self.assertAlmostEqual(edge_gap, 0.20, places=3)
+
+    def test_seven_50_ohm_sma_jacks_placed_on_expected_nets_and_never_on_guarded_bus(self):
+        sma_fps = [
+            fp
+            for fp in self.pcb.footprints.values()
+            if fp["fp_id"] == "Connector_Coaxial:SMA_Amphenol_132134_Vertical"
+        ]
+        self.assertEqual(len(sma_fps), 7)
+        sma_sig_nets = set()
+        for fp in sma_fps:
+            pads_by_num = {p["num"]: p for p in fp["pads"]}
+            sig_net = pads_by_num["1"]["net"]
+            sma_sig_nets.add(sig_net)
+            self.assertNotIn(sig_net, bp.GUARDED_SET)
+            self.assertEqual(pads_by_num["2"]["net"], "GND")
+        self.assertEqual(
+            sma_sig_nets,
+            {
+                "CLK_H",
+                "RO_OUT_H",
+                "VPP_SRC",
+                "VPROG_SRC",
+                "PUMP_PROT",
+                "IREF",
+                "VCLAMP",
+            },
+        )
+
+
+class NetlistParityAndContinuityTest(unittest.TestCase):
+    """Verify schematic-to-PCB netlist round-trip parity, 0 unrouted nets, and 0 shorts."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pcb = get_pcb()
+
+    def test_pcb_pad_assignments_match_schematic_netlist_100_percent(self):
+        expected: dict[tuple[str, str], str] = {}
+        for net_name, nodes in self.pcb.netlist.nets.items():
+            for ref, pin in nodes:
+                if (ref, pin) == ("J1", "MP"):
+                    # Upstream schematic symbol carries grounded MP; physical 70DS has 70 pins only.
+                    continue
+                expected[(ref, pin)] = net_name
+
+        actual: dict[tuple[str, str], str] = {}
+        for p in self.pcb.pads:
+            if not p["num"] or not p["cu_layers"]:
+                continue
+            key = (p["ref"], p["num"])
+            if key in actual:
+                self.assertEqual(actual[key], p["net"], f"inconsistent multi-pad {key}")
+            actual[key] = p["net"]
+
+        self.assertEqual(set(expected.keys()), set(actual.keys()))
+        for key, exp_net in expected.items():
+            self.assertEqual(actual[key], exp_net, f"net mismatch on {key}")
+
+        pcb_net_names = {n for n in self.pcb.nets_by_id.values() if n}
+        self.assertEqual(pcb_net_names, set(self.pcb.netlist.nets.keys()))
+
+    def test_reexported_ipcd356_netlist_matches_schematic_netlist(self):
+        d356_file = FAB_DIR / "board.d356"
+        self.assertTrue(d356_file.is_file(), "missing board/fab/board.d356")
+        d356_pads = parse_ipcd356_pads(d356_file)
+
+        expected: dict[tuple[str, str], str] = {}
+        for net_name, nodes in self.pcb.netlist.nets.items():
+            for ref, pin in nodes:
+                if (ref, pin) == ("J1", "MP"):
+                    continue
+                expected[(ref, pin)] = net_name
+
+        self.assertEqual(set(d356_pads.keys()), set(expected.keys()))
+        for key, exp_net in expected.items():
+            self.assertEqual(d356_pads[key], exp_net, f"IPC-D-356 mismatch on {key}")
+
+    def test_3d_copper_continuity_has_zero_unrouted_nets_and_zero_shorts(self):
+        """Union-find over pads, segments, vias, and In1.Cu GND plane verifies physical routing."""
+        # 1. Verify every multi-pin net is physically connected into 1 copper component
+        by_net_pads: dict[str, list[dict]] = {}
+        for p in self.pcb.pads:
+            if p["net"] and p["cu_layers"]:
+                by_net_pads.setdefault(p["net"], []).append(p)
+        by_net_segs: dict[str, list[dict]] = {}
+        for s in self.pcb.segments:
+            if s["net"]:
+                by_net_segs.setdefault(s["net"], []).append(s)
+        by_net_vias: dict[str, list[dict]] = {}
+        for v in self.pcb.vias:
+            if v["net"]:
+                by_net_vias.setdefault(v["net"], []).append(v)
+
+        gnd_poly = self.pcb.gnd_fill_poly
+        self.assertGreater(len(gnd_poly), 4, "missing In1.Cu GND filled_polygon")
+
+        for net_name, pads in sorted(by_net_pads.items()):
+            if len(pads) <= 1:
+                continue
+            segs = by_net_segs.get(net_name, [])
+            vias = by_net_vias.get(net_name, [])
+            # Node indices:
+            #   0 .. len(pads)-1 : pads
+            #   P .. P+len(segs)-1 : segments
+            #   P+S .. P+S+len(vias)-1 : vias
+            #   P+S+V (for GND only): In1.Cu GND zone
+            p_off = 0
+            s_off = len(pads)
+            v_off = s_off + len(segs)
+            z_idx = v_off + len(vias)
+            total = z_idx + (1 if net_name == "GND" else 0)
+            parent = list(range(total))
+
+            def find(x: int) -> int:
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+
+            def union(a: int, b: int) -> None:
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    parent[ra] = rb
+
+            # Connect THT pads and vias on In1.Cu to GND zone when inside filled_polygon
+            if net_name == "GND":
+                for i, p in enumerate(pads):
+                    if "In1.Cu" in p["cu_layers"] and bp.point_in_poly(
+                        p["wx"], p["wy"], gnd_poly
+                    ):
+                        union(p_off + i, z_idx)
+                for k, v in enumerate(vias):
+                    if bp.point_in_poly(v["x"], v["y"], gnd_poly):
+                        union(v_off + k, z_idx)
+
+            # Pad <-> segment
+            for i, p in enumerate(pads):
+                px0, px1 = p["wx"] - p["w"] / 2 - 0.02, p["wx"] + p["w"] / 2 + 0.02
+                py0, py1 = p["wy"] - p["h"] / 2 - 0.02, p["wy"] + p["h"] / 2 + 0.02
+                p_lyrs = set(p["cu_layers"])
+                for j, s in enumerate(segs):
+                    if s["layer"] not in p_lyrs:
+                        continue
+                    r = s["w"] / 2
+                    if (
+                        px0 - r <= s["x1"] <= px1 + r
+                        and py0 - r <= s["y1"] <= py1 + r
+                    ) or (
+                        px0 - r <= s["x2"] <= px1 + r
+                        and py0 - r <= s["y2"] <= py1 + r
+                    ):
+                        union(p_off + i, s_off + j)
+                for k, v in enumerate(vias):
+                    vr = v["size"] / 2
+                    if px0 - vr <= v["x"] <= px1 + vr and py0 - vr <= v["y"] <= py1 + vr:
+                        union(p_off + i, v_off + k)
+
+            # Via <-> segment (any copper layer)
+            for k, v in enumerate(vias):
+                vr2 = (v["size"] / 2 + 0.02) ** 2
+                for j, s in enumerate(segs):
+                    if (
+                        bp.seg_dist_sq(
+                            s["x1"], s["y1"], s["x2"], s["y2"], v["x"], v["y"]
+                        )
+                        <= (math.sqrt(vr2) + s["w"] / 2) ** 2
+                    ):
+                        union(v_off + k, s_off + j)
+
+            # Segment <-> segment on same layer (spatial bucket by 5 mm cell for O(N) speed)
+            by_lyr_bucket: dict[tuple[str, int, int], list[int]] = {}
+            for j, s in enumerate(segs):
+                bx0 = int(math.floor((min(s["x1"], s["x2"]) - s["w"]) / 5.0))
+                bx1 = int(math.floor((max(s["x1"], s["x2"]) + s["w"]) / 5.0))
+                by0 = int(math.floor((min(s["y1"], s["y2"]) - s["w"]) / 5.0))
+                by1 = int(math.floor((max(s["y1"], s["y2"]) + s["w"]) / 5.0))
+                seen = set()
+                for bx in range(bx0, bx1 + 1):
+                    for by in range(by0, by1 + 1):
+                        cell = (s["layer"], bx, by)
+                        for other in by_lyr_bucket.get(cell, ()):
+                            if other not in seen:
+                                seen.add(other)
+                                so = segs[other]
+                                tol = (s["w"] + so["w"]) / 2 + 0.01
+                                if (
+                                    bp.seg_seg_dist(
+                                        s["x1"],
+                                        s["y1"],
+                                        s["x2"],
+                                        s["y2"],
+                                        so["x1"],
+                                        so["y1"],
+                                        so["x2"],
+                                        so["y2"],
+                                    )
+                                    <= tol
+                                ):
+                                    union(s_off + j, s_off + other)
+                        by_lyr_bucket.setdefault(cell, []).append(j)
+
+            pad_roots = {find(p_off + i) for i in range(len(pads))}
+            self.assertEqual(
+                len(pad_roots),
+                1,
+                f"unrouted net {net_name}: {len(pad_roots)} disconnected pad islands across {len(pads)} pads",
+            )
+
+        # 2. Verify zero cross-net copper shorts across all segments on the same layer
+        all_buckets: dict[tuple[str, int, int], list[int]] = {}
+        for idx, s in enumerate(self.pcb.segments):
+            if not s["net"]:
+                continue
+            bx0 = int(math.floor((min(s["x1"], s["x2"]) - s["w"]) / 4.0))
+            bx1 = int(math.floor((max(s["x1"], s["x2"]) + s["w"]) / 4.0))
+            by0 = int(math.floor((min(s["y1"], s["y2"]) - s["w"]) / 4.0))
+            by1 = int(math.floor((max(s["y1"], s["y2"]) + s["w"]) / 4.0))
+            checked = set()
+            for bx in range(bx0, bx1 + 1):
+                for by in range(by0, by1 + 1):
+                    cell = (s["layer"], bx, by)
+                    for o_idx in all_buckets.get(cell, ()):
+                        if o_idx in checked:
+                            continue
+                        checked.add(o_idx)
+                        so = self.pcb.segments[o_idx]
+                        if so["net"] == s["net"]:
+                            continue
+                        d = bp.seg_seg_dist(
+                            s["x1"],
+                            s["y1"],
+                            s["x2"],
+                            s["y2"],
+                            so["x1"],
+                            so["y1"],
+                            so["x2"],
+                            so["y2"],
+                        )
+                        edge_gap = d - (s["w"] + so["w"]) / 2
+                        self.assertGreaterEqual(
+                            edge_gap,
+                            0.145,
+                            f"short/clearance breach on {s['layer']} between {s['net']} and {so['net']}: {edge_gap:.3f} mm",
+                        )
+                    all_buckets.setdefault(cell, []).append(idx)
+
+
+class GuardedBusLayoutTest(unittest.TestCase):
+    """Verify dedicated North edge triaxials, F.Cu-only traces, 4-layer guard rings, mask opening, and plane keep-out."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pcb = get_pcb()
+
+    def test_nine_ptfe_triaxials_are_on_dedicated_north_edge(self):
+        triax_fps = [
+            fp
+            for fp in self.pcb.footprints.values()
+            if fp["fp_id"] == "board:Triax_PTFE"
+        ]
+        self.assertEqual(len(triax_fps), 9)
+        xs = sorted(fp["x"] for fp in triax_fps)
+        self.assertEqual(xs[0], 121.0)
+        self.assertEqual(xs[-1], 229.0)
+        for fp in triax_fps:
+            self.assertEqual(fp["y"], 16.0, fp["ref"])
+        j13 = self.pcb.footprints["J13"]
+        self.assertLessEqual(j13["y"], 20.0)
+
+    def test_guarded_signals_route_only_on_f_cu_with_zero_vias(self):
+        for gnet in bp.GUARDED_ORDER:
+            segs = [s for s in self.pcb.segments if s["net"] == gnet]
+            vias = [v for v in self.pcb.vias if v["net"] == gnet]
+            self.assertGreaterEqual(len(segs), 3, gnet)
+            self.assertEqual(
+                {s["layer"] for s in segs},
+                {"F.Cu"},
+                f"guarded signal {gnet} left F.Cu",
+            )
+            self.assertEqual(vias, [], f"guarded signal {gnet} must have 0 vias")
+
+    def test_continuous_four_layer_driven_guard_rings_and_stitching_vias(self):
+        for gnet in bp.GUARDED_ORDER:
+            shd = f"SHIELD_{gnet}"
+            segs = [s for s in self.pcb.segments if s["net"] == shd]
+            vias = [v for v in self.pcb.vias if v["net"] == shd]
+            layers_present = {s["layer"] for s in segs}
+            self.assertEqual(
+                layers_present,
+                {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"},
+                f"{shd} missing guard ring layer(s)",
+            )
+            self.assertGreaterEqual(
+                len(vias), 6, f"{shd} expected >= 6 guard stitching/bus vias"
+            )
+
+    def test_solder_mask_openings_over_guarded_corridor_on_top_and_bottom(self):
+        mask_lines = [
+            ln
+            for ln in find_all(self.pcb.tree, "gr_line")
+            if value(ln, "layer") in ("F.Mask", "B.Mask")
+        ]
+        f_mask = [ln for ln in mask_lines if value(ln, "layer") == "F.Mask"]
+        b_mask = [ln for ln in mask_lines if value(ln, "layer") == "B.Mask"]
+        self.assertGreaterEqual(len(f_mask), 9)
+        self.assertGreaterEqual(len(b_mask), 9)
+
+    def test_plane_and_signal_keepout_under_guarded_bus(self):
+        keepouts = [
+            z for z in self.pcb.zones if value(z, "name") == "guarded_bus_plane_keepout"
+        ]
+        self.assertEqual(len(keepouts), 1)
+        ko = keepouts[0]
+        layers_blk = _child(ko, "layers")
+        self.assertEqual(
+            set(layers_blk[1:]), {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}
+        )
+        keepout_cfg = _child(ko, "keepout")
+        self.assertIsNotNone(keepout_cfg)
+        self.assertEqual(value(keepout_cfg, "copperpour"), "not_allowed")
+        # Tracks and vias inside the polygon are restricted by the router exclusively to GUARDED_SET | SHIELD_NETS:
+
+        allowed_nets = bp.GUARDED_SET | bp.SHIELD_NETS
+        # Check no foreign track midpoints or vias enter GUARD_KEEPOUT_POLY
+        for s in self.pcb.segments:
+            if s["net"] in allowed_nets:
+                continue
+            mx = (s["x1"] + s["x2"]) / 2
+            my = (s["y1"] + s["y2"]) / 2
+            self.assertFalse(
+                bp.point_in_poly(mx, my, bp.GUARD_KEEPOUT_POLY),
+                f"non-guarded segment {s['net']} on {s['layer']} at ({mx}, {my}) inside guarded keepout",
+            )
+        for v in self.pcb.vias:
+            if v["net"] in allowed_nets:
+                continue
+            self.assertFalse(
+                bp.point_in_poly(v["x"], v["y"], bp.GUARD_KEEPOUT_POLY),
+                f"non-guarded via {v['net']} at ({v['x']}, {v['y']}) inside guarded keepout",
+            )
+        # Check In1.Cu GND filled_polygon vertices never enter the interior of GUARD_KEEPOUT_POLY
+        for gx, gy in self.pcb.gnd_fill_poly:
+            self.assertFalse(
+                121.0 < gx < 231.0 and 14.0 < gy < 65.0,
+                f"In1.Cu GND plane vertex ({gx}, {gy}) entered guarded corridor",
+            )
+
+
+class HighVoltageLayoutTest(unittest.TestCase):
+    """Verify opposite-edge South HV placement, die-side resistors, screen trace, and >= 0.50 mm clearances."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pcb = get_pcb()
+
+    def test_hv_program_connectors_and_smas_on_opposite_south_edge(self):
+        north_triax_y = max(
+            fp["y"]
+            for fp in self.pcb.footprints.values()
+            if fp["fp_id"] == "board:Triax_PTFE"
+        )
+        for ref in ("J3", "J4", "J5", "J32", "J33", "J34"):
+            fp = self.pcb.footprints[ref]
+            self.assertEqual(fp["y"], 167.0, ref)
+            self.assertGreater(fp["y"] - north_triax_y, 145.0, ref)
+
+    def test_die_side_series_resistors_sit_immediately_south_of_j1(self):
+        j1 = self.pcb.footprints["J1"]
+        for die_net, prot_net in (("VPP", "VPP_PROT"), ("PUMP_OUT", "PUMP_PROT")):
+            res_refs = bnc.two_pin_between(self.pcb.netlist, "R", die_net, prot_net)
+            self.assertEqual(len(res_refs), 1, die_net)
+            r_fp = self.pcb.footprints[res_refs[0]]
+            dist = math.hypot(r_fp["x"] - j1["x"], r_fp["y"] - j1["y"])
+            self.assertLessEqual(dist, 20.0, f"{res_refs[0]} too far from J1: {dist:.1f} mm")
+            die_segs = [s for s in self.pcb.segments if s["net"] == die_net]
+            die_vias = [v for v in self.pcb.vias if v["net"] == die_net]
+            self.assertEqual({s["layer"] for s in die_segs}, {"F.Cu"}, die_net)
+            self.assertEqual(die_vias, [], die_net)
+            total_len = sum(
+                math.hypot(s["x2"] - s["x1"], s["y2"] - s["y1"]) for s in die_segs
+            )
+            self.assertLess(total_len, 28.0, f"{die_net} die stub too long: {total_len:.1f} mm")
+
+    def test_grounded_screen_trace_and_no_hv_copper_in_north_sector(self):
+        screen_segs = [
+            s
+            for s in self.pcb.segments
+            if s["net"] == "GND"
+            and s["layer"] == "F.Cu"
+            and abs(s["y1"] - 74.0) < 1e-3
+            and abs(s["y2"] - 74.0) < 1e-3
+            and abs(s["x2"] - s["x1"]) >= 12.0
+        ]
+        self.assertGreaterEqual(len(screen_segs), 1)
+        for s in self.pcb.segments:
+            if s["net"] in bp.HV_ALL_NETS:
+                self.assertGreaterEqual(min(s["y1"], s["y2"]), 75.0, s)
+        for v in self.pcb.vias:
+            if v["net"] in bp.HV_ALL_NETS:
+                self.assertGreaterEqual(v["y"], 75.0, v)
+
+    def test_dru_and_geometric_hv_clearance_at_least_050_mm(self):
+        dru_text = DRU_FILE.read_text(encoding="utf-8")
+        self.assertIn("hv_20v_ipc2221_clearance", dru_text)
+        self.assertIn("(constraint clearance (min 0.50mm))", dru_text)
+        for hv_net in bp.HV_ALL_NETS:
+            self.assertIn(f"A.NetName == '{hv_net}'", dru_text)
+
+        fx0, fy0, fx1, fy1 = bp.J1_FANOUT_RULE_BOX
+
+        def in_j1_box(x: float, y: float) -> bool:
+            return fx0 <= x <= fx1 and fy0 <= y <= fy1
+
+        hv_segs = [
+            s
+            for s in self.pcb.segments
+            if s["net"] in bp.HV_ALL_NETS
+            and not (in_j1_box(s["x1"], s["y1"]) and in_j1_box(s["x2"], s["y2"]))
+        ]
+        self.assertGreater(len(hv_segs), 15)
+
+        for hs in hv_segs:
+            # Against all foreign segments on same layer outside J1 fanout rule box
+            for os_seg in self.pcb.segments:
+                if os_seg["net"] == hs["net"] or os_seg["layer"] != hs["layer"]:
+                    continue
+                if in_j1_box(os_seg["x1"], os_seg["y1"]) and in_j1_box(
+                    os_seg["x2"], os_seg["y2"]
+                ):
+                    continue
+                d = bp.seg_seg_dist(
+                    hs["x1"],
+                    hs["y1"],
+                    hs["x2"],
+                    hs["y2"],
+                    os_seg["x1"],
+                    os_seg["y1"],
+                    os_seg["x2"],
+                    os_seg["y2"],
+                )
+                gap = d - (hs["w"] + os_seg["w"]) / 2
+                self.assertGreaterEqual(
+                    gap,
+                    0.495,
+                    f"HV clearance < 0.50 mm on {hs['layer']} between {hs['net']} and {os_seg['net']}: {gap:.3f} mm",
+                )
+            # Against all foreign vias outside J1 fanout rule box
+            for ov in self.pcb.vias:
+                if ov["net"] == hs["net"] or in_j1_box(ov["x"], ov["y"]):
+                    continue
+                d = math.sqrt(
+                    bp.seg_dist_sq(
+                        hs["x1"], hs["y1"], hs["x2"], hs["y2"], ov["x"], ov["y"]
+                    )
+                )
+                gap = d - hs["w"] / 2 - ov["size"] / 2
+                self.assertGreaterEqual(
+                    gap,
+                    0.495,
+                    f"HV-to-via clearance < 0.50 mm between {hs['net']} and {ov['net']}: {gap:.3f} mm",
+                )
+
+
+class FabricationOutputsTest(unittest.TestCase):
+    """Verify committed DRC report, Gerbers, Excellon drills, BOM, CPL, and PDFs."""
+
+    def test_committed_drc_report_has_zero_violations_and_zero_unconnected(self):
+        rpt = (FAB_DIR / "board-drc.rpt").read_text(encoding="utf-8")
+        self.assertIn("** Found 0 DRC violations **", rpt)
+        self.assertIn("** Found 0 unconnected pads **", rpt)
+        self.assertIn("** Found 0 Footprint errors **", rpt)
+
+    def test_gerbers_and_drill_files_exist_and_are_non_empty(self):
+        expected_gerbers = (
+            "board-F_Cu.gtl",
+            "board-In1_Cu.g1",
+            "board-In2_Cu.g2",
+            "board-B_Cu.gbl",
+            "board-F_Paste.gtp",
+            "board-B_Paste.gbp",
+            "board-F_Silkscreen.gto",
+            "board-B_Silkscreen.gbo",
+            "board-F_Mask.gts",
+            "board-B_Mask.gbs",
+            "board-Edge_Cuts.gm1",
+            "board-job.gbrjob",
+        )
+        for name in expected_gerbers:
+            path = FAB_DIR / "gerbers" / name
+            self.assertTrue(path.is_file(), f"missing Gerber {name}")
+            self.assertGreater(path.stat().st_size, 200, f"empty Gerber {name}")
+
+        for drl in ("board-PTH.drl", "board-NPTH.drl"):
+            path = FAB_DIR / drl
+            self.assertTrue(path.is_file(), f"missing drill file {drl}")
+            self.assertIn("M48", path.read_text(encoding="utf-8"))
+
+        for pdf in (
+            FAB_DIR / "board-PTH-drl_map.pdf",
+            FAB_DIR / "board-NPTH-drl_map.pdf",
+            FAB_DIR / "board-pcb.pdf",
+            SCH_PDF_FILE,
+        ):
+            self.assertTrue(pdf.is_file(), f"missing PDF {pdf}")
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"), f"invalid PDF {pdf}")
+
+    def test_bom_and_pick_and_place_csvs_include_populated_parts_and_exclude_dnp(self):
+        with (FAB_DIR / "board-bom.csv").open(encoding="utf-8", newline="") as f:
+            bom_rows = list(csv.DictReader(f))
+        self.assertGreater(len(bom_rows), 40)
+        bom_refs_text = ",".join(row["Refs"] for row in bom_rows)
+        for must_have in ("J1", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
+            self.assertRegex(bom_refs_text, rf"\b{must_have}\b")
+        for dnp_ref in (f"U{n}" for n in range(10, 21)):
+            self.assertNotRegex(bom_refs_text, rf"\b{dnp_ref}\b")
+
+        with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
+            pos_rows = list(csv.DictReader(f))
+        pos_refs = {row["Ref"] for row in pos_rows}
+        # 164 total - 11 DNP translators - 17 TP_Pad test points (exclude_from_pos_files in KiCad standard library) = 136
+        self.assertEqual(len(pos_refs), 136)
+        for must_have in ("J1", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
+            self.assertIn(must_have, pos_refs)
+        for dnp_ref in (f"U{n}" for n in range(10, 21)):
+            self.assertNotIn(dnp_ref, pos_refs)
+
+
+if __name__ == "__main__":
+    unittest.main()

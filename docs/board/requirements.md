@@ -106,12 +106,15 @@ header pin.
 
 - **Clock.** The controller generates `CLK`. The template's timing constraint
   is 25 MHz (`CLOCK_PERIOD` in `librelane/config.yaml`). A jumper takes `CLK`
-  from a header pin instead, for an external clock.
+  from a header pin or a parallel 50 Ω SMA coaxial jack instead, for a
+  low-jitter external clock.
 - **Safe defaults without firmware.** The four selects are pulled up to the
   die's I/O supply on the board and `RST_N` is pulled down, so the die sees
   every select high and reset asserted whenever the controller is unpowered,
   held in reset or faulted. #12's safe defaults then hold on the board too.
-- **`RO_OUT`** goes to a timer input of the controller for frequency counting.
+- **`RO_OUT`** goes to a timer input of the controller for frequency counting,
+  and its buffered header branch also feeds a 50 Ω SMA coaxial jack for a
+  bench frequency counter or oscilloscope.
 - **`SPI_MISO`** is driven only by the selected block; the others release it.
 - **Bench drive.** A series jumper on each controller-driven line lets the
   bench drive it instead of the controller. Each line has a series resistor and
@@ -168,7 +171,9 @@ Who must answer: #2.
 
 ## High-voltage program paths
 
-Three paths. Each has its own connector, and none has a 0.1" header pin.
+Three paths. Each has its own screw-terminal connector and a parallel 50 Ω SMA
+coaxial jack (rated ≥ 335 Vrms, well above the 20 V maximum) for shielded bench
+SMU or scope cables, and none has a 0.1" header pin.
 
 | Net | Role | Voltage and current today | Source |
 |---|---|---|---|
@@ -275,8 +280,11 @@ separately and does not replace any of these.
 - Silkscreen names are the pad table's net names. A spare is labelled with its
   mezzanine pin number until the pad table names it.
 - Test points on each supply net, on ground and on each program path.
-- The guarded bus has no header (leakage). The program paths have no header
-  (voltage).
+- Analog reference and bias lines on the antifuse/analog header (`IREF`,
+  `VCLAMP`, and named external current/bias inputs when assigned) may carry a
+  parallel 50 Ω SMA coaxial jack for shielded bench SMU drive.
+- The guarded bus has no header and no SMA connector (leakage; PTFE triaxial
+  only). The program paths have no 0.1" header (voltage).
 
 ## Environment
 

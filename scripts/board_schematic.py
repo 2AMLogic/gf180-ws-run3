@@ -73,6 +73,9 @@ RAIL_NET = "5V_RAIL"
 USB_NET = "VUSB"
 
 ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
+CONTROL_COAX_LINES = ("CLK", "RO_OUT")
+ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
+SMA_REF_START = 30
 
 CONTROL_LINES = (
     ("CLK", "out", "6"),
@@ -147,6 +150,7 @@ FP = {
     "temp": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
     "lvc": "Package_TO_SOT_SMD:SOT-23-6",
     "inductor": "Inductor_SMD:L_Bourns_SRN6045TA",
+    "sma": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
     "teensy": "board:Teensy_4.1_Socket",
     "triax": "board:Triax_PTFE",
 }
@@ -613,6 +617,20 @@ def header_connector(sheet, ref, value, lib_id, footprint, signals, function="")
     return sheet.connector(lib_id, ref, value, footprint, nets, function)
 
 
+def coax_jack(sheet, ref, value, signal_net, function=""):
+    """50 ohm vertical SMA coaxial jack with centre on ``signal_net`` and shell on ground."""
+    return sheet.symbol(
+        "board:Conn_Coaxial",
+        ref,
+        value,
+        FP["sma"],
+        {"1": signal_net, "2": GROUND_NET},
+        function=function,
+        datasheet="https://www.amphenolrf.com/132134.html",
+        description="50 ohm SMA female vertical through-hole coaxial jack",
+    )
+
+
 def build(rows, grounds):
     pin_to_net = mezzanine_nets(rows, grounds)
     all_nets = set(pin_to_net.values())
@@ -811,7 +829,8 @@ def build(rows, grounds):
         )
 
     headers.heading(
-        "J8: the 11 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply."
+        "J8: the 11 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply. "
+        "CLK and RO_OUT also carry parallel 50 ohm SMA coaxial jacks on their protected header branches."
     )
     header_connector(
         headers,
@@ -822,6 +841,16 @@ def build(rows, grounds):
         [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES] + [None],
         "The 11 control lines, ground opposite each, at the die's I/O voltage",
     )
+    sma_next = SMA_REF_START
+    for net in CONTROL_COAX_LINES:
+        coax_jack(
+            headers,
+            f"J{sma_next}",
+            f"SMA_{net}",
+            f"{net}{HEADER_NET_SUFFIX}",
+            f"50 ohm SMA coaxial jack on {net}{HEADER_NET_SUFFIX} (behind series resistor and ESD protection)",
+        )
+        sma_next += 1
     headers.heading(
         "J9, J10: every unassigned signal pad. Spares carry no ESD part or series resistor until the pad table names them."
     )
@@ -830,9 +859,10 @@ def build(rows, grounds):
     for index, (size, count) in enumerate(
         split_header_positions(len(spare_nets), SPARE_HEADER_SIZES)
     ):
+        spare_ref = f"J{9 + index}" if index < 2 else f"J{12 + index}"
         header_connector(
             headers,
-            f"J{9 + index}",
+            spare_ref,
             f"Spare_header_{index + 1}",
             f"board:Conn_02x{size:02d}_Odd_Even",
             FP[f"hdr_2x{size}"],
@@ -854,6 +884,21 @@ def build(rows, grounds):
     )
     for net in ANTIFUSE_HEADER_NETS:
         headers.test_point(net)
+    analog_coax_present = [net for net in ANALOG_COAX_NETS if net in all_nets]
+    if analog_coax_present:
+        headers.heading(
+            "50 ohm SMA coaxial jacks in parallel with analog reference and bias lines for shielded bench SMU cables."
+        )
+    sma_program_base = sma_next
+    sma_analog_base = sma_program_base + 3
+    for offset, net in enumerate(analog_coax_present):
+        coax_jack(
+            headers,
+            f"J{sma_analog_base + offset}",
+            f"SMA_{net}",
+            net,
+            f"50 ohm SMA coaxial jack for shielded bench SMU connection to {net}",
+        )
     headers.heading(
         "Test points on each supply net, on ground and on each program path. The PUMP_OUT test point sits behind its series resistor."
     )
@@ -1146,6 +1191,13 @@ def build(rows, grounds):
             [f"{net}_SRC", GROUND_NET],
             function=f"{net} source connector: external source with its own current limit",
         )
+        coax_jack(
+            program,
+            f"J{sma_program_base + index}",
+            f"SMA_{net}",
+            f"{net}_SRC",
+            f"{net} 50 ohm SMA coaxial source jack in parallel with J{3 + index}",
+        )
         if die_side:
             program.resistor(
                 net,
@@ -1246,6 +1298,13 @@ def build(rows, grounds):
         FP["term2"],
         [PUMP_PROTECTED, GROUND_NET],
         function="PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven",
+    )
+    coax_jack(
+        program,
+        f"J{sma_program_base + 2}",
+        "SMA_PUMP_OUT",
+        PUMP_PROTECTED,
+        "PUMP_OUT 50 ohm SMA coaxial monitor jack in parallel with J5, behind the series resistor; never driven",
     )
     program.heading(
         "ESD protection for the bare high-voltage pads: a low-leakage TVS from VPP and PUMP_OUT to ground, "

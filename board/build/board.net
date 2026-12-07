@@ -1,9 +1,9 @@
 (export
 	(version "E")
 	(design
-		(source "/home/ubuntu/GitHub/gf180-ws-run3/.loom/worktrees/issue-11/board/board.kicad_sch")
-		(date "2026-12-06T17:51:59")
-		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
+		(source "/Users/rwalters/.gemini/antigravity-cli/worktrees/47f8093c-8e32-4488-8b0b-dd3e2e2a5e96/subagent-Test-Board-PCB-Layout-Builder-self-cd71227a/board/board.kicad_sch")
+		(date "2026-12-07T14:08:24")
+		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
 			(name "/")
@@ -1562,6 +1562,246 @@
 			)
 		)
 		(comp
+			(ref "J30")
+			(value "SMA_CLK")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "50 ohm SMA coaxial jack on CLK_H (behind series resistor and ESD protection)")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "50 ohm SMA coaxial jack on CLK_H (behind series resistor and ESD protection)")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "f4765a35-3000-5df5-b613-c8e02a3ae003")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J31")
+			(value "SMA_RO_OUT")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "50 ohm SMA coaxial jack on RO_OUT_H (behind series resistor and ESD protection)")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "50 ohm SMA coaxial jack on RO_OUT_H (behind series resistor and ESD protection)")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "79f37eb4-57ba-507b-979d-88d04cbc18dd")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J35")
+			(value "SMA_IREF")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "50 ohm SMA coaxial jack for shielded bench SMU connection to IREF")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "50 ohm SMA coaxial jack for shielded bench SMU connection to IREF")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "8869cf86-97c5-519a-b4c2-f32418db1bc5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J36")
+			(value "SMA_VCLAMP")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "50 ohm SMA coaxial jack for shielded bench SMU connection to VCLAMP")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "50 ohm SMA coaxial jack for shielded bench SMU connection to VCLAMP")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "3e2e2377-c901-5b16-a47a-9658a07a4ffb")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "TP1")
 			(value "VDDH_I")
 			(footprint "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm")
@@ -3011,6 +3251,186 @@
 			)
 		)
 		(comp
+			(ref "J32")
+			(value "SMA_VPP")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "VPP 50 ohm SMA coaxial source jack in parallel with J3")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "VPP 50 ohm SMA coaxial source jack in parallel with J3")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "c8b79f5b-58bf-5b79-ac72-196b8542483c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J33")
+			(value "SMA_VPROG")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "VPROG 50 ohm SMA coaxial source jack in parallel with J4")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "VPROG 50 ohm SMA coaxial source jack in parallel with J4")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "8aa0cfe7-408f-52c1-8c6d-631e38301b1f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J34")
+			(value "SMA_PUMP_OUT")
+			(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+			(datasheet "https://www.amphenolrf.com/132134.html")
+			(description "50 ohm SMA female vertical through-hole coaxial jack")
+			(fields
+				(field
+					(name "Function") "PUMP_OUT 50 ohm SMA coaxial monitor jack in parallel with J5, behind the series resistor; never driven")
+				(field
+					(name "Footprint") "Connector_Coaxial:SMA_Amphenol_132134_Vertical")
+				(field
+					(name "Datasheet") "https://www.amphenolrf.com/132134.html")
+				(field
+					(name "Description") "50 ohm SMA female vertical through-hole coaxial jack")
+			)
+			(libsource
+				(lib "board")
+				(part "Conn_Coaxial")
+				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(property
+				(name "Function")
+				(value "PUMP_OUT 50 ohm SMA coaxial monitor jack in parallel with J5, behind the series resistor; never driven")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "25eb3052-06d3-53dd-9f50-a0c15fd86b6d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "K1")
 			(value "Relay_SPDT_5V_VPP")
 			(footprint "Relay_THT:Relay_1-Form-C_Schrack-RYII_RM3.2mm")
@@ -4159,7 +4579,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "b6adbb6d-058b-51da-be19-76c2ee400cae" "bb0a4c5a-3576-57e1-b7d2-4602aa0d7c9f"
+			(tstamps "bb0a4c5a-3576-57e1-b7d2-4602aa0d7c9f" "b6adbb6d-058b-51da-be19-76c2ee400cae"
 				"5615e693-6aa7-509e-bedc-3d6e048c292d"
 			)
 			(units
@@ -11838,6 +12258,48 @@
 		)
 		(libpart
 			(lib "board")
+			(part "Conn_Coaxial")
+			(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			(footprints
+				(fp "*BNC*")
+				(fp "*SMA*")
+				(fp "*SMB*")
+				(fp "*SMC*")
+				(fp "*Cinch*")
+				(fp "*LEMO*")
+				(fp "*UMRF*")
+				(fp "*MCX*")
+				(fp "*U.FL*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "Conn_Coaxial")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "In")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "Ext")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "board")
 			(part "Conn_Triax")
 			(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			(fields
@@ -13564,6 +14026,12 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "J30")
+				(pin "1")
+				(pinfunction "In_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "J8")
 				(pin "1")
 				(pinfunction "Pin_1_1")
@@ -14757,6 +15225,48 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "J30")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J31")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J32")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J33")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J34")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J35")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J36")
+				(pin "2")
+				(pinfunction "Ext_2")
+				(pintype "passive")
+			)
+			(node
 				(ref "J4")
 				(pin "2")
 				(pinfunction "Pin_2_2")
@@ -15270,6 +15780,12 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "J35")
+				(pin "1")
+				(pinfunction "In_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "TP5")
 				(pin "1")
 				(pinfunction "1_1")
@@ -15382,6 +15898,12 @@
 				(ref "D19")
 				(pin "1")
 				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J34")
+				(pin "1")
+				(pinfunction "In_1")
 				(pintype "passive")
 			)
 			(node
@@ -15514,6 +16036,12 @@
 				(ref "D10")
 				(pin "1")
 				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J31")
+				(pin "1")
+				(pinfunction "In_1")
 				(pintype "passive")
 			)
 			(node
@@ -16697,6 +17225,12 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "J36")
+				(pin "1")
+				(pinfunction "In_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "TP4")
 				(pin "1")
 				(pinfunction "1_1")
@@ -17234,6 +17768,12 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "J32")
+				(pin "1")
+				(pinfunction "In_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "K1")
 				(pin "14")
 				(pinfunction "14_14")
@@ -17354,6 +17894,12 @@
 			(code "156")
 			(name "VPROG_SRC")
 			(class "Default")
+			(node
+				(ref "J33")
+				(pin "1")
+				(pinfunction "In_1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J4")
 				(pin "1")

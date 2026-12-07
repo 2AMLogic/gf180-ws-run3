@@ -340,8 +340,21 @@ class ProgramPathTest(unittest.TestCase):
             for ref, _pin in self.netlist.pins("PUMP_PROT")
         }
         self.assertEqual(
-            sorted(behind), ["Conn_01x02", "D_TVS", "R", "Relay_SPDT", "TestPoint"]
+            sorted(behind),
+            ["Conn_01x02", "Conn_Coaxial", "D_TVS", "R", "Relay_SPDT", "TestPoint"],
         )
+
+    def test_program_paths_and_clock_ro_carry_50_ohm_sma_jacks(self):
+        smas = self.netlist.find(part="Conn_Coaxial", footprint="SMA_")
+        sma_nets = sorted(self.netlist.net_of(ref, "1") for ref in smas)
+        self.assertEqual(
+            sma_nets,
+            ["CLK_H", "IREF", "PUMP_PROT", "RO_OUT_H", "VCLAMP", "VPP_SRC", "VPROG_SRC"],
+        )
+        for ref in smas:
+            self.assertEqual(self.netlist.net_of(ref, "2"), "GND", ref)
+            self.assertNotIn(self.netlist.net_of(ref, "1"), check.GUARDED_BUS)
+            self.assertNotIn(self.netlist.net_of(ref, "1"), ("VPP", "PUMP_OUT"))
 
     def test_pump_out_monitor_connector_is_behind_the_series_resistor(self):
         meters = [
