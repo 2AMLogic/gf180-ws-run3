@@ -50,9 +50,9 @@
       "path": "layout/jobs/precheck.sh",
       "source_path": "layout/jobs/precheck.sh",
       "kind": "edited",
-      "change": "comment text as above. Changed after the copy (2026-12-07, #2): default worker sizing uses 3 GiB per worker (measured peak 1.8 GiB) and raises the worker ceiling from 8 to 32 for 32-vCPU Spot instances",
+      "change": "comment text as above. Changed after the copy (2026-12-07, #2): default worker sizing uses 3 GiB per worker (measured peak 1.8 GiB), raises the worker ceiling from 8 to 32 for 32-vCPU Spot instances, and bumps default threads from 2 to 4 so KLayout.Density and long-tail single-deck KLayout.DRC sub-decks do not starve",
       "source_sha256": "b03839bb4d0c0fa5a362d99541c07724afc01583273295cfd998e91e940e3293",
-      "sha256": "61dc181777f23184cb5e681acdbfeb3d872834baeed67a2863040949205a5421"
+      "sha256": "fa1ae39060c0a205dde54a4d8fa64530debb88d6b4beb6f8e0ddb5a22c323e95"
     },
     {
       "path": "layout/jobs/build.sh",
