@@ -1,0 +1,153 @@
+"""Safe defaults: at power-up, after a USB disconnect, and after SAFE and PWR DOWN."""
+
+from __future__ import annotations
+
+import pytest
+from wsboard import SELECTS, NotReady, TransportError
+
+ALL_HIGH = dict.fromkeys(SELECTS, True)
+DISARMED = {"VPP": False, "VPROG": False}
+
+
+def select_levels(link):
+    return {name: link.hardware.level(f"CS_N_{name}") for name in SELECTS}
+
+
+def assert_safe(link):
+    hardware = link.hardware
+    assert select_levels(link) == ALL_HIGH
+    assert hardware.hv_armed == DISARMED
+    assert hardware.pump_shorted
+    assert hardware.level("SPI_SCLK") is False
+    assert hardware.level("SPI_MOSI") is False
+
+
+def assert_select_register_zero(link):
+    select = link.die.blocks["SEL"]
+    assert select.all_branches_open
+    assert (select.read(select.SEL0), select.read(select.SEL1)) == (0, 0)
+
+
+def test_safe_at_power_up(link, board):
+    assert_safe(link)
+    assert_select_register_zero(link)
+    hardware = link.hardware
+    assert hardware.level("DIE_EN") is False
+    assert hardware.level("RST_N") is False
+    assert hardware.clock_on is False
+    status = board.status()
+    assert not status.power_on and not status.clock_on and not status.sel_zero
+    assert status.selects_high == ALL_HIGH and status.hv_armed == DISARMED
+
+
+def arm_everything(board):
+    board.hv_arm("VPP")
+    board.hv_arm("VPROG")
+    board.pump_measure()
+
+
+def select_something(board):
+    board.select_register.commit(addr=0x155, meas_en=True, ro_en=True, ro_read=True)
+
+
+@pytest.mark.parametrize("clock_on", [True, False])
+def test_usb_disconnect_returns_to_the_safe_state(link, board, clock_on):
+    board.power_up()
+    select_something(board)
+    board.clock_on() if clock_on else board.clock_off()
+    arm_everything(board)
+    assert link.hardware.hv_armed == {"VPP": True, "VPROG": True}
+    assert not link.hardware.pump_shorted
+    assert not link.die.blocks["SEL"].all_branches_open
+
+    link.set_link(False)
+
+    assert_safe(link)
+    assert_select_register_zero(link)
+    assert link.hardware.clock_on is clock_on
+    assert link.hardware.level("DIE_EN") is True
+    with pytest.raises(TransportError):
+        board.status()
+    with pytest.raises(TransportError):
+        link.feed("*IDN?\n")
+
+    link.set_link(True)
+
+    status = board.status()
+    assert status.power_on and status.clock_on is clock_on and status.sel_zero
+    assert status.selects_high == ALL_HIGH
+    assert status.hv_armed == DISARMED and not status.pump_measuring
+    assert board.hv_state() == DISARMED and board.pump_measuring() is False
+    board.clock_on()
+    assert board.select_register.selection().all_branches_open
+    assert link.die.errors == [] and link.hardware.errors == []
+
+
+def test_a_partial_line_is_dropped_at_reconnect(link, board):
+    board.power_up()
+    assert link.feed("PWR") == []
+    link.set_link(False)
+    link.set_link(True)
+    assert link.feed("\n") == ["ERR 1 UNKNOWN COMMAND"]
+    assert board.power_on()
+
+
+def test_disconnect_while_unpowered_keeps_the_die_off(link, board):
+    link.set_link(False)
+    assert_safe(link)
+    assert link.hardware.level("DIE_EN") is False
+    link.set_link(True)
+    assert not board.power_on()
+
+
+def test_arming_needs_the_die_powered(link, board):
+    with pytest.raises(NotReady):
+        board.hv_arm("VPP")
+    assert board.hv_state() == DISARMED
+
+
+def test_safe_command(link, board):
+    board.power_up()
+    select_something(board)
+    arm_everything(board)
+    board.query("SAFE")
+    assert_safe(link)
+    assert_select_register_zero(link)
+    assert board.status().power_on
+    assert link.die.errors == [] and link.hardware.errors == []
+
+
+def test_power_down_is_safe(link, board):
+    board.power_up()
+    arm_everything(board)
+    board.power_down()
+    assert_safe(link)
+    hardware = link.hardware
+    assert hardware.level("DIE_EN") is False
+    assert hardware.level("RST_N") is False
+    assert hardware.clock_on is False
+    assert not board.power_on()
+
+
+def test_disarming_one_path_leaves_the_other(link, board):
+    board.power_up()
+    board.hv_arm("VPP")
+    board.hv_disarm("VPROG")
+    assert board.hv_state() == {"VPP": True, "VPROG": False}
+    assert link.hardware.hv_armed == {"VPP": True, "VPROG": False}
+    board.hv_disarm("VPP")
+    assert board.hv_state() == DISARMED
+    board.hv_arm("VPROG")
+    board.pump_short()
+    assert board.pump_measuring() is False and link.hardware.pump_shorted
+    assert board.hv_state() == {"VPP": False, "VPROG": True}
+
+
+def test_power_up_disarms_what_was_armed(link, board):
+    board.power_up()
+    select_something(board)
+    arm_everything(board)
+    board.power_down()
+    board.power_up()
+    assert_safe(link)
+    assert_select_register_zero(link)
