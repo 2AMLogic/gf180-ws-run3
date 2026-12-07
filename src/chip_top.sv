@@ -223,6 +223,12 @@ module chip_top #(
             .PAD (hv_PAD[IDX]) \
         );
 
+    `define INST_VPP_HV_PAD_DW2PS(INST_NAME, IDX) \
+        (* keep *) gf180mcu_ws_ip__vpp_hv_pad_dw2ps INST_NAME ( \
+            `PAD_PG_PORTS \
+            .PAD (hv_PAD[IDX]) \
+        );
+
     // 15 digital bidirectional pads (gf180mcu_fd_io__bi_24t)
     // South: south 3..8 (RO_OUT, READY, SPI_SCLK, SPI_MOSI, SPI_MISO, CS_N_AF)
     `INST_BIDIR_PAD(\bidir[0].pad ,  0)
@@ -270,10 +276,12 @@ module chip_top #(
     `INST_ANALOG_PAD(\bidir[29].pad , 16)
     `INST_ANALOG_PAD(\bidir[27].pad , 17)
 
-    // 9 bare above-3.3 V pads (gf180mcu_ws_ip__bare_hv_pad — no D3 clamp to 3.3 V DVDD):
-    // east 3..6 (VPP, VDDH_I, VDDH_II, VDDH_III), east 11..12 (VPROG, PUMP_OUT),
-    // north 13 (BLG_I_MON), north 15 (BLG_II), north 17 (BLG_III)
-    `INST_BARE_HV_PAD(\bidir[14].pad , 0)
+    // 9 above-3.3 V pads (no D3 clamp to 3.3 V DVDD):
+    // - east 3 (VPP): gf180mcu_ws_ip__vpp_hv_pad_dw2ps (bare HV pad + diode_dw2ps_06v0
+    //   negative-polarity junction to VSS substrate; #14, gf180-antifuse#797)
+    // - east 4..6 (VDDH_I..III), east 11..12 (VPROG, PUMP_OUT), north 13/15/17 (BLG_I_MON/II/III):
+    //   gf180mcu_ws_ip__bare_hv_pad (dw2ps dropped on PUMP_OUT per gf180-charge-pump#293)
+    `INST_VPP_HV_PAD_DW2PS(\bidir[14].pad , 0)
     `INST_BARE_HV_PAD(\bidir[15].pad , 1)
     `INST_BARE_HV_PAD(\bidir[16].pad , 2)
     `INST_BARE_HV_PAD(\bidir[17].pad , 3)
@@ -283,6 +291,7 @@ module chip_top #(
     `INST_BARE_HV_PAD(\bidir[28].pad , 7)
     `INST_BARE_HV_PAD(\bidir[26].pad , 8)
 
+    `undef INST_VPP_HV_PAD_DW2PS
     `undef INST_BARE_HV_PAD
     `undef INST_ANALOG_PAD
     `undef INST_BIDIR_PAD

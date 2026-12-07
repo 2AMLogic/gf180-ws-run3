@@ -63,6 +63,7 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_fd_io__bi_24t
 - gf180mcu_fd_io__asig_5p0
 - gf180mcu_ws_ip__bare_hv_pad
+- gf180mcu_ws_ip__vpp_hv_pad_dw2ps
 - gf180mcu_ws_ip__qrcode_id
 - gf180mcu_ws_ip__shuttle_id
 - gf180mcu_ws_ip__project_id
@@ -73,17 +74,23 @@ IGNORE_DISCONNECTED_MODULES:
 - charge_pump_5v_compact_macro
 - rf_char_block
 
-# Bare above-3.3 V bond pads (east 3..6 VPP/VDDH_I..III, east 11..12 VPROG/PUMP_OUT)
+# Above-3.3 V bond pads: VPP on east 3 uses vpp_hv_pad_dw2ps (#14);
+# east 4..6 (VDDH_I..III) and east 11..12 (VPROG, PUMP_OUT) use bare_hv_pad
 EXTRA_LEFS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/lef/gf180mcu_ws_ip__bare_hv_pad.lef
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/lef/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.lef
 EXTRA_GDS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/gds/gf180mcu_ws_ip__bare_hv_pad.gds
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/gds/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.gds
 EXTRA_VERILOG_MODELS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/vh/gf180mcu_ws_ip__bare_hv_pad.v
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/vh/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v
 EXTRA_LIBS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/lib/gf180mcu_ws_ip__bare_hv_pad.lib
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/lib/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.lib
 EXTRA_SPICE_MODELS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/spice/gf180mcu_ws_ip__bare_hv_pad.spice
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/spice/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.spice
 - dir::../ip/efuse_otp_ctrl/spice/efuse_otp_ctrl.spice
 - dir::../ip/efuse_otp_array/spice/efuse_otp_array.spice
 - dir::../ip/antifuse_macro/spice/antifuse_macro.spice
@@ -99,6 +106,7 @@ PAD_PLACE_IO_TERMINALS:
 - gf180mcu_fd_io__dvss/DVSS
 - gf180mcu_fd_io__dvdd/DVDD
 - gf180mcu_ws_ip__bare_hv_pad/PAD
+- gf180mcu_ws_ip__vpp_hv_pad_dw2ps/PAD
 
 # Clock
 CLOCK_PORT: clk_PAD

@@ -32,6 +32,7 @@ LIBRELANE_CONFIG = REPO_ROOT / "librelane" / "config.yaml"
 SLOT_YAML = REPO_ROOT / "librelane" / "slots" / "slot_1x1.yaml"
 PADS_CSV = REPO_ROOT / "floorplan" / "pads.csv"
 BARE_HV_DIR = REPO_ROOT / "ip" / "gf180mcu_ws_ip__bare_hv_pad"
+VPP_DW2PS_DIR = REPO_ROOT / "ip" / "gf180mcu_ws_ip__vpp_hv_pad_dw2ps"
 
 
 def parse_slot_1x1_defines(text: str) -> dict[str, int]:
@@ -94,11 +95,35 @@ class PadringRtlAndTableTest(unittest.TestCase):
     def test_chip_top_slot_1x1_instantiates_every_ring_position_with_expected_pad_cell(self):
         bidir_insts = re.findall(r"`INST_BIDIR_PAD\(\\(\S+)\.pad\s*,\s*(\d+)\)", self.chip_top_text)
         analog_insts = re.findall(r"`INST_ANALOG_PAD\(\\(\S+)\.pad\s*,\s*(\d+)\)", self.chip_top_text)
-        hv_insts = re.findall(r"`INST_BARE_HV_PAD\(\\(\S+)\.pad\s*,\s*(\d+)\)", self.chip_top_text)
+        vpp_dw2ps_insts = re.findall(r"`INST_VPP_HV_PAD_DW2PS\(\\(\S+)\.pad\s*,\s*(\d+)\)", self.chip_top_text)
+        bare_hv_insts = re.findall(r"`INST_BARE_HV_PAD\(\\(\S+)\.pad\s*,\s*(\d+)\)", self.chip_top_text)
+        hv_insts = vpp_dw2ps_insts + bare_hv_insts
 
         self.assertEqual(len(bidir_insts), self.defines["NUM_BIDIR_PADS"])
         self.assertEqual(len(analog_insts), self.defines["NUM_ANALOG_PADS"])
+        self.assertEqual(len(vpp_dw2ps_insts), 1)
+        self.assertEqual(len(bare_hv_insts), self.defines["NUM_HV_PADS"] - 1)
         self.assertEqual(len(hv_insts), self.defines["NUM_HV_PADS"])
+
+        # Only VPP (east 3, bidir[14]) uses gf180mcu_ws_ip__vpp_hv_pad_dw2ps (#14);
+        # PUMP_OUT (east 12, bidir[21]) and VDDH_I..III / VPROG stay bare_hv_pad.
+        self.assertEqual(
+            [
+                (
+                    inst,
+                    int(idx),
+                    self.by_instance[inst]["side"],
+                    self.by_instance[inst]["order"],
+                    self.by_instance[inst]["net"],
+                )
+                for inst, idx in vpp_dw2ps_insts
+            ],
+            [("bidir[14]", 0, "east", 3, "VPP")],
+        )
+        self.assertEqual(
+            [self.by_instance[inst]["net"] for inst, _ in bare_hv_insts],
+            ["VDDH_I", "VDDH_II", "VDDH_III", "VPROG", "PUMP_OUT", "BLG_I_MON", "BLG_II", "BLG_III"],
+        )
 
         self.assertEqual(
             sorted(int(idx) for _, idx in bidir_insts),
@@ -427,6 +452,73 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertIn("i_chip_core.i_rf_char:", m5v)
         self.assertIn("i_chip_core.i_rf_char VDD VSS VDD VSS", m5v)
         self.assertTrue((REPO_ROOT / "src" / "rf_sel_reg.sv").is_file())
+
+
+class VppHvPadDw2psMacroAndConfigTest(unittest.TestCase):
+    def test_all_macro_views_exist_and_declare_dw2ps_diode_without_subcell_collisions(self):
+        macro = "gf180mcu_ws_ip__vpp_hv_pad_dw2ps"
+        gds_path = VPP_DW2PS_DIR / "gds" / f"{macro}.gds"
+        lef_path = VPP_DW2PS_DIR / "lef" / f"{macro}.lef"
+        vh_path = VPP_DW2PS_DIR / "vh" / f"{macro}.v"
+        lib_path = VPP_DW2PS_DIR / "lib" / f"{macro}.lib"
+        spice_path = VPP_DW2PS_DIR / "spice" / f"{macro}.spice"
+        gen_path = VPP_DW2PS_DIR / "script" / "make_gds.py"
+
+        for path in (gds_path, lef_path, vh_path, lib_path, spice_path, gen_path):
+            self.assertTrue(path.is_file(), f"Missing VPP dw2ps pad file: {path}")
+            self.assertGreater(path.stat().st_size, 0, f"Empty VPP dw2ps pad file: {path}")
+
+        structs = parse_gds_struct_names(gds_path.read_bytes())
+        self.assertIn(macro, structs)
+        for name in structs:
+            if name != macro:
+                self.assertTrue(
+                    name.startswith(f"{macro}__"),
+                    f"Unprefixed subcell {name!r} would collide with gf180mcu_fd_io.gds during stream-out",
+                )
+
+        lef_text = lef_path.read_text(encoding="utf-8")
+        self.assertIn(f"MACRO {macro}", lef_text)
+        self.assertIn("CLASS PAD INOUT ;", lef_text)
+        self.assertIn("SIZE 75.000 BY 350.000 ;", lef_text)
+        self.assertIn("SITE GF_IO_Site ;", lef_text)
+        self.assertNotIn("ANTENNADIFFAREA", lef_text)
+        for pin in ("PAD", "DVDD", "DVSS", "VDD", "VSS"):
+            self.assertRegex(lef_text, rf"\bPIN\s+{pin}\b")
+
+        vh_text = vh_path.read_text(encoding="utf-8")
+        self.assertIn("`ifdef USE_POWER_PINS", vh_text)
+        for pin in ("PAD", "DVDD", "DVSS", "VDD", "VSS"):
+            self.assertRegex(vh_text, rf"\binout\s+{pin}\b")
+
+        lib_text = lib_path.read_text(encoding="utf-8")
+        self.assertIn(f'cell ("{macro}")', lib_text)
+        self.assertIn("pad_cell : true", lib_text)
+
+        spice_text = spice_path.read_text(encoding="utf-8")
+        self.assertIn(f".SUBCKT {macro} PAD DVDD DVSS VDD VSS", spice_text)
+        self.assertRegex(
+            spice_text,
+            re.compile(r"^D\w+\s+VSS\s+PAD\s+diode_dw2ps_06v0\s+.*AREA=1024e-12\s+PJ=128e-6\b", re.MULTILINE),
+        )
+        # Must not claim ESD protection per issue #14
+        self.assertIn("No positive-strike ESD claim", spice_text)
+
+    def test_librelane_config_and_cocotb_wire_vpp_hv_pad_dw2ps(self):
+        cfg = LIBRELANE_CONFIG.read_text(encoding="utf-8")
+        expected_refs = (
+            "dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/lef/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.lef",
+            "dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/gds/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.gds",
+            "dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/vh/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v",
+            "dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/lib/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.lib",
+            "dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/spice/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.spice",
+            "- gf180mcu_ws_ip__vpp_hv_pad_dw2ps",
+            "- gf180mcu_ws_ip__vpp_hv_pad_dw2ps/PAD",
+        )
+        for ref in expected_refs:
+            self.assertIn(ref, cfg)
+        cocotb_tb = (REPO_ROOT / "cocotb" / "chip_top_tb.py").read_text(encoding="utf-8")
+        self.assertIn("gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v", cocotb_tb)
 
 
 if __name__ == "__main__":
