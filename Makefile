@@ -102,6 +102,10 @@ librelane-condensed: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, ve
 	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane-condensed
 
+librelane-fast: clone-pdk defines ## Run condensed LibreLane flow without duplicate DRC checks (run in precheck)
+	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.DRC --skip Checker.KLayoutDRC --skip KLayout.Density --skip Checker.KLayoutDensity --skip KLayout.Antenna --skip Checker.KLayoutAntenna --skip Magic.DRC --skip Checker.MagicDRC
+.PHONY: librelane-fast
+
 librelane-nodrc: clone-pdk defines ## Run LibreLane flow without DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.Antenna --skip KLayout.DRC --skip Magic.DRC
 .PHONY: librelane-nodrc

@@ -503,7 +503,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         return redaction.value(record)
 
     if stage == "build":
-        label = getattr(args, "label", "") or "template"
+        label = getattr(args, "label", "") or spec.get("label", "die")
     else:
         label = getattr(args, "label", "") or staged.get("input", {}).get(
             "label", spec.get("label", "precheck")

@@ -173,7 +173,7 @@ class FlowSourceTest(unittest.TestCase):
     def test_comment_only_files_differ_from_their_source_by_the_issue_prefix_only(self):
         prefixed = re.compile(rb"gf180-cryo-char#(\d+)")
         comments = [entry for entry in FLOW_SOURCE["files"] if entry["kind"] == "comments"]
-        self.assertEqual(len(comments), 4)
+        self.assertEqual(len(comments), 3)
         for entry in comments:
             data = (REPO_ROOT / entry["path"]).read_bytes()
             self.assertTrue(prefixed.search(data), f"{entry['path']} carries no prefixed issue reference")
@@ -187,6 +187,7 @@ class FlowSourceTest(unittest.TestCase):
             {
                 "layout/__init__.py",
                 "layout/jobs/build.sh",
+                "layout/jobs/precheck.sh",
                 "layout/jobs/summary.py",
                 "layout/records.py",
                 "layout/toolchain_pin.py",
@@ -416,6 +417,154 @@ class ProbeFlagTest(unittest.TestCase):
 
     def test_the_readme_promises_no_probe(self):
         self.assertNotIn("--probe", read_text(LAYOUT / "README.md"))
+
+
+class BuildStageTest(unittest.TestCase):
+    """``layout/build.sh`` builds this repository's committed die at the source
+    root, not a vendored copy of the untouched upstream template."""
+
+    EXPECTED_PATHS = (
+        "Makefile",
+        "flake.lock",
+        "flake.nix",
+        "ip",
+        "layout",
+        "librelane",
+        "shell.nix",
+        "src",
+    )
+
+    def test_build_stage_archives_and_clean_checks_this_repository_die_inputs(self):
+        from layout import spot
+
+        build = spot.STAGES["build"]
+        precheck = spot.STAGES["precheck"]
+        self.assertEqual(spot.BUILD_PATHS, self.EXPECTED_PATHS)
+        self.assertEqual(build["paths"], self.EXPECTED_PATHS)
+        self.assertEqual(build["clean"], self.EXPECTED_PATHS)
+        self.assertIsNone(build["upstream"])
+        self.assertEqual(build["label"], "die")
+        self.assertEqual(precheck.get("paths", spot.ARCHIVE_PATHS), ("layout",))
+        self.assertEqual(precheck.get("clean", spot.CLEAN_PATHS), ("layout",))
+        self.assertEqual(precheck["upstream"], "precheck")
+
+    def test_staged_build_tarball_carries_repo_die_inputs_and_no_vendor_template(self):
+        import tarfile
+        import tempfile
+
+        from layout import spot
+
+        head = spot.git("rev-parse", "HEAD")
+        with tempfile.TemporaryDirectory() as tmp:
+            tarball = Path(tmp) / "build.tar.gz"
+            digest = spot.stage_tarball(
+                head, {}, {}, tarball, paths=spot.STAGES["build"]["paths"]
+            )
+            self.assertRegex(digest, SHA64)
+            with tarfile.open(tarball, "r:gz") as tar:
+                members = set(tar.getnames())
+        for wanted in (
+            "Makefile",
+            "flake.nix",
+            "flake.lock",
+            "shell.nix",
+            "src/chip_top.sv",
+            "src/chip_core.sv",
+            "src/slot_defines.svh",
+            "librelane/config.yaml",
+            "librelane/slots/slot_1x1.yaml",
+            "librelane/macros/macros_5v.yaml",
+            "ip/gf180mcu_ws_ip__qrcode_id/gds/gf180mcu_ws_ip__qrcode_id.gds",
+            "layout/jobs/build.sh",
+            "layout/jobs/nix-env.sh",
+            "layout/jobs/summary.py",
+            "layout/toolchain.json",
+        ):
+            self.assertIn(wanted, members)
+        for excluded in ("docs", "board", "floorplan", "tests", "layout/vendor"):
+            self.assertFalse(
+                any(m == excluded or m.startswith(f"{excluded}/") for m in members),
+                f"{excluded} should not enter the build tarball",
+            )
+
+    def test_build_submit_checks_all_build_paths_and_clones_no_upstream(self):
+        import subprocess
+        import tempfile
+        from unittest import mock
+
+        from layout import spot
+
+        pins = toolchain_pin.load()
+        head = spot.git("rev-parse", "HEAD")
+        args = spot.build_parser().parse_args(
+            ["build", "submit", "--group", "ws3-build-unit", "--dry-run"]
+        )
+        real_run = subprocess.run
+
+        def run_except_submitter(cmd, *pos, **kw):
+            if cmd and cmd[0] == "__submitter__":
+                return subprocess.CompletedProcess(cmd, 0)
+            return real_run(cmd, *pos, **kw)
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(spot, "WORK_DIR", Path(tmp)),
+            mock.patch.object(spot, "RUNS_DIR", Path(tmp) / "runs"),
+            mock.patch.object(spot, "check_pins", return_value=pins),
+            mock.patch.object(spot, "head_and_clean", return_value=head) as clean_mock,
+            mock.patch.object(
+                spot, "upstream", side_effect=AssertionError("build must not vendor upstream")
+            ),
+            mock.patch.object(spot, "submitter_command", return_value=["__submitter__"]),
+            mock.patch.object(subprocess, "run", side_effect=run_except_submitter),
+        ):
+            rc = spot.cmd_submit("build", args)
+            self.assertEqual(rc, 0)
+            clean_mock.assert_called_once_with(self.EXPECTED_PATHS)
+            staged = json.loads((Path(tmp) / "runs" / "ws3-build-unit.submit.json").read_text())
+            self.assertEqual(staged["stage"], "build")
+            self.assertEqual(staged["commit"], head)
+
+    def test_build_job_script_and_summary_run_at_the_source_root(self):
+        import tempfile
+
+        script = read_text(LAYOUT / "jobs" / "build.sh")
+        self.assertNotIn("layout/vendor/template", script)
+        self.assertIn("target=librelane-fast", script)
+        self.assertIn('ws_bootstrap . "${make_vars[@]}"', script)
+        self.assertIn("gds=final/gds/chip_top.gds", script)
+        self.assertIn("find librelane/runs ", script)
+
+        makefile = read_text(REPO_ROOT / "Makefile")
+        self.assertIn("librelane-fast:", makefile)
+        for skipped in (
+            "--skip KLayout.DRC",
+            "--skip Checker.KLayoutDRC",
+            "--skip KLayout.Density",
+            "--skip Checker.KLayoutDensity",
+            "--skip KLayout.Antenna",
+            "--skip Checker.KLayoutAntenna",
+            "--skip Magic.DRC",
+            "--skip Checker.MagicDRC",
+        ):
+            self.assertIn(skipped, makefile)
+
+        precheck_script = read_text(LAYOUT / "jobs" / "precheck.sh")
+        self.assertIn("by_mem=$((mem_kib / 1024 / 1024 / 3))", precheck_script)
+        self.assertIn('[ "$workers" -le 32 ] || workers=32', precheck_script)
+
+        summary = job_summary()
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            sources = tree / "gf180mcu" / "gf180mcuD"
+            sources.mkdir(parents=True)
+            (sources / "SOURCES").write_text(
+                "open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74\n", encoding="utf-8"
+            )
+            self.assertEqual(
+                summary.observed_open_pdks(tree, "gf180mcuD"),
+                ["open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74"],
+            )
 
 
 def job_summary():

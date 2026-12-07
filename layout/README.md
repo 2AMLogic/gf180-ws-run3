@@ -1,15 +1,15 @@
 # layout
 
-The empty wafer.space template die and its precheck: build, precheck, and the
-records that hold the evidence. Nothing here runs a heavy job on the host you
-type on: `build.sh` and `precheck/run.sh` submit the work to the Spot batch
-fleet and bring the evidence back.
+The repository's die and its precheck: build, precheck, and the records that
+hold the evidence. Nothing here runs a heavy job on the host you type on:
+`build.sh` and `precheck/run.sh` submit the work to the Spot batch fleet and
+bring the evidence back.
 
 | Path | What it is |
 |---|---|
 | `flow-source.json` | Where the flow came from: the repository and commit it was copied from, and the sha256 of every file here and of its source. |
 | `toolchain.json` | The pins: the wafer.space template, precheck and PDK commits, the Nix installer, the slot's die, and the `klt` commands the collectors call. |
-| `build.sh` | The pinned template to `chip_top.gds`, on Spot. |
+| `build.sh` | This repository's committed die to `chip_top.gds`, on Spot. |
 | `precheck/run.sh` | One GDS through the wafer.space precheck, in COB mode, on Spot. |
 | `jobs/` | What the Spot instance runs. `nix-env.sh` is the bootstrap every job shares. |
 | `spot.py`, `spot_record.py`, `records.py`, `toolchain_pin.py` | The submit, collect and record driver; the record format; the one pin check every runner shares. |
@@ -62,11 +62,13 @@ earlier.
 
 - `check` validates `toolchain.json` and looks every pinned `klt` command up
   in `klt --help`.
-- `submit` refuses a tree with uncommitted `layout/` changes, because the job
-  runs the committed tree. It archives `layout/` at HEAD, adds the upstream
-  repository at its pinned commit under `layout/vendor/` (`git archive`, so git
-  verifies it and the job clones nothing), and for a precheck the GDS under
-  test. `--dry-run` stages the tarball and touches no AWS.
+- `submit` refuses a tree with uncommitted changes under the stage's inputs,
+  because the job runs the committed tree. `build.sh submit` archives
+  `Makefile`, `flake.nix`, `flake.lock`, `shell.nix`, `ip/`, `layout/`,
+  `librelane/` and `src/` at HEAD; `precheck/run.sh submit` archives `layout/`
+  at HEAD, adds the pinned precheck repository under `layout/vendor/precheck`
+  (`git archive`, so git verifies it and the job clones nothing), and stages
+  the GDS under test. `--dry-run` stages the tarball and touches no AWS.
 - `collect` pulls the shard's outputs into `layout/_work/runs/GROUP/s00/`.
 - `record` verifies what came back and writes one record, or refuses to.
 
@@ -94,14 +96,17 @@ can count on finishing under `heavy`. `heavylong` is the same image under a
 Each job runs as a `repo-script` shard on the batch fleet's heavy image:
 
 1. installs Nix at the sha256-pinned release in `toolchain.json`;
-2. runs `make clone-pdk` in the upstream tree, so Ciel delivers gf180mcuD at
-   the open_pdks commit that tree's Makefile pins;
+2. runs `make clone-pdk` in the job's tree (the repository root for a build,
+   `layout/vendor/precheck` for a precheck), so Ciel delivers gf180mcuD at the
+   open_pdks commit that tree's Makefile pins;
 3. refuses to continue unless `$PDK_ROOT/gf180mcuD/SOURCES` names that commit;
-4. records the tool versions of the upstream flake's dev shell (`tools.json`);
+4. records the tool versions of that tree's flake dev shell (`tools.json`);
 5. runs the flow.
 
-The build runs the template's own `librelane-condensed` target with the
-Makefile variables pinned in `toolchain.json`. The precheck runs
+The build runs this repository's `librelane-fast` target at the source root
+with the slot and foundry-library variables pinned in `toolchain.json` (full
+PnR, STA, sealring, filler, stream-out, XOR and Netgen LVS, deferring the
+authoritative DRC, density and antenna decks to `precheck/run.sh`). The precheck runs
 `precheck.py --top chip_top --slot 1x1 --cob` from the pinned precheck tree; its exit
 code is the verdict.
 

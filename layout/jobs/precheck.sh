@@ -63,10 +63,10 @@ if [ -z "$workers" ]; then
 	cores="$(nproc)"
 	mem_kib="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
 	by_cores=$((cores / threads))
-	by_mem=$((mem_kib / 1024 / 1024 / 6))
+	by_mem=$((mem_kib / 1024 / 1024 / 3))
 	workers=$((by_cores < by_mem ? by_cores : by_mem))
 	[ "$workers" -ge 1 ] || workers=1
-	[ "$workers" -le 8 ] || workers=8
+	[ "$workers" -le 32 ] || workers=32
 fi
 
 ws_phase "precheck $(basename "$gds") id=$id threads=$threads workers=$workers cob=${#cob[@]}"

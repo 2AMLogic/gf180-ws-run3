@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 LAYOUT_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = LAYOUT_DIR.parent
 BATCH_IMAGE_JSON = Path("/etc/eda-batch-image.json")
 TOOL_PROBES = (
     ("nix", ["nix", "--version"]),
@@ -85,8 +86,8 @@ def batch_image():
         return None
 
 
-def observed_open_pdks(upstream: str, pdk_name: str) -> list[str]:
-    sources = LAYOUT_DIR / "vendor" / upstream / "gf180mcu" / pdk_name / "SOURCES"
+def observed_open_pdks(tree: Path, pdk_name: str) -> list[str]:
+    sources = tree / "gf180mcu" / pdk_name / "SOURCES"
     return [
         line
         for line in sources.read_text(encoding="utf-8").splitlines()
@@ -191,14 +192,13 @@ def cmd_build(argv: list[str]) -> None:
         out,
         "build.json",
         {
-            "template_commit": pinned["wafer_space"]["template"]["commit"],
             "target": target,
             "make": dict(argument.split("=", 1) for argument in make_vars),
             "run_tag": os.path.basename(run_dir.rstrip("/")),
             "gds": gds_descriptor(out / "chip_top.gds"),
             "pdk": {
                 "name": pdk_name,
-                "open_pdks_commit_observed": observed_open_pdks("template", pdk_name),
+                "open_pdks_commit_observed": observed_open_pdks(REPO_ROOT, pdk_name),
                 "source_gds_sha256": digest(Path(gds_arg)),
             },
             "metrics": first_json(out / "metrics.json"),
@@ -238,7 +238,9 @@ def cmd_precheck(argv: list[str]) -> None:
             },
             "run_tag": os.path.basename(run_dir.rstrip("/")) if run_dir else None,
             "metrics": first_json(*metrics_candidates),
-            "pdk_open_pdks_observed": observed_open_pdks("precheck", pdk_name),
+            "pdk_open_pdks_observed": observed_open_pdks(
+                LAYOUT_DIR / "vendor" / "precheck", pdk_name
+            ),
             "golden_mask": golden_mask(pinned),
             "pad_mask": pad_mask(Path(run_dir) if run_dir else None),
         },
