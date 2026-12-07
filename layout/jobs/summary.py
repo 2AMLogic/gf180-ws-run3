@@ -94,6 +94,42 @@ def observed_open_pdks(upstream: str, pdk_name: str) -> list[str]:
     ]
 
 
+GOLDEN_MASKS = "assets/golden_masks"
+PAD_MASK_STEP = "klayout-checkpadmask"
+PAD_MASK_LOG = f"{PAD_MASK_STEP}.log"
+PAD_MASK_SUCCESS = "Success: Pad mask matches!"
+
+
+def golden_mask(pinned: dict, upstream: Path | None = None) -> dict:
+    """The slot's golden pad mask, as shipped in the pinned precheck tree:
+    the file KLayout.CheckPadMask requires a pad opening (37/0) at every
+    position of."""
+    relative = f"{GOLDEN_MASKS}/mask_{pinned['die']['slot']}.gds"
+    path = (upstream or LAYOUT_DIR / "vendor" / "precheck") / relative
+    precheck = pinned["wafer_space"]["precheck"]
+    return {
+        "path": relative,
+        "sha256": digest(path),
+        "bytes": path.stat().st_size,
+        "commit": precheck["commit"],
+        "repo": precheck["repo"],
+    }
+
+
+def pad_mask(run_dir: Path | None) -> dict:
+    """The COB pad-opening check's step, read from its own log: pass, fail or
+    not run."""
+    result = {"step": "KLayout.CheckPadMask", "status": "not_run", "step_dir": None}
+    if run_dir is None:
+        return result
+    for step_dir in sorted(run_dir.glob(f"*-{PAD_MASK_STEP}")):
+        log = step_dir / PAD_MASK_LOG
+        text = log.read_text(encoding="utf-8") if log.is_file() else ""
+        result["status"] = "pass" if PAD_MASK_SUCCESS in text else "fail"
+        result["step_dir"] = step_dir.name
+    return result
+
+
 def write_summary(out: Path, filename: str, fields: dict, message: str) -> None:
     record = {
         **fields,
@@ -203,6 +239,8 @@ def cmd_precheck(argv: list[str]) -> None:
             "run_tag": os.path.basename(run_dir.rstrip("/")) if run_dir else None,
             "metrics": first_json(*metrics_candidates),
             "pdk_open_pdks_observed": observed_open_pdks("precheck", pdk_name),
+            "golden_mask": golden_mask(pinned),
+            "pad_mask": pad_mask(Path(run_dir) if run_dir else None),
         },
         f"precheck exit {rc}",
     )
