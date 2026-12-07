@@ -1,0 +1,374 @@
+"""The host library's own protocol handling, over a recording transport."""
+
+from __future__ import annotations
+
+from typing import ClassVar
+
+import pytest
+from wsboard import (
+    ERROR_CLASSES,
+    PROTO_VERSION,
+    SELECTS,
+    Board,
+    InstrumentHooks,
+    ProtocolVersionError,
+    ProtocolViolation,
+    Selection,
+    SelectRegisterBlock,
+    SerialTransport,
+    TransportError,
+    TransportTimeout,
+)
+
+WELL_FORMED = {
+    "CLK FREQ": "OK CLK 1000",
+    "CLK?": "OK CLK ON 1000",
+    "RO?": "OK RO count=4 gate_ms=250 freq_hz=16",
+    "MON?": "OK MON VDIE_MON=0",
+    "SUPPLIES?": "OK SUPPLIES VDIE_MON=0 i_nA=0",
+    "TEMP?": "OK TEMP 23500",
+    "HV ARM": "OK HV VPP ARMED",
+    "HV DISARM": "OK HV DISARMED",
+    "HV?": "OK HV VPP DISARMED VPROG DISARMED",
+    "PUMP?": "OK PUMP SHORTED",
+    "PWR?": "OK PWR OFF",
+    "READY?": "OK READY 0",
+}
+
+
+class Recorder:
+    """A transport that answers from a script and records every line it was asked.
+
+    A line nobody scripted gets ``OK``, or the well-formed reply of its verb when
+    the method reads the reply.
+    """
+
+    def __init__(self, *replies: str) -> None:
+        self.replies = list(replies)
+        self.lines: list[str] = []
+
+    def query(self, line: str) -> str:
+        self.lines.append(line)
+        if self.replies:
+            return self.replies.pop(0)
+        words = line.split()
+        if words[:2] in (["HV", "ARM"], ["HV", "DISARM"]) and len(words) == 3:
+            return f"OK HV {words[2]} {'ARMED' if words[1] == 'ARM' else 'DISARMED'}"
+        if words[0] == "XFER":
+            return "OK XFER " + "00" * (len(words[2]) // 2)
+        for prefix, reply in WELL_FORMED.items():
+            if line.startswith(prefix):
+                return reply
+        return "OK"
+
+
+def board_with(*replies: str, **kwargs) -> tuple[Board, Recorder]:
+    transport = Recorder(*replies)
+    return Board(transport, check_version=False, **kwargs), transport
+
+
+def test_the_board_identifies_itself_and_checks_the_version():
+    board, transport = board_with(f"OK IDN v,m,s,1.0,{PROTO_VERSION}")
+    assert board.identify().protocol_version == PROTO_VERSION
+    assert transport.lines == ["*IDN?"]
+    board, _ = board_with("OK IDN v,m,s,1.0,2")
+    assert board.identify().protocol_version == 2, (
+        "identify() reports; the constructor checks"
+    )
+
+
+def test_construction_checks_the_version():
+    with pytest.raises(ProtocolVersionError):
+        Board(Recorder("OK IDN v,m,s,1.0,7"))
+    Board(Recorder("OK IDN v,m,s,1.0,7"), check_version=False)
+
+
+def test_errors_and_violations():
+    board, _ = board_with("ERR 5 NOT READY")
+    with pytest.raises(ERROR_CLASSES[5]):
+        board.power_up()
+    for reply in (
+        "ok",
+        "FINE",
+        "OK",
+        "ERR x y",
+        "ERR 12 NOPE",
+        "ERR 1",
+        "READY 1",
+        "OK  extra",
+    ):
+        board, _ = board_with(reply)
+        with pytest.raises(ProtocolViolation):
+            board.identify()
+
+
+def test_status_parsing():
+    reply = "OK STATUS pwr=on clk=off clk_khz=25000 cs=HLLH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1"
+    board, _ = board_with(reply)
+    status = board.status()
+    assert status.power_on and not status.clock_on and status.clock_khz == 25000
+    assert status.selects_high == dict(zip(SELECTS, (True, False, False, True)))
+    assert status.hv_armed == {"VPP": True, "VPROG": False}
+    assert status.pump_measuring and status.sel_zero
+    for broken in (
+        "OK STATUS pwr=on clk=off clk_khz=25000 cs=HL hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=x cs=HHHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHH hv_vpp=armed hv_vprog=disarmed pump=maybe sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHH hv_vpp=armed pump=shorted sel_zero=1",
+        "OK STATUS pwr on",
+        "OK STATE pwr=on",
+    ):
+        board, _ = board_with(broken)
+        with pytest.raises(ProtocolViolation):
+            board.status()
+
+
+def test_reply_grammar():
+    board, _ = board_with("OK IDN v,m,s,1.0,1 extra")
+    with pytest.raises(ProtocolViolation):
+        board.identify()
+    board, _ = board_with("OK IDN v,m,s,1.0")
+    with pytest.raises(ProtocolViolation):
+        board.identify()
+    board, _ = board_with("OK READY maybe")
+    with pytest.raises(ProtocolViolation):
+        board.ready()
+    board, _ = board_with("OK RO count=1 gate_ms=10")
+    with pytest.raises(ProtocolViolation):
+        board.ring_oscillator(10)
+    board, _ = board_with("OK RO count=1 gate_ms=5 freq_hz=1")
+    with pytest.raises(ProtocolViolation):
+        board.ring_oscillator(10)
+    board, _ = board_with("OK CLK sideways 25000")
+    with pytest.raises(ProtocolViolation):
+        board.clock()
+    board, _ = board_with("OK HV VPP ARMED")
+    with pytest.raises(ProtocolViolation):
+        board.hv_state()
+    board, _ = board_with("OK HV VPP ARMED VPROG MAYBE")
+    with pytest.raises(ProtocolViolation):
+        board.hv_state()
+    board, _ = board_with("OK PUMP sideways")
+    with pytest.raises(ProtocolViolation):
+        board.pump_measuring()
+    board, _ = board_with("OK SUPPLIES VDIE_MON=1")
+    with pytest.raises(ProtocolViolation):
+        board.supplies()
+    board, _ = board_with("OK MON VDIE_MON")
+    with pytest.raises(ProtocolViolation):
+        board.monitors()
+    board, _ = board_with("OK HV VPROG ARMED")
+    with pytest.raises(ProtocolViolation):
+        board.hv_arm("VPP")
+    board, _ = board_with("OK HV VPP ARMED")
+    board.hv_arm("VPP")
+    board, _ = board_with("OK HV VPROG DISARMED")
+    with pytest.raises(ProtocolViolation):
+        board.hv_disarm("VPP")
+    board, _ = board_with("OK HV VPP DISARMED")
+    with pytest.raises(ProtocolViolation):
+        board.hv_disarm()
+    board, _ = board_with("OK TEMP warm")
+    with pytest.raises(ProtocolViolation):
+        board.temperature_mc()
+    board, _ = board_with("OK TEMP --5")
+    with pytest.raises(ProtocolViolation):
+        board.temperature_mc()
+
+
+def test_commands_are_built_as_the_spec_writes_them():
+    board, transport = board_with()
+    board.query("*IDN?")
+    board.safe()
+    board.power_up()
+    board.power_down()
+    board.reset()
+    board.clock_on()
+    board.clock_off()
+    board.set_clock_khz(1000)
+    board.ring_oscillator(250)
+    board.monitors()
+    board.supplies()
+    board.temperature_mc()
+    board.hv_arm("VPROG")
+    board.hv_disarm("VPP")
+    board.hv_disarm()
+    board.hv_state()
+    board.pump_measure()
+    board.pump_short()
+    board.pump_measuring()
+    board.transfer("SEL", b"\x80\x01\x5a")
+    assert transport.lines == [
+        "*IDN?",
+        "SAFE",
+        "PWR UP",
+        "PWR DOWN",
+        "RST",
+        "CLK ON",
+        "CLK OFF",
+        "CLK FREQ 1000",
+        "RO? GATE 250",
+        "MON?",
+        "SUPPLIES?",
+        "TEMP?",
+        "HV ARM VPROG",
+        "HV DISARM VPP",
+        "HV DISARM",
+        "HV?",
+        "PUMP MEASURE",
+        "PUMP SHORT",
+        "PUMP?",
+        "XFER SEL 80015A",
+    ]
+
+
+def test_argument_validation():
+    board, _ = board_with()
+    with pytest.raises(ValueError):
+        board.set_clock_khz(0)
+    with pytest.raises(ValueError):
+        board.ring_oscillator(0)
+    with pytest.raises(ValueError):
+        board.hv_arm("XX")
+    with pytest.raises(ValueError):
+        board.hv_disarm("XX")
+
+
+def test_select_register_block_encodes_the_rtl_register_map():
+    board, transport = board_with(*["OK XFER 0000"] * 8)
+    select = board.select_register
+    assert select.registers == {"SEL0": 0x00, "SEL1": 0x01}
+    assert isinstance(select, SelectRegisterBlock)
+    select.commit(addr=0x2A5, meas_en=True, ro_en=False, ro_read=True)
+    assert transport.lines[-2:] == ["XFER SEL 80A5", "XFER SEL 8116"]
+    with pytest.raises(ValueError):
+        select.commit(addr=0x400)
+    with pytest.raises(KeyError):
+        select.read("SEL2")
+    transport.replies = ["OK XFER 00A5", "OK XFER 0016"]
+    assert select.selection() == Selection(0x2A5, True, False, True)
+    assert Selection(0, False, False, False).all_branches_open
+    assert not Selection(0, True, False, False).all_branches_open
+    assert not Selection(1, False, False, False).all_branches_open
+    assert not Selection(0, False, True, False).all_branches_open
+    assert not Selection(0, False, False, True).all_branches_open
+
+
+def test_blocks_without_a_pinned_spec_take_raw_access_only():
+    board, transport = board_with()
+    for block in (board.antifuse, board.efuse, board.aux):
+        assert block.registers == {}
+        with pytest.raises(KeyError):
+            block.read("ANY")
+    board.antifuse.write_register(0x7F, 0xFF)
+    assert board.read_register("AF", 0x7F) == 0
+    assert transport.lines == ["XFER AF FFFF", "XFER AF 7F00"]
+    assert board.blocks == {
+        block.select: block
+        for block in (board.antifuse, board.efuse, board.aux, board.select_register)
+    }
+
+
+def test_instrument_hooks_follow_the_board():
+    calls = []
+
+    class Hooks(InstrumentHooks):
+        def before_power_up(self, board):
+            calls.append("before_power_up")
+
+        def after_power_up(self, board):
+            calls.append("after_power_up")
+
+        def before_hv_arm(self, board, path):
+            calls.append(f"before_hv_arm {path}")
+
+        def after_hv_disarm(self, board, path):
+            calls.append(f"after_hv_disarm {path}")
+
+    board, _transport = board_with(hooks=Hooks())
+    board.power_up()
+    board.hv_arm("VPP")
+    board.hv_disarm()
+    assert calls == [
+        "before_power_up",
+        "after_power_up",
+        "before_hv_arm VPP",
+        "after_hv_disarm VPP",
+        "after_hv_disarm VPROG",
+    ]
+    board.power_down()
+    board.safe()
+    board.hv_state()
+
+
+def test_hv_after_hooks_do_not_run_on_malformed_reply():
+    calls = []
+
+    class Hooks(InstrumentHooks):
+        def after_hv_arm(self, board, path):
+            calls.append(f"after_hv_arm {path}")
+
+        def after_hv_disarm(self, board, path):
+            calls.append(f"after_hv_disarm {path}")
+
+    board, _ = board_with("OK HV VPROG ARMED", hooks=Hooks())
+    with pytest.raises(ProtocolViolation):
+        board.hv_arm("VPP")
+    board, _ = board_with("OK HV VPROG DISARMED", hooks=Hooks())
+    with pytest.raises(ProtocolViolation):
+        board.hv_disarm("VPP")
+    assert calls == []
+
+
+def test_default_hooks_do_nothing():
+    board, _ = board_with()
+    board.power_up()
+    board.safe()
+    board.power_down()
+    board.hv_arm("VPP")
+    board.hv_disarm("VPP")
+
+
+class FakeSerial:
+    """A stand-in for the pyserial module: one scripted reply per port."""
+
+    opened: ClassVar[list] = []
+
+    class Port:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            self.written = b""
+            self.reply = b"OK IDN v,m,s,1,1\r\n"
+
+        def reset_input_buffer(self):
+            pass
+
+        def write(self, data):
+            self.written += data
+
+        def readline(self):
+            reply, self.reply = self.reply, b""
+            return reply
+
+        def close(self):
+            pass
+
+    @classmethod
+    def Serial(cls, **kwargs):
+        port = cls.Port(**kwargs)
+        cls.opened.append(port)
+        return port
+
+
+def test_serial_transport_frames_a_line_per_request():
+    port = SerialTransport("/dev/ttyUSB0", serial=FakeSerial)
+    assert FakeSerial.opened[-1].kwargs["baudrate"] == 115200
+    assert port.query("*IDN?") == "OK IDN v,m,s,1,1"
+    assert FakeSerial.opened[-1].written == b"*IDN?\n"
+    with pytest.raises(TransportTimeout):
+        port.query("PWR?")
+    with SerialTransport("/dev/ttyUSB0", serial=FakeSerial) as port:
+        FakeSerial.opened[-1].reply = b"garbage\r\n"
+        with pytest.raises(TransportError):
+            port.query("PWR?")
+    assert issubclass(TransportTimeout, TransportError)

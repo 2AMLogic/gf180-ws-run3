@@ -53,6 +53,14 @@ own repository at a pinned commit. This repository places the macros in the
 template's core, assigns pads, routes the top level, and runs the wafer.space
 precheck on the whole die. It does not design blocks.
 
+## Test board
+
+A test board drives the die from one USB cable. The controller firmware
+([`firmware/`](firmware/README.md)) speaks the
+[controller protocol](docs/board/protocol.md); the Python host library and
+command line ([`host/`](host/README.md)) wrap it. Both are tested against the
+firmware model and the die's own RTL, with no hardware.
+
 ## License
 
 Apache License 2.0, as inherited from the template. See [LICENSE](LICENSE) and

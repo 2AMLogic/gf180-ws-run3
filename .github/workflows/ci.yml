@@ -13,6 +13,9 @@ on:
   # Manual Dispatch
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   # Behavior:
   # - Group all pull requests: latest push cancels previous ones
@@ -73,3 +76,33 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check the generated board pin map is current
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
+  host-library:
+    runs-on: ubuntu-24.04
+    name: Host library and firmware protocol
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Icarus Verilog for the select-register model
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Check the firmware pin header is current
+        run: python3 firmware/tools/gen_pins.py
+      - name: Build the firmware protocol core natively
+        run: make -C firmware native
+      - name: Test the host library against the firmware and the die models
+        run: |
+          python3 -m pip install -e "./host[dev]"
+          python3 -m pytest host/tests -q
+  firmware:
+    runs-on: ubuntu-24.04
+    name: Build the firmware
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: python3 -m pip install platformio
+      - name: Build for the Teensy 4.1
+        run: make -C firmware teensy

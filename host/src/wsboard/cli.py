@@ -1,0 +1,289 @@
+"""Command line for quick checks of a test board."""
+
+from __future__ import annotations
+
+import argparse
+import shlex
+import sys
+from collections.abc import Callable
+
+from .client import Board
+from .firmware_sim import FirmwareSimTransport
+from .protocol import HV_PATHS, SELECTS, ProtocolError, ProtocolViolation
+from .transport import SerialTransport, TransportError
+
+
+def _number(text: str) -> int:
+    return int(text, 0)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="wsboard",
+        description="Quick checks of a test board. Without --port the command runs "
+        "against the firmware model, with no hardware.",
+    )
+    parser.add_argument("--port", help="USB serial port of the board controller")
+    parser.add_argument(
+        "--timeout", type=float, default=5.0, help="seconds to wait for a reply"
+    )
+    parser.add_argument(
+        "--command",
+        "-c",
+        dest="command_lines",
+        action="append",
+        metavar="COMMAND",
+        help='run this command in the same session; repeat for a sequence, as in -c "power up" -c "reg-read SEL 0"',
+    )
+    commands = parser.add_subparsers(dest="command", required=False, metavar="COMMAND")
+
+    commands.add_parser("identify", help="identify the board")
+    commands.add_parser("status", help="show the board state")
+    commands.add_parser("safe", help="put the board into its safe state")
+
+    power = commands.add_parser(
+        "power", help="power the die up or down, or show its state"
+    )
+    power.add_argument("action", nargs="?", choices=("up", "down"))
+
+    commands.add_parser("reset", help="pulse the die reset")
+
+    clock = commands.add_parser(
+        "clock", help="start, stop or set the die clock, or show it"
+    )
+    clock.add_argument("action", nargs="?", choices=("on", "off", "freq"))
+    clock.add_argument(
+        "khz", nargs="?", type=_number, help="frequency for 'freq', in kHz"
+    )
+
+    commands.add_parser("ready", help="read the die's READY line")
+    ro = commands.add_parser("ro", help="measure the RO_OUT frequency")
+    ro.add_argument(
+        "gate_ms", nargs="?", type=_number, default=1000, help="gate time in ms"
+    )
+    commands.add_parser("monitors", help="read the voltage monitors")
+    commands.add_parser("supplies", help="read the die supply voltage and current")
+    commands.add_parser("temp", help="read the temperature sensor")
+
+    hv = commands.add_parser(
+        "hv", help="arm or disarm a program path's enable, or show their state"
+    )
+    hv.add_argument("action", nargs="?", choices=("arm", "disarm"))
+    hv.add_argument("path", nargs="?", choices=HV_PATHS)
+
+    pump = commands.add_parser(
+        "pump", help="release or close the PUMP_OUT short, or show it"
+    )
+    pump.add_argument("action", nargs="?", choices=("measure", "short"))
+
+    xfer = commands.add_parser("xfer", help="shift one raw frame, hex bytes in and out")
+    xfer.add_argument("select", choices=SELECTS)
+    xfer.add_argument("hex")
+
+    reg_write = commands.add_parser("reg-write", help="write one register of one block")
+    reg_write.add_argument("select", choices=SELECTS)
+    reg_write.add_argument(
+        "register", metavar="NAME|ADDR", help="a register name or an address like 0x12"
+    )
+    reg_write.add_argument("value", type=_number)
+
+    reg_read = commands.add_parser("reg-read", help="read one register of one block")
+    reg_read.add_argument("select", choices=SELECTS)
+    reg_read.add_argument("register", metavar="NAME|ADDR")
+    return parser
+
+
+def _identify(board: Board, args: argparse.Namespace) -> str:
+    info = board.identify()
+    return (
+        f"vendor    {info.vendor}\nmodel     {info.model}\nserial    {info.serial}\n"
+        f"firmware  {info.firmware_version}\nprotocol  {info.protocol_version}"
+    )
+
+
+def _status(board: Board, args: argparse.Namespace) -> str:
+    status = board.status()
+    selects = " ".join(
+        f"{name}={'H' if high else 'L'}" for name, high in status.selects_high.items()
+    )
+    hv = " ".join(
+        f"{name.lower()}={'armed' if armed else 'disarmed'}"
+        for name, armed in status.hv_armed.items()
+    )
+    return "\n".join(
+        (
+            f"power     {'on' if status.power_on else 'off'}",
+            f"clock     {'on' if status.clock_on else 'off'} {status.clock_khz} kHz",
+            f"selects   {selects}",
+            f"hv        {hv}",
+            f"pump      {'measuring' if status.pump_measuring else 'shorted'}",
+            f"sel_zero  {int(status.sel_zero)}",
+        )
+    )
+
+
+def _power(board: Board, args: argparse.Namespace) -> str:
+    if args.action is None:
+        return f"power {'on' if board.power_on() else 'off'}"
+    if args.action == "up":
+        board.power_up()
+    else:
+        board.power_down()
+    return f"power {args.action} done"
+
+
+def _clock(board: Board, args: argparse.Namespace) -> str:
+    if args.action is None:
+        clock = board.clock()
+    elif args.action == "freq":
+        if args.khz is None:
+            raise ValueError("clock freq needs a frequency in kHz")
+        board.set_clock_khz(args.khz)
+        clock = board.clock()
+    else:
+        if args.khz is not None:
+            raise ValueError(f"clock {args.action} takes no frequency")
+        if args.action == "on":
+            board.clock_on()
+        else:
+            board.clock_off()
+        clock = board.clock()
+    return f"clock {'on' if clock.on else 'off'} {clock.khz} kHz"
+
+
+def _ro(board: Board, args: argparse.Namespace) -> str:
+    reading = board.ring_oscillator(args.gate_ms)
+    return f"count {reading.count} gate {reading.gate_ms} ms frequency {reading.frequency_hz} Hz"
+
+
+def _monitors(board: Board, args: argparse.Namespace) -> str:
+    monitors = board.monitors()
+    return "\n".join(f"{name} {millivolts} mV" for name, millivolts in monitors.items())
+
+
+def _supplies(board: Board, args: argparse.Namespace) -> str:
+    supplies = board.supplies()
+    return f"VDIE_MON {supplies.vdie_millivolts} mV\ncurrent {supplies.current_nanoamps} nA"
+
+
+def _temp(board: Board, args: argparse.Namespace) -> str:
+    return f"temperature {board.temperature_mc() / 1000:.3f} C"
+
+
+def _hv(board: Board, args: argparse.Namespace) -> str:
+    if args.action == "arm":
+        if args.path is None:
+            raise ValueError("hv arm needs a path: VPP or VPROG")
+        board.hv_arm(args.path)
+    elif args.action == "disarm":
+        board.hv_disarm(args.path)
+    state = board.hv_state()
+    return " ".join(
+        f"{name.lower()}={'armed' if armed else 'disarmed'}"
+        for name, armed in state.items()
+    )
+
+
+def _pump(board: Board, args: argparse.Namespace) -> str:
+    if args.action == "measure":
+        board.pump_measure()
+    elif args.action == "short":
+        board.pump_short()
+    return f"pump {'measuring' if board.pump_measuring() else 'shorted'}"
+
+
+def _xfer(board: Board, args: argparse.Namespace) -> str:
+    return board.transfer(args.select, bytes.fromhex(args.hex)).hex().upper()
+
+
+def _register(block, text: str) -> str:
+    name = text.upper()
+    if name in block.registers:
+        return name
+    return f"0x{int(text, 0):02X}"
+
+
+def _reg_write(board: Board, args: argparse.Namespace) -> str:
+    block = board.blocks[args.select]
+    name = _register(block, args.register)
+    if name in block.registers:
+        block.write(name, args.value)
+    else:
+        block.write_register(int(args.register, 0), args.value)
+    return f"{args.select}[{name}] = 0x{args.value & 0xFF:02X}"
+
+
+def _reg_read(board: Board, args: argparse.Namespace) -> str:
+    block = board.blocks[args.select]
+    name = _register(block, args.register)
+    value = (
+        block.read(name)
+        if name in block.registers
+        else block.read_register(int(args.register, 0))
+    )
+    return f"{args.select}[{name}] = 0x{value:02X}"
+
+
+_RUN: dict[str, Callable[[Board, argparse.Namespace], str]] = {
+    "identify": _identify,
+    "status": _status,
+    "safe": lambda board, args: board.safe() or "safe",
+    "power": _power,
+    "reset": lambda board, args: board.reset() or "reset done",
+    "clock": _clock,
+    "ready": lambda board, args: "1" if board.ready() else "0",
+    "ro": _ro,
+    "monitors": _monitors,
+    "supplies": _supplies,
+    "temp": _temp,
+    "hv": _hv,
+    "pump": _pump,
+    "xfer": _xfer,
+    "reg-write": _reg_write,
+    "reg-read": _reg_read,
+}
+
+
+def run_command(board: Board, args: argparse.Namespace) -> str:
+    """Run one parsed command; board errors surface as :class:`~wsboard.protocol.ProtocolError`."""
+    if args.command is None:
+        raise ValueError("no command given")
+    return _RUN[args.command](board, args)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command is None and not args.command_lines:
+        parser.error("a COMMAND, or one or more --command options, is required")
+    if args.command is not None and args.command_lines:
+        parser.error("give either a COMMAND or --command options, not both")
+    try:
+        transport = (
+            FirmwareSimTransport()
+            if args.port is None
+            else SerialTransport(args.port, timeout=args.timeout)
+        )
+    except (ImportError, RuntimeError, OSError) as error:
+        print(f"wsboard: {error}", file=sys.stderr)
+        return 2
+    commands = args.command_lines if args.command_lines else [None]
+    with transport:
+        try:
+            board = Board(transport)
+            for line in commands:
+                if line is not None:
+                    print(f"$ {line}", flush=True)
+                    print(
+                        run_command(board, parser.parse_args(shlex.split(line))),
+                        flush=True,
+                    )
+                else:
+                    print(run_command(board, args))
+        except ProtocolError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        except (ProtocolViolation, TransportError, ValueError, KeyError) as error:
+            print(f"wsboard: {error}", file=sys.stderr)
+            return 1
+    return 0
