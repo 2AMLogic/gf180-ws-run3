@@ -83,6 +83,7 @@ LVS_PATHS = (
     "floorplan",
     "ip",
     "layout",
+    "librelane/config.yaml",
     "scripts",
     "src",
 )

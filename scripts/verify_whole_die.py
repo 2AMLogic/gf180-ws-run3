@@ -57,7 +57,30 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stitch_whole_die_spice as swds  # noqa: E402
-DEFAULT_CORE_AREA_UM = (442.0, 442.0, 3490.0, 4680.0)
+def load_default_core_area_um(
+    repo_root: Path = REPO_ROOT,
+    base_core_area: tuple[float, float, float, float] = (442.0, 442.0, 3490.0, 4680.0),
+) -> tuple[float, float, float, float]:
+    """Return the nominal `CORE_AREA` unioned with any site-snapped `CORE_AREA` in `librelane/config.yaml`."""
+    cfg_path = repo_root / "librelane" / "config.yaml"
+    if cfg_path.is_file():
+        m = re.search(
+            r"^\s*CORE_AREA\s*:\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\]",
+            cfg_path.read_text(encoding="utf-8", errors="replace"),
+            re.MULTILINE,
+        )
+        if m:
+            cx0, cy0, cx1, cy1 = (float(v) for v in m.groups())
+            return (
+                min(base_core_area[0], cx0),
+                min(base_core_area[1], cy0),
+                max(base_core_area[2], cx1),
+                max(base_core_area[3], cy1),
+            )
+    return base_core_area
+
+
+DEFAULT_CORE_AREA_UM = load_default_core_area_um()
 DEFAULT_DIE_AREA_UM = (0.0, 0.0, 3932.0, 5122.0)
 GOLDEN_MASK_1X1_SHA256 = "77bbb647e191291255943cf343ef3b4a8c52e1b70cf3e34e631bd6a8bb188c66"
 

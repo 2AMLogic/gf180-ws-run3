@@ -504,7 +504,7 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
                     "connect_top_metal_con_to_metal_con",
                     "scope_fusetop_via_cutout_to_mim_contact_via_only",
                     "enable_multithreaded_deep_extraction",
-                    "pre_align_purge_floating_fillers",
+                    "pre_align_purge_floating_fillers_and_abstract_subcells",
                 },
             )
             gc_after = (staged_dir / "rule_decks" / "general_connections.lvs").read_text(encoding="utf-8")
@@ -513,7 +513,11 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
             self.assertIn("connect(metal5_con, top_metal_con)", gc_after)
             self.assertIn("if (MIM_OPTION == 'A') || (MIM_OPTION == 'B' && METAL_LEVEL == '3LM')", gd_after)
             self.assertIn("threads(lvs_thr)", ml_after)
-            self.assertIn("netlist.purge if PURGE\nschematic.purge if PURGE\n\n#=== FLATTEN CELLS ===\nalign", ml_after)
+            self.assertIn(
+                "netlist.purge if PURGE || SIMPLIFY\nschematic.purge if PURGE || SIMPLIFY\n\n#=== FLATTEN CELLS ===\nalign",
+                ml_after,
+            )
+            self.assertTrue((Path(tmp) / "staged_lvs" / "abstract_cells.json").is_file())
 
     def test_parses_all_committed_run3_ip_spice_files_without_collision(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -553,6 +557,8 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
             for expected_root in (
                 "antifuse_macro",
                 "charge_pump_5v_compact_macro",
+                "cryo_char_block",
+                "current_adc_macro",
                 "efuse_otp_array",
                 "efuse_otp_ctrl",
                 "rf_char_block",
@@ -562,6 +568,11 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
                 self.assertIn(expected_root, macro_subckts)
             self.assertEqual(stats.get("efuse_devices_converted"), 1)
             self.assertEqual(stats.get("deduplicated_embedded_pdk_subckts"), 55)
+            self.assertEqual(stats.get("abstract_blackbox_subckts"), 38)
+            non_empty = swds.compute_non_empty_subckts(macro_subckts)
+            self.assertIn("cryo_char_block", non_empty)
+            self.assertIn("cryo_char_block__cryo_char_ctrl", non_empty)
+            self.assertNotIn("gf180mcu_ws_ip__bare_hv_pad", non_empty)
 
 
 class LvsSpotRunnerTest(unittest.TestCase):
@@ -694,6 +705,55 @@ class LvsSpotRunnerTest(unittest.TestCase):
             )
             self.assertNotEqual(proc_bad.returncode, 0)
             self.assertIn("CMP dummy fill 36/4 overlaps drawn 36/0", proc_bad.stderr)
+
+    def test_abstract_macro_subcells_strip_feol_and_wl_rc_negative_control_parses(self):
+        klt_py = vwd.find_klt_python()
+        if klt_py is None:
+            self.skipTest("klayout Python environment not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            script = (
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"sys.path.insert(0, {str(REPO_ROOT / 'scripts')!r})\n"
+                "import klayout.db as db\n"
+                "import stitch_whole_die_spice as swds\n"
+                f"tdir = Path({str(tdir)!r})\n"
+                "ly = db.Layout(); ly.dbu = 0.001\n"
+                "top = ly.create_cell('chip_top')\n"
+                "mac = ly.create_cell('cryo_mock')\n"
+                "sub = ly.create_cell('cryo_mock__bank0')\n"
+                "leaf = ly.create_cell('cryo_mock__leaf_fet')\n"
+                "leaf.shapes(ly.layer(22, 0)).insert(db.Box(0, 0, 1000, 1000))\n"
+                "leaf.shapes(ly.layer(30, 0)).insert(db.Box(0, 0, 1000, 1000))\n"
+                "sub.insert(db.CellInstArray(leaf.cell_index(), db.Trans()))\n"
+                "sub.shapes(ly.layer(36, 0)).insert(db.Box(0, 0, 2000, 1000))\n"
+                "sub.shapes(ly.layer(36, 10)).insert(db.Text('F1', db.Trans(500, 500)))\n"
+                "mac.insert(db.CellInstArray(sub.cell_index(), db.Trans()))\n"
+                "top.insert(db.CellInstArray(mac.cell_index(), db.Trans()))\n"
+                "gds_in = tdir / 'in.gds'\n"
+                "gds_out = tdir / 'out.gds'\n"
+                "ly.write(str(gds_in))\n"
+                "rep = swds.strip_verified_dummy_fill_for_lvs(\n"
+                "  gds_in, gds_out, top_cell='chip_top', threads=2,\n"
+                "  abstract_cells_by_parent={'cryo_mock': {'cryo_mock__bank0': ['F1']}}\n"
+                ")\n"
+                "assert rep['abstracted_macro_subcells'] == ['cryo_mock__bank0'], rep\n"
+                "ly2 = db.Layout(); ly2.read(str(gds_out))\n"
+                "b0 = ly2.cell('cryo_mock__bank0')\n"
+                "assert sum(1 for _ in b0.each_inst()) == 0\n"
+                "assert db.Region(b0.begin_shapes_rec(ly2.layer(22, 0))).is_empty()\n"
+                "assert not db.Region(b0.begin_shapes_rec(ly2.layer(36, 0))).is_empty()\n"
+                "# Also verify _make_gf180_spice_reader parses W/L R and C cards without scalar R=/C=\n"
+                "sp = tdir / 'rc.spice'\n"
+                "sp.write_text('.SUBCKT chip_top A B VSS\\nR1 A B VSS ppolyf_u_1k W=1u L=10u\\nC1 A B cap_mim_2f0fF W=10u L=10u\\n.ENDS\\n.END\\n')\n"
+                "nl = db.Netlist()\n"
+                "rdr, _keep = swds._make_gf180_spice_reader(db)\n"
+                "nl.read(str(sp), rdr)\n"
+                "c = nl.circuit_by_name('CHIP_TOP') or nl.circuit_by_name('chip_top')\n"
+                "assert sum(1 for _ in c.each_device()) == 2\n"
+            )
+            subprocess.run([str(klt_py), "-c", script], check=True)
 
 
 if __name__ == "__main__":

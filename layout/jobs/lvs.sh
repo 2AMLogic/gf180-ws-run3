@@ -137,7 +137,7 @@ for lef in ip/*/lef/*.lef; do
 	[ -f "$lef" ] || continue
 	base="$(basename "$lef")"
 	case "$base" in
-		gf180mcu_ws_ip__*) continue ;;
+		gf180mcu_ws_ip__*|gf180_chip_art__*) continue ;;
 	esac
 	macro_lef_args+=(--macro-lef "$lef")
 done
@@ -161,7 +161,7 @@ pnl_path, out_json = Path(sys.argv[1]), Path(sys.argv[2])
 pnl_mod = swds.parse_powered_verilog(pnl_path.read_text(encoding="utf-8"))
 macro_pins = {}
 for lef in sorted(Path("ip").glob("*/lef/*.lef")):
-    if lef.name.startswith("gf180mcu_ws_ip__"):
+    if lef.name.startswith(("gf180mcu_ws_ip__", "gf180_chip_art__")):
         continue
     for mname, lm in vwd.parse_lef_macros(lef.read_text(encoding="utf-8")).items():
         macro_pins[mname] = sorted(lm.pins)

@@ -79,6 +79,9 @@ ARTWORK_ONLY_MASTERS: frozenset[str] = frozenset(
         "gf180mcu_ws_ip__project_id",
         "gf180mcu_ws_ip__qrcode_id",
         "gf180mcu_ws_ip__shuttle_id",
+        "gf180_chip_art__wafer_space_140",
+        "gf180_chip_art__corner_swatch",
+        "gf180_chip_art__owl_140",
     }
 )
 
@@ -108,6 +111,31 @@ CMP_DUMMY_CONTAINER_PREFIXES: tuple[str, ...] = (
     "Metal3_fill_cell",
     "Metal4_fill_cell",
     "Metal5_fill_cell",
+)
+
+# Layers retained inside pin-only macro abstract subcells (e.g. `cryo_char_block__*`):
+# BEOL Metal1..Metal5 + Via1..Via4 + Option-B MIM FuseTop (so Via4 over FuseTop does not short
+# Metal5 to Metal4) + Metal1..Metal5 pin text labels. Erasing FEOL/well/tap/marker layers inside
+# verified macro abstract subcells prevents unnamed substrate/well pin leakage and skips redundant
+# FEOL boolean extraction inside sub-blocks already abstracted as pin-only `.subckt ... .ends`.
+ABSTRACT_CELL_KEEP_LAYERS: frozenset[tuple[int, int]] = frozenset(
+    {
+        (34, 0),
+        (35, 0),
+        (36, 0),
+        (38, 0),
+        (42, 0),
+        (40, 0),
+        (46, 0),
+        (41, 0),
+        (81, 0),
+        (75, 0),
+        (34, 10),
+        (36, 10),
+        (42, 10),
+        (46, 10),
+        (81, 10),
+    }
 )
 
 # GF180D primitive device models recognized by Foundry KLayout `gf180mcu.lvs`
@@ -321,6 +349,8 @@ class SubcktDef:
     source: str
     subckt_calls: list[tuple[str, list[str], str]] = dataclasses.field(default_factory=list)
     primitive_count: int = 0
+    is_abstract_blackbox: bool = False
+    abstract_parent_macro: str | None = None
 
 
 _QUOTED_PARAM_RE = re.compile(r"([A-Za-z_]\w*)\s*=\s*'[^']*'")
@@ -856,6 +886,16 @@ def load_macro_spice_with_namespacing(
             else:
                 new_body.append(bline)
                 prim_idx += 1
+        is_abs = (
+            name != macro_name
+            and sdef.primitive_count == 0
+            and not new_calls
+            and len(sdef.ports) > 0
+        )
+        if is_abs:
+            stats["abstract_blackbox_subckts"] = (
+                stats.get("abstract_blackbox_subckts", 0) + 1
+            )
         kept[new_name] = SubcktDef(
             name=new_name,
             ports=list(sdef.ports),
@@ -863,12 +903,14 @@ def load_macro_spice_with_namespacing(
             source=sdef.source,
             subckt_calls=new_calls,
             primitive_count=sdef.primitive_count,
+            is_abstract_blackbox=is_abs,
+            abstract_parent_macro=macro_name if is_abs else None,
         )
     return kept
 
 
 def compute_non_empty_subckts(all_subckts: dict[str, SubcktDef]) -> set[str]:
-    """Return the set of subcircuit names that transitively contain >= 1 primitive device."""
+    """Return the set of subcircuit names that transitively contain >= 1 primitive or abstract sub-block."""
     memo: dict[str, bool] = {}
 
     def has_devices(name: str, stack: frozenset[str]) -> bool:
@@ -879,7 +921,7 @@ def compute_non_empty_subckts(all_subckts: dict[str, SubcktDef]) -> set[str]:
         sdef = all_subckts.get(name)
         if sdef is None:
             return False
-        if sdef.primitive_count > 0:
+        if sdef.primitive_count > 0 or sdef.is_abstract_blackbox:
             memo[name] = True
             return True
         nxt = stack | {name}
@@ -1649,16 +1691,104 @@ _OPEN_PDKS_PRE_ALIGN_OLD = """\
 align"""
 
 _OPEN_PDKS_PRE_ALIGN_NEW = """\
+#=== MACRO ABSTRACT SUBCELL PIN PROMOTION & BLANKING ===
+require 'json'
+abs_cfg_path = ($abstract_cells_json && !$abstract_cells_json.to_s.empty?) ? $abstract_cells_json.to_s : File.join(File.dirname(__FILE__), 'abstract_cells.json')
+if File.exist?(abs_cfg_path)
+  abs_by_parent = JSON.parse(File.read(abs_cfg_path))
+  unless abs_by_parent.empty?
+    logger.info("Applying pin-preserving abstract subcell blanking from #{abs_cfg_path}")
+    abs_by_parent.each do |parent_name, abs_map|
+      parent_ckt = netlist.circuit_by_name(parent_name) || netlist.circuit_by_name(parent_name.upcase)
+      next unless parent_ckt
+      parent_ckt.dont_purge = true
+      sch_parent = schematic.circuit_by_name(parent_name) || schematic.circuit_by_name(parent_name.upcase)
+      sch_parent.dont_purge = true if sch_parent
+      abs_map.each do |abs_name, expected_ports|
+        ckt = netlist.circuit_by_name(abs_name) || netlist.circuit_by_name(abs_name.upcase)
+        next unless ckt
+        label_to_net = {}
+        ckt.each_net do |net|
+          n_str = net.name.to_s
+          unless n_str.empty?
+            n_str.split(',').each { |part| label_to_net[part] = net }
+          end
+        end
+        existing_net_to_pins = Hash.new { |h, k| h[k] = [] }
+        orig_pins = []
+        ckt.each_pin { |pin| orig_pins << pin }
+        orig_pins.each do |pin|
+          pnet = ckt.net_for_pin(pin.id)
+          existing_net_to_pins[pnet.expanded_name] << pin if pnet
+        end
+        cluster_parent_nets = {}
+        parent_ckt.each_subcircuit do |subc|
+          if subc.circuit_ref.name.downcase == abs_name.downcase
+            existing_net_to_pins.each do |nkey, pins|
+              cluster_parent_nets[[subc.id, nkey]] = subc.net_for_pin(pins[0].id)
+            end
+          end
+        end
+        expected_ports.each do |port|
+          net = label_to_net[port]
+          next unless net
+          nkey = net.expanded_name
+          avail = existing_net_to_pins[nkey]
+          if avail && !avail.empty?
+            existing_pin = avail.shift
+            ckt.rename_pin(existing_pin.id, port)
+          else
+            new_pin = ckt.create_pin(port)
+            parent_ckt.each_subcircuit do |subc|
+              if subc.circuit_ref.name.downcase == abs_name.downcase
+                p_net = cluster_parent_nets[[subc.id, nkey]]
+                unless p_net
+                  p_net = parent_ckt.create_net('')
+                  cluster_parent_nets[[subc.id, nkey]] = p_net
+                end
+                subc.connect_pin(new_pin.id, p_net)
+              end
+            end
+            ckt.connect_pin(new_pin.id, net)
+          end
+        end
+        netlist.blank_circuit(ckt.name)
+        sch_ckt = schematic.circuit_by_name(abs_name) || schematic.circuit_by_name(abs_name.upcase)
+        schematic.blank_circuit(sch_ckt.name) if sch_ckt
+      end
+    end
+  end
+end
+
 #=== PRE-ALIGN PURGE OF 0-DEVICE FILLERS ===
-# Purge floating 0-device filler subcircuits in O(N) before `align` so `align`
-# does not flatten 80k..1.5M+ empty filler instances one by one into `chip_top`.
-netlist.make_top_level_pins if TOP_LVL_PINS
-schematic.make_top_level_pins if TOP_LVL_PINS
-netlist.purge if PURGE
-schematic.purge if PURGE
+# Purge floating 0-device filler subcircuits in O(N) before `align` (including default
+# `SIMPLIFY == true` runs where `PURGE`/`TOP_LVL_PINS` are false!) so `align` does not
+# flatten 40k..80k+ empty filler instances one by one into `chip_top`.
+netlist.make_top_level_pins if TOP_LVL_PINS || SIMPLIFY
+schematic.make_top_level_pins if TOP_LVL_PINS || SIMPLIFY
+netlist.purge if PURGE || SIMPLIFY
+schematic.purge if PURGE || SIMPLIFY
 
 #=== FLATTEN CELLS ===
 align"""
+
+_OPEN_PDKS_DOUBLE_COMPARE_OLD = """\
+compare
+
+exec_end_time = Time.now
+run_time = exec_end_time - exec_start_time
+logger.info(format('LVS Total Run time %f seconds', run_time))
+
+if !compare"""
+
+_OPEN_PDKS_DOUBLE_COMPARE_NEW = """\
+lvs_matched = compare
+
+exec_end_time = Time.now
+run_time = exec_end_time - exec_start_time
+logger.info(format('LVS Total Run time %f seconds', run_time))
+
+if !lvs_matched"""
 
 
 def _strip_dummy_fill_with_db_module(
@@ -1668,6 +1798,7 @@ def _strip_dummy_fill_with_db_module(
     *,
     top_cell: str = TOP_MODULE_DEFAULT,
     threads: int = 8,
+    abstract_cells_by_parent: dict[str, dict[str, list[str]]] | None = None,
 ) -> dict[str, Any]:
     ly = db.Layout()
     ly.read(str(gds_in))
@@ -1720,6 +1851,33 @@ def _strip_dummy_fill_with_db_module(
                     ly.delete_cell_rec(cobj.cell_index())
                     removed_cells.append(cname)
 
+    abstracted_cells_list: list[str] = []
+    if abstract_cells_by_parent:
+        abs_indices: list[int] = []
+        all_abs_tree: set[int] = set()
+        for parent_macro, abs_map in sorted(abstract_cells_by_parent.items()):
+            if ly.cell(parent_macro) is None:
+                continue
+            for abs_name in sorted(abs_map):
+                cobj = ly.cell(abs_name)
+                if cobj is None:
+                    raise StitchError(
+                        f"Abstract subcell {abs_name!r} (parent {parent_macro!r}) missing in {gds_in}"
+                    )
+                abs_indices.append(cobj.cell_index())
+                all_abs_tree.add(cobj.cell_index())
+                for cidx in cobj.called_cells():
+                    all_abs_tree.add(cidx)
+                abstracted_cells_list.append(abs_name)
+        if all_abs_tree:
+            for li in ly.layer_indices():
+                info = ly.get_info(li)
+                if (info.layer, info.datatype) not in ABSTRACT_CELL_KEEP_LAYERS:
+                    for cidx in all_abs_tree:
+                        ly.cell(cidx).shapes(li).clear()
+            for idx in abs_indices:
+                ly.cell(idx).flatten(True)
+
     gds_out.parent.mkdir(parents=True, exist_ok=True)
     ly.write(str(gds_out))
     return {
@@ -1733,6 +1891,7 @@ def _strip_dummy_fill_with_db_module(
         "dummy_to_drawn_overlap_clean": True,
         "layer_checks": layer_checks,
         "removed_dummy_cells": sorted(removed_cells),
+        "abstracted_macro_subcells": abstracted_cells_list,
     }
 
 
@@ -1742,11 +1901,13 @@ def strip_verified_dummy_fill_for_lvs(
     *,
     top_cell: str = TOP_MODULE_DEFAULT,
     threads: int = 8,
+    abstract_cells_by_parent: dict[str, dict[str, list[str]]] | None = None,
     klayout_bin: str | None = None,
 ) -> dict[str, Any]:
     """Verify `0` overlap between `(L, 4)` CMP fill and `(L, 0)` drawn layers, then write active-only GDS."""
     if not gds_in.is_file():
         raise StitchError(f"GDS input not found: {gds_in}")
+    abs_json_str = json.dumps(abstract_cells_by_parent or {})
     try:
         import klayout.db as db
     except ImportError:
@@ -1764,6 +1925,7 @@ def strip_verified_dummy_fill_for_lvs(
                 Path(gds_out_arg),
                 top_cell=top_cell_arg,
                 threads=int(threads_arg),
+                abstract_cells_by_parent=json.loads(abs_cells_arg),
             )
             with open(out_json, "w", encoding="utf-8") as fh:
                 json.dump(res, fh)
@@ -1777,6 +1939,7 @@ def strip_verified_dummy_fill_for_lvs(
                     "gds_out_arg": str(gds_out.resolve()),
                     "top_cell_arg": top_cell,
                     "threads_arg": str(threads),
+                    "abs_cells_arg": abs_json_str,
                 },
                 klayout_bin=klayout_bin,
             )
@@ -1787,6 +1950,7 @@ def strip_verified_dummy_fill_for_lvs(
         gds_out,
         top_cell=top_cell,
         threads=threads,
+        abstract_cells_by_parent=abstract_cells_by_parent,
     )
 
 
@@ -1795,6 +1959,7 @@ def prepare_klayout_lvs_runset(
     dest_dir: Path,
     *,
     apply_open_pdks_fixes: bool = True,
+    abstract_cells_by_parent: dict[str, dict[str, list[str]]] | None = None,
 ) -> dict[str, Any]:
     """Stage `gf180mcuD/libs.tech/klayout/tech/lvs` to `dest_dir` with sha256-audited BEOL fixes.
 
@@ -1880,8 +2045,20 @@ def prepare_klayout_lvs_runset(
                 patches_applied.append(
                     {
                         "file": "gf180mcu.lvs",
-                        "fix": "pre_align_purge_floating_fillers",
-                        "reason": "Purge 0-device filler subcircuits in O(N) before align flattens unmatched hierarchy",
+                        "fix": "pre_align_purge_floating_fillers_and_abstract_subcells",
+                        "reason": "Blank pin-only macro abstract subcells and purge 0-device fillers in O(N) before align (including default SIMPLIFY=true runs)",
+                        "source_sha256": _sha256_bytes(ml_orig),
+                        "patched_sha256": _sha256_bytes(ml_text.encode("utf-8")),
+                    }
+                )
+            if _OPEN_PDKS_DOUBLE_COMPARE_OLD in ml_text:
+                ml_text = ml_text.replace(_OPEN_PDKS_DOUBLE_COMPARE_OLD, _OPEN_PDKS_DOUBLE_COMPARE_NEW, 1)
+                ml_changed = True
+                patches_applied.append(
+                    {
+                        "file": "gf180mcu.lvs",
+                        "fix": "deduplicate_double_compare_call",
+                        "reason": "Store boolean result of compare instead of running NetlistComparer twice",
                         "source_sha256": _sha256_bytes(ml_orig),
                         "patched_sha256": _sha256_bytes(ml_text.encode("utf-8")),
                     }
@@ -1889,9 +2066,15 @@ def prepare_klayout_lvs_runset(
             if ml_changed:
                 main_lvs_path.write_bytes(ml_text.encode("utf-8"))
 
+    abs_json_path = dest_dir / "abstract_cells.json"
+    abs_payload = abstract_cells_by_parent or {}
+    abs_json_path.write_text(json.dumps(abs_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
     return {
         "source_lvs_dir": str(src_lvs),
         "staged_lvs_deck": str((dest_dir / "gf180mcu.lvs").resolve()),
+        "abstract_cells_json": str(abs_json_path.resolve()),
+        "abstract_macro_count": len(abs_payload),
         "gf180mcu_lvs_sha256": _sha256_file(dest_dir / "gf180mcu.lvs"),
         "pdk_sources": pdk_sources,
         "apply_open_pdks_fixes": apply_open_pdks_fixes,
@@ -2129,6 +2312,88 @@ def summarize_klayout_lvsdb(
     return _summarize_lvsdb_with_db_module(db, lvsdb_path, max_items_per_circuit=max_items_per_circuit)
 
 
+def _make_gf180_spice_reader(db: Any) -> tuple[Any, Any]:
+    """Create a KLayout `NetlistSpiceReader` matching `gf180mcu.lvs` `SubcircuitModelsReader` (`R`/`C` W/L cards)."""
+
+    class _Gf180SpiceDelegate(db.NetlistSpiceReaderDelegate):  # type: ignore[misc]
+        def parse_element(self, s: str, element: str) -> Any:
+            try:
+                return super().parse_element(s, element)
+            except Exception:
+                if element == "C":
+                    return super().parse_element(f"{s} C=2e-16", element)
+                if element == "R":
+                    return super().parse_element(f"{s} R=0", element)
+                raise
+
+        def element(
+            self,
+            circuit: Any,
+            ele: str,
+            name: str,
+            model: str,
+            value: float,
+            nets: list[Any],
+            params: dict[str, Any],
+        ) -> bool:
+            if ele == "C":
+                cls = circuit.netlist().device_class_by_name(model)
+                if cls is None:
+                    cls = db.DeviceClassCapacitor()
+                    cls.name = model
+                    cls.enable_parameter("C", False)
+                    cls.enable_parameter("A", True)
+                    cls.enable_parameter("P", True)
+                    circuit.netlist().add(cls)
+                dev = circuit.create_device(cls, name)
+                dev.connect_terminal("A", nets[0])
+                dev.connect_terminal("B", nets[1])
+                w = float(params.get("W", 0.0))
+                l = float(params.get("L", 0.0))
+                m = float(params.get("M", 1.0))
+                dev.set_parameter("A", (w * l * m) * 1e12)
+                dev.set_parameter("P", (w + l) * m * 2e6)
+                dev.set_parameter("C", float(params.get("C", 0.0)))
+                return True
+            if ele == "R":
+                cls = circuit.netlist().device_class_by_name(model)
+                if len(nets) == 3:
+                    if cls is None:
+                        cls = db.DeviceClassResistorWithBulk()
+                        cls.name = model
+                        cls.enable_parameter("R", False)
+                        cls.enable_parameter("W", True)
+                        cls.enable_parameter("L", True)
+                        circuit.netlist().add(cls)
+                    dev = circuit.create_device(cls, name)
+                    for t, n in zip(("A", "B", "W"), nets):
+                        dev.connect_terminal(t, n)
+                else:
+                    if cls is None:
+                        cls = db.DeviceClassResistor()
+                        cls.name = model
+                        cls.enable_parameter("R", False)
+                        cls.enable_parameter("W", True)
+                        cls.enable_parameter("L", True)
+                        circuit.netlist().add(cls)
+                    dev = circuit.create_device(cls, name)
+                    for t, n in zip(("A", "B"), nets):
+                        dev.connect_terminal(t, n)
+                w = float(params.get("W", 0.0))
+                l = float(params.get("L", 0.0))
+                par = float(params.get("PAR", 1.0))
+                s = float(params.get("S", 1.0))
+                r = float(params.get("R", 0.0))
+                dev.set_parameter("W", (w * par) * 1e6)
+                dev.set_parameter("L", (l * s) * 1e6)
+                dev.set_parameter("R", (r * s / par) if par else 0.0)
+                return True
+            return bool(super().element(circuit, ele, name, model, value, nets, params))
+
+    delegate = _Gf180SpiceDelegate()
+    return db.NetlistSpiceReader(delegate), delegate
+
+
 def _verify_open_control_with_db_module(
     db: Any,
     pos_lvsdb_path: Path,
@@ -2146,7 +2411,16 @@ def _verify_open_control_with_db_module(
         raise StitchError(f"LVSDB {pos_lvsdb_path} is missing layout or reference netlist")
 
     open_nl = db.Netlist()
-    open_nl.read(str(open_spice_path), db.NetlistSpiceReader())
+    reader, _delegate_keepalive = _make_gf180_spice_reader(db)
+    open_nl.read(str(open_spice_path), reader)
+    for c in ext_nl.each_circuit():
+        if c.dont_purge:
+            oc = open_nl.circuit_by_name(c.name) or open_nl.circuit_by_name(c.name.upper())
+            if oc is not None:
+                if sum(1 for _ in c.each_device()) == 0 and sum(1 for _ in c.each_subcircuit()) == 0:
+                    open_nl.blank_circuit(oc.name)
+                else:
+                    oc.dont_purge = True
     open_nl.make_top_level_pins()
     open_nl.combine_devices()
     open_nl.purge()
@@ -2380,6 +2654,7 @@ def stitch_whole_die_spice(
         "efuse_devices_converted": 0,
         "deduplicated_embedded_pdk_subckts": 0,
         "namespaced_helper_subckts": 0,
+        "abstract_blackbox_subckts": 0,
         "foundry_io_nd2ps_omitted_for_open_pdks_quirk": 0,
         "pruned_empty_filler_instances": 0,
         "pruned_artwork_instances": 0,
@@ -2637,11 +2912,20 @@ def stitch_whole_die_spice(
     out_lines.append(".END")
     out_lines.append("")
 
+    reachable_abstract_cells: dict[str, dict[str, list[str]]] = {}
+    for sname in reachable:
+        sdef = all_subckts[sname]
+        if sdef.is_abstract_blackbox and sdef.abstract_parent_macro in visited:
+            reachable_abstract_cells.setdefault(sdef.abstract_parent_macro, {})[
+                sdef.name
+            ] = list(sdef.ports)
+
     manifest = {
         "top_module": top_module,
         "top_ports": top_ports,
         "top_port_count": len(top_ports),
         "reachable_subckt_count": len(reachable),
+        "abstract_blackbox_cells": reachable_abstract_cells,
         "io_nd2ps_lvpwell_quirk": io_nd2ps_quirk,
         "ip_spice_files": [str(p) for p in spice_files],
         "stats": stats,
@@ -2685,6 +2969,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Verify 0 overlap between (*,4) CMP fill and (*,0) drawn layers on --gds and write active-only GDS here",
     )
     p.add_argument("--dummy-fill-report", type=Path, default=None, help="Optional JSON report path for --strip-dummy-fill-out")
+    p.add_argument("--abstract-cells-json", type=Path, default=None, help="Optional abstract_cells.json for standalone --prepare-runset / --strip-dummy-fill-out")
     p.add_argument("--threads", type=int, default=8, help="Worker thread count for KLayout DeepShapeStore operations")
     p.add_argument("--verify-open-control-spice", type=Path, default=None, help="Open-pin fault SPICE to compare against --pos-lvsdb")
     p.add_argument("--pos-lvsdb", type=Path, default=None, help="Positive .lvsdb holding extracted layout netlist")
@@ -2696,46 +2981,11 @@ def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     try:
         did_action = False
-
-        if args.strip_dummy_fill_out is not None:
-            if args.gds is None:
-                raise StitchError("--strip-dummy-fill-out requires --gds")
-            df_rep = strip_verified_dummy_fill_for_lvs(
-                args.gds,
-                args.strip_dummy_fill_out,
-                top_cell=args.top,
-                threads=args.threads,
+        abstract_cells_by_parent: dict[str, dict[str, list[str]]] = {}
+        if args.abstract_cells_json is not None:
+            abstract_cells_by_parent = json.loads(
+                args.abstract_cells_json.read_text(encoding="utf-8")
             )
-            if args.dummy_fill_report is not None:
-                args.dummy_fill_report.parent.mkdir(parents=True, exist_ok=True)
-                args.dummy_fill_report.write_text(
-                    json.dumps(df_rep, indent=2, sort_keys=True) + "\n",
-                    encoding="utf-8",
-                )
-            print(
-                f"[stitch_whole_die_spice] verified 0 CMP dummy-to-drawn overlaps and wrote {args.strip_dummy_fill_out} "
-                f"({df_rep['output_bytes']} bytes, removed_cells={len(df_rep['removed_dummy_cells'])})"
-            )
-            did_action = True
-
-        if args.prepare_runset is not None:
-            pdk_dir = resolve_pdk_variant_dir(args.pdk_root, args.pdk)
-            rm = prepare_klayout_lvs_runset(
-                pdk_dir,
-                args.prepare_runset,
-                apply_open_pdks_fixes=not args.no_open_pdks_fixes,
-            )
-            if args.runset_manifest_out is not None:
-                args.runset_manifest_out.parent.mkdir(parents=True, exist_ok=True)
-                args.runset_manifest_out.write_text(
-                    json.dumps(rm, indent=2, sort_keys=True) + "\n",
-                    encoding="utf-8",
-                )
-            print(
-                f"[stitch_whole_die_spice] staged LVS runset at {rm['staged_lvs_deck']} "
-                f"(patches={len(rm['patches_applied'])})"
-            )
-            did_action = True
 
         if args.pnl is not None or args.def_path is not None:
             if args.out is None:
@@ -2766,6 +3016,8 @@ def main(argv: list[str] | None = None) -> int:
                 break_pin=bp,
                 short_nets=sn,
             )
+            if not abstract_cells_by_parent:
+                abstract_cells_by_parent = dict(manifest.get("abstract_blackbox_cells", {}))
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(spice_text, encoding="utf-8")
             if args.manifest_out is not None:
@@ -2778,7 +3030,51 @@ def main(argv: list[str] | None = None) -> int:
                 f"[stitch_whole_die_spice] wrote {args.out} "
                 f"(subckts={manifest['reachable_subckt_count']}, "
                 f"top_insts={manifest['stats']['kept_top_instances']}, "
-                f"top_ports={manifest['top_port_count']})"
+                f"top_ports={manifest['top_port_count']}, "
+                f"abstract_macros={len(abstract_cells_by_parent)})"
+            )
+            did_action = True
+
+        if args.prepare_runset is not None:
+            pdk_dir = resolve_pdk_variant_dir(args.pdk_root, args.pdk)
+            rm = prepare_klayout_lvs_runset(
+                pdk_dir,
+                args.prepare_runset,
+                apply_open_pdks_fixes=not args.no_open_pdks_fixes,
+                abstract_cells_by_parent=abstract_cells_by_parent,
+            )
+            if args.runset_manifest_out is not None:
+                args.runset_manifest_out.parent.mkdir(parents=True, exist_ok=True)
+                args.runset_manifest_out.write_text(
+                    json.dumps(rm, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            print(
+                f"[stitch_whole_die_spice] staged LVS runset at {rm['staged_lvs_deck']} "
+                f"(patches={len(rm['patches_applied'])}, abstract_macros={rm['abstract_macro_count']})"
+            )
+            did_action = True
+
+        if args.strip_dummy_fill_out is not None:
+            if args.gds is None:
+                raise StitchError("--strip-dummy-fill-out requires --gds")
+            df_rep = strip_verified_dummy_fill_for_lvs(
+                args.gds,
+                args.strip_dummy_fill_out,
+                top_cell=args.top,
+                threads=args.threads,
+                abstract_cells_by_parent=abstract_cells_by_parent,
+            )
+            if args.dummy_fill_report is not None:
+                args.dummy_fill_report.parent.mkdir(parents=True, exist_ok=True)
+                args.dummy_fill_report.write_text(
+                    json.dumps(df_rep, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            print(
+                f"[stitch_whole_die_spice] verified 0 CMP dummy-to-drawn overlaps and wrote {args.strip_dummy_fill_out} "
+                f"({df_rep['output_bytes']} bytes, removed_cells={len(df_rep['removed_dummy_cells'])}, "
+                f"abstracted_subcells={len(df_rep['abstracted_macro_subcells'])})"
             )
             did_action = True
 
