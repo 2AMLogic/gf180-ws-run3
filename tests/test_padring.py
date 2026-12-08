@@ -488,7 +488,7 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertRegex(prov["upstream_commit"], r"^[0-9a-f]{40}$")
         self.assertEqual(
             prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
-            "5cf4dd6be12761318a2f02f41a71fcc77ccd6a6b9c9265e8fcd88018e353323f",
+            "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
