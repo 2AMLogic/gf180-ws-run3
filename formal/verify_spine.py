@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Dual-layer formal verification runner for Release A.0, A.1 & A.2 digital spine RTL.
+"""Dual-layer formal verification runner for Release A.0, A.1, A.2 & A.4 digital spine RTL.
 
 Layer A — Direct SystemVerilog RTL verification via Yosys + Z3 (`formal/smt/`):
-  Synthesizes Release A.0, Release A.1, and full 6-block Release A.2 RTL
-  (`src/*.sv`, `formal/rtl_a0/*.sv`, `formal/rtl_a1/*.sv`, `formal/rtl_a2/*.sv`)
-  into SMT-LIB2 transition systems and proves 89 unbounded k-induction, dual-edge
-  glitch-free gating, 1,024-address / 306-cut-path mutual exclusion, 256-code
-  RF DUT/oscillator one-hot gating, 5-select SPI_MISO non-interference, 5-region
-  CS_N_AUX register orthogonality, and RTL-to-Lean symbolic equivalence properties.
+  Synthesizes Release A.0, Release A.1, Release A.2, and Release A.4 TRNG RTL
+  (`src/*.sv`, `formal/rtl_a0/*.sv`, `formal/rtl_a1/*.sv`, `formal/rtl_a2/*.sv`,
+  `formal/rtl_a4/*.sv`) into SMT-LIB2 transition systems and proves 100 unbounded
+  k-induction, dual-edge glitch-free gating, 1,024-address / 306-cut-path mutual
+  exclusion, 256-code RF DUT/oscillator one-hot gating, 5-select SPI_MISO
+  non-interference, 5-region CS_N_AUX register orthogonality, NIST SP 800-90B
+  health-test/startup-gate/taint-free flush, atomic 32-bit pop-on-read (`0x74..0x77`),
+  and RTL-to-Lean symbolic equivalence properties.
 
-Layer B — Machine-checked unbounded Lean 4 proofs (`formal/SpineProofs.lean`):
-  Verifies 80 machine-checked theorems in Lean 4 with zero `sorry` or custom
-  axioms across all 10 hardware verification namespaces, and cross-checks runtime
-  execution vectors emitted by Lean's compiled transition functions.
+Layer B — Machine-checked unbounded Lean 4 proofs (`formal/SpineProofs.lean` + `formal/lean/`):
+  Verifies 108 machine-checked theorems in Lean 4 (`80` in `formal/SpineProofs.lean` +
+  `28` in `formal/lean/TrngNistProofs.lean` via `lake build`) with zero `sorry` or
+  custom axioms, including NIST SP 800-90B vetted SHA-256 full-entropy conditioning,
+  32-bit marginal optimality, exact `C_RCT = 41` and `C_APT = 410 / 411` binomial tail
+  bounds over `Z[sqrt(2)]`, and disjoint-index 32-bit FIFO pop-on-read zero-replay.
 
 A.1 Defect Audit & Patch Closure + Negative Controls:
   1. Confirms Z3 `sat` counterexamples on unpatched A.1 RTL hazards, then verifies
      minimal RTL patches close all counterexamples to `unsat`.
-  2. Injects 14 classes of deliberate hardware bugs into temporary RTL copies and
+  2. Injects 19 classes of deliberate hardware bugs into temporary RTL copies and
      verifies Z3 catches each (`sat`) and `--inject-fault` exits non-zero.
 """
 
@@ -41,8 +45,11 @@ SRC_DIR = REPO_ROOT / "src"
 FORMAL_DIR = REPO_ROOT / "formal"
 RTL_A1_DIR = FORMAL_DIR / "rtl_a1"
 RTL_A2_DIR = FORMAL_DIR / "rtl_a2"
+RTL_A4_DIR = FORMAL_DIR / "rtl_a4"
 SMT_DIR = FORMAL_DIR / "smt"
 LEAN_FILE = FORMAL_DIR / "SpineProofs.lean"
+TRNG_LEAN_DIR = FORMAL_DIR / "lean"
+TRNG_LEAN_FILE = TRNG_LEAN_DIR / "TrngNistProofs.lean"
 
 EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
     # Section 1: Johnson-Gray CDC ring & modulo-16 delta unwrapper
@@ -131,6 +138,40 @@ EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
     "a2ChipCore_5way_miso_noninterference_and_tristate",
     "a2Aux_5region_decode_and_write_orthogonality",
     "a2ChipCore_ro_out_mux_and_ready_busy_af_isolation",
+)
+
+EXPECTED_TRNG_LEAN_THEOREMS: tuple[str, ...] = (
+    # Section 1: NIST SP 800-90B §3.1.5.1.2 Vetted SHA-256 Conditioning & 32-Bit Marginal Optimality
+    "sha256_512_to_128_full_entropy_iff_h0_ge_three_eighths",
+    "sha256_design_point_h0_half_margin_and_lhl_bound",
+    "non_vetted_conditioner_cannot_attain_nist_full_entropy",
+    "natListSum_le_mul_len",
+    "natListSum_lt_mul_len_of_nonempty",
+    "natListSum_map_mul",
+    "subblock_marginal_min_entropy_optimal",
+    "subblock_marginal_tv_distance_contraction",
+    "thirty_two_bit_min_entropy_theoretical_ceiling",
+    # Section 2: NIST SP 800-90B §4.4.1 C_RCT = 41 & §4.4.2 C_APT = 410 / 411 over Z[sqrt(2)]
+    "rct_cutoff_41_sound_and_minimal",
+    "zsqrt2_mul_comm_and_sq_sqrt2",
+    "zsqrt2_nonneg_and_pos_characterization",
+    "zsqrt2_nonneg_pos_sound_in_squared_integers",
+    "apt_w512_table2_and_unconditional_minimal_410",
+    "apt_w512_conditional_bin511_minimal_411",
+    "apt_w512_draft_325_catastrophic_false_positive",
+    "apt_w512_h1_0_origin_of_325",
+    # Section 3: Disjoint-Index 32-Bit Pop-on-Read FIFO, 1,024-Sample Startup Gate & Taint-Free Flush
+    "trng_reset_inv",
+    "trngPopFifo_preserves",
+    "trngShaRefill_preserves",
+    "trng_step_preserves_inv",
+    "trng_reachable_inv",
+    "trng_startup_1024_gate_and_taint_free_flush",
+    "strictlyDec_all_lt_head",
+    "strictlyDec_nodup",
+    "trng_pop_on_0x77_strictly_monotonic_no_replay",
+    "trng_partial_byte_reads_tear_free_and_raw_data_live",
+    "trng_empty_pop_on_0x77_sets_underflow_sticky",
 )
 
 
@@ -417,6 +458,37 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
         ),
         verilog_defines=("SLOT_1X1",),
     ),
+    SmtSuite(
+        name="trng_nist_ctrl",
+        top="trng_nist_ctrl_ref",
+        base_dir=RTL_A4_DIR,
+        sources=("trng_nist_ref.sv",),
+        lowering="dffunmap",
+        proof_file="trng_nist_ctrl_proofs.smt2",
+        expected_checks=(
+            "trng_reset_and_startup_1024_gate_blocks_conditioning",
+            "trng_invariant_inductive",
+            "trng_rct_41_and_apt_411_exact_cutoffs_and_sticky",
+            "trng_taint_free_immediate_flush_and_raw_liveness",
+            "trng_fifo_disjoint_32bit_pop_no_replay_and_tear_free",
+            "trng_register_map_status_and_id_0x90",
+        ),
+    ),
+    SmtSuite(
+        name="trng_spi_pop_top",
+        top="trng_spi_pop_top",
+        base_dir=RTL_A4_DIR,
+        sources=("trng_nist_ref.sv",),
+        lowering="dffunmap",
+        proof_file="trng_spi_pop_top_proofs.smt2",
+        expected_checks=(
+            "trng_spi_top_reset_and_invariant_inductive",
+            "trng_spi_reg_re_exact_8th_edge_single_pulse",
+            "trng_spi_0x77_prepop_msb_capture_and_atomic_advance",
+            "trng_spi_0x74_to_0x76_reads_preserve_front_word",
+            "trng_spi_cs_high_tristate_and_write_no_pop",
+        ),
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SmtSuite] = {s.name: s for s in SMT_SUITES}
@@ -575,6 +647,56 @@ FAULT_SPECS: dict[str, FaultSpec] = {
         expected_failing_check="a2_core_aux_5region_write_orthogonality",
         description="Omit adc_sel write-decode gate so non-0x30 CS_N_AUX writes corrupt current_adc_aux_regs",
     ),
+    "trng_rct_off_by_one": FaultSpec(
+        name="trng_rct_off_by_one",
+        suite="trng_nist_ctrl",
+        base_dir=RTL_A4_DIR,
+        target_file="trng_nist_ref.sv",
+        original="(raw_bit == rct_last_q) && (rct_run_cand >= C_RCT);",
+        mutated="(raw_bit == rct_last_q) && (rct_run_cand > C_RCT);",
+        expected_failing_check="trng_rct_41_and_apt_411_exact_cutoffs_and_sticky",
+        description="Off-by-one RCT cutoff allowing 41 identical raw bits without asserting ht_fail_rct",
+    ),
+    "trng_apt_wrong_cutoff_325": FaultSpec(
+        name="trng_apt_wrong_cutoff_325",
+        suite="trng_nist_ctrl",
+        base_dir=RTL_A4_DIR,
+        target_file="trng_nist_ref.sv",
+        original="(apt_match_cand >= C_APT);",
+        mutated="(apt_match_cand >= 10'd325);",
+        expected_failing_check="trng_rct_41_and_apt_411_exact_cutoffs_and_sticky",
+        description="Misconfigure APT cutoff to H=1.0 value 325 instead of H_0=0.5 C_APT = 411",
+    ),
+    "trng_missing_pop_on_0x77": FaultSpec(
+        name="trng_missing_pop_on_0x77",
+        suite="trng_spi_pop_top",
+        base_dir=RTL_A4_DIR,
+        target_file="trng_nist_ref.sv",
+        original="rd_ptr_q     <= rd_ptr_q + 2'd1;",
+        mutated="rd_ptr_q     <= rd_ptr_q;",
+        expected_failing_check="trng_spi_0x77_prepop_msb_capture_and_atomic_advance",
+        description="Omit rd_ptr advance on CS_N_AUX 0x77 read strobe (causes 32-bit random word replay)",
+    ),
+    "trng_missing_flush_on_apt_fail": FaultSpec(
+        name="trng_missing_flush_on_apt_fail",
+        suite="trng_nist_ctrl",
+        base_dir=RTL_A4_DIR,
+        target_file="trng_nist_ref.sv",
+        original="wire flush_now = !en_next || clear_err || mode_toggle || rct_fail_next || apt_fail_next;",
+        mutated="wire flush_now = !en_next || clear_err || mode_toggle || rct_fail_next;",
+        expected_failing_check="trng_taint_free_immediate_flush_and_raw_liveness",
+        description="Omit immediate FIFO/SHA-256 flush on ht_fail_apt assertion (leaks tainted words)",
+    ),
+    "trng_startup_gate_short": FaultSpec(
+        name="trng_startup_gate_short",
+        suite="trng_nist_ctrl",
+        base_dir=RTL_A4_DIR,
+        target_file="trng_nist_ref.sv",
+        original="parameter [10:0] STARTUP_SAMPLES = 11'd1024",
+        mutated="parameter [10:0] STARTUP_SAMPLES = 11'd512",
+        expected_failing_check="trng_reset_and_startup_1024_gate_blocks_conditioning",
+        description="Shorten NIST 1,024-sample startup health-test gate to 512 samples",
+    ),
 }
 
 
@@ -629,7 +751,10 @@ def strip_lean_comments(text: str) -> str:
     return "".join(out)
 
 
-def audit_lean_source(lean_path: Path = LEAN_FILE) -> list[str]:
+def audit_lean_source(
+    lean_path: Path = LEAN_FILE,
+    expected_theorems: tuple[str, ...] = EXPECTED_LEAN_THEOREMS,
+) -> list[str]:
     """Static proof-hygiene gate: enforce 0 sorry, 0 custom axioms, and all expected theorems."""
     raw = lean_path.read_text(encoding="utf-8")
     clean = strip_lean_comments(raw)
@@ -645,7 +770,7 @@ def audit_lean_source(lean_path: Path = LEAN_FILE) -> list[str]:
         flags=re.MULTILINE,
     )
     found_set = set(found_theorems)
-    missing = [t for t in EXPECTED_LEAN_THEOREMS if t not in found_set]
+    missing = [t for t in expected_theorems if t not in found_set]
     if missing:
         raise AssertionError(f"Missing expected Lean 4 theorems in {lean_path}: {missing}")
     return found_theorems
@@ -1074,6 +1199,25 @@ def run_lean_proofs(lean_bin: str) -> tuple[list[str], float]:
     return theorems, time.perf_counter() - t0
 
 
+def run_trng_lean_proofs(lean_bin: str) -> tuple[list[str], float]:
+    """Audit and verify the Release A.4 NIST SP 800-90B TRNG Lean 4 proofs (`0 sorry`)."""
+    t0 = time.perf_counter()
+    theorems = audit_lean_source(TRNG_LEAN_FILE, EXPECTED_TRNG_LEAN_THEOREMS)
+    res = subprocess.run(
+        [lean_bin, str(TRNG_LEAN_FILE)],
+        cwd=str(TRNG_LEAN_DIR),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"TRNG Lean 4 proof verification failed (rc={res.returncode}):\n"
+            f"{res.stdout}\n{res.stderr}"
+        )
+    return theorems, time.perf_counter() - t0
+
+
 def run_injected_fault(
     fault: FaultSpec,
     *,
@@ -1142,6 +1286,7 @@ def verify_all(
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         lean_future = pool.submit(run_lean_proofs, lean_bin)
+        trng_lean_future = pool.submit(run_trng_lean_proofs, lean_bin)
         smt_futures = {
             suite.name: pool.submit(
                 run_smt_suite, suite, yosys_bin=yosys_bin, z3_bin=z3_bin
@@ -1153,6 +1298,7 @@ def verify_all(
         )
 
         theorems, lean_dt = lean_future.result()
+        trng_theorems, trng_lean_dt = trng_lean_future.result()
         smt_results: list[tuple[SmtSuite, dict[str, str], float]] = []
         for suite in SMT_SUITES:
             verdicts, dt = smt_futures[suite.name].result()
@@ -1180,6 +1326,11 @@ def verify_all(
             f"[LAYER B | Lean 4  ] SpineProofs.lean        : "
             f"{len(theorems)} theorems checked (0 sorry, 0 custom axioms) + "
             f"7-block vector cross-check OK ({lean_dt:.3f}s)"
+        )
+        print(
+            f"[LAYER B | Lean 4  ] formal/lean (TRNG 90B)  : "
+            f"{len(trng_theorems)} theorems checked (0 sorry, 0 custom axioms) "
+            f"({trng_lean_dt:.3f}s)"
         )
         print(
             f"[A.1 FIX | PatchChk] {closed_hazards}/{closed_hazards} A.1 silicon hazards "
@@ -1211,9 +1362,11 @@ def verify_all(
             )
 
     total_dt = time.perf_counter() - t_start
+    total_lean_theorems = len(theorems) + len(trng_theorems)
     if not quiet:
         print(
-            f"PASS: {total_smt_checks} Yosys+Z3 RTL proofs, {len(theorems)} Lean 4 theorems, "
+            f"PASS: {total_smt_checks} Yosys+Z3 RTL proofs, {total_lean_theorems} Lean 4 theorems "
+            f"({len(theorems)} spine + {len(trng_theorems)} TRNG NIST 90B), "
             f"{closed_hazards} A.1 patch-closure proofs, and "
             f"{len(FAULT_SPECS) if run_negative_controls else 0} fault-injection controls "
             f"verified in {total_dt:.3f}s."

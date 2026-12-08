@@ -22,6 +22,19 @@ class FormalSpineStaticTest(unittest.TestCase):
         for expected in verify_spine.EXPECTED_LEAN_THEOREMS:
             self.assertIn(expected, theorems)
 
+    def test_trng_nist_lean_package_has_zero_sorry_zero_axioms_and_all_theorems(self) -> None:
+        self.assertTrue((verify_spine.TRNG_LEAN_DIR / "lakefile.lean").is_file())
+        self.assertTrue((verify_spine.TRNG_LEAN_DIR / "lean-toolchain").is_file())
+        trng_theorems = verify_spine.audit_lean_source(
+            verify_spine.TRNG_LEAN_FILE,
+            verify_spine.EXPECTED_TRNG_LEAN_THEOREMS,
+        )
+        self.assertGreaterEqual(
+            len(trng_theorems), len(verify_spine.EXPECTED_TRNG_LEAN_THEOREMS)
+        )
+        for expected in verify_spine.EXPECTED_TRNG_LEAN_THEOREMS:
+            self.assertIn(expected, trng_theorems)
+
     def test_smt_proof_files_exist_and_cover_all_expected_obligations(self) -> None:
         for suite in verify_spine.SMT_SUITES:
             proof_path = verify_spine.SMT_DIR / suite.proof_file
