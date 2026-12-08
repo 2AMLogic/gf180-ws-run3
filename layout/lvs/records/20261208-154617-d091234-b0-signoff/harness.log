@@ -1,0 +1,45 @@
+[harness 2026-12-08T14:57:40Z] watchdog armed: unconditional poweroff in 90m
+[harness 2026-12-08T14:57:40Z] instance=EC2_INSTANCE_1 type=m6i.4xlarge az=us-east-1f ami=EC2_IMAGE_1 lifecycle=on-demand
+[harness 2026-12-08T14:57:40Z] job=ws3-lvs-b0-signoff-s00 bucket=2am-batch-jobs-AWS_ACCOUNT_1 prefix=jobs
+[harness 2026-12-08T14:57:41Z] watchdog armed: unconditional poweroff in 126m
+[harness 2026-12-08T14:57:41Z] aws CLI already on the image
+[harness 2026-12-08T14:57:41Z] cpu: vcpus=16 physical_cores=8
+[harness 2026-12-08T14:57:51Z] concurrency: 8 (cores_per_job=1, physical_cores=8, vcpus=16)
+[harness 2026-12-08T14:57:51Z] status=running (fetching inputs)
+[harness 2026-12-08T14:57:53Z] inputs: 3 listed object(s) present (aws s3 cp exit 0)
+[harness 2026-12-08T14:57:53Z] WARNING: PDK_ROOT unresolved (see eda-runner-env.sh's four layers)
+[harness 2026-12-08T14:57:53Z] status=running (executing)
+[harness 2026-12-08T14:57:53Z] running (timeout 7200s): RS_SRC_SHA256=500c3d51b85357e5ce7808292c1ba8dc67a92abd20642235d75bba47be05cb13 bash "$EDA_INPUT_DIR/repo-script-run.sh"
+[repo-script-run 2026-12-08T14:57:59Z] running layout/jobs/lvs.sh (8 args)
+[layout-job 2026-12-08T14:57:59Z] install nix 2.28.4
+Note: a multi-user installation is possible. See https://nixos.org/manual/nix/stable/installation/installing-binary.html#multi-user-installation
+[1;31mwarning: installing Nix as root is not supported by this script![0m
+performing a single-user installation of Nix...
+directory /nix does not exist; creating it by running 'mkdir -m 0755 /nix && chown root /nix' using sudo
+copying Nix to /nix/store...
+
+installing 'nix-2.28.4'
+building '/nix/store/kan4b2s450daf0674v3f1gvskws44dky-user-environment.drv'...
+unpacking 1 channels...
+modifying /root/.profile...
+
+Installation finished!  To ensure that the necessary environment
+variables are set, either log in again, or type
+
+  . /root/.nix-profile/etc/profile.d/nix.sh
+
+in your shell.
+[layout-job 2026-12-08T14:58:13Z] fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)
+[layout-job 2026-12-08T14:59:25Z] check the PDK revision
+[layout-job 2026-12-08T14:59:25Z] record the toolchain
+[layout-job 2026-12-08T14:59:28Z] stitch_whole_die_spice + verify CMP dummy-fill isolation top=chip_top
+[layout-job 2026-12-08T15:00:37Z] stitch_whole_die_spice negative control break_pin=bidir[14].pad.PAD
+[layout-job 2026-12-08T15:00:42Z] verify_whole_die b0-signoff.gds threads=16 require_vpp=1 rtl_unbound_waivers=128
+[layout-job 2026-12-08T15:01:21Z] verify_whole_die exit=0
+[layout-job 2026-12-08T15:01:21Z] klayout gf180mcu.lvs b0-signoff.gds thr=16
+[layout-job 2026-12-08T15:44:32Z] klayout gf180mcu.lvs exit=0
+[layout-job 2026-12-08T15:44:32Z] summarize chip_top.lvsdb
+[layout-job 2026-12-08T15:44:45Z] verify open-pin negative control (bidir[14].pad.PAD) against extracted chip_top.lvsdb
+[layout-job 2026-12-08T15:45:07Z] Negative control (bidir[14].pad.PAD) rightly detected and rejected by LVS
+[layout-job 2026-12-08T15:45:07Z] done: lvs_matched=1 phys_rc=0 neg_ok=1 exit=0
+[repo-script-run 2026-12-08T15:45:07Z] complete: all 1 declared output(s) present

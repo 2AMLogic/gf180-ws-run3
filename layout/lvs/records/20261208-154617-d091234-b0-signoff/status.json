@@ -1,0 +1,21 @@
+{
+  "job_id": "ws3-lvs-b0-signoff-s00",
+  "state": "done",
+  "detail": "",
+  "instance_id": "EC2_INSTANCE_1",
+  "instance_type": "m6i.4xlarge",
+  "availability_zone": "us-east-1f",
+  "region": "us-east-1",
+  "ami_id": "EC2_IMAGE_1",
+  "lifecycle": "on-demand",
+  "spot": false,
+  "concurrency": "8",
+  "physical_cores": "8",
+  "vcpus": "16",
+  "tool": "repo-script",
+  "exit_code": "0",
+  "cpu_busy_fraction": "0.0644",
+  "started_at": "2026-12-08T14:57:40Z",
+  "updated_at": "2026-12-08T15:45:08Z",
+  "elapsed_seconds": 2848
+}
