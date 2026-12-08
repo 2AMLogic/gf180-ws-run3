@@ -2394,6 +2394,18 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
         out.append(pblk)
     out.append(raw[pos:])
     raw = "".join(out)
+    if m.ref in {"JP1", "JP2", "JP3", "JP4", "JP5", "JP6", "JP7", "JP8", "JP9"}:
+        raw = raw.replace(
+            "PinHeader_1x02_P2.54mm_Vertical.wrl",
+            "PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl",
+        )
+    elif m.ref in {"JP11", "JP12"}:
+        raw = raw.replace(
+            "PinHeader_1x03_P2.54mm_Vertical.wrl",
+            "PinHeader_1x03_P2.54mm_Vertical_Shunted_12.wrl",
+        )
+    if m.is_dnp:
+        raw = re.sub(r'(\(model\s+"[^"]+")', r"\1\n\t\t(hide yes)", raw)
     return "\n".join("\t" + line for line in raw.strip().splitlines())
 
 
@@ -2705,6 +2717,7 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
 
 
 JLCPCB_ROTATION_CORRECTIONS = (
+    ("SOT-23-6*", 270.0),
     ("SOT-23*", 180.0),
     ("D_SOD-*", 180.0),
     ("D_SMA*", 180.0),

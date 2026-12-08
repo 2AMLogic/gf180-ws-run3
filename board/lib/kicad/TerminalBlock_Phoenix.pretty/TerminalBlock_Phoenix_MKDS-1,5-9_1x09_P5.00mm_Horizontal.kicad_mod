@@ -531,7 +531,7 @@
 		(remove_unused_layers no)
 	)
 	(embedded_fonts no)
-	(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.step"
+	(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.wrl"
 		(offset
 			(xyz 0 0 0)
 		)

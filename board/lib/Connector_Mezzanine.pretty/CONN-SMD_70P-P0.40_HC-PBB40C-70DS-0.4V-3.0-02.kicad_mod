@@ -548,15 +548,15 @@
 			(uuid "c701d2ce-c83b-4983-b2e2-297d89ea10f0")
 		)
 		(embedded_fonts no)
-		(model "${KICAD9_3DMODEL_DIR}/Connector_Mezzanine.3dshapes/70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.step"
-			(offset
-				(xyz 0.35 0.1 0.8)
-			)
-			(scale
-				(xyz 0.000254 0.000254 0.000254)
-			)
-			(rotate
-				(xyz -0 -0 -0)
-			)
+	(model "${KIPRJMOD}/lib/3dmodels/CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
 		)
 	)
+)

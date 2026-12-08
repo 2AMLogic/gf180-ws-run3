@@ -397,7 +397,7 @@
 		(uuid "4fe41235-3d6f-4d35-b3ca-975b370c2db9")
 	)
 	(embedded_fonts no)
-	(model "${KICAD10_3DMODEL_DIR}/Relay_THT.3dshapes/Relay_1-Form-C_Schrack-RYII_RM3.2mm.step"
+	(model "${KIPRJMOD}/lib/3dmodels/Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl"
 		(offset
 			(xyz 0 0 0)
 		)

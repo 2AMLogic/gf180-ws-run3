@@ -426,4 +426,15 @@
 		(layer "F.SilkS")
 		(uuid "47890c7b-dca8-5a27-b99d-ef9d6b3100f6")
 	)
+	(model "${KIPRJMOD}/lib/3dmodels/Teensy_4.1_Socket.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

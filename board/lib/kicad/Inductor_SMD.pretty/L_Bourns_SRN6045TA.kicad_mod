@@ -219,7 +219,7 @@
 		(uuid "f70c9271-f509-461c-97db-c86d35258e33")
 	)
 	(embedded_fonts no)
-	(model "${KICAD10_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_Bourns_SRN6045TA.step"
+	(model "${KIPRJMOD}/lib/3dmodels/L_Bourns_SRN6045TA.wrl"
 		(offset
 			(xyz 0 0 0)
 		)

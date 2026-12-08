@@ -55,7 +55,9 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import fnmatch
 import heapq
+import io
 import json
 import math
 import os
@@ -99,8 +101,8 @@ GUARD_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
     (7.70, 3.00),
     (22.30, 3.00),
     (22.30, 23.05),
-    (26.00, 23.05),
-    (26.00, 27.55),
+    (26.15, 23.05),
+    (26.15, 27.55),
     (22.30, 27.55),
     (22.30, 40.45),
     (7.70, 40.45),
@@ -242,6 +244,7 @@ class PlacedPart:
     pad_nets: dict[str, str]
     datasheet: str = ""
     description: str = ""
+    lcsc: str = ""
     excl_bom: bool = False
 
 
@@ -407,6 +410,19 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
             vblk_new = re.sub(r'\(uuid\s+"[^"]+"\)', f'(uuid "{vuid}")', vblk_new, count=1)
         else:
             vblk_new = vblk_new[:-1] + f'\n\t\t(uuid "{vuid}")\n\t)'
+        if part.lcsc:
+            fab_lyr = "B.Fab" if part.side == "B.Cu" else "F.Fab"
+            mir = "\n\t\t\t(justify mirror)" if part.side == "B.Cu" else ""
+            luid = uid(f"fp:{part.ref}:lcsc")
+            vblk_new += (
+                f'\n\t(property "LCSC" "{part.lcsc}"'
+                "\n\t\t(at 0 0 0)"
+                f'\n\t\t(layer "{fab_lyr}")'
+                "\n\t\t(hide yes)"
+                f'\n\t\t(uuid "{luid}")'
+                f"\n\t\t(effects (font (size 1 1) (thickness 0.15)){mir})"
+                "\n\t)"
+            )
         raw = raw[: vm.start()] + vblk_new + raw[vm.start() + len(vblk) :]
 
     out = []
@@ -440,6 +456,10 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         out.append(pblk)
     out.append(raw[pos:])
     raw = "".join(out)
+    if part.ref == "R1":
+        raw = raw.replace("R_1206_3216Metric.wrl", "R_1206_3216Metric_HVC.wrl")
+    elif part.ref in {"C3", "C5"}:
+        raw = raw.replace("C_0603_1608Metric.wrl", "C_0603_1608Metric_Porcelain.wrl")
     return "\n".join("\t" + line for line in raw.strip().splitlines())
 
 
@@ -447,10 +467,10 @@ def cob_plug_pad_world(cob_pin: int) -> tuple[float, float]:
     """Return exact (wx, wy) on cal_cob B.Cu for 70DP plug pin ``cob_pin`` (1..70)."""
     if 1 <= cob_pin <= 35:
         lx = -6.8 + (cob_pin - 1) * 0.4
-        ly_b = -1.54
+        ly_b = -1.355
     elif 36 <= cob_pin <= 70:
         lx = 6.8 - (cob_pin - 36) * 0.4
-        ly_b = 1.54
+        ly_b = 1.355
     else:
         raise CalCobError(f"invalid COB pin {cob_pin}")
     return (round(PLUG_X + ly_b, 4), round(PLUG_Y - lx, 4))
@@ -1123,6 +1143,7 @@ def generate() -> dict[str, str]:
             pad_nets=j1_pad_nets,
             datasheet="https://www.lcsc.com/product-detail/C19089236.html",
             description="wafer.space COB-side 70-pin 0.40mm mezzanine plug (B.Cu); pin 71-n mates with motherboard J1 pin n",
+            lcsc="C19089236",
         )
     )
 
@@ -1303,6 +1324,7 @@ def generate() -> dict[str, str]:
                 pad_nets={"1": "C4_H", "2": "PORT2_STAR"},
                 datasheet="https://www.lcsc.com/product-detail/C513648.html",
                 description="Yageo CC0603FRNPO9BN101 100.0 pF +/-1% C0G/NP0 0603 floating 4TP standard (LCSC C513648, ADDR=454)",
+                lcsc="C513648",
             ),
             # ADDR=1 4-Wire Kelvin Bridge: F1 -> R2 (22R) -> S1 -> R3 (1.000k 0.05% 10ppm) -> S2 -> R4 (22R) -> F2
             PlacedPart(
@@ -1315,6 +1337,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "KB_F1", "2": "KB_S1"},
                 description="22 ohm 0603 force-HI mux Ron emulator on ADDR=1 4-wire Kelvin bridge",
+                lcsc="C23345",
             ),
             PlacedPart(
                 ref="R3",
@@ -1327,6 +1350,7 @@ def generate() -> dict[str, str]:
                 pad_nets={"1": "KB_S1", "2": "KB_S2"},
                 datasheet="https://www.lcsc.com/product-detail/C1863024.html",
                 description="Panasonic ERA-3VRW1001V 1.000 kohm 0.05% 10ppm/C thin-film 0603 Kelvin standard (LCSC C1863024, ADDR=1)",
+                lcsc="C1863024",
             ),
             PlacedPart(
                 ref="R4",
@@ -1338,6 +1362,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "KB_S2", "2": "KB_F2"},
                 description="22 ohm 0603 force-LO mux Ron emulator on ADDR=1 4-wire Kelvin bridge",
+                lcsc="C23345",
             ),
             # ADDR=256 Discrete Reference NMOS Transistor (BSS138 SOT-23: 1=Gate, 2=Source, 3=Drain)
             PlacedPart(
@@ -1351,6 +1376,7 @@ def generate() -> dict[str, str]:
                 pad_nets={"1": "Q1_G", "2": "Q1_S", "3": "Q1_D"},
                 datasheet="https://www.lcsc.com/product-detail/C52895.html",
                 description="BSS138 discrete reference N-channel MOSFET SOT-23 (LCSC C52895, ADDR=256: D=F1/S1, G=F2/S2, S=F3/S3)",
+                lcsc="C52895",
             ),
         ]
     )
@@ -1383,6 +1409,7 @@ def generate() -> dict[str, str]:
                 },
                 datasheet="https://www.lcsc.com/product-detail/C2870605.html",
                 description="TI ULN2003LVPWR TSSOP-16 7-ch 3.3V CMOS-input low-side relay driver with COM flyback clamp (LCSC C2870605)",
+                lcsc="C2870605",
             ),
             PlacedPart(
                 ref="U3",
@@ -1410,6 +1437,7 @@ def generate() -> dict[str, str]:
                 },
                 datasheet="https://www.lcsc.com/product-detail/C2870605.html",
                 description="TI ULN2003LVPWR TSSOP-16 7-ch 3.3V CMOS-input low-side relay driver with COM flyback clamp (LCSC C2870605)",
+                lcsc="C2870605",
             ),
             PlacedPart(
                 ref="U1",
@@ -1448,6 +1476,7 @@ def generate() -> dict[str, str]:
                 },
                 datasheet="https://www.lcsc.com/product-detail/C432211.html",
                 description="STM32G031G8U6 Arm Cortex-M0+ 64 MHz 3.3V UFQFN-28 surrogate die controller (LCSC C432211)",
+                lcsc="C432211",
             ),
             PlacedPart(
                 ref="J2",
@@ -1468,6 +1497,7 @@ def generate() -> dict[str, str]:
                 },
                 datasheet="https://www.lcsc.com/product-detail/C41376037.html",
                 description="PZ1.27-2x5P ARM Cortex-M 10-pin 1.27mm SMD SWD programming/debug header (LCSC C41376037)",
+                lcsc="C41376037",
             ),
             PlacedPart(
                 ref="C8",
@@ -1479,6 +1509,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDD", "2": "GND"},
                 description="100 nF 0603 VDD flyback clamp decoupling for U3",
+                lcsc="C14663",
             ),
             PlacedPart(
                 ref="C9",
@@ -1490,6 +1521,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDD", "2": "GND"},
                 description="100 nF 0603 VDD flyback clamp decoupling for U2",
+                lcsc="C14663",
             ),
             PlacedPart(
                 ref="R19",
@@ -1501,6 +1533,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "DVDD", "2": "SWD_NRST"},
                 description="10 kohm 0603 pull-up resistor on MCU SWD_NRST",
+                lcsc="C25804",
             ),
             PlacedPart(
                 ref="C7",
@@ -1512,6 +1545,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "SWD_NRST", "2": "GND"},
                 description="100 nF 0603 filter capacitor on MCU SWD_NRST",
+                lcsc="C14663",
             ),
             PlacedPart(
                 ref="C6",
@@ -1523,6 +1557,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "DVDD", "2": "GND"},
                 description="100 nF 0603 local DVDD decoupling capacitor for U1 MCU",
+                lcsc="C14663",
             ),
         ]
     )
@@ -1540,6 +1575,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDD", "2": "GND"},
                 description="1 uF 0603 core/coil supply decoupling capacitor (VDD <-> GND)",
+                lcsc="C15849",
             ),
             PlacedPart(
                 ref="R13",
@@ -1551,6 +1587,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDD", "2": "GND"},
                 description="10.0 kohm 0.1% 0603 VDD cold-screen & quiescent reference load (330 uA @ 3.30 V)",
+                lcsc="C137360",
             ),
             PlacedPart(
                 ref="C1",
@@ -1562,6 +1599,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "DVDD", "2": "GND"},
                 description="1 uF 0603 I/O supply decoupling capacitor (DVDD <-> GND)",
+                lcsc="C15849",
             ),
             PlacedPart(
                 ref="R9",
@@ -1573,6 +1611,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "DVDD", "2": "GND"},
                 description="3.30 kohm 0.1% 0603 DVDD cold-screen & INA228 signature load (1.000 mA @ 3.300 V)",
+                lcsc="C137345",
             ),
             PlacedPart(
                 ref="R8",
@@ -1584,6 +1623,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "PUMP_OUT", "2": "DVDD"},
                 description="100 kohm 0603 PUMP_OUT pull-up to DVDD for K3 relay and PUMP_MON verification",
+                lcsc="C25803",
             ),
             PlacedPart(
                 ref="R7",
@@ -1595,6 +1635,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VPROG", "2": "GND"},
                 description="220 ohm 0.25W 1206 eFuse program pulse load on VPROG (22.7 mA @ 5 V)",
+                lcsc="C17959",
             ),
             PlacedPart(
                 ref="R6",
@@ -1606,6 +1647,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VPP", "2": "GND"},
                 description="100 kohm 0805 antifuse HV program load on VPP (160 uA @ 16 V, >= 0.50 mm HV clearance)",
+                lcsc="C17407",
             ),
             PlacedPart(
                 ref="R17",
@@ -1617,6 +1659,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "IREF", "2": "GND"},
                 description="100.0 kohm 0.1% 0603 IREF SMA (J35) reference current load (10.00 uA @ 1.000 V)",
+                lcsc="C105677",
             ),
             PlacedPart(
                 ref="R18",
@@ -1628,6 +1671,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VCLAMP", "2": "GND"},
                 description="10.00 kohm 0.1% 0603 VCLAMP SMA (J36) clamp bias load (100.0 uA @ 1.000 V)",
+                lcsc="C137360",
             ),
             PlacedPart(
                 ref="R16",
@@ -1639,6 +1683,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDDH_III", "2": "GND"},
                 description="49.9 kohm 0.1% 0603 pin-unique VDDH_III cold-screen & bias signature",
+                lcsc="C137388",
             ),
             PlacedPart(
                 ref="R15",
@@ -1650,6 +1695,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDDH_II", "2": "GND"},
                 description="20.0 kohm 0.1% 0603 pin-unique VDDH_II cold-screen & bias signature",
+                lcsc="C107120",
             ),
             PlacedPart(
                 ref="R14",
@@ -1661,6 +1707,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDDH_I", "2": "GND"},
                 description="10.0 kohm 0.1% 0603 pin-unique VDDH_I cold-screen & bias signature",
+                lcsc="C137360",
             ),
         ]
     )
@@ -1670,8 +1717,8 @@ def generate() -> dict[str, str]:
         (7.85, 3.20),
         (22.15, 3.20),
         (22.15, 23.20),
-        (25.86, 23.20),
-        (25.86, 27.40),
+        (26.05, 23.20),
+        (26.05, 27.40),
         (22.15, 27.40),
         (22.15, 40.30),
         (7.85, 40.30),
@@ -1683,12 +1730,14 @@ def generate() -> dict[str, str]:
             bx, by = guard_ring_pts[i + 1]
             segments.append(Segment(ax, ay, bx, by, 0.15, lyr, "GUARD"))
 
-    # B.Cu GUARD ring (avoids J1 B.Cu pads at x=25.46, y=23.65..26.45 by tying out to J1 GUARD pad 36)
+    # B.Cu GUARD ring (exits Pin 36 West into the 2.05 mm center gate between the two North MP tabs at y=23.424)
     gx_36, gy_36 = cob_plug_pad_world(36)
     b_guard_pts = [
         (gx_36, gy_36),
-        (gx_36, 23.00),
-        (22.15, 23.00),
+        (27.00, gy_36),
+        (27.00, 22.90),
+        (22.15, 22.90),
+        (22.15, 23.20),
         (22.15, 3.20),
         (7.85, 3.20),
         (7.85, 40.30),
@@ -2025,39 +2074,39 @@ def generate() -> dict[str, str]:
         _escape_j1_pin(cpin, net, x_fan, vx, vy)
 
     # 2) J1 interior cavity GND & supply escapes (all exact 0.25mm grid coordinates, >= 0.65mm from VPP):
-    _escape_j1_pin(25, "GND", 26.20, 26.35, 27.75, width=0.16, register_terminal=False)
-    _escape_j1_pin(45, "GND", 27.85, 27.65, 27.55, width=0.16, register_terminal=False)
+    _escape_j1_pin(25, "GND", 26.25, 26.45, 27.75, width=0.16, register_terminal=False)
+    _escape_j1_pin(45, "GND", 27.75, 27.55, 27.75, width=0.16, register_terminal=False)
     _escape_j1_pin(24, "DVDD", 23.45 + dx_j1, 24.00 + dx_j1, 18.25 + dy_j1, width=0.16)
-    # Tie East cob 44 (DVDD) directly inside J1 B.Cu cavity clear of cob 45 GND (27.65, 27.55) to cob 24 (27.00, 28.75)
+    # Tie East cob 44 (DVDD) directly inside J1 B.Cu cavity clear of cob 45 GND (27.55, 27.55) to cob 24 (27.00, 28.75)
     px_44, py_44 = cob_plug_pad_world(44)
-    _add_bcu_seg(px_44, py_44, 28.05, py_44, 0.15, "DVDD")
-    _add_bcu_seg(28.05, py_44, 27.80, 26.85, 0.15, "DVDD")
-    _add_bcu_seg(27.80, 26.85, 27.00, 26.85, 0.15, "DVDD")
+    _add_bcu_seg(px_44, py_44, 27.88, py_44, 0.15, "DVDD")
+    _add_bcu_seg(27.88, py_44, 27.65, 26.85, 0.15, "DVDD")
+    _add_bcu_seg(27.65, 26.85, 27.00, 26.85, 0.15, "DVDD")
     _add_bcu_seg(27.00, 26.85, 27.00, 28.75, 0.15, "DVDD")
     _escape_j1_pin(19, "DVDD", 23.45 + dx_j1, 24.00 + dx_j1, 19.50 + dy_j1, width=0.16, register_terminal=False)
     _add_bcu_seg(24.00 + dx_j1, 18.25 + dy_j1, 24.00 + dx_j1, 19.50 + dy_j1, 0.16, "DVDD")
-    _escape_j1_pin(18, "GND", 23.45 + dx_j1, 23.55 + dx_j1, 20.25 + dy_j1, width=0.16, register_terminal=False)
-    _escape_j1_pin(53, "GND", 24.80 + dx_j1, 24.70 + dx_j1, 20.25 + dy_j1, width=0.16, register_terminal=False)
+    _escape_j1_pin(18, "GND", 26.25, 26.45, 20.25 + dy_j1, width=0.16, register_terminal=False)
+    _escape_j1_pin(53, "GND", 27.75, 27.55, 20.25 + dy_j1, width=0.16, register_terminal=False)
     # cob 11 (VDD) ties directly West on B.Cu into the B.Cu VDD backbone at x=22.80
     # Tie West cob 10 & East cob 61 (both GND) into center GND via
     _escape_j1_pin(10, "GND", 23.50 + dx_j1, 24.25 + dx_j1, 23.25 + dy_j1, width=0.16, register_terminal=False)
-    _add_bcu_seg(25.54 + dx_j1, 23.40 + dy_j1, 24.92 + dx_j1, 23.40 + dy_j1, 0.16, "GND")
-    _add_bcu_seg(24.92 + dx_j1, 23.40 + dy_j1, 24.25 + dx_j1, 23.25 + dy_j1, 0.16, "GND")
+    px_61, py_61 = cob_plug_pad_world(61)
+    _add_bcu_seg(px_61, py_61, 27.85, py_61, 0.16, "GND")
+    _add_bcu_seg(27.85, py_61, 24.25 + dx_j1, 23.25 + dy_j1, 0.16, "GND")
     # Escape West cob 9 (DVDD) East into the empty J1 interior cavity (26.75, 34.50)
-    _escape_j1_pin(9, "DVDD", 26.25, 26.75, 34.50, width=0.16)
+    _escape_j1_pin(9, "DVDD", 26.35, 26.75, 34.50, width=0.16)
 
-    # Tie East cob 54 (DVDD) directly inside J1 B.Cu cavity up through the 1.15 mm center gate to cob 19 (27.00, 30.00)
+    # Tie East cob 54 (DVDD) directly inside J1 B.Cu cavity up through the center gate to cob 19 (27.00, 30.00)
     px_54, py_54 = cob_plug_pad_world(54)
     for ax_54, ay_54, bx_54, by_54 in (
-        (px_54, py_54, 28.00, py_54),
-        (28.00, py_54, 27.65, 31.40),
-        (27.65, 31.40, 27.125, 31.40),
-        (27.125, 31.40, 27.125, 30.00),
-        (27.125, 30.00, 27.00, 30.00),
+        (px_54, py_54, 27.88, py_54),
+        (27.88, py_54, 27.65, 31.45),
+        (27.65, 31.45, 27.00, 31.45),
+        (27.00, 31.45, 27.00, 30.00),
     ):
         _add_bcu_seg(ax_54, ay_54, bx_54, by_54, 0.15, "DVDD")
 
-    # 3) J1 West digital spine pins 8..5 escape West outside J1 cavity and 4..1 waterfall South:
+    # 3) J1 West digital spine pins 8..5 escape West outside J1 cavity and 4..1 waterfall South clear of MP tabs:
     for cpin, net, x_fan, vx, vy, t_lyr in (
         (8, "CLK", 24.25, 24.25, 34.50, 0),
         (7, "RST_N", 23.85, 23.50, 35.25, 0),
@@ -2066,11 +2115,11 @@ def generate() -> dict[str, str]:
         _escape_j1_pin(cpin, net, x_fan, vx, vy, term_layer=t_lyr)
 
     south_j1_chains = [
-        (5, "READY", [(24.98, 35.90), (24.65, 36.55), (23.50, 37.00)]),
-        (4, "SPI_SCLK", [(23.75 + dx_j1, 25.80 + dy_j1), (23.75 + dx_j1, 29.25 + dy_j1), (24.50 + dx_j1, 29.25 + dy_j1)]),
-        (3, "SPI_MOSI", [(23.40 + dx_j1, 26.20 + dy_j1), (23.40 + dx_j1, 30.00 + dy_j1), (23.75 + dx_j1, 30.00 + dy_j1)]),
-        (2, "SPI_MISO", [(23.05 + dx_j1, 26.60 + dy_j1), (23.00 + dx_j1, 30.75 + dy_j1)]),
-        (1, "CS_N_AF", [(22.46 + dx_j1, 28.50 + dy_j1), (22.25 + dx_j1, 31.50 + dy_j1)]),
+        (5, "READY", [(25.165, 35.90), (24.75, 36.55), (23.50, 37.00)]),
+        (4, "SPI_SCLK", [(27.15, 36.30), (27.15, 39.75), (27.50, 39.75)]),
+        (3, "SPI_MOSI", [(26.75, 36.70), (26.75, 40.50)]),
+        (2, "SPI_MISO", [(26.35, 37.10), (26.35, 39.50), (26.00, 39.50), (26.00, 41.25)]),
+        (1, "CS_N_AF", [(24.95, 37.50), (24.95, 39.00), (25.25, 42.00)]),
     ]
     for cpin, net, pts in south_j1_chains:
         px, py = cob_plug_pad_world(cpin)
@@ -2854,6 +2903,113 @@ def build_bom_rows() -> list[dict[str, str]]:
     ]
 
 
+JLCPCB_ROTATION_CORRECTIONS: tuple[tuple[str, float], ...] = (
+    ("SOT-23-6*", 270.0),
+    ("SOT-23*", 180.0),
+    ("D_SOD-*", 180.0),
+    ("D_SMA*", 180.0),
+    ("SOIC-*", 270.0),
+    ("TSSOP-*", 270.0),
+    ("DFN-*", 270.0),
+    ("QFN-*", 270.0),
+    ("CONN-SMD_70P-P0.40_*", 0.0),
+    ("PinHeader_2x05_P1.27mm_Vertical_SMD*", 270.0),
+)
+
+
+def jlcpcb_rotation(pkg: str, kicad_rot: float) -> float:
+    corr = 0.0
+    for pat, offset in JLCPCB_ROTATION_CORRECTIONS:
+        if fnmatch.fnmatch(pkg, pat):
+            corr = offset
+            break
+    return (kicad_rot + corr) % 360.0
+
+
+def _ref_sort_key(ref: str) -> tuple[str, int]:
+    m = re.match(r"^([A-Za-z]+)(\d+)$", ref)
+    return (m.group(1), int(m.group(2))) if m else (ref, 0)
+
+
+def export_jlcpcb_assembly_files(pcb_path: Path, fab_dir: Path) -> None:
+    """Emit turnkey JLCPCB SMT BOM (cal_cob-jlcpcb-bom.csv) and CPL (cal_cob-jlcpcb-cpl.csv)."""
+    tree = parse_sexp(pcb_path.read_text(encoding="utf-8"), str(pcb_path))[0]
+    smt_items: list[dict[str, object]] = []
+    for fp in find_all(tree, "footprint"):
+        fp_id = str(fp[1])
+        pkg = fp_id.split(":", 1)[-1]
+        props: dict[str, str] = {}
+        side = "F.Cu"
+        fx, fy, frot = 0.0, 0.0, 0.0
+        for child in fp[2:]:
+            if not isinstance(child, list) or not child:
+                continue
+            tag = child[0]
+            if tag == "layer" and len(child) >= 2:
+                side = str(child[1])
+            elif tag == "at" and len(child) >= 3:
+                fx = float(child[1])
+                fy = float(child[2])
+                frot = float(child[3]) if len(child) >= 4 else 0.0
+            elif tag == "property" and len(child) >= 3:
+                props[str(child[1])] = str(child[2])
+        lcsc = props.get("LCSC", "").strip()
+        ref = props.get("Reference", "").strip()
+        val = props.get("Value", "").strip()
+        if not lcsc or not ref:
+            continue
+        smt_items.append(
+            {
+                "ref": ref,
+                "val": val,
+                "pkg": pkg,
+                "lcsc": lcsc,
+                "x": fx,
+                "y": fy,
+                "rot": frot,
+                "side": side,
+            }
+        )
+
+    smt_items.sort(key=lambda d: _ref_sort_key(str(d["ref"])))
+    groups: dict[tuple[str, str], list[dict[str, object]]] = collections.defaultdict(list)
+    for item in smt_items:
+        groups[(str(item["pkg"]), str(item["lcsc"]))].append(item)
+
+    bom_buf = io.StringIO()
+    bom_writer = csv.writer(bom_buf, lineterminator="\n")
+    bom_writer.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+    bom_rows = []
+    for (pkg, lcsc), items in groups.items():
+        vals = "; ".join(sorted({str(it["val"]) for it in items if str(it["val"]).strip()}))
+        refs = ",".join(str(it["ref"]) for it in sorted(items, key=lambda it: _ref_sort_key(str(it["ref"]))))
+        bom_rows.append((vals, pkg, lcsc, refs))
+    bom_rows.sort()
+    for vals, pkg, lcsc, refs in bom_rows:
+        bom_writer.writerow([vals, refs, pkg, lcsc])
+    (fab_dir / "cal_cob-jlcpcb-bom.csv").write_text(bom_buf.getvalue(), encoding="utf-8", newline="\n")
+
+    cpl_buf = io.StringIO()
+    cpl_writer = csv.writer(cpl_buf, lineterminator="\n")
+    cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
+    for item in smt_items:
+        pkg = str(item["pkg"])
+        rot = jlcpcb_rotation(pkg, float(item["rot"]))
+        layer = "Top" if item["side"] == "F.Cu" else "Bottom"
+        cpl_writer.writerow(
+            [
+                str(item["ref"]),
+                str(item["val"]),
+                pkg,
+                f"{float(item['x']):.4f}mm",
+                f"{-float(item['y']):.4f}mm",
+                f"{rot:.1f}",
+                layer,
+            ]
+        )
+    (fab_dir / "cal_cob-jlcpcb-cpl.csv").write_text(cpl_buf.getvalue(), encoding="utf-8", newline="\n")
+
+
 def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = False) -> None:
     kicad_cli = shutil.which("kicad-cli")
     if not kicad_cli:
@@ -2953,6 +3109,8 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
         )
         writer.writeheader()
         writer.writerows(build_bom_rows())
+
+    export_jlcpcb_assembly_files(pcb_path, fab_dir)
 
     run_cli(
         [

@@ -403,7 +403,7 @@
 			(uuid "53b99eac-7970-5da9-bd1b-290f0d75746e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_1206_3216Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_1206_3216Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -542,7 +542,7 @@
 			(uuid "c55d2e60-f1e2-5c60-b6b6-6407c9ff86b0")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -680,7 +680,7 @@
 			(uuid "fd2d0cd7-0ace-5292-a8b8-beea160b9cd4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_1206_3216Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_1206_3216Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -818,7 +818,7 @@
 			(uuid "3fa691cf-048a-5cee-add8-abd1a7e21011")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_1206_3216Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_1206_3216Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -957,7 +957,7 @@
 			(uuid "0f79583a-4b91-5c4a-b5e2-5b14ce450205")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1095,7 +1095,7 @@
 			(uuid "45105ec1-b454-566b-8331-90a8a7a98721")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_1206_3216Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_1206_3216Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1234,7 +1234,7 @@
 			(uuid "feb6664f-f1ac-5822-b859-c239a64c97b2")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1373,7 +1373,7 @@
 			(uuid "93d75ee8-a675-5129-a2c9-6e95399a167b")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/C_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1659,7 +1659,7 @@
 			(uuid "dba9855d-e2f7-5846-8631-4ad3ce32589d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1945,7 +1945,7 @@
 			(uuid "420f58d2-12c6-5d89-915f-602f273e9d50")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2231,7 +2231,7 @@
 			(uuid "fa3250e8-1e19-5598-8a45-9487212880bc")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2517,7 +2517,7 @@
 			(uuid "6a799c22-2c4d-54e5-8cbb-507fdd246a9f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2803,7 +2803,7 @@
 			(uuid "25ed1ced-4992-5321-ab81-3430af49dae9")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3089,7 +3089,7 @@
 			(uuid "66b52f09-d7a9-5290-8f86-95147aed7846")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3375,7 +3375,7 @@
 			(uuid "16eaf5ef-1647-505d-a2d3-857ff232b69e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3661,7 +3661,7 @@
 			(uuid "93370229-b8a3-5990-86e8-325d7efd2bc4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3947,7 +3947,7 @@
 			(uuid "bb4d5e97-9331-5ae2-b75b-2eb690df6d9f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -4233,7 +4233,7 @@
 			(uuid "77789442-e5ca-5c27-9a16-bc73956341c3")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -4519,7 +4519,7 @@
 			(uuid "78b10a3f-b1f9-57b6-8243-5ae485092a35")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -4805,7 +4805,7 @@
 			(uuid "eff96d35-74d6-5dda-be54-d6b0a8b9d1d0")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -5091,7 +5091,7 @@
 			(uuid "83ae278e-4276-505c-94e8-cf6875bfd6a7")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -5376,7 +5376,7 @@
 			(uuid "b19a2dbb-59d1-5530-924b-02a8cebc0d4e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SMA.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SMA.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -5661,7 +5661,7 @@
 			(uuid "7e43cd54-8835-5b0a-814b-a0d6c981a12e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SMA.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SMA.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -5946,7 +5946,7 @@
 			(uuid "41a66451-bff1-5773-ac2d-73153a434bab")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SMA.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SMA.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -6232,7 +6232,7 @@
 			(uuid "97d0ec12-b02a-5d8a-9982-bec81638efd9")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -6518,7 +6518,7 @@
 			(uuid "631b70fb-5cbb-5e0c-b31f-833325c3fd78")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -6804,7 +6804,7 @@
 			(uuid "f3d38475-1218-5d7a-947a-d421ab7f14d4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-323.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SOD-323.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -7089,7 +7089,7 @@
 			(uuid "b84d6c46-d0fe-519a-9a52-e25f04b41841")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SMA.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SMA.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -7374,7 +7374,7 @@
 			(uuid "2b83cc16-1d95-50ad-a689-30659efd2255")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SMA.step"
+		(model "${KIPRJMOD}/lib/3dmodels/D_SMA.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -8900,18 +8900,18 @@
 			(uuid "cd4c13fa-709f-574e-9020-8c5934aa76bf")
 		)
 			(embedded_fonts no)
-			(model "${KICAD9_3DMODEL_DIR}/Connector_Mezzanine.3dshapes/70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.step"
-				(offset
-					(xyz 0.35 0.1 0.8)
-				)
-				(scale
-					(xyz 0.000254 0.000254 0.000254)
-				)
-				(rotate
-					(xyz -0 -0 -0)
-				)
+		(model "${KIPRJMOD}/lib/3dmodels/CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
 			)
 		)
+	)
 	(footprint "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
 		(layer "F.Cu")
 		(uuid "a2451115-b15e-5727-b28b-6202964bc4ad")
@@ -9121,7 +9121,7 @@
 			(uuid "38cea8df-33c3-54b3-9499-e4408d2dedef")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x03_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x03_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -9447,7 +9447,7 @@
 			(uuid "9ce0465b-fb09-555a-a9d9-abc5b936c82f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -9773,7 +9773,7 @@
 			(uuid "01488c1c-684d-5c06-91bc-c8c660d17e6a")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -10099,7 +10099,7 @@
 			(uuid "6357bf79-5140-5368-81d8-df1037e5e293")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -10425,7 +10425,7 @@
 			(uuid "2f130919-584f-5713-9654-78bd37ad5337")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -10751,7 +10751,7 @@
 			(uuid "4fc4dfdb-8781-52c3-a7bd-48c6c6863a8a")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -11280,7 +11280,7 @@
 			(uuid "e87dd529-b60c-5fa2-ab52-ad5b888ac698")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x16_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_2x16_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -11689,7 +11689,7 @@
 			(uuid "3d51a3c1-86d0-5e70-9c84-ae3742d72f88")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x10_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_2x10_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -12218,7 +12218,7 @@
 			(uuid "bd31ed89-8cec-5242-a4f8-798473689d76")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x16_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_2x16_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -12787,7 +12787,7 @@
 			(uuid "21aedaa0-b1d8-577b-ac01-a5b1ce2eeef3")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x18_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_2x18_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -13316,7 +13316,7 @@
 			(uuid "6f6907ed-8c85-592b-8fd8-ecba71b7b074")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x16_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_2x16_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -13901,7 +13901,7 @@
 			(uuid "456cb089-15f1-576b-ad5e-6c1096a9f3aa")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/TerminalBlock_Phoenix.3dshapes/TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -14124,6 +14124,17 @@
 			(uuid "7bd162c2-4805-557f-807c-41d40dc64c6d")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -14336,6 +14347,17 @@
 			(uuid "94379469-6760-5720-b95b-47dd9a85afb2")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -14548,6 +14570,17 @@
 			(uuid "e7302cf4-0ecf-5c94-bd79-a99a812b6bdd")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -14760,6 +14793,17 @@
 			(uuid "13d6c953-3fa2-5130-83a9-4b8995f17fdd")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -14972,6 +15016,17 @@
 			(uuid "60c80c80-3f4b-53bd-9c04-fbc92de9e00e")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -15184,6 +15239,17 @@
 			(uuid "006cd744-81c6-5669-9362-4fab17c2d6ad")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -15396,6 +15462,17 @@
 			(uuid "2c669b84-493e-50f1-9a48-528242f87d56")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -15608,6 +15685,17 @@
 			(uuid "9d202698-357c-530a-a0c6-c60f7f0f6663")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -15820,6 +15908,17 @@
 			(uuid "ca13e6ad-6dcb-58e0-9183-c6cd720bcf4c")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Amphenol_132134_Vertical"
 		(layer "F.Cu")
@@ -16087,7 +16186,7 @@
 			(uuid "018335ee-c686-5712-a408-3690eab48e1f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -16365,7 +16464,7 @@
 			(uuid "4e614797-bebd-5c9a-a33b-a581becc4189")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -16643,7 +16742,7 @@
 			(uuid "6514c572-cf4c-590e-a640-30589c674eae")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -16921,7 +17020,7 @@
 			(uuid "98dca185-7dd4-57a5-bb57-96c733db35cc")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -17199,7 +17298,7 @@
 			(uuid "0a7ab00e-54d2-5078-a34d-e504bf07707e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -17477,7 +17576,7 @@
 			(uuid "32b36d9a-11b8-58ab-a061-a1861de2e0eb")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -17755,7 +17854,7 @@
 			(uuid "3dc9d23c-0469-56a9-8b36-32fd2024a125")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Coaxial.3dshapes/SMA_Amphenol_132134_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Amphenol_132134_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -17966,7 +18065,7 @@
 			(uuid "1df1b9bc-1ff3-5611-817d-2fe4e444680f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -18177,7 +18276,7 @@
 			(uuid "8e289a20-90b6-51b9-9859-f1c05f518ff6")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -18388,7 +18487,7 @@
 			(uuid "47f38ac1-e784-5a30-b78f-1a4c68c6ab59")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -18599,7 +18698,7 @@
 			(uuid "11bb9d2a-962a-5dfe-b387-5667f2ea3399")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -18810,7 +18909,7 @@
 			(uuid "c46bf71c-8054-5a2c-a9bb-ff18fff72a1b")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -19021,7 +19120,7 @@
 			(uuid "c3928611-c781-5255-95f2-fb6039628842")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -19232,7 +19331,7 @@
 			(uuid "57e1f4f7-4997-54da-87d9-766ac0c0e458")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -19443,7 +19542,7 @@
 			(uuid "af3d5708-1014-5b80-9068-189632381bb2")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -19654,7 +19753,7 @@
 			(uuid "72822a45-6a15-5f99-9d0b-039e614b0510")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -19865,7 +19964,7 @@
 			(uuid "b5be2082-907b-57e3-89a7-7169fa8d2dc5")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -20086,7 +20185,7 @@
 			(uuid "45cf8c04-f6a1-52f3-895d-b4ec6e154723")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x03_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x03_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -20307,7 +20406,7 @@
 			(uuid "ad2eb8b7-991e-5e71-be15-3b6133fd95c4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x03_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x03_P2.54mm_Vertical_Shunted_12.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -20518,7 +20617,7 @@
 			(uuid "2fd587d7-c21f-5da9-9079-1180494e0a53")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -20948,7 +21047,7 @@
 			(uuid "fc75cbc7-1558-5c0b-bfc4-1f830ef12a2e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Relay_THT.3dshapes/Relay_1-Form-C_Schrack-RYII_RM3.2mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -21378,7 +21477,7 @@
 			(uuid "359f12c6-b913-5a33-a518-68d0500fdc29")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Relay_THT.3dshapes/Relay_1-Form-C_Schrack-RYII_RM3.2mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -21808,7 +21907,7 @@
 			(uuid "b05bfe71-103f-5eb6-93b2-597f2397bc66")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Relay_THT.3dshapes/Relay_1-Form-C_Schrack-RYII_RM3.2mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -22061,7 +22160,7 @@
 			(uuid "363b3f89-4992-5e53-89e1-bc1c8073398d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_Bourns_SRN6045TA.step"
+		(model "${KIPRJMOD}/lib/3dmodels/L_Bourns_SRN6045TA.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -22405,7 +22504,7 @@
 			(uuid "c9f1cc7a-6810-5e12-8cb9-54ff937f4f50")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -22749,7 +22848,7 @@
 			(uuid "4bf5ad08-faa1-5ddd-875e-b124d0dcfa98")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -23093,7 +23192,7 @@
 			(uuid "58803f6a-452e-5194-9ae2-96c78df51aed")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -23437,7 +23536,7 @@
 			(uuid "ab8d96e7-ba7b-58bf-9ad3-86565005ceec")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -23781,7 +23880,7 @@
 			(uuid "777fba64-21b1-51cf-9f91-3aed16bbe243")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -23920,7 +24019,7 @@
 			(uuid "510c8fbe-f6da-58db-ac86-5012480acd85")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24059,7 +24158,7 @@
 			(uuid "9badc6c6-a23e-5694-8848-85e509e79492")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24198,7 +24297,7 @@
 			(uuid "0b104e1a-0f8c-5976-9fc0-cf09895378c5")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24337,7 +24436,7 @@
 			(uuid "e51f6e76-bf77-5b67-8b0e-8723e54d0008")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24476,7 +24575,7 @@
 			(uuid "5cba245a-1eae-5d8c-9239-e0a8b7e740d7")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24615,7 +24714,7 @@
 			(uuid "2d564c00-3dfc-564b-93ea-6b9459b21452")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24754,7 +24853,7 @@
 			(uuid "2921d691-1574-5042-9a16-e816ad4ae471")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -24893,7 +24992,7 @@
 			(uuid "7f58edf9-2f18-552c-b43a-2ca932ba56db")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25032,7 +25131,7 @@
 			(uuid "d8030b1d-9c18-5dac-9b15-a878d053adeb")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25171,7 +25270,7 @@
 			(uuid "f03e7f26-2d6b-53bb-83d8-abc971288196")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25310,7 +25409,7 @@
 			(uuid "dcf2686c-40d5-5f1f-a1f4-d84bfa181261")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25449,7 +25548,7 @@
 			(uuid "d13fef08-0dfd-5814-a65b-5ff61a4cf46b")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25588,7 +25687,7 @@
 			(uuid "a34cb036-6383-5775-bbf6-5c1bd2dd97ed")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25727,7 +25826,7 @@
 			(uuid "ee429e01-0860-50a7-bdcb-6d3a3f9b8ecf")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -25866,7 +25965,7 @@
 			(uuid "9bdc4d92-abbd-55ad-b0fc-a4e1619d20d4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26005,7 +26104,7 @@
 			(uuid "32bd0d80-bc50-5b0c-815d-60f1caebe6d3")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26144,7 +26243,7 @@
 			(uuid "e9cac5d0-4667-571c-92d6-d66f2284139f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26283,7 +26382,7 @@
 			(uuid "4993fa31-e71f-590c-9f15-1fba43d449eb")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26422,7 +26521,7 @@
 			(uuid "0f34f217-0ca4-5bbf-ae79-60b1b829f795")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26561,7 +26660,7 @@
 			(uuid "2cf8d66e-5c28-58c6-b087-d75e8919c31c")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26700,7 +26799,7 @@
 			(uuid "fc528723-cdaf-5db8-9ab8-7706e4ba6d9e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26839,7 +26938,7 @@
 			(uuid "599082de-09d6-5c1c-b72c-24d8bc32d04c")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -26978,7 +27077,7 @@
 			(uuid "896d9692-4d6c-543d-9727-fd5a08cdcf24")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27117,7 +27216,7 @@
 			(uuid "de7cc7b5-8320-5e82-92e6-53ed475fbcfb")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27256,7 +27355,7 @@
 			(uuid "8ec35127-0a84-580f-8d48-c7786b71f2d9")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27395,7 +27494,7 @@
 			(uuid "55b6d56f-47e2-5e34-b741-df1084b297ed")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27534,7 +27633,7 @@
 			(uuid "06bd9191-e2be-526b-a097-ed6cef1a0451")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27673,7 +27772,7 @@
 			(uuid "689a5441-c001-5be0-8c02-e1594dab0fbc")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27812,7 +27911,7 @@
 			(uuid "f0b4eb53-d34e-5d4a-a6a6-9240acccfc41")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -27951,7 +28050,7 @@
 			(uuid "f35064b3-9f4f-5aa5-a00e-f1ca186db4a4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28090,7 +28189,7 @@
 			(uuid "a0e35ca0-291f-556a-aeed-05cd89aae4f4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28229,7 +28328,7 @@
 			(uuid "68a56095-0c4f-53b4-815f-09274aa49a29")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28368,7 +28467,7 @@
 			(uuid "9680cd72-75e7-50cd-9ad3-f8607b4b8d16")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28507,7 +28606,7 @@
 			(uuid "6ea0b998-dcc3-59d0-b824-d022c42cf31c")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28646,7 +28745,7 @@
 			(uuid "e1d41da9-5a96-5f64-b869-d6a43fbd78b1")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28785,7 +28884,7 @@
 			(uuid "a6ecec34-d33b-58e5-bd58-e6fb9442feb7")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -28924,7 +29023,7 @@
 			(uuid "2d72dd26-526d-5dc0-96a7-4d39d58de5e5")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29063,7 +29162,7 @@
 			(uuid "0e77a41e-6075-566c-9a09-c1a579e50c27")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29202,7 +29301,7 @@
 			(uuid "5234cf0c-49fd-54b8-8bb3-b2b64b305f23")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29341,7 +29440,7 @@
 			(uuid "505878ad-f461-556f-9b7f-f2157d3baadf")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29479,7 +29578,7 @@
 			(uuid "18a4ba9f-1836-5412-b0e7-40eeb4ae393e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0805_2012Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0805_2012Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29618,7 +29717,7 @@
 			(uuid "9a0dc235-9a7f-5293-b4e1-2c10a4df630b")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29757,7 +29856,7 @@
 			(uuid "4afaaffd-2ee2-5fd1-96fc-e0209dfc3430")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -29896,7 +29995,7 @@
 			(uuid "b0037454-5697-553e-96bc-4d8255aecd8d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30034,7 +30133,7 @@
 			(uuid "b344c8ea-d051-5d4e-b780-462d6221cab0")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0805_2012Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0805_2012Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30173,7 +30272,7 @@
 			(uuid "a6545799-e044-5451-ac15-0852de3accdc")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30312,7 +30411,7 @@
 			(uuid "b7ccefb1-3e78-5084-bf3f-13bbd4c5beda")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30451,7 +30550,7 @@
 			(uuid "ff084e0d-dd60-55d4-aa99-8ec06eeac06d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30590,7 +30689,7 @@
 			(uuid "e74b7f5f-d855-5ca4-9f32-d277b203b788")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30729,7 +30828,7 @@
 			(uuid "6f593629-4718-5c1a-80a6-feabf8b5584a")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -30868,7 +30967,7 @@
 			(uuid "0d6cf9b0-b8c7-56dd-aef4-bb1896ade5f6")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31007,7 +31106,7 @@
 			(uuid "b2ee2c0e-466f-58d5-8854-1ca67da339d8")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31146,7 +31245,7 @@
 			(uuid "21f45093-38b6-5e18-9f67-a98d069c8eb4")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31285,7 +31384,7 @@
 			(uuid "a6c4a7a0-2514-5745-a92f-301b7c78bec0")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31424,7 +31523,7 @@
 			(uuid "77a92ed2-6af5-5e25-a92e-5582f24ace03")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31556,7 +31655,7 @@
 			(uuid "fad8ac42-7fec-50e4-93bc-ef07c67ddb60")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31695,7 +31794,7 @@
 			(uuid "e1124d27-c04d-5eb8-843c-e5c12ba61442")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -31834,7 +31933,7 @@
 			(uuid "79c3387c-3c94-50dd-9114-e99c560b800f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+		(model "${KIPRJMOD}/lib/3dmodels/R_0603_1608Metric.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -35600,6 +35699,17 @@
 			(layer "F.SilkS")
 			(uuid "47890c7b-dca8-5a27-b99d-ef9d6b3100f6")
 		)
+		(model "${KIPRJMOD}/lib/3dmodels/Teensy_4.1_Socket.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23-6"
 		(layer "F.Cu")
@@ -35929,7 +36039,7 @@
 			(uuid "f50c0386-0fb6-58db-85e4-58abded09945")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -36347,7 +36457,7 @@
 			(uuid "4b512e70-00ed-5a56-ab6f-baf948561b73")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -36723,7 +36833,7 @@
 			(uuid "20020f44-f347-5cae-8738-b92ee62e1363")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-10_3x3mm_P0.5mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/TSSOP-10_3x3mm_P0.5mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -37081,7 +37191,7 @@
 			(uuid "6c1393e2-dee3-50d2-8dc9-77f0e6d82980")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOIC-8_3.9x4.9mm_P1.27mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -37439,7 +37549,7 @@
 			(uuid "6498ff6b-43b7-5bb0-8c9c-319b0c235ff6")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOIC-8_3.9x4.9mm_P1.27mm.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -37779,7 +37889,8 @@
 			(uuid "f4ded291-f349-56b0-8e34-a9ad0d216948")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -38119,7 +38230,8 @@
 			(uuid "b8f108df-6275-5f4a-8a9a-645ffadfcde3")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -38459,7 +38571,8 @@
 			(uuid "d274abfe-f753-543c-9d57-d922d2e55801")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -38799,7 +38912,8 @@
 			(uuid "51b3202d-6d4f-5c5f-af13-28965dfabf93")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -39139,7 +39253,8 @@
 			(uuid "acdc0e8e-ded6-5997-b221-b083de40d282")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -39479,7 +39594,8 @@
 			(uuid "99a9c3b6-501d-5a75-b4c8-457dd4f8af2d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -39819,7 +39935,8 @@
 			(uuid "df3a2d28-9f04-53d2-95bf-61b6256296fe")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -40159,7 +40276,8 @@
 			(uuid "100cfa04-2958-5cb2-9d53-ff745d34db46")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -40499,7 +40617,8 @@
 			(uuid "e1fc3d6a-2431-5c3b-a381-d6c44f993acb")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -40839,7 +40958,8 @@
 			(uuid "6de86f1f-2631-56b8-b422-f8effc50b79f")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -41179,7 +41299,8 @@
 			(uuid "04bf763d-0789-524b-b51c-1e40414f1ac6")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -41519,7 +41640,8 @@
 			(uuid "c3b98d67-ddc1-5e12-8684-1e6c587dd581")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
@@ -41859,7 +41981,8 @@
 			(uuid "dd127944-cf61-5a36-8cea-391e06f3cf11")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-6.step"
+		(model "${KIPRJMOD}/lib/3dmodels/SOT-23-6.wrl"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
