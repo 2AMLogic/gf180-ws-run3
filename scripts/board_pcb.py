@@ -2814,6 +2814,19 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
             if txt_norm != txt:
                 rpt.write_text(txt_norm, encoding="utf-8", newline="\n")
 
+    # Strip any machine-local absolute directory prefix from board/build/board.net (source ...)
+    net_path = board_dir / "build/board.net"
+    if net_path.is_file():
+        ntxt = net_path.read_text(encoding="utf-8")
+        ntxt_norm = re.sub(
+            r'\(source\s+"[^"]*board/board\.kicad_sch"\)',
+            '(source "board/board.kicad_sch")',
+            ntxt,
+            count=1,
+        )
+        if ntxt_norm != ntxt:
+            net_path.write_text(ntxt_norm, encoding="utf-8", newline="\n")
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(

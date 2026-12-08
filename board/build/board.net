@@ -1,7 +1,7 @@
 (export
 	(version "E")
 	(design
-		(source "/Users/rwalters/.gemini/antigravity-cli/worktrees/47f8093c-8e32-4488-8b0b-dd3e2e2a5e96/subagent-Test-Board-PCB-Layout-Builder-self-cd71227a/board/board.kicad_sch")
+		(source "board/board.kicad_sch")
 		(date "2026-12-07T15:36:56")
 		(tool "Eeschema 10.0.8")
 		(sheet
