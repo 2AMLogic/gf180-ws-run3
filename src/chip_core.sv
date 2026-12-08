@@ -429,6 +429,10 @@ module chip_core #(
     // Leave `rf_char_block` passive/probe & local Kelvin taps explicitly unconnected
     // (`IGNORE_DISCONNECTED_MODULES` in LibreLane) so `rf_char_block`'s internal `rm2`
     // `Rkelvin` / `Rguard_chk` shunts never short shared `F1..S4`/`GUARD` pads and Yosys emits zero 1-pin nets.
+    wire rf_ro3v3_raw;
+    wire rf_ro6v0_raw;
+    wire rf_osc_raw;
+
     rf_char_block i_rf_char (
         `ifdef USE_POWER_PINS
         .VDD         (VDD),
@@ -472,9 +476,9 @@ module chip_core #(
         .def_mim_top (),
         .def_go3_top (),
         .def_go6_top (),
-        .ro3v3_out   (rf_ro3v3_out),
+        .ro3v3_out   (rf_ro3v3_raw),
         .ro3v3_en    (rf_ro3v3_en),
-        .ro6v0_out   (rf_ro6v0_out),
+        .ro6v0_out   (rf_ro6v0_raw),
         .ro6v0_en    (rf_ro6v0_en),
         .meas_en     (rf_meas_en),
         .dut_sel     (rf_dut_sel),
@@ -485,7 +489,7 @@ module chip_core #(
         .r_ppoly_b   (),
         .r_1k_a      (),
         .r_1k_b      (),
-        .rf_osc_out  (rf_osc_out),
+        .rf_osc_out  (rf_osc_raw),
         .t3v_gm_d    (),
         .t3v_gm_g    (),
         .t6v_gm_d    (),
@@ -509,6 +513,64 @@ module chip_core #(
         .GUARD       (),
         .GUARD_SENSE ()
     );
+
+    // Local antenna-clamp + root clock-buffer clusters on `rf_char_block` East `Metal3`
+    // oscillator outputs (`ro3v3_out`, `ro6v0_out`, `rf_osc_out`):
+    // OpenROAD `AntennaChecker` ignores `ANTENNAPARTIALMETALSIDEAREA` on `DIRECTION OUTPUT`
+    // macro pins, while `rf_char_block`'s 1.225 mm internal `Metal3` trunks connect to
+    // internal driver drains over `Metal4` (`DIODES_AREA = 0` during `Metal3` etch).
+    // Pairing two `gf180mcu_fd_sc_mcu7t5v0__antenna` diodes (`2 x 0.4104 um^2` diff) with
+    // a dedicated `gf180mcu_fd_sc_mcu7t5v0__clkbuf_8` on each 4-pin `*_raw` net keeps the
+    // diode cluster co-placed on `Metal1..Metal3` right outside `rf_char_block` (`RATIO < 100 << 400`).
+    `ifdef USE_POWER_PINS
+    `define RF_ANT_PG_PINS .VDD(VDD), .VSS(VSS), .VNW(VDD), .VPW(VSS),
+    `else
+    `define RF_ANT_PG_PINS
+    `endif
+
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_rf_ant_d0_ro3v3 (
+        `RF_ANT_PG_PINS
+        .I (rf_ro3v3_raw)
+    );
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_rf_ant_d1_ro3v3 (
+        `RF_ANT_PG_PINS
+        .I (rf_ro3v3_raw)
+    );
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__clkbuf_8 i_rf_ant_buf_ro3v3 (
+        `RF_ANT_PG_PINS
+        .I (rf_ro3v3_raw),
+        .Z (rf_ro3v3_out)
+    );
+
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_rf_ant_d0_ro6v0 (
+        `RF_ANT_PG_PINS
+        .I (rf_ro6v0_raw)
+    );
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_rf_ant_d1_ro6v0 (
+        `RF_ANT_PG_PINS
+        .I (rf_ro6v0_raw)
+    );
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__clkbuf_8 i_rf_ant_buf_ro6v0 (
+        `RF_ANT_PG_PINS
+        .I (rf_ro6v0_raw),
+        .Z (rf_ro6v0_out)
+    );
+
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_rf_ant_d0_rf_osc (
+        `RF_ANT_PG_PINS
+        .I (rf_osc_raw)
+    );
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_rf_ant_d1_rf_osc (
+        `RF_ANT_PG_PINS
+        .I (rf_osc_raw)
+    );
+    (* keep *) gf180mcu_fd_sc_mcu7t5v0__clkbuf_8 i_rf_ant_buf_rf_osc (
+        `RF_ANT_PG_PINS
+        .I (rf_osc_raw),
+        .Z (rf_osc_out)
+    );
+
+    `undef RF_ANT_PG_PINS
 
     // 9. P1b current-to-digital converter (`CS_N_AUX` `0x30..0x34`, `south 16` `ADC_VBIAS`, `south 17` `ADC_IN`)
     wire [7:0]  adc_rdata;
@@ -763,5 +825,41 @@ module chip_core #(
     };
 
 endmodule
+
+// Behavioral no-op / buffer stubs for standalone RTL simulation and Yosys+Z3 formal
+// verification (LibreLane defines `__librelane__` & `__pnr__`; gate-level simulation
+// defines `FUNCTIONAL`; standalone Liberty synthesis defines `PDK_LIBERTY_SYNTH`).
+`ifndef __librelane__
+`ifndef __pnr__
+`ifndef FUNCTIONAL
+`ifndef PDK_LIBERTY_SYNTH
+module gf180mcu_fd_sc_mcu7t5v0__antenna (
+    `ifdef USE_POWER_PINS
+    inout wire VDD,
+    inout wire VSS,
+    inout wire VNW,
+    inout wire VPW,
+    `endif
+    input wire I
+);
+    wire _unused_ant = I;
+endmodule
+
+module gf180mcu_fd_sc_mcu7t5v0__clkbuf_8 (
+    `ifdef USE_POWER_PINS
+    inout  wire VDD,
+    inout  wire VSS,
+    inout  wire VNW,
+    inout  wire VPW,
+    `endif
+    input  wire I,
+    output wire Z
+);
+    assign Z = I;
+endmodule
+`endif
+`endif
+`endif
+`endif
 
 `default_nettype wire

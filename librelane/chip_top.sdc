@@ -51,21 +51,30 @@ if { [llength $cryo_ro_drv] == 1 } {
     lappend async_clk_groups -group [get_clocks cryo_ro_div_clk]
 }
 
-set rf_ro3_drv [get_pins -quiet {i_chip_core.i_rf_char/ro3v3_out i_chip_core/i_rf_char/ro3v3_out *i_rf_char/ro3v3_out}]
+set rf_ro3_drv [get_pins -quiet *i_rf_ant_buf_ro3v3/Z]
+if { [llength $rf_ro3_drv] != 1 } {
+    set rf_ro3_drv [get_pins -quiet {i_chip_core.i_rf_char/ro3v3_out i_chip_core/i_rf_char/ro3v3_out *i_rf_char/ro3v3_out}]
+}
 if { [llength $rf_ro3_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock rf_ro3v3_clk…"
     create_clock $rf_ro3_drv -name rf_ro3v3_clk -period 15.0
     lappend async_clk_groups -group [get_clocks rf_ro3v3_clk]
 }
 
-set rf_ro6_drv [get_pins -quiet {i_chip_core.i_rf_char/ro6v0_out i_chip_core/i_rf_char/ro6v0_out *i_rf_char/ro6v0_out}]
+set rf_ro6_drv [get_pins -quiet *i_rf_ant_buf_ro6v0/Z]
+if { [llength $rf_ro6_drv] != 1 } {
+    set rf_ro6_drv [get_pins -quiet {i_chip_core.i_rf_char/ro6v0_out i_chip_core/i_rf_char/ro6v0_out *i_rf_char/ro6v0_out}]
+}
 if { [llength $rf_ro6_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock rf_ro6v0_clk…"
     create_clock $rf_ro6_drv -name rf_ro6v0_clk -period 15.0
     lappend async_clk_groups -group [get_clocks rf_ro6v0_clk]
 }
 
-set rf_osc_drv [get_pins -quiet {i_chip_core.i_rf_char/rf_osc_out i_chip_core/i_rf_char/rf_osc_out *i_rf_char/rf_osc_out}]
+set rf_osc_drv [get_pins -quiet *i_rf_ant_buf_rf_osc/Z]
+if { [llength $rf_osc_drv] != 1 } {
+    set rf_osc_drv [get_pins -quiet {i_chip_core.i_rf_char/rf_osc_out i_chip_core/i_rf_char/rf_osc_out *i_rf_char/rf_osc_out}]
+}
 if { [llength $rf_osc_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock rf_osc_clk…"
     create_clock $rf_osc_drv -name rf_osc_clk -period 15.0

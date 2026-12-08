@@ -142,6 +142,9 @@ PL_MAX_DISPLACEMENT_Y: 200
 DRT_ANTENNA_REPAIR_ITERS: 10
 DRT_ANTENNA_REPAIR_MARGIN: 25 # %
 
+# Preserve local `rf_char_block` East `Metal3` output antenna-clamp + root-buffer clusters
+RSZ_DONT_TOUCH_RX: "i_rf_ant_|rf_ro.*_raw|rf_osc_raw"
+
 # PDN
 PDN_CFG: dir::pdn/pdn_cfg.tcl
 PDN_ENABLE_PINS: False
