@@ -155,7 +155,7 @@ The [`ScpiTspBenchAdapter`](../host/src/wsboard/safety.py), [`qualify-fixture`](
 ## 6. Phased Silicon Experiment Plan & Automated Per-Die Sweep Budget
 
 ### Phase 0 — Pre-Silicon Bench Qualification on `cal_cob` (Before Wafers Return)
-1. **Step-0 Cold-Check Verification:** Mate `cal_cob` inside the closed `TOJOIN MS4345-C` enclosure and run `wsboard cold-check --supply-addr <E36312A>:5025 --smu-addr <2636B>:5025`, confirming all 8 rails (`DVDD`, `VDD`, `VPP`, `VDDH_I..III`, `VPROG`, `PUMP_OUT`) pass at `<= 20 mV` / `<= 1.0 mA` (`<= 20 µW`) and validating fault abort using a sacrificial shunt plug.
+1. **Step-0 Cold-Check Verification:** Mate `cal_cob` inside the closed `TOJOIN MS4345-C` enclosure and run `wsboard cold-check --scpi-supply <E36312A>:5025 --tsp-smu <2636B>:5025`, confirming all 8 rails (`DVDD`, `VDD`, `VPP`, `VDDH_I..III`, `VPROG`, `PUMP_OUT`) pass at `<= 20 mV` / `<= 1.0 mA` (`<= 20 µW`) and validating fault abort using a sacrificial shunt plug.
 2. **Full Fixture Scorecard (`wsboard qualify-fixture --smu-mode 2636b`):** Verify `< 20 fA` open-circuit leakage on `S4` (establishing fixture $F_{95}$), `100 GΩ` (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`), `1 GΩ` (`1.00 nA/V`), `1.000 kΩ` 4-wire Kelvin accuracy (confirming `22 Ω` lead resistance rejection), `INA228` `1.000 mA` signature, `VPP`/`VPROG`/`PUMP_OUT` dividers & relay interlocks, and `25 MHz` `CLK -> RO_OUT` + SPI loopbacks (plus 2-point `10 pF`/`100 pF` `4TP` LCR & 205-point discrete NMOS `sweep-list` dry-runs on `cal_cob` v2).
 
 ### Phase 1 — Incoming COB Intake, Lot Partitioning & Cold Screen (`~2 min / COB`)

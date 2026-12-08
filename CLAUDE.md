@@ -3,7 +3,7 @@
 The shared characterization campaign for the wafer.space GF180MCU Run 3 shuttle:
 two pin-compatible full `1x1` slots (`Slot A` and `Slot B`, each die 3932 × 5122 µm,
 core 3048 × 4238 µm, sharing the same 74-pad ring) on the wafer.space project
-template. GDS is due **2026-12-16**; we submit both dies.
+template. GDS is due **2026-12-16**; we intend to submit both dies.
 
 - **Assemble, don't design.** Blocks are designed in their own repositories
   and arrive here as pinned macros (GDS, LEF, netlist, and the commit they came
@@ -12,8 +12,12 @@ template. GDS is due **2026-12-16**; we submit both dies.
   repository's work.
 - **Priority decides space and pads.** In order: (1) the antifuse experiment
   (`gf180-antifuse`, plus `gf180-current-adc` if ready), (2) `gf180-cryo-char`
-  and `gf180-rf-char`, (3) `gf180-charge-pump` only if room remains, (4)
-  `gf180-efuse-otp`. A lower item is cut before a higher one is shrunk. Pads,
+  (Slot A), `gf180-rf-char` (both slots), and the yield/Pelgrom/PDN block
+  (Slot B candidate), (3) `gf180-charge-pump` only if room remains, (4)
+  `gf180-efuse-otp` (`64b` Slot A / `256b` Slot B, if room remains), (5) the
+  NIST SP 800-90B `TRNG` (Slot A candidate, if room remains), plus zero-core-area
+  padring-corner artworks (`gf180-chip-art`). A lower item is cut before a
+  higher one is shrunk. Pads,
   not core area, are the likeliest limit: keep a pad table that assigns every
   one of the 74 and names its owner.
 - **The ring has 74 pads: 56 signal and 18 power and ground.**

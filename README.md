@@ -80,16 +80,17 @@ See **[`docs/scientific-goals.md` §§4–6](docs/scientific-goals.md)** for the
 ## 4. Quick Verification Commands
 
 ```bash
-# Board generator parity, netlist invariants, pinmap & layout flow checks (271 tests)
+# Board generator parity, netlist invariants, pinmap & layout flow checks (274 tests)
 python3 -m unittest discover -s tests -p "test_*.py" -v
 
-# Native controller firmware core + wsboard safety, qualification & LIST-sweep suite (164 tests)
+# Native controller firmware core build + 164 wsboard host tests
 make -C firmware native
+python3 -m pip install -e "./host[dev]"
 python3 -m pytest host/tests -q
 
 # Offline Day-1 fixture qualification & 2D MOSFET hardware LIST-sweep simulation
-PYTHONPATH=host/src python3 -m wsboard.cli qualify-fixture --simulate --smu-mode 2636b
-PYTHONPATH=host/src python3 -m wsboard.cli sweep-list --simulate --sim-slot slot_a --dut-code 1 --channel F1 --step-channel F2 --voltages 0.0,0.5,1.0,1.8,3.3 --step-voltages 0.0,0.6,1.2,1.8 --domain 03v3
+PYTHONPATH=host/src python3 -m wsboard qualify-fixture --smu-mode 2636b
+PYTHONPATH=host/src python3 -m wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 1 --channel F1 --gate-channel F2 --voltages 0.0,0.5,1.0,1.8,3.3 --gate-voltages 0.0,0.6,1.2,1.8 --voltage-domain 03v3
 ```
 
 ## License
