@@ -150,6 +150,30 @@ PHYSICAL_ONLY_VERILOG_MASTERS = (
 SUPPLY_VDD_NAMES = frozenset({"VDD", "VPWR", "DVDD", "VDD5V", "AVDD", "vdd", "vdd33"})
 SUPPLY_VSS_NAMES = frozenset({"VSS", "VGND", "DVSS", "GND", "AVSS", "SUB", "vss"})
 
+# Direct-probe / passive / local-Kelvin taps on `rf_char_block` intentionally left unconnected
+# at `chip_top` so internal `rm2` `Rkelvin`/`Rguard_chk` shunts never short shared `F1..S4`/`GUARD` pads.
+RUN3_RF_CHAR_UNCONNECTED_PROBE_PINS = frozenset(
+    f"rf_char_block.{p}"
+    for p in (
+        "ms_m2_fp", "ms_m2_sp", "ms_m2_fn", "ms_m2_sn",
+        "ms_m3_fp", "ms_m3_sp", "ms_m3_fn", "ms_m3_sn",
+        "ms_m4_fp", "ms_m4_sp", "ms_m4_fn", "ms_m4_sn",
+        "ms_m5_fp", "ms_m5_sp", "ms_m5_fn", "ms_m5_sn",
+        "mc_m2_af", "mc_m2_as", "mc_m2_bs", "mc_m2_bf",
+        "mc_m3_af", "mc_m3_as", "mc_m3_bs", "mc_m3_bf",
+        "mc_m4_af", "mc_m4_as", "mc_m4_bs", "mc_m4_bf",
+        "mc_m5_af", "mc_m5_as", "mc_m5_bs", "mc_m5_bf",
+        "mim10_top", "mim25_top", "def_mim_bot", "def_mim_top",
+        "def_go3_top", "def_go6_top",
+        "v_bias_s", "v_cbcm_dut", "v_cbcm_ref",
+        "r_ppoly_a", "r_ppoly_b", "r_1k_a", "r_1k_b",
+        "t3v_gm_d", "t3v_gm_g", "t6v_gm_d", "t6v_gm_g",
+        "v_sub_bias", "sub_det_out", "v_ctrl", "gm_rep_d", "gm_rep_g",
+        "F1", "S1", "S2", "F2", "F3", "S3", "S4", "F4",
+        "GUARD", "GUARD_SENSE",
+    )
+)
+
 
 def load_expected_hv_pads_from_rtl(repo_root: Path = REPO_ROOT) -> int | None:
     """Read ``SLOT_1X1`` ``NUM_HV_PADS`` from ``src/slot_defines.svh`` (fallback: ``src/chip_core.sv``)."""
@@ -925,6 +949,8 @@ def check_beol_continuity_and_macros(
     import klayout.db as db
 
     allow_unconnected_pins = set(allow_unconnected_pins or set())
+    if use_run3_pad_contract:
+        allow_unconnected_pins |= RUN3_RF_CHAR_UNCONNECTED_PROBE_PINS
     explicit_macros = set(explicit_macros or set())
     lef_macros: dict[str, LefMacro] = {}
     for lef_path in macro_lefs or []:

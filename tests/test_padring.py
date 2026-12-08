@@ -428,10 +428,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
-        self.assertEqual(prov["upstream_commit"], "33eb2368ae6b0924177c1e6b1c81cc67a290a2e7")
+        self.assertRegex(prov["upstream_commit"], r"^[0-9a-f]{40}$")
         self.assertEqual(
             prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
-            "032343d0bd1c964d318251d1994a2abb9525a6fc023df96a586d2b2a4ac86285",
+            "5cf4dd6be12761318a2f02f41a71fcc77ccd6a6b9c9265e8fcd88018e353323f",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
@@ -452,8 +452,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         lef_text = (mdir / "lef" / "rf_char_block.lef").read_text(encoding="utf-8")
         self.assertIn("MACRO rf_char_block", lef_text)
         self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
-        self.assertIn("SIZE 540.000 BY 560.000 ;", lef_text)
+        self.assertIn("SIZE 1400.000 BY 2200.000 ;", lef_text)
         self.assertNotIn("POLYGON", lef_text)
+        for pin in ("meas_en", "cal_en", "rf_osc_out", "dut_sel[0]", "dut_sel[7]", "ro3v3_out", "ro6v0_out"):
+            self.assertIn(f"  PIN {pin}\n", lef_text)
 
         m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
         m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")

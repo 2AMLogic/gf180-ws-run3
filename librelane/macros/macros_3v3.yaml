@@ -179,7 +179,7 @@ MACROS:
         location: [2774.52, 1920.15]
         orientation: N
 
-  # P2b RF characterization MVP slice (`floorplan/regions.csv` rf-char bay: die [1200..2096, 1400..2434])
+  # P2b RF characterization v2 full macro (`floorplan/regions.csv` West rf-char bay: die [500.64..1900.64, 521.36..2721.36])
   rf_char_block:
     gds:
       - dir::../ip/rf_char_block/gds/rf_char_block.gds
@@ -194,7 +194,7 @@ MACROS:
         - dir::../ip/rf_char_block/lib/rf_char_block.lib
     instances:
       i_chip_core.i_rf_char:
-        location: [1442.28, 1442.28]
+        location: [500.64, 521.36]
         orientation: N
 
   # P2a cryogenic device characterization block (`floorplan/regions.csv` cryo-char bay: die [442.40..3490.40, 3680.48..4680.48])

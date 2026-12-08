@@ -57,6 +57,13 @@ if { [llength $rf_ro6_drv] == 1 } {
     lappend async_clk_groups -group [get_clocks rf_ro6v0_clk]
 }
 
+set rf_osc_drv [get_pins -quiet {i_chip_core.i_rf_char/rf_osc_out i_chip_core/i_rf_char/rf_osc_out *i_rf_char/rf_osc_out}]
+if { [llength $rf_osc_drv] == 1 } {
+    puts "\[INFO] Defining on-die oscillator clock rf_osc_clk…"
+    create_clock $rf_osc_drv -name rf_osc_clk -period 4.0
+    lappend async_clk_groups -group [get_clocks rf_osc_clk]
+}
+
 set adc_fout_drv [get_pins -quiet -of_objects [get_nets -quiet {*adc_fout}] -filter "direction == output"]
 if { [llength $adc_fout_drv] == 1 } {
     puts "\[INFO] Defining on-die converter pulse clock adc_fout_clk…"

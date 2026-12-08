@@ -126,25 +126,35 @@ module charge_pump_5v_compact_macro (
 endmodule
 
 module rf_char_block (
-    input  wire ms_m2_fp, ms_m2_sp, ms_m2_fn, ms_m2_sn,
-    input  wire ms_m3_fp, ms_m3_sp, ms_m3_fn, ms_m3_sn,
-    input  wire ms_m4_fp, ms_m4_sp, ms_m4_fn, ms_m4_sn,
-    input  wire ms_m5_fp, ms_m5_sp, ms_m5_fn, ms_m5_sn,
-    input  wire mc_m2_af, mc_m2_as, mc_m2_bs, mc_m2_bf,
-    input  wire mc_m3_af, mc_m3_as, mc_m3_bs, mc_m3_bf,
-    input  wire mc_m4_af, mc_m4_as, mc_m4_bs, mc_m4_bf,
-    input  wire mc_m5_af, mc_m5_as, mc_m5_bs, mc_m5_bf,
-    input  wire mim10_top, mim25_top, def_mim_bot, def_mim_top,
-    output wire ro6v0_out,
-    input  wire ro6v0_en,
-    output wire ro3v3_out,
-    input  wire ro3v3_en,
-    input  wire cbcm_phi1,
-    input  wire cbcm_phi2,
-    input  wire F1, S1, S2, F2, F3, S3, S4, F4, GUARD, GUARD_SENSE
+    input  wire       ms_m2_fp, ms_m2_sp, ms_m2_fn, ms_m2_sn,
+    input  wire       ms_m3_fp, ms_m3_sp, ms_m3_fn, ms_m3_sn,
+    input  wire       ms_m4_fp, ms_m4_sp, ms_m4_fn, ms_m4_sn,
+    input  wire       ms_m5_fp, ms_m5_sp, ms_m5_fn, ms_m5_sn,
+    input  wire       mc_m2_af, mc_m2_as, mc_m2_bs, mc_m2_bf,
+    input  wire       mc_m3_af, mc_m3_as, mc_m3_bs, mc_m3_bf,
+    input  wire       mc_m4_af, mc_m4_as, mc_m4_bs, mc_m4_bf,
+    input  wire       mc_m5_af, mc_m5_as, mc_m5_bs, mc_m5_bf,
+    input  wire       mim10_top, mim25_top, def_mim_bot, def_mim_top,
+    input  wire       def_go3_top, def_go6_top,
+    output wire       ro6v0_out,
+    input  wire       ro6v0_en,
+    output wire       ro3v3_out,
+    input  wire       ro3v3_en,
+    input  wire       meas_en,
+    input  wire [7:0] dut_sel,
+    input  wire       v_bias_s, v_cbcm_dut, v_cbcm_ref,
+    input  wire       r_ppoly_a, r_ppoly_b, r_1k_a, r_1k_b,
+    output wire       rf_osc_out,
+    input  wire       t3v_gm_d, t3v_gm_g, t6v_gm_d, t6v_gm_g,
+    input  wire       cal_en,
+    input  wire       v_sub_bias, sub_det_out, v_ctrl, gm_rep_d, gm_rep_g,
+    input  wire       cbcm_phi1,
+    input  wire       cbcm_phi2,
+    input  wire       F1, S1, S2, F2, F3, S3, S4, F4, GUARD, GUARD_SENSE
 );
-    assign ro6v0_out = ro6v0_en & cbcm_phi2;
-    assign ro3v3_out = ro3v3_en & cbcm_phi1;
+    assign ro6v0_out  = ro6v0_en & cbcm_phi2;
+    assign ro3v3_out  = ro3v3_en & cbcm_phi1;
+    assign rf_osc_out = meas_en & ~dut_sel[7] & (dut_sel[0] ^ cal_en);
 endmodule
 
 module cryo_char_block (

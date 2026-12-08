@@ -365,6 +365,21 @@ async def test_release_a0_padring_and_digital_spine(dut):
     cnt_ro6 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
     assert 98 <= cnt_ro6 <= 102, f"Expected ~100 ro6v0_out edges in 100 CLK cycles, got {cnt_ro6}"
 
+    # Count `rf_osc_out` (`IN_SEL = 5`): `/4` prescaled (`DUT_SEL = 0x3C`, 15.625 MHz -> ~62 edges in 100 CLK cycles)
+    # and direct (`DUT_SEL = 0x1C`, 62.5 MHz -> ~250 edges in 100 CLK cycles)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x05)  # IN_SEL = 5 (rf_osc_out)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    cnt_rf_div4 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 60 <= cnt_rf_div4 <= 65, f"Expected ~62 /4-prescaled rf_osc_out edges, got {cnt_rf_div4}"
+
+    await spi_xfer(dut, target="rf", rw_write=True, addr=0x01, data=0x1C)   # DUT_SEL = 0x1C (DIV4_EN=0)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    cnt_rf_dir = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 247 <= cnt_rf_dir <= 253, f"Expected ~250 direct rf_osc_out edges, got {cnt_rf_dir}"
+
     # 9. Exercise P1b `current_adc_macro` + `current_adc_aux_regs` over `CS_N_AUX` (`0x30..0x34`)
     #    and verify `f_out -> freq_counter.osc_in[3]` (`IN_SEL = 3`) pulse-to-count agreement:
     adc_id = await spi_xfer(dut, target="aux", rw_write=False, addr=0x34)

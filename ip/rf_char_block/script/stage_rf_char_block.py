@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Stage pinned P2b `gf180-rf-char` (`rf_char_block` + `src/rf_sel_reg.sv`) views.
+"""Stage pinned P2b `gf180-rf-char` v2 (`rf_char_block` 1400 x 2200 um + `src/rf_sel_reg.sv`) views.
 
 Source repository: https://github.com/2AMLogic/gf180-rf-char
-Pinned commit:     33eb2368ae6b0924177c1e6b1c81cc67a290a2e7
+Pinned commit:     6e249314c78dbf61d65b18e56f84b8cfcfdbb4d3
 
 Safety & physical signoff invariants:
-  1. Verifies exact SHA-256 digests of all 5 upstream `layout/rf_char_mvp/build/rf_char_block.*`
-     views (`gds`, `lef`, `v`, `lib`, `spice`) and `rtl/rf_sel_reg.sv`.
+  1. Verifies exact SHA-256 digests of all 6 upstream `layout/rf_char_mvp/build/rf_char_block.*`
+     views (`gds`, `lef`, `v`, `pnl.v`, `lib`, `spice`) and `rtl/rf_sel_reg.sv`.
   2. Prefixes all non-top GDS subcells (`rf_char_block__*`) so subcell definitions never
      collide during `chip_top` KLayout stream-out.
   3. Keeps `COMP_dummy` (`22/4`), `Poly2_dummy` (`30/4`), and `Metal1_dummy` (`34/4`) untouched
-     while pruning `Metal2_dummy..Metal5_dummy` (`36/4..81/4`) within `3.0 um` of the 6 active
-     East `Metal3` pin escape corridors, the full-width `y = 491..544 um` `Metal5` PDN corridor,
-     and `2.5 um` of the macro perimeter, and emits a TechLEF-compatible (`VERSION 5.7`,
-     `RECT`-only, no conflicting `UNITS DATABASE MICRONS 1000`) tight-`OBS` LEF so OpenROAD
+     while pruning `Metal2_dummy..Metal5_dummy` (`36/4..81/4`) within `3.5 um` of the 17 active
+     West/East `Metal3` signal pin escape corridors, the West/East `VDD`/`VSS` `Metal5` PDN
+     landing columns (`x = 0..30`, `x = 1370..1400`), the 3 full-width `Metal5` PDN pass-through
+     corridors (`y = 440..560`, `880..1000`, `1705..1785 um`), and `2.5 um` of the macro perimeter,
+     emitting a TechLEF-compatible (`VERSION 5.7`, `RECT`-only) tight-`OBS` LEF so OpenROAD
      never routes over interior dummy metal (`0` `DM.*` violations).
-  4. Emits a behavioral simulation model (`vh/rf_char_block_behav.v`) driving distinct
-     toggle frequencies on `ro3v3_out` and `ro6v0_out` when `ro3v3_en` / `ro6v0_en` are high,
-     enabling end-to-end `CS_N_RF` -> `rf_sel_reg` -> `rf_char_block` -> `freq_counter` (`CS_N_AUX`)
-     closed-loop verification in `cocotb/chip_top_tb.py`.
+  4. Stages `vh/rf_char_block__pp.v` (`pnl:` view without `ifdef` guards) and emits a behavioral
+     simulation model (`vh/rf_char_block_behav.v`) driving distinct toggle frequencies on
+     `ro3v3_out`, `ro6v0_out`, and `rf_osc_out` (with `dut_sel[7]` gating and `dut_sel[5]` `/4`
+     prescaling) for closed-loop verification in `cocotb/chip_top_tb.py`.
 """
 
 from __future__ import annotations
@@ -35,18 +36,19 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "33eb2368ae6b0924177c1e6b1c81cc67a290a2e7"
+UPSTREAM_COMMIT = "6e249314c78dbf61d65b18e56f84b8cfcfdbb4d3"
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "032343d0bd1c964d318251d1994a2abb9525a6fc023df96a586d2b2a4ac86285",
-    "rf_char_block.lef": "7d13bcdf9228cd27a6b6e7a190330418cdea4ea59725dd613d6b0638fec70280",
-    "rf_char_block.lib": "c106ab80a984a4c35d019284c8a5dfe9adc1c610bac346ec2fdd0c3b2bf08758",
-    "rf_char_block.spice": "ebdd066ddb1d0fd098c2b6944b0752e920dfb70c6d236689fff53446ef4325b1",
-    "rf_char_block.v": "0aa12878d891409f801b7930a694092c9744f9deb57f7cc51121d80e238b03cc",
-    "rf_sel_reg.sv": "7e607ed5bb33e3aa6963e25ed45a5c25a911de3c1a5e16481e298a55efe8dd96",
+    "rf_char_block.gds": "5cf4dd6be12761318a2f02f41a71fcc77ccd6a6b9c9265e8fcd88018e353323f",
+    "rf_char_block.lef": "75799c88d4c58bfd0a5e6187b275e392e13e6088b451a40507c09c073bcb8584",
+    "rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
+    "rf_char_block.spice": "8042e9de9bb02bd6bed9d3de7b3d8d5feefdd247d1b9889f1f0a9255cf54675e",
+    "rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
+    "rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
+    "rf_sel_reg.sv": "2710b9cbd29c8833e5cae63ef051785593508e4c36e91c2ea90d39c3e6febd59",
 }
 
-MACRO_SIZE_UM = (540.000, 560.000)
+MACRO_SIZE_UM = (1400.000, 2200.000)
 
 METAL_LAYERS = {
     "Metal1": (34, 0, 34, 4),
@@ -57,27 +59,49 @@ METAL_LAYERS = {
 }
 
 ACTIVE_EAST_PINS = {
-    "ro6v0_out",
-    "ro6v0_en",
     "ro3v3_out",
     "ro3v3_en",
+    "ro6v0_out",
+    "ro6v0_en",
+    "rf_osc_out",
     "cbcm_phi1",
     "cbcm_phi2",
 }
+
+ACTIVE_WEST_PINS = {
+    "meas_en",
+    "cal_en",
+    *(f"dut_sel[{i}]" for i in range(8)),
+}
+
+ACTIVE_SIGNAL_PINS = ACTIVE_EAST_PINS | ACTIVE_WEST_PINS
 
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_inputs(raw_dir: Path) -> None:
+def resolve_input_file(raw_dir: Path, fname: str) -> Path:
+    candidates = [
+        raw_dir / fname,
+        raw_dir / "layout/rf_char_mvp/build" / fname,
+        raw_dir / "rtl" / fname,
+    ]
+    for c in candidates:
+        if c.is_file():
+            return c
+    raise FileNotFoundError(f"Missing upstream artifact {fname} under {raw_dir}")
+
+
+def verify_inputs(raw_dir: Path) -> dict[str, Path]:
+    resolved: dict[str, Path] = {}
     for fname, expected in UPSTREAM_SHA256.items():
-        fpath = raw_dir / fname
-        if not fpath.is_file():
-            raise FileNotFoundError(f"Missing upstream artifact: {fpath}")
+        fpath = resolve_input_file(raw_dir, fname)
         actual = sha256_bytes(fpath.read_bytes())
         if actual != expected:
             raise ValueError(f"SHA-256 mismatch on {fname}: expected {expected}, got {actual}")
+        resolved[fname] = fpath
+    return resolved
 
 
 def dbox(x0: float, y0: float, x1: float, y1: float, dbu: float = 0.001) -> db.Box:
@@ -101,10 +125,11 @@ def region_to_lef_rects(reg: db.Region, layer_name: str, dbu: float = 0.001, ind
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--raw-dir", type=Path, required=True, help="Directory with pinned 33eb2368 artifacts")
+    ap.add_argument("--raw-dir", type=Path, required=True, help="Directory or repo checkout with pinned v2 artifacts")
+    ap.add_argument("--upstream-commit", default=UPSTREAM_COMMIT, help="Upstream commit SHA to stamp in provenance")
     args = ap.parse_args()
 
-    verify_inputs(args.raw_dir)
+    inputs = verify_inputs(args.raw_dir)
 
     out_dir = REPO_ROOT / "ip" / "rf_char_block"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
@@ -112,13 +137,11 @@ def main() -> None:
 
     # Copy companion RTL `rf_sel_reg.sv` to `src/rf_sel_reg.sv`
     rtl_dst = REPO_ROOT / "src" / "rf_sel_reg.sv"
-    shutil.copy2(args.raw_dir / "rf_sel_reg.sv", rtl_dst)
+    shutil.copy2(inputs["rf_sel_reg.sv"], rtl_dst)
 
-    # 1. Load GDS, prefix non-top subcells (`rf_char_block__*`), and prune dummy metal
-    #    around active pin corridors, the full-width `y = 491..544 um` Metal5 PDN corridor,
-    #    and a 2.5 um macro perimeter ring
+    # 1. Load GDS and prefix all non-top subcells (`rf_char_block__*`)
     ly = db.Layout()
-    ly.read(str(args.raw_dir / "rf_char_block.gds"))
+    ly.read(str(inputs["rf_char_block.gds"]))
     top = ly.cell("rf_char_block")
     if top is None:
         raise RuntimeError("Missing top cell rf_char_block in GDS")
@@ -129,25 +152,32 @@ def main() -> None:
 
     macro_box = dbox(0.0, 0.0, *MACRO_SIZE_UM, dbu=ly.dbu)
 
-    # Verify `y = 491..544 um` is 100% empty of active Metal5 in GDS
-    m5_pdn_band = db.Region(dbox(0.000, 491.000, MACRO_SIZE_UM[0], 544.000, dbu=ly.dbu))
-    active_m5 = db.Region(top.begin_shapes_rec(ly.layer(81, 0)))
-    if not (active_m5 & m5_pdn_band).is_empty():
-        raise RuntimeError("Unexpected active Metal5 inside y=491..544 PDN corridor!")
+    # Verify West/East VDD/VSS landing columns and 3 horizontal PDN pass-through corridors
+    # contain zero active Metal5 (81/0) in GDS.
+    m5_pdn_open = db.Region()
+    m5_pdn_open.insert(dbox(0.000, 16.000, 30.000, 2184.000, dbu=ly.dbu))
+    m5_pdn_open.insert(dbox(1370.000, 16.000, 1400.000, 2184.000, dbu=ly.dbu))
+    for y0, y1 in ((440.000, 560.000), (880.000, 1000.000), (1705.000, 1785.000)):
+        m5_pdn_open.insert(dbox(0.000, y0, MACRO_SIZE_UM[0], y1, dbu=ly.dbu))
+    m5_pdn_open.merge()
 
-    # Parse all 54 PIN blocks from upstream LEF
-    raw_lef = (args.raw_dir / "rf_char_block.lef").read_text(encoding="utf-8")
-    pin_blocks = re.findall(r"(  PIN (\S+)\n.*?  END \2)", raw_lef, flags=re.DOTALL)
-    if len(pin_blocks) != 54:
-        raise RuntimeError(f"Expected 54 PIN blocks in rf_char_block.lef, found {len(pin_blocks)}")
+    active_m5 = db.Region(top.begin_shapes_rec(ly.layer(81, 0)))
+    if not (active_m5 & m5_pdn_open).is_empty():
+        raise RuntimeError("Unexpected active Metal5 inside m5_pdn_open PDN corridors!")
+
+    # Parse all 83 PIN blocks from upstream LEF
+    raw_lef = inputs["rf_char_block.lef"].read_text(encoding="utf-8")
+    pin_blocks = re.findall(r"(  PIN (\S+)\n.*?  END \2\n)", raw_lef, flags=re.DOTALL)
+    if len(pin_blocks) != 83:
+        raise RuntimeError(f"Expected 83 PIN blocks in rf_char_block.lef, found {len(pin_blocks)}")
 
     cleaned_pins: list[str] = []
     open_m3 = db.Region()
     open_m4 = db.Region()
 
     for block_text, pname in pin_blocks:
-        lines = block_text.splitlines()
-        if pname in ACTIVE_EAST_PINS:
+        lines = block_text.rstrip("\n").splitlines()
+        if pname in ACTIVE_SIGNAL_PINS and "ANTENNA" not in block_text:
             idx = next(i for i, l in enumerate(lines) if "USE SIGNAL" in l)
             if "DIRECTION INPUT" in block_text:
                 lines.insert(idx + 1, "    ANTENNAGATEAREA 0.600000 ;")
@@ -164,12 +194,20 @@ def main() -> None:
             if rm:
                 x0, y0, x1, y1 = (float(v) for v in rm.groups())
                 if cur_layer == "Metal3":
-                    # Extend active East signal pins (`536.4..537.6`) out to `x = 540.0` in open_m3
-                    # and give unconnected Metal3 pins a +-0.600 um horizontal access window for DRT
                     if pname in ACTIVE_EAST_PINS:
                         open_m3.insert(dbox(x0 - 0.600, y0 - 0.150, MACRO_SIZE_UM[0], y1 + 0.150, dbu=ly.dbu))
+                    elif pname in ACTIVE_WEST_PINS:
+                        open_m3.insert(dbox(0.000, y0 - 0.150, x1 + 0.600, y1 + 0.150, dbu=ly.dbu))
                     else:
-                        open_m3.insert(dbox(max(0.0, x0 - 0.600), y0 - 0.100, min(MACRO_SIZE_UM[0], x1 + 0.600), y1 + 0.100, dbu=ly.dbu))
+                        open_m3.insert(
+                            dbox(
+                                max(0.0, x0 - 0.600),
+                                max(0.0, y0 - 0.100),
+                                min(MACRO_SIZE_UM[0], x1 + 0.600),
+                                min(MACRO_SIZE_UM[1], y1 + 0.100),
+                                dbu=ly.dbu,
+                            )
+                        )
                 elif cur_layer == "Metal4":
                     open_m4.insert(dbox(x0, y0, x1, y1, dbu=ly.dbu))
 
@@ -190,11 +228,12 @@ def main() -> None:
         macro_box.top - perim_dbu,
     )
     perim_ring = db.Region(macro_box) - db.Region(inner)
+    pad_dbu = round(3.5 / ly.dbu)
     keepout_by_layer = {
-        "Metal2": open_m3.sized(round(3.0 / ly.dbu)),
-        "Metal3": (open_m3.sized(round(3.0 / ly.dbu)) + m5_pdn_band.sized(round(3.0 / ly.dbu))).merged(),
-        "Metal4": (open_m3.sized(round(3.0 / ly.dbu)) + open_m4.sized(round(3.0 / ly.dbu)) + m5_pdn_band.sized(round(3.0 / ly.dbu))).merged(),
-        "Metal5": (open_m4.sized(round(3.0 / ly.dbu)) + m5_pdn_band.sized(round(3.0 / ly.dbu))).merged(),
+        "Metal2": open_m3.sized(pad_dbu),
+        "Metal3": (open_m3.sized(pad_dbu) + m5_pdn_open.sized(pad_dbu)).merged(),
+        "Metal4": (open_m3.sized(pad_dbu) + open_m4.sized(pad_dbu) + m5_pdn_open.sized(pad_dbu)).merged(),
+        "Metal5": (open_m4.sized(pad_dbu) + m5_pdn_open.sized(pad_dbu)).merged(),
     }
     for mname in ("Metal2", "Metal3", "Metal4", "Metal5"):
         _, _, dl, dd = METAL_LAYERS[mname]
@@ -218,7 +257,7 @@ def main() -> None:
         "Metal2": full,
         "Metal3": (full - open_m3).merged(),
         "Metal4": (full - open_m4).merged(),
-        "Metal5": (full - m5_pdn_band).merged(),
+        "Metal5": (full - m5_pdn_open).merged(),
     }
     lef_lines = [
         "VERSION 5.7 ;",
@@ -240,92 +279,133 @@ def main() -> None:
     lef_out = out_dir / "lef" / "rf_char_block.lef"
     lef_out.write_text("\n".join(lef_lines), encoding="utf-8")
 
-    # 3. Copy Liberty, blackbox Verilog, and SPICE byte-for-byte unchanged
+    # 3. Copy Liberty, blackbox Verilog, powered Verilog (`__pp.v`), and SPICE byte-for-byte
     lib_out = out_dir / "lib" / "rf_char_block.lib"
     vh_out = out_dir / "vh" / "rf_char_block.v"
+    pp_out = out_dir / "vh" / "rf_char_block__pp.v"
     spice_out = out_dir / "spice" / "rf_char_block.spice"
-    shutil.copy2(args.raw_dir / "rf_char_block.lib", lib_out)
-    shutil.copy2(args.raw_dir / "rf_char_block.v", vh_out)
-    shutil.copy2(args.raw_dir / "rf_char_block.spice", spice_out)
+    shutil.copy2(inputs["rf_char_block.lib"], lib_out)
+    shutil.copy2(inputs["rf_char_block.v"], vh_out)
+    shutil.copy2(inputs["rf_char_block.pnl.v"], pp_out)
+    shutil.copy2(inputs["rf_char_block.spice"], spice_out)
 
-    # 4. Write behavioral RTL simulation model for cocotb (`ro3v3_out` = 50 MHz, `ro6v0_out` = 25 MHz)
+    # 4. Write behavioral RTL simulation model for cocotb (`ro3v3_out` = 50 MHz, `ro6v0_out` = 25 MHz,
+    #    `rf_osc_out` = 62.5 MHz direct / 15.625 MHz `/4` when `meas_en && !dut_sel[7]`)
     behav_v = f"""// SPDX-License-Identifier: Apache-2.0
-// Behavioral RTL simulation model for P2b `rf_char_block` (`540.000 x 560.000 um`).
-// Upstream: {UPSTREAM_REPO}@{UPSTREAM_COMMIT}.
+// Behavioral RTL simulation model for P2b `rf_char_block` v2 (`1400.000 x 2200.000 um`).
+// Upstream: {UPSTREAM_REPO}@{args.upstream_commit}.
 `timescale 1ns/1ps
 `default_nettype none
 
 module rf_char_block (
 `ifdef USE_POWER_PINS
-    inout  wire VDD,
-    inout  wire VSS,
+    inout  wire       VDD,
+    inout  wire       VSS,
 `endif
-    inout  wire ms_m2_fp,
-    inout  wire ms_m2_sp,
-    inout  wire ms_m2_fn,
-    inout  wire ms_m2_sn,
-    inout  wire ms_m3_fp,
-    inout  wire ms_m3_sp,
-    inout  wire ms_m3_fn,
-    inout  wire ms_m3_sn,
-    inout  wire ms_m4_fp,
-    inout  wire ms_m4_sp,
-    inout  wire ms_m4_fn,
-    inout  wire ms_m4_sn,
-    inout  wire ms_m5_fp,
-    inout  wire ms_m5_sp,
-    inout  wire ms_m5_fn,
-    inout  wire ms_m5_sn,
-    inout  wire mc_m2_af,
-    inout  wire mc_m2_as,
-    inout  wire mc_m2_bs,
-    inout  wire mc_m2_bf,
-    inout  wire mc_m3_af,
-    inout  wire mc_m3_as,
-    inout  wire mc_m3_bs,
-    inout  wire mc_m3_bf,
-    inout  wire mc_m4_af,
-    inout  wire mc_m4_as,
-    inout  wire mc_m4_bs,
-    inout  wire mc_m4_bf,
-    inout  wire mc_m5_af,
-    inout  wire mc_m5_as,
-    inout  wire mc_m5_bs,
-    inout  wire mc_m5_bf,
-    inout  wire mim10_top,
-    inout  wire mim25_top,
-    inout  wire def_mim_bot,
-    inout  wire def_mim_top,
-    output wire ro6v0_out,
-    input  wire ro6v0_en,
-    output wire ro3v3_out,
-    input  wire ro3v3_en,
-    input  wire cbcm_phi1,
-    input  wire cbcm_phi2,
-    inout  wire F1,
-    inout  wire S1,
-    inout  wire S2,
-    inout  wire F2,
-    inout  wire F3,
-    inout  wire S3,
-    inout  wire S4,
-    inout  wire F4,
-    inout  wire GUARD,
-    inout  wire GUARD_SENSE
+    inout  wire       ms_m2_fp,
+    inout  wire       ms_m2_sp,
+    inout  wire       ms_m2_fn,
+    inout  wire       ms_m2_sn,
+    inout  wire       ms_m3_fp,
+    inout  wire       ms_m3_sp,
+    inout  wire       ms_m3_fn,
+    inout  wire       ms_m3_sn,
+    inout  wire       ms_m4_fp,
+    inout  wire       ms_m4_sp,
+    inout  wire       ms_m4_fn,
+    inout  wire       ms_m4_sn,
+    inout  wire       ms_m5_fp,
+    inout  wire       ms_m5_sp,
+    inout  wire       ms_m5_fn,
+    inout  wire       ms_m5_sn,
+    inout  wire       mc_m2_af,
+    inout  wire       mc_m2_as,
+    inout  wire       mc_m2_bs,
+    inout  wire       mc_m2_bf,
+    inout  wire       mc_m3_af,
+    inout  wire       mc_m3_as,
+    inout  wire       mc_m3_bs,
+    inout  wire       mc_m3_bf,
+    inout  wire       mc_m4_af,
+    inout  wire       mc_m4_as,
+    inout  wire       mc_m4_bs,
+    inout  wire       mc_m4_bf,
+    inout  wire       mc_m5_af,
+    inout  wire       mc_m5_as,
+    inout  wire       mc_m5_bs,
+    inout  wire       mc_m5_bf,
+    inout  wire       mim10_top,
+    inout  wire       mim25_top,
+    inout  wire       def_mim_bot,
+    inout  wire       def_mim_top,
+    inout  wire       def_go3_top,
+    inout  wire       def_go6_top,
+    output wire       ro3v3_out,
+    input  wire       ro3v3_en,
+    output wire       ro6v0_out,
+    input  wire       ro6v0_en,
+    input  wire       meas_en,
+    input  wire [7:0] dut_sel,
+    inout  wire       v_bias_s,
+    inout  wire       v_cbcm_dut,
+    inout  wire       v_cbcm_ref,
+    inout  wire       r_ppoly_a,
+    inout  wire       r_ppoly_b,
+    inout  wire       r_1k_a,
+    inout  wire       r_1k_b,
+    output wire       rf_osc_out,
+    inout  wire       t3v_gm_d,
+    inout  wire       t3v_gm_g,
+    inout  wire       t6v_gm_d,
+    inout  wire       t6v_gm_g,
+    input  wire       cal_en,
+    inout  wire       v_sub_bias,
+    inout  wire       sub_det_out,
+    inout  wire       v_ctrl,
+    inout  wire       gm_rep_d,
+    inout  wire       gm_rep_g,
+    input  wire       cbcm_phi1,
+    input  wire       cbcm_phi2,
+    inout  wire       F1,
+    inout  wire       S1,
+    inout  wire       S2,
+    inout  wire       F2,
+    inout  wire       F3,
+    inout  wire       S3,
+    inout  wire       S4,
+    inout  wire       F4,
+    inout  wire       GUARD,
+    inout  wire       GUARD_SENSE
 );
-    // Behavioral 21-stage ring oscillators:
-    //   - `ro3v3_out`: 10 ns half-period -> 50.0 MHz when `ro3v3_en === 1'b1`
-    //   - `ro6v0_out`: 20 ns half-period -> 25.0 MHz when `ro6v0_en === 1'b1`
-    reg ro3_clk = 1'b0;
-    reg ro6_clk = 1'b0;
+    // Behavioral oscillators:
+    //   - `ro3v3_out`:  10 ns half-period -> 50.0 MHz when `ro3v3_en === 1'b1`
+    //   - `ro6v0_out`:  20 ns half-period -> 25.0 MHz when `ro6v0_en === 1'b1`
+    //   - `rf_osc_out`: 8 ns half-period -> 62.5 MHz direct (`dut_sel[5]==0`) or
+    //                   15.625 MHz `/4` prescaled (`dut_sel[5]==1`) when `meas_en && !dut_sel[7]`
+    reg       ro3_clk = 1'b0;
+    reg       ro6_clk = 1'b0;
+    reg       rf_raw_clk = 1'b0;
+    reg [1:0] rf_div4_q = 2'b00;
 
-    always #10 ro3_clk = (ro3v3_en === 1'b1) ? ~ro3_clk : 1'b0;
-    always #20 ro6_clk = (ro6v0_en === 1'b1) ? ~ro6_clk : 1'b0;
+    wire osc_bank_active = (meas_en === 1'b1) && (dut_sel[7] === 1'b0);
 
-    assign ro3v3_out = (ro3v3_en === 1'b1) ? ro3_clk : 1'b0;
-    assign ro6v0_out = (ro6v0_en === 1'b1) ? ro6_clk : 1'b0;
+    always #10 ro3_clk    = (ro3v3_en === 1'b1) ? ~ro3_clk : 1'b0;
+    always #20 ro6_clk    = (ro6v0_en === 1'b1) ? ~ro6_clk : 1'b0;
+    always #8  rf_raw_clk = osc_bank_active ? ~rf_raw_clk : 1'b0;
 
-    wire _unused_cbcm = &{{1'b0, cbcm_phi1, cbcm_phi2}};
+    always @(posedge rf_raw_clk or negedge osc_bank_active) begin
+        if (!osc_bank_active) begin
+            rf_div4_q <= 2'b00;
+        end else begin
+            rf_div4_q <= rf_div4_q + 2'd1;
+        end
+    end
+
+    assign ro3v3_out  = (ro3v3_en === 1'b1) ? ro3_clk : 1'b0;
+    assign ro6v0_out  = (ro6v0_en === 1'b1) ? ro6_clk : 1'b0;
+    assign rf_osc_out = osc_bank_active ? ((dut_sel[5] === 1'b1) ? rf_div4_q[1] : rf_raw_clk) : 1'b0;
+
+    wire _unused_ctrl = &{{1'b0, cal_en, dut_sel[6], dut_sel[4:0], cbcm_phi1, cbcm_phi2}};
 endmodule
 
 `default_nettype wire
@@ -335,7 +415,7 @@ endmodule
 
     outputs = {
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
-        for p in (gds_out, lef_out, lib_out, vh_out, behav_out, spice_out)
+        for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
     }
     outputs["../../src/rf_sel_reg.sv"] = sha256_bytes(rtl_dst.read_bytes())
 
@@ -343,13 +423,15 @@ endmodule
         "macro": "rf_char_block",
         "companion_rtl": "src/rf_sel_reg.sv",
         "upstream_repo": UPSTREAM_REPO,
-        "upstream_commit": UPSTREAM_COMMIT,
+        "upstream_commit": args.upstream_commit,
+        "upstream_pr": 16,
         "upstream_inputs": {
             "layout/rf_char_mvp/build/rf_char_block.gds": UPSTREAM_SHA256["rf_char_block.gds"],
             "layout/rf_char_mvp/build/rf_char_block.lef": UPSTREAM_SHA256["rf_char_block.lef"],
             "layout/rf_char_mvp/build/rf_char_block.lib": UPSTREAM_SHA256["rf_char_block.lib"],
             "layout/rf_char_mvp/build/rf_char_block.spice": UPSTREAM_SHA256["rf_char_block.spice"],
             "layout/rf_char_mvp/build/rf_char_block.v": UPSTREAM_SHA256["rf_char_block.v"],
+            "layout/rf_char_mvp/build/rf_char_block.pnl.v": UPSTREAM_SHA256["rf_char_block.pnl.v"],
             "rtl/rf_sel_reg.sv": UPSTREAM_SHA256["rf_sel_reg.sv"],
         },
         "size_um": list(MACRO_SIZE_UM),
