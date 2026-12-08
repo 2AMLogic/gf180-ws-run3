@@ -1,0 +1,15 @@
+{
+  "klayout": "KLayout 0.30.13",
+  "librelane": "3.1.0.dev8",
+  "magic": "8.3.706",
+  "nix": "nix (Nix) 2.28.4",
+  "openroad": "26Q4",
+  "paths": {
+    "klayout": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/klayout",
+    "magic": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/magic",
+    "openroad": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/openroad",
+    "yosys": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/yosys"
+  },
+  "python": "Python 3.13.13",
+  "yosys": "Yosys 0.70 (git sha1 28ba3cb926fe376fa05ebfc1b921747d011d4557, Release, Clang /nix/store/874j5xydsj6nr6i1zdrjvhln5gmxvvrr-clang-wrapper-21.1.8/bin/clang++ 21.1.8)"
+}
