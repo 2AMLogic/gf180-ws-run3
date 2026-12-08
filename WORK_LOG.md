@@ -10,6 +10,25 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-08
+
+- **PR #66**: Add post-LVS macro SPICE equivalence and whole-die physical ERC audits
+- **PR #65**: feat(hil,board): add zero-mock Digital Twin HIL co-sim and pre-fab safety audit
+- **PR #64**: docs: sync README and JLCPCB guide with cal_cob v2 and A.4/B.0 signoff
+- **PR #63**: feat(board): upgrade cal_cob to active SPI coaxial-relay mezzanine
+- **PR #62**: feat(board): eliminate all SMD via-in-pad (0 VIPPO), sync 64-signal pinmap, and add JLCPCB BOM/CPL + ordering guide
+- **PR #61**: docs(formal): add 7-layer silicon-to-host formal verification report and Lean 4 + Yosys/Z3 suite
+- **PR #60**: docs(readme): embed 3-board test fixture PCB renders and view links
+- **PR #59**: docs: present two-slot campaign in README and add board, gear & experiment plan
+- **PR #51**: feat(die): add a 200 µm owl art macro in the core reserve
+- **PR #58**: feat(host): add TSP/SCPI hardware LIST sweep engine and break-before-make DUT runner
+- **PR #57**: docs: add Run 3 two-slot scientific goals and characterization plan
+- **PR #55**: feat(board): add 4-layer PCB layouts, fab outputs, and fixture safety
+- **Issue #20** (closed): Test board: PCB layout, DRC and fabrication outputs
+- **Issue #56** (closed): Decision: guarded-bus connector and scope split for board PCB PR #55 (issue #20)
+- **Issue #53** (closed): Integrate the RF characterization block (rf_char_block) into the shared die
+- **Issue #52** (closed): Integrate the antifuse block (antifuse_macro) into the shared die
+
 ### 2026-12-07
 
 - **PR #50**: feat(die): assemble A.0 modified 74-pad frame and shared digital spine
