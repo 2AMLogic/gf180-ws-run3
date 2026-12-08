@@ -36,6 +36,7 @@ if ! ws_nix_develop . make "$target" "${make_vars[@]}" >>"$out/console.log" 2>&1
 	if [ -n "$run_dir" ]; then
 		cp "$run_dir"/*-netgen-lvs/reports/lvs.netgen.* "$out/" 2>/dev/null || true
 		cp "$run_dir"/*-magic-spiceextraction/magic-spiceextraction.log "$out/" 2>/dev/null || true
+		cp "$run_dir"/*-openroad-globalrouting/openroad-globalrouting.log "$out/" 2>/dev/null || true
 		cp "$run_dir"/final/pnl/*.pnl.v "$out/" 2>/dev/null || true
 		cp "$run_dir"/final/gds/*.gds "$out/" 2>/dev/null || true
 	fi

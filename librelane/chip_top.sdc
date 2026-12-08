@@ -26,15 +26,46 @@ if { $::env(CLOCK_PORT) == $::env(CLOCK_NET) } {
 puts "\[INFO] Using clock $clock_port…"
 create_clock {*}$port_args -name $clock_port -period $::env(CLOCK_PERIOD)
 
-# On-die self-test loop: cbcm_drive.phi1 clocks freq_counter channel 0's
-# asynchronous Gray/Johnson counter (`gen_osc[0].osc_j_ch` -> `j_meta` 2-FF CDC).
+# On-die asynchronous oscillator / pulse clocks feeding freq_counter Gray/Johnson channels:
+set async_clk_groups [list -group [get_clocks $clock_port]]
+
 set cbcm_phi1_drv [get_pins -quiet -of_objects [get_nets -quiet {*cbcm_phi1}] -filter "direction == output"]
 if { [llength $cbcm_phi1_drv] == 1 } {
-    puts "\[INFO] Using on-die oscillator clock cbcm_phi1_clk…"
+    puts "\[INFO] Defining on-die oscillator clock cbcm_phi1_clk…"
     create_clock $cbcm_phi1_drv -name cbcm_phi1_clk -period 4.0
-    set_clock_groups -asynchronous \
-        -group [get_clocks $clock_port] \
-        -group [get_clocks cbcm_phi1_clk]
+    lappend async_clk_groups -group [get_clocks cbcm_phi1_clk]
+}
+
+set cryo_ro_drv [get_pins -quiet {i_chip_core.i_cryo_char/RO_OUT i_chip_core/i_cryo_char/RO_OUT *i_cryo_char/RO_OUT}]
+if { [llength $cryo_ro_drv] == 1 } {
+    puts "\[INFO] Defining on-die oscillator clock cryo_ro_div_clk…"
+    create_clock $cryo_ro_drv -name cryo_ro_div_clk -period 100.0
+    lappend async_clk_groups -group [get_clocks cryo_ro_div_clk]
+}
+
+set rf_ro3_drv [get_pins -quiet {i_chip_core.i_rf_char/ro3v3_out i_chip_core/i_rf_char/ro3v3_out *i_rf_char/ro3v3_out}]
+if { [llength $rf_ro3_drv] == 1 } {
+    puts "\[INFO] Defining on-die oscillator clock rf_ro3v3_clk…"
+    create_clock $rf_ro3_drv -name rf_ro3v3_clk -period 4.0
+    lappend async_clk_groups -group [get_clocks rf_ro3v3_clk]
+}
+
+set rf_ro6_drv [get_pins -quiet {i_chip_core.i_rf_char/ro6v0_out i_chip_core/i_rf_char/ro6v0_out *i_rf_char/ro6v0_out}]
+if { [llength $rf_ro6_drv] == 1 } {
+    puts "\[INFO] Defining on-die oscillator clock rf_ro6v0_clk…"
+    create_clock $rf_ro6_drv -name rf_ro6v0_clk -period 4.0
+    lappend async_clk_groups -group [get_clocks rf_ro6v0_clk]
+}
+
+set adc_fout_drv [get_pins -quiet -of_objects [get_nets -quiet {*adc_fout}] -filter "direction == output"]
+if { [llength $adc_fout_drv] == 1 } {
+    puts "\[INFO] Defining on-die converter pulse clock adc_fout_clk…"
+    create_clock $adc_fout_drv -name adc_fout_clk -period 40.0
+    lappend async_clk_groups -group [get_clocks adc_fout_clk]
+}
+
+if { [llength $async_clk_groups] > 2 } {
+    set_clock_groups -asynchronous {*}$async_clk_groups
 }
 
 set input_delay_value [expr $::env(CLOCK_PERIOD) * $::env(IO_DELAY_CONSTRAINT) / 100]

@@ -67,6 +67,18 @@ module chip_core #(
     localparam integer PAD_CS_N_RF  = 9;  // south 13: rf-char CS_N_RF (input, pull-up)
     localparam integer PAD_BUSY_AF  = 10; // south 14: antifuse BUSY_AF (output)
 
+    // Local indices into `analog` (`src/chip_top.sv` & `floorplan/pads.csv`)
+    // North guarded Kelvin measurement bus (`analog[2]`=VCLAMP, `analog[3]`=IREF stay east-side)
+    localparam integer ANA_F1    = 0;   // north 2:  \analog[0].pad
+    localparam integer ANA_S1    = 1;   // north 1:  \analog[1].pad
+    localparam integer ANA_GUARD = 4;   // north 10: \bidir[33].pad (retyped analog)
+    localparam integer ANA_S4    = 5;   // north 8:  \bidir[34].pad (retyped analog)
+    localparam integer ANA_F4    = 6;   // north 7:  \bidir[35].pad (retyped analog)
+    localparam integer ANA_S3    = 7;   // north 6:  \bidir[36].pad (retyped analog)
+    localparam integer ANA_F3    = 8;   // north 5:  \bidir[37].pad (retyped analog)
+    localparam integer ANA_S2    = 9;   // north 4:  \bidir[38].pad (retyped analog)
+    localparam integer ANA_F2    = 10;  // north 3:  \bidir[39].pad (retyped analog)
+
     // Two-flop reset synchronizer (async assert, sync release in 25 MHz CLK domain)
     (* ASYNC_REG = "TRUE" *) logic rst_n_meta, rst_n_sync;
 
@@ -154,8 +166,36 @@ module chip_core #(
         .phi2  (cbcm_phi2)
     );
 
+    // 3b. P2a cryogenic device characterization block (`cryo_char_block` v1, 3048 x 1000 um)
+    wire cryo_ro_out;
+    wire cryo_ready;
+
+    cryo_char_block i_cryo_char (
+        `ifdef USE_POWER_PINS
+        .VDD     (VDD),
+        .VSS     (VSS),
+        `endif
+        .CLK     (clk),
+        .RST_N   (rst_n_sync),
+        .ADDR    (sel_addr),
+        .MEAS_EN (sel_meas_en),
+        .RO_EN   (sel_ro_en),
+        .RO_READ (sel_ro_read),
+        .RO_OUT  (cryo_ro_out),
+        .READY   (cryo_ready),
+        .S1      (analog[ANA_S1]),
+        .F1      (analog[ANA_F1]),
+        .F2      (analog[ANA_F2]),
+        .S2      (analog[ANA_S2]),
+        .F3      (analog[ANA_F3]),
+        .S3      (analog[ANA_S3]),
+        .F4      (analog[ANA_F4]),
+        .S4      (analog[ANA_S4]),
+        .GUARD   (analog[ANA_GUARD])
+    );
+
     // 4. Shared 250 MHz gated frequency counter (`0x00..0x0A`)
-    // Channel 0 loops back `cbcm_phi1`; channels 1..2 count `rf_char_block` `ro3v3_out` & `ro6v0_out`.
+    // Ch 0: `cbcm_phi1`; Ch 1..2: `rf_char_block` `ro3v3_out` & `ro6v0_out`; Ch 4: `cryo_ro_out`.
     wire [7:0] freq_rdata;
     wire       freq_done;
     wire       rf_ro3v3_out;
@@ -170,7 +210,7 @@ module chip_core #(
         .wdata  (aux_wdata),
         .we     (aux_we & freq_sel),
         .rdata  (freq_rdata),
-        .osc_in ({5'b00000, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
+        .osc_in ({3'b000, cryo_ro_out, 1'b0, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
         .done   (freq_done)
     );
 
@@ -442,6 +482,7 @@ module chip_core #(
     wire [7:0] obs_stat  = {pump_en, pump_pgood_sync, af_busy, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
     wire [7:0] obs_rf0   = {4'b0000, rf_cal_en, rf_ro6v0_en, rf_ro3v3_en, rf_meas_en};
     wire [7:0] obs_rf1   = rf_dut_sel;
+    wire [7:0] obs_a2    = {7'b000_0000, cryo_ready};
     wire [7:0] pump_ctrl = {7'b000_0000, pump_en};
     wire [7:0] pump_stat = {6'b00_0000, pump_en, pump_pgood_sync};
 
@@ -458,6 +499,7 @@ module chip_core #(
         input logic [7:0] r_stat,
         input logic [7:0] r_rf0,
         input logic [7:0] r_rf1,
+        input logic [7:0] r_a2,
         input logic [7:0] r_pctrl,
         input logic [7:0] r_pstat
     );
@@ -473,6 +515,7 @@ module chip_core #(
                 4'h3:    mux_aux_rdata = 8'hA0;
                 4'h4:    mux_aux_rdata = r_rf0;
                 4'h5:    mux_aux_rdata = r_rf1;
+                4'h6:    mux_aux_rdata = r_a2;
                 default: mux_aux_rdata = 8'h00;
             endcase
         end else if (is_pump) begin
@@ -499,6 +542,7 @@ module chip_core #(
         obs_stat,
         obs_rf0,
         obs_rf1,
+        obs_a2,
         pump_ctrl,
         pump_stat
     );
@@ -516,8 +560,8 @@ module chip_core #(
                         af_miso_oe  ? af_miso  :
                         rf_miso_oe  ? rf_miso  : 1'b0;
 
-    // Bit-exact pad controls for `[14:11 spares, 10 BUSY_AF, 9:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
-    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-11){1'b0}}, af_busy, 5'b00000, spi_miso_out, 4'b0000};
+    // Bit-exact pad controls for `[NUM_BIDIR_PADS-1:11 spares, 10 BUSY_AF, 9:5 CS_N_*, 4 MISO, 3:2 MOSI/SCLK, 1:0 READY/RO_OUT]`
+    wire [NUM_BIDIR_PADS-1:0] pad_out = {{(NUM_BIDIR_PADS-11){1'b0}}, af_busy, 5'b00000, spi_miso_out, 2'b00, cryo_ready, cryo_ro_out};
     wire [NUM_BIDIR_PADS-1:0] pad_oe  = {{(NUM_BIDIR_PADS-11){1'b0}}, 1'b1, 5'b00000, spi_miso_oe, 2'b00, 2'b11};
     wire [NUM_BIDIR_PADS-1:0] pad_pu  = {{(NUM_BIDIR_PADS-11){1'b0}}, 1'b0, 5'b11111, 5'b00000};
     wire [NUM_BIDIR_PADS-1:0] pad_pd  = {{(NUM_BIDIR_PADS-11){1'b1}}, 1'b0, 5'b00000, 1'b0, 2'b11, 2'b00};

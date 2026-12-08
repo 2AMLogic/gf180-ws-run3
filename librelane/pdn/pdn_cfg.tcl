@@ -191,23 +191,36 @@ if { $::env(PDN_CORE_RING) == 1 } {
     }
 }
 
-set has_core_macros 0
+set u [[ord::get_db_block] getDefUnits]
 set core_area [[ord::get_db_block] getCoreArea]
+set core_width [expr {[$core_area xMax] - [$core_area xMin]}]
+set custom_grid_macros [list "i_chip_core.i_efuse_array" "i_chip_core.i_antifuse" "i_chip_core.i_charge_pump"]
+set interior_core_macros [list]
+set default_interior_macros [list]
+set edge_fed_core_macros [list]
+
 foreach inst [[ord::get_db_block] getInsts] {
     if { [[$inst getMaster] getType] == "BLOCK" } {
         set box [$inst getBBox]
         if { [$box xMax] > [$core_area xMin] && [$box xMin] < [$core_area xMax] &&
              [$box yMax] > [$core_area yMin] && [$box yMin] < [$core_area yMax] } {
-            set has_core_macros 1
-            break
+            set iname [$inst getName]
+            if { ([$box xMax] - [$box xMin]) >= ($core_width - 10 * $u) } {
+                lappend edge_fed_core_macros $iname
+            } else {
+                lappend interior_core_macros $iname
+                if { [lsearch -exact $custom_grid_macros $iname] < 0 } {
+                    lappend default_interior_macros $iname
+                }
+            }
         }
     }
 }
 
-if { $has_core_macros } {
+if { [llength $default_interior_macros] > 0 } {
     define_pdn_grid \
         -macro \
-        -default \
+        -instances $default_interior_macros \
         -name macro \
         -starts_with POWER \
         -halo "$::env(PDN_HORIZONTAL_HALO) $::env(PDN_VERTICAL_HALO)"
@@ -215,7 +228,9 @@ if { $has_core_macros } {
     add_pdn_connect \
         -grid macro \
         -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+}
 
+if { [llength $interior_core_macros] > 0 } {
     if { [[ord::get_db_block] findInst "i_chip_core.i_efuse_array"] != "NULL" } {
         define_pdn_grid \
             -macro \
@@ -274,17 +289,205 @@ if { $has_core_macros } {
     }
 }
 
-# OpenROAD PadRing `place_io_terminals` marks every pad BTerm net SPECIAL, which causes
-# GlobalRouting/DetailedRouting to skip 1-terminal pass-through analog/HV pad nets
-# (`asig_5p0/ASIG5V`, `bare_hv_pad/PAD`, `vpp_hv_pad_dw2ps/PAD`) that also connect to
-# internal core macro pins. Clear SPECIAL on any non-PG net with >1 ITerms so OpenROAD
-# routes from the pad's inner Metal2 fingers to the core macros and passes LVS.
+# Consolidate Yosys single-load tieh/tiel nets feeding any North spare bidir[26..32].pad
+# instances trapped above a full-width North-edge macro.
+proc consolidate_trapped_north_spare_pad_ties {} {
+    set block [ord::get_db_block]
+    set shared_tie [dict create gf180mcu_fd_sc_mcu7t5v0__tiel "NULL" gf180mcu_fd_sc_mcu7t5v0__tieh "NULL"]
+    foreach pinst [$block getInsts] {
+        if { ![regexp {bidir.*(2[6-9]|3[0-2]).*pad} [$pinst getName]] } { continue }
+        foreach pname {A OE CS SL IE PU PD} {
+            set pit [$pinst findITerm $pname]
+            if { $pit == "NULL" } { continue }
+            set pnet [$pit getNet]
+            if { $pnet == "NULL" } { continue }
+            set tie_inst "NULL"
+            set tie_master ""
+            foreach it [$pnet getITerms] {
+                set mn [[[$it getInst] getMaster] getName]
+                if { [dict exists $shared_tie $mn] } {
+                    set tie_inst [$it getInst]
+                    set tie_master $mn
+                    break
+                }
+            }
+            if { $tie_inst == "NULL" } { continue }
+            set cur_shared [dict get $shared_tie $tie_master]
+            if { $cur_shared == "NULL" } {
+                dict set shared_tie $tie_master $pnet
+            } elseif { $pnet != $cur_shared } {
+                $pit disconnect
+                $pit connect $cur_shared
+                if { [llength [$pnet getITerms]] == 1 } {
+                    odb::dbInst_destroy $tie_inst
+                    odb::dbNet_destroy $pnet
+                }
+            }
+        }
+    }
+}
+
+# Strap full-width edge-fed macros (e.g. cryo_char_block: West/East Metal4 VDD tabs + Metal5 VSS
+# ring segments) directly onto the West/East Metal4 Core Rings immediately after pdngen builds them.
+proc strap_edge_fed_macro_to_core_ring {macro_inst} {
+    set block [ord::get_db_block]
+    set tech [[$block getDataBase] getTech]
+    set u [$block getDefUnits]
+    set m4 [$tech findLayer "Metal4"]
+    set m5 [$tech findLayer "Metal5"]
+    set via4 "NULL"
+    foreach v [$tech getVias] {
+        if { [$v getBottomLayer] == $m4 && [$v getTopLayer] == $m5 } {
+            set via4 $v
+            break
+        }
+    }
+    if { $via4 == "NULL" } { error "No Via4 found in techlef" }
+
+    lassign [$macro_inst getOrigin] ox oy
+    set mbb [$macro_inst getBBox]
+    set mx0 [$mbb xMin]
+    set mx1 [$mbb xMax]
+
+    foreach {net_name pin_layer} [list $::env(VDD_NET) $m4 $::env(GND_NET) $m5] {
+        set net [$block findNet $net_name]
+        set west_ring ""
+        set east_ring ""
+        foreach sw [$net getSWires] {
+            foreach sb [$sw getWires] {
+                if { ![$sb isVia] && [$sb getTechLayer] == $m4 && ([$sb yMax] - [$sb yMin]) > 1000 * $u } {
+                    if { ([$sb xMax] - [$sb xMin]) >= 20 * $u } {
+                        if { [$sb xMax] <= $mx0 } { set west_ring [list [$sb xMin] [$sb xMax]] }
+                        if { [$sb xMin] >= $mx1 } { set east_ring [list [$sb xMin] [$sb xMax]] }
+                    }
+                }
+            }
+        }
+        if { $west_ring eq "" || $east_ring eq "" } {
+            error "Could not locate West/East Metal4 core ring for $net_name"
+        }
+        lassign $west_ring wr0 wr1
+        lassign $east_ring er0 er1
+
+        set swire [odb::dbSWire_create $net "ROUTED"]
+        set iterm [$macro_inst findITerm $net_name]
+        if { $iterm == "NULL" } { continue }
+        foreach mpin [[$iterm getMTerm] getMPins] {
+            foreach box [$mpin getGeometry] {
+                if { [$box getTechLayer] != $pin_layer } { continue }
+                set px0 [expr {$ox + [$box xMin]}]
+                set py0 [expr {$oy + [$box yMin]}]
+                set px1 [expr {$ox + [$box xMax]}]
+                set py1 [expr {$oy + [$box yMax]}]
+                set is_west [expr {abs($px0 - $mx0) < $u}]
+                set is_east [expr {abs($px1 - $mx1) < $u}]
+                if { !$is_west && !$is_east } { continue }
+
+                if { $pin_layer == $m4 } {
+                    if { $is_west } {
+                        odb::dbSBox_create $swire $m4 $wr0 $py0 [expr {$px0 + 4*$u}] $py1 "STRIPE"
+                    } else {
+                        odb::dbSBox_create $swire $m4 [expr {$px1 - 4*$u}] $py0 $er1 $py1 "STRIPE"
+                    }
+                } else {
+                    set ymid [expr {($py0 + $py1) / 2}]
+                    set sy0 [expr {$ymid - 4*$u}]
+                    set sy1 [expr {$ymid + 4*$u}]
+                    if { $is_west } {
+                        odb::dbSBox_create $swire $m5 $wr0 $sy0 [expr {$px0 + 4*$u}] $sy1 "STRIPE"
+                        set vx0 [expr {$wr0 + 3*$u}]
+                        set vx1 [expr {$wr1 - 3*$u}]
+                    } else {
+                        odb::dbSBox_create $swire $m5 [expr {$px1 - 4*$u}] $sy0 $er1 $sy1 "STRIPE"
+                        set vx0 [expr {$er0 + 3*$u}]
+                        set vx1 [expr {$er1 - 3*$u}]
+                    }
+                    for {set vx $vx0} {$vx <= $vx1} {incr vx [expr {2*$u}]} {
+                        for {set vy [expr {$ymid - 2*$u}]} {$vy <= [expr {$ymid + 2*$u}]} {incr vy [expr {2*$u}]} {
+                            odb::dbSBox_create $swire $via4 $vx $vy "STRIPE"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+if { [llength $edge_fed_core_macros] > 0 } {
+    consolidate_trapped_north_spare_pad_ties
+    if { [info commands _librelane_orig_pdngen] eq "" } {
+        rename pdngen _librelane_orig_pdngen
+        proc pdngen {args} {
+            _librelane_orig_pdngen {*}$args
+            foreach mname $::edge_fed_core_macros {
+                set minst [[ord::get_db_block] findInst $mname]
+                if { $minst != "NULL" } {
+                    strap_edge_fed_macro_to_core_ring $minst
+                }
+            }
+        }
+    }
+}
+
+# OpenROAD PadRing `place_io_terminals` marks every pad BTerm net SPECIAL and places the
+# top-level BTerm BPin on the outer Metal5 bondpad (~384 um outside CORE_AREA). For 1-terminal
+# pass-through analog/HV pads (`asig_5p0/ASIG5V`, `bare_hv_pad/PAD`, `vpp_hv_pad_dw2ps/PAD`)
+# that connect into core macros, clear SPECIAL, mark DoNotTouch (so RepairDesign/Resizer never
+# insert CMOS buffers onto analog/16V HV nets), and relocate the BTerm BPin onto the pad's
+# core-facing inner Metal2 finger so GlobalRouting/MakeWireParasitics stay strictly on Metal2..5.
+set _ws_core [[ord::get_db_block] getCoreArea]
+set _ws_cx0 [$_ws_core xMin]
+set _ws_cy0 [$_ws_core yMin]
+set _ws_cx1 [$_ws_core xMax]
+set _ws_cy1 [$_ws_core yMax]
+set _ws_m2 [[ord::get_db_tech] findLayer "Metal2"]
+
 foreach _ws_net [[ord::get_db_block] getNets] {
     set _ws_sigtype [$_ws_net getSigType]
     if { $_ws_sigtype eq "POWER" || $_ws_sigtype eq "GROUND" } { continue }
     if { [$_ws_net isSpecial] && [llength [$_ws_net getITerms]] > 1 } {
-        puts "\[INFO\] Clearing SPECIAL flag on pass-through pad-to-core net [$_ws_net getName] ([llength [$_ws_net getITerms]] ITerms)"
         $_ws_net clearSpecial
-        foreach _ws_it [$_ws_net getITerms] { $_ws_it clearSpecial }
+        $_ws_net setDoNotTouch 1
+        set _ws_pad_m2_box ""
+        foreach _ws_it [$_ws_net getITerms] {
+            $_ws_it clearSpecial
+            set _ws_mtype [[[$_ws_it getInst] getMaster] getType]
+            if { [string match "PAD*" $_ws_mtype] } {
+                foreach _ws_g [$_ws_it getGeometries] {
+                    lassign $_ws_g _ws_gl _ws_rect
+                    if { $_ws_gl != "NULL" && [$_ws_gl getName] eq "Metal2" } {
+                        set _ws_pad_m2_box [list [$_ws_rect xMin] [$_ws_rect yMin] [$_ws_rect xMax] [$_ws_rect yMax]]
+                        break
+                    }
+                }
+            }
+        }
+        if { $_ws_pad_m2_box ne "" } {
+            lassign $_ws_pad_m2_box bx0 by0 bx1 by1
+            if { $bx0 >= [expr {$_ws_cx1 - 2000}] } {
+                set px0 $bx0; set px1 [expr {$bx0 + 4000}]
+                set py0 [expr {($by0 + $by1)/2 - 2000}]; set py1 [expr {($by0 + $by1)/2 + 2000}]
+            } elseif { $by0 >= [expr {$_ws_cy1 - 2000}] } {
+                set py0 $by0; set py1 [expr {$by0 + 4000}]
+                set px0 [expr {($bx0 + $bx1)/2 - 2000}]; set px1 [expr {($bx0 + $bx1)/2 + 2000}]
+            } elseif { $bx1 <= [expr {$_ws_cx0 + 2000}] } {
+                set px0 [expr {$bx1 - 4000}]; set px1 $bx1
+                set py0 [expr {($by0 + $by1)/2 - 2000}]; set py1 [expr {($by0 + $by1)/2 + 2000}]
+            } else {
+                set py0 [expr {$by1 - 4000}]; set py1 $by1
+                set px0 [expr {($bx0 + $bx1)/2 - 2000}]; set px1 [expr {($bx0 + $bx1)/2 + 2000}]
+            }
+            foreach _ws_bt [$_ws_net getBTerms] {
+                set _ws_pstat ""
+                foreach _ws_bp [$_ws_bt getBPins] {
+                    set _ws_pstat [$_ws_bp getPlacementStatus]
+                    odb::dbBPin_destroy $_ws_bp
+                }
+                set _ws_nbp [odb::dbBPin_create $_ws_bt]
+                if { $_ws_pstat ne "" } { $_ws_nbp setPlacementStatus $_ws_pstat }
+                odb::dbBox_create $_ws_nbp $_ws_m2 $px0 $py0 $px1 $py1
+                puts "\[INFO\] Relocated BTerm [$_ws_bt getName] BPin to pad inner Metal2 ($px0 $py0 $px1 $py1)"
+            }
+        }
     }
 }

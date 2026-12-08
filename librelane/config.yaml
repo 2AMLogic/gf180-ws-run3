@@ -74,6 +74,7 @@ IGNORE_DISCONNECTED_MODULES:
 - antifuse_macro
 - charge_pump_5v_compact_macro
 - rf_char_block
+- cryo_char_block
 
 # Above-3.3 V bond pads: VPP on east 3 uses vpp_hv_pad_dw2ps (#14);
 # east 4..6 (VDDH_I..III) and east 11..12 (VPROG, PUMP_OUT) use bare_hv_pad
@@ -128,6 +129,17 @@ DRT_ANTENNA_REPAIR_MARGIN: 10 # %
 # PDN
 PDN_CFG: dir::pdn/pdn_cfg.tcl
 PDN_ENABLE_PINS: False
+
+# Site-aligned core area (5443 x 1081 GF018hv5v_mcu_sc7 sites = 3048.08 x 4237.52 um)
+# Prevents GPL-0120 when full-width 3048.00 um cryo_char_block sits in a snapped core
+# (stock [442, 442, 3490, 4680] snaps down to width 3047.52 um, 0.48 um narrower than 3048.00 um).
+CORE_AREA: [442.40, 442.96, 3490.48, 4680.48]
+
+# Row-cut halo must be >= PDN macro halo to prevent PDN-0008 row overlap errors
+FP_MACRO_HORIZONTAL_HALO: 10
+FP_MACRO_VERTICAL_HALO: 10
+PDN_HORIZONTAL_HALO: 2
+PDN_VERTICAL_HALO: 2
 
 # PDN - Straps
 PDN_VWIDTH: 5

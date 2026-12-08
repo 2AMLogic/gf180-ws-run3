@@ -147,4 +147,19 @@ module rf_char_block (
     assign ro3v3_out = ro3v3_en & cbcm_phi1;
 endmodule
 
+module cryo_char_block (
+    input  wire       CLK,
+    input  wire       RST_N,
+    input  wire [9:0] ADDR,
+    input  wire       MEAS_EN,
+    input  wire       RO_EN,
+    input  wire       RO_READ,
+    output wire       RO_OUT,
+    output wire       READY,
+    input  wire       S1, F1, F2, S2, F3, S3, F4, S4, GUARD
+);
+    assign RO_OUT = RO_EN & ADDR[0];
+    assign READY  = RST_N & (MEAS_EN | RO_EN | RO_READ) & (ADDR != 10'd0);
+endmodule
+
 `default_nettype wire

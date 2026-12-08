@@ -418,6 +418,7 @@ def chip_top_runner():
             proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
             proj_path / "../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro_behav.v",
             proj_path / "../ip/rf_char_block/vh/rf_char_block_behav.v",
+            proj_path / "../ip/cryo_char_block/vh/cryo_char_block_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]

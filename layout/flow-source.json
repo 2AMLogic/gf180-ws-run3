@@ -60,7 +60,7 @@
       "kind": "edited",
       "change": "the source repository's pad-plan variant (--north-analog) is removed with its patch digest; comments as above. Removed after the copy (2026-12-07, #35): the --probe branch and the argument parse that read it; the script runs the flow only and takes no argument. Changed after the copy (2026-12-07, #2): ws_bootstrap, make, final/gds/chip_top.gds and librelane/runs run at the staged source root (.) instead of layout/vendor/template, make runs librelane-fast (deferring duplicate DRC, density and antenna checks to precheck), and any KLayout.Render PNG is copied to build/out/chip_top.png alongside chip_top.gds",
       "source_sha256": "ca0ea7c58ea2eda6442805edec935e53c34753db70d8ccfd07ea37d166613f05",
-      "sha256": "84b90b59c6d99e28affd2563e268907e328f637e63868f816fef7c36fc4c15c8"
+      "sha256": "959f4055a80089eb7292f78fc1a5e2fb6828dc2255212fe0f054c96e71630cc8"
     },
     {
       "path": "layout/jobs/summary.py",

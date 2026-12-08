@@ -182,9 +182,28 @@ MACROS:
         location: [1442.28, 1442.28]
         orientation: N
 
+  # P2a cryogenic device characterization block (`floorplan/regions.csv` cryo-char bay: die [442.40..3490.40, 3680.48..4680.48])
+  cryo_char_block:
+    gds:
+      - dir::../ip/cryo_char_block/gds/cryo_char_block.gds
+    lef:
+      - dir::../ip/cryo_char_block/lef/cryo_char_block.lef
+    vh:
+      - dir::../ip/cryo_char_block/vh/cryo_char_block.v
+    pnl:
+      - dir::../ip/cryo_char_block/vh/cryo_char_block__pp.v
+    lib:
+      "*":
+        - dir::../ip/cryo_char_block/lib/cryo_char_block.lib
+    instances:
+      i_chip_core.i_cryo_char:
+        location: [442.40, 3680.48]
+        orientation: N
+
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
 - "i_chip_core.i_efuse_array VDD VSS vdd33 vss"
 - "i_chip_core.i_antifuse VDD VSS VDD VSS"
 - "i_chip_core.i_charge_pump VDD VSS vdd vss"
 - "i_chip_core.i_rf_char VDD VSS VDD VSS"
+- "i_chip_core.i_cryo_char VDD VSS VDD VSS"
