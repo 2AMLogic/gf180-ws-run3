@@ -1,0 +1,5 @@
+{
+    "gds": "/var/tmp/eda-job-ws3-precheck-20261208T065113Z-s00/src/precheck/flow/runs/RUN_2026-12-08_07-06-07/05-klayout-generateid/chip_top.gds",
+    "render": "/var/tmp/eda-job-ws3-precheck-20261208T065113Z-s00/src/precheck/flow/runs/RUN_2026-12-08_07-06-07/06-klayout-render/chip_top.png",
+    "metrics": {}
+}
