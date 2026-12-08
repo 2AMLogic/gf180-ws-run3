@@ -10,6 +10,45 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-07
+
+- **PR #50**: feat(die): assemble A.0 modified 74-pad frame and shared digital spine
+- **PR #49**: feat(instruments): add shared frequency counter and CBCM drive
+- **PR #47**: feat(board): add the test-board controller firmware and host library
+- **PR #48**: feat(layout): precheck in COB mode by default and gate the die on the pad mask pass
+- **PR #46**: chore: drop the inert template matrix and prepare job from ci.yml
+- **PR #45**: refactor(layout): drop the uncalled _optional_shard_object helper
+- **PR #44**: feat(sel_reg): add the RO_READ receiver-mode output as SEL1 bit 4
+- **PR #38**: refactor(board): share read_pinmap and ground_pins from board_pinmap
+- **PR #42**: fix(layout): remove the build stage's dead --probe path
+- **PR #34**: refactor(board): require a complete, typed pad table in board_pinmap.py
+- **PR #40**: chore(ci): drop the template chip implementation from the chip job
+- **PR #33**: refactor(board): share one strict KiCad s-expression reader
+- **PR #28**: test: drop the fixture fallback from board pinmap tests
+- **PR #30**: feat(layout): let submit choose the heavylong image profile
+- **PR #24**: feat: add the template build, precheck flow, pad table and floorplan
+- **PR #22**: feat(board): generate the test board schematic from the pin map and check its netlist
+- **Issue #17** (closed): Shared on-die instruments: frequency counter, CBCM drive, current measurement
+- **Issue #12** (closed): Test board: controller firmware and Python host library for USB control of the die
+- **Issue #13** (closed): Run the wafer.space precheck in COB mode (--cob) so the pad-opening check gates every die
+- **Issue #27** (closed): Champion: Merge-Risk Hold Digest
+- **Issue #43** (closed): Drop the dead template matrix and prepare job from ci.yml: the repo guard can never match here and the chip job runs one default leg
+- **Issue #41** (closed): Remove unused _optional_shard_object from layout/spot_record.py: its docstring promises partial-JSON tolerance that collect does not have
+- **Issue #39** (closed): sel_reg: add a register bit for cryo-char's oscillator receiver mode (no pad)
+- **Issue #37** (closed): Share `read_pinmap` and `ground_pins` across the board scripts: the two copies #32 left behind read the pinned motherboard symbol by a different rule than the pin map
+- **Issue #35** (closed): Remove the build stage's --probe path: layout/build.sh submit --probe is accepted and dropped, so the README's minutes-long environment check never runs
+- **Issue #31** (closed): Remove the classless and partial pad-table fallbacks from board_pinmap.py: floorplan/pads.csv is complete and typed
+- **Issue #36** (closed): Remove the template implementation from CI's `chip` job: it is 2 h 42 min of every ~3 h run, repeats what `layout/build.sh` records on Spot, and every PR's approval waits behind it
+- **Issue #2** (closed): Assemble the shared Run 3 die: template precheck, floorplan and pad table, integrate blocks in priority order
+- **Issue #9** (closed): Test board for the chip-on-board assemblies: requirements and architecture (USB control, bench headers)
+- **Issue #7** (closed): Die-level select register: serial bus to cryo-char's parallel selection inputs
+- **Issue #32** (closed): Remove the three private copies of the KiCad s-expression reader in the board scripts: one reader serves pin map, schematic and netlist check
+- **Issue #29** (closed): Precheck of the full die has ~51 s of margin against the heavy profile's 7200 s cap, and spot.py cannot select heavylong
+- **Issue #25** (closed): Remove stale 'until pads.csv exists' fallback from board pinmap tooling
+- **Issue #11** (closed): Test board: KiCad project and schematic, wired from the pin map
+- **Issue #10** (closed): Test board: generated pin map from die pads to COB mezzanine pins to board nets
+- **Issue #19** (closed): Reconcile the documented pad count (72) with the template ring (74)
+
 ### 2026-12-06
 
 - **PR #6**: Propose an initial floorplan and pad table for the shared die
