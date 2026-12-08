@@ -1,13 +1,18 @@
-# Test board: KiCad project and schematic
+# Test board: KiCad project, schematic, PCB layout and fabrication outputs
 
 The chip-on-board (COB) test board for the wafer.space GF180MCU Run 3 shuttle.
-This directory holds the schematic and the project libraries. The pin map in
+This directory holds the schematic, the 4-layer PCB layout, the project
+libraries, and the DRC and fabrication outputs. The pin map in
 `docs/board/pinmap.csv` and the requirements in `docs/board/requirements.md`
-are its inputs; the PCB layout, DRC and fabrication outputs are issue #20.
+are its inputs.
 
-**The schematic is generated; do not edit the `.kicad_sch` files by hand.**
-`scripts/board_schematic.py` writes every sheet from the pin map, so a change to
-the pin map cannot leave the schematic on a stale pad list. Edit the generator,
+**Both the schematic and the PCB layout are generated; do not edit the
+`.kicad_sch`, `.kicad_pcb` or `.kicad_dru` files by hand.**
+`scripts/board_schematic.py` writes every schematic sheet from the pin map, and
+`scripts/board_pcb.py` reads the exported netlist (`build/board.net`), the pin
+map and the footprint libraries under `lib/` to place and route
+`board.kicad_pcb` and emit `board.kicad_dru`, so a change to the pin map cannot
+leave either the schematic or the PCB on a stale pad list. Edit the generators,
 or the library files under `lib/`, and regenerate.
 
 ## Contents
@@ -15,21 +20,38 @@ or the library files under `lib/`, and regenerate.
 | Path | What |
 |---|---|
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
+| `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
+| `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` Modular Faraday Bulkhead PCB (`220 × 90 mm` parameterized) transitioning 9 exterior `BJ78` 3-lug PTFE triaxials to 9 interior Guarded-Shell SMT PTFE Gold SMAs + 7 coax SMA pass-throughs + lid interlock |
+| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `14.0 × 16.0 mm` Surrogate Calibration COB ("Golden Qualification Coupon") with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`) and `F.Cu` precision fA/pA/4-wire-Kelvin, HV/supply, and digital-loopback networks |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
 | `control.kicad_sch` | The 11 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
-| `headers.kicad_sch` | Bench headers and test points |
+| `headers.kicad_sch` | Bench headers, test points, and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
 | `power.kicad_sch` | Board input, die supply, enable switch, current monitor, supply links |
-| `program.kicad_sch` | The three high-voltage program paths and their monitors |
-| `guarded_bus.kicad_sch` | The nine triaxial connectors and the shield strap block |
+| `program.kicad_sch` | The three high-voltage program paths, parallel 50 Ω SMA jacks, and monitors |
+| `guarded_bus.kicad_sch` | The nine guarded-shell SMT PTFE Gold SMA jacks (`J20`–`J28`, shell = `SHIELD_<net>`) and the shield strap block (`J13`) |
 | `monitor.kicad_sch` | The I²C monitor bus and the temperature-sensor position |
-| `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial connector, the translator, and the KiCad standard symbols the board uses |
-| `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint |
-| `lib/board.pretty/` | The Teensy 4.1 socket and the triaxial footprints |
+| `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
+| `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint (and `70DP` COB plug footprint) |
+| `lib/board.pretty/` | The Teensy 4.1 socket and `Triax_Bulkhead_BJ78` 3-lug triaxial bulkhead footprints |
+| `lib/kicad/` | Vendored copies of the 42 KiCad 10.0.8 + Samtec SMT PTFE SMA footprints used by the boards so generators run offline in CI without KiCad installed |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
+| `fab/board-drc.rpt` | The PCB DRC report (`0` violations, `0` warnings, `0` unconnected items, `0` footprint errors) |
+| `fab/gerbers/` | 11 Gerber layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`, paste, silk, mask, `Edge.Cuts`) and `board-job.gbrjob` |
+| `fab/board-PTH.drl`, `fab/board-NPTH.drl` | Excellon plated and non-plated drill files plus `*-drl_map.pdf` drill maps |
+| `fab/board-bom.csv`, `fab/board-pos.csv` | Grouped BOM and pick-and-place component position (CPL) CSVs (`--exclude-dnp`) |
+| `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
+| `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
+| `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
+| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 14 SMD passives on top), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
-The netlist has 153 components on 160 nets. It is a label-per-pin schematic:
+The schematic netlist has 164 electrical components (`153` fitted plus the `11`
+unpopulated `SN74LVC1T45` translators) on 160 nets; `board.kicad_pcb` adds 8
+board-only mechanical/assembly footprints (`H1`–`H4` corner M3 mounting holes
+centered inside `16.4 mm` bottom Subble silicone-foot landing zones, plus
+`FID1`–`FID4` corner global SMT optical fiducials) for 172 total footprints. It
+is a label-per-pin schematic:
 every symbol pin carries a short wire to one global label, and nets join by
 label name across sheets. That is deliberate. It makes the generated result
 exactly checkable against the pin map, which a hand-drawn schematic is not.
@@ -41,7 +63,7 @@ exactly checkable against the pin map, which a hand-drawn schematic is not.
 | wafer.space COB repository, `run-1/motherboards/motherboards.kicad_sch` | `8572b309f1fe` | The board-side symbol `70pin_ws_default_mezzanine_motherboard`; the six shared `GND` pins. The verbatim copy is `docs/board/upstream/motherboards.kicad_sch` |
 | Same repository, `run-1/motherboards/motherboards.kicad_pcb` | `8572b309f1fe` | The `70DS` receptacle footprint, embedded in that board file |
 | HCTL data sheet for the receptacle family, `HC-PBB40C-NDS-0.4V-XX-02` (LCSC C19089262) | read 2026-12-06 | The recommended PCB layout, as a cross-check on the footprint |
-| KiCad standard symbol libraries | 10.0.8 | The resistor, capacitor, diode, connector, jumper, regulator, relay, transistor and monitor symbols the board uses |
+| KiCad standard symbol and footprint libraries | 10.0.8 | The resistor, capacitor, diode, connector, coaxial SMA, jumper, regulator, relay, transistor and monitor symbols and footprints the board uses |
 | Teensy 4.1 pinout cards and the FreqCount library page, PJRC | read 2026-12-06 | Board pad numbering, the pads with a specific function, the frequency-count input pad |
 | INA228 data sheet, Texas Instruments | read 2026-12-06 | The VSSOP-10 pinout |
 | Antifuse block record | `c233ea42c477` | `VPP` series resistor, program levels, pad protection |
@@ -62,22 +84,29 @@ The three block records are proposals or simulations. They were re-read on
   rows 2.38 mm apart edge to edge (3.78 mm outside to outside), first-to-last
   pad 13.60 mm. All agree.
 - **What was changed in the copy.** The footprint was stripped of what the
-  example board left in it: the placement, the board path and sheet name, the
-  per-pad net names, a stale unit list naming an `MP` pad that the footprint
-  does not have, and a do-not-populate flag the example had set. The geometry,
-  the silkscreen and the 3D model reference are as upstream. The 3D model is
-  not in this repository.
+  example board left in it: the placement, a residual `270°` pad rotation from
+  the upstream board's rotated instance (without removing which the `0.20 ×
+  0.70 mm` pads sit sideways across the `0.40 mm` pitch), the board path and
+  sheet name, the per-pad net names, a stale unit list naming an `MP` pad that
+  the footprint does not have, and a do-not-populate flag the example had set.
+  The pad geometry, the silkscreen and the 3D model reference are as upstream.
+  The 3D model is not in this repository.
 - **Symbol.** Pins typed `unspecified` upstream are `passive` here, and the
   symbol's footprint property names the `70DS` instead of the `70DP`. The
   mounting-pad pin (`MP`) of the symbol is on `GND`; the footprint has no such
   pad.
 - **Pad numbering.** Pin 1 is the outermost pad of one row, pins 1–35 run along
   it and 36–70 back along the other. Board pin *n* is COB pin 71 − *n*, as the
-  upstream symbol defines. **Pending for #20:** which corner is pin 1 on the
-  mated pair. The data sheet's recommended layout carries no pin-1 mark, and
-  the upstream symbol gives the numbering but not its orientation relative to
-  the COB. Check it against the plug footprint on the COB board before the
-  layout is frozen.
+  upstream symbol defines. `board.kicad_pcb` marks pin 1 on `F.SilkS`, and
+  places `J1` horizontally at `(116.0, 74.0)` (`0°`) so pins 36–43 (`S4`–`S1`,
+  `F4`–`F1`) sit at the north-east end of the north row (`Y = 72.46 mm`) and pin
+  35 (`GUARD`) at the eastmost tip (`X = 122.80 mm`), facing the north triaxial
+  bank, while pins 11 (`VPP`), 19 (`VPROG`) and 20 (`PUMP_OUT`) sit on the south
+  row (`Y = 75.54 mm`) escaping south. **Pending before fabrication release:**
+  confirm which physical corner is pin 1 on the mated COB plug assembly. The
+  HCTL data sheet's recommended layout carries no pin-1 mark, and the upstream
+  symbol gives the numbering but not its physical corner relative to the COB.
+  Check it against the plug footprint on the COB board before ordering boards.
 - **Stack height, pending.** `requirements.md` cites LCSC C19089262 with the
   part name `HC-PBB40C-70DS-0.4V-3.0-02`. The LCSC listing for C19089262 (read
   2026-12-06) names `HC-PBB40C-70DS-0.4V-2.0-02`, the 2.0 mm variant; the
@@ -94,14 +123,23 @@ From the repository root:
 python3 scripts/board_schematic.py --write          # rewrite board/*.kicad_sch from the pin map
 python3 scripts/board_schematic.py                  # fail if the committed sheets are stale
 python3 scripts/board_netlist_check.py              # check build/board.net against the pin map
+python3 scripts/board_pcb.py --write                # rewrite board/board.kicad_pcb and board.kicad_dru
+python3 scripts/board_pcb.py --write --fab          # also run kicad-cli DRC and refresh board/fab/*
+python3 scripts/board_pcb.py                        # fail if the committed PCB or DRU file is stale
+python3 scripts/bulkhead_pcb.py --write --fab       # rewrite board/bulkhead.kicad_{pcb,dru,pro} and board/fab/bulkhead/*
+python3 scripts/bulkhead_pcb.py                     # fail if the committed bulkhead PCB files are stale
+python3 scripts/cal_cob_pcb.py --write --fab        # rewrite board/cal_cob.kicad_{pcb,dru,pro} and board/fab/cal_cob/*
+python3 scripts/cal_cob_pcb.py                      # fail if the committed calibration COB files are stale
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-The tests need only the Python standard library, so CI runs them without KiCad.
-They check the committed netlist and that the committed sheets are what the
-generator produces.
+The tests and both generators' check modes need only the Python standard
+library, so CI runs them without KiCad. They check the committed netlist, that
+the committed schematic sheets and PCB/DRU files match the generators
+byte-for-byte, and that PCB copper connectivity, guarded-bus isolation, HV
+clearances, and committed fabrication outputs satisfy every invariant.
 
-Where KiCad 10 is installed, the three outputs under `build/` are refreshed
+Where KiCad 10 is installed, the schematic outputs under `build/` are refreshed
 with, from this directory:
 
 ```
@@ -109,6 +147,12 @@ kicad-cli sch export netlist --format kicadsexpr -o build/board.net board.kicad_
 kicad-cli sch erc --format report --severity-all --exit-code-violations -o build/board-erc.rpt board.kicad_sch
 kicad-cli sch export pdf -o build/board-sch.pdf board.kicad_sch
 ```
+
+And `python3 scripts/board_pcb.py --write --fab` runs the full `kicad-cli` PCB
+pipeline (`pcb drc --severity-all --exit-code-violations`, `pcb export gerbers`,
+`pcb export drill`, `pcb export pos`, `sch export bom`, `pcb export pdf`, and
+`pcb export ipcd356`) into `fab/` while normalizing wall-clock timestamps so
+regenerating is git-clean.
 
 `kicad-cli` reads the global library tables from the KiCad configuration
 directory; on a host that has never run the KiCad editor, copy the two tables
@@ -121,7 +165,7 @@ Delete it before exporting if the editor has saved a different annotation.
 
 `scripts/board_netlist_check.py` finds parts by their library symbol, footprint
 and connections, never by reference designator. On the committed netlist it
-passes 148 assertions:
+passes 162 assertions:
 
 - All 64 pads the pin map puts on a mezzanine pin are on that pin's net; an
   unassigned pad is on `SPARE_P<n>`, *n* its mezzanine pin number.
@@ -131,16 +175,26 @@ passes 148 assertions:
 - The mezzanine carries the `70DS` footprint, in the netlist and on the project
   library symbol.
 - `F1`–`F4`, `S1`–`S4` and `GUARD` have exactly two pins each: the mezzanine
-  pin and the centre conductor of one triaxial connector.
+  pin and Center Pad 1 of one guarded-shell vertical SMT Virgin-PTFE Gold SMA
+  jack (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, whose outer shell Pad 2
+  is strictly on `SHIELD_<net>`, never `GND`; never a grounded bench SMA jack,
+  header, ESD diode or test point).
 - Each program path passes through a changeover relay whose normally-closed
   contact is ground, with its coil off when the controller is unpowered;
   `VPP` and `PUMP_OUT` carry a TVS diode and each has a series resistor at the
   mezzanine connector: its die net holds only the mezzanine pin and that
   resistor, with the switch, the TVS, the test point and the monitor behind
-  it. `VPROG` has a series resistor from its own source connector.
+  it. `VPROG` has a series resistor from its own source connector. `VPP_SRC`,
+  `VPROG_SRC` and `PUMP_PROT` each carry a parallel 50 Ω SMA coaxial jack
+  alongside their screw terminal.
 - Each control line has its translator footprint with a 0 Ω bridge, its series
   resistor and ESD part to a header pin with ground opposite, its safe-default
   pull resistor, and, where the controller drives it, a bench-drive jumper.
+  `CLK_H` and `RO_OUT_H` (and none of the other nine control header nets) carry
+  a parallel 50 Ω SMA coaxial jack behind the series resistor and ESD diode.
+  On the analog bias header `J11`, nets listed in `ANALOG_COAX_NETS` (`IREF`,
+  `VCLAMP`, and `I_IN_EXT` once assigned) likewise carry a parallel 50 Ω SMA
+  coaxial jack.
 - The 24 controller lines are on their Teensy 4.1 pads, the 3.3 V output is
   on pads 15 and 46, ground on pads 1, 34 and 47, and the controller-driven
   translators have `DIR` on `3V3` (`VCCA`), the die-driven ones on ground.
@@ -210,19 +264,20 @@ of the records are proposals or simulations and may change.
 | TVS on `VPP` and `PUMP_OUT` | `SMAJ18A`, SMA | 18 V standoff, just above the 16 V maximum program voltage; the exact part is to be confirmed from its data sheet (see the leakage budget) |
 | `VPP` series resistor `R40` | 10 kΩ, 0805 | same requirement; on the die side of the relay, the TVS, the test point and the divider, and also the program-path resistor |
 | `PUMP_OUT` series resistor `R45` | 10 kΩ, 0603 | `requirements.md` "ESD protection", item 2: at the connector, on the die side of the switch and the TVS (see "Program paths") |
+| Coaxial SMA jacks `J30`–`J36` | Vertical 50 Ω SMA jack (`SMA_Amphenol_132134_Vertical`) | `requirements.md` "Coaxial bench ports (50 Ω SMA)": parallel coax access on `CLK_H`, `RO_OUT_H`, `VPP_SRC`, `VPROG_SRC`, `PUMP_PROT`, `IREF`, and `VCLAMP` (rated ≥ 335 Vrms, never on the guarded bus) |
 
 ### Program paths
 
 ```
-VPP:    mezz pin 11 ── VPP ── 10 kΩ ── VPP_PROT ── K1 common (11)    J3 ── K1 NO (14)
+VPP:    mezz pin 11 ── VPP ── 10 kΩ ── VPP_PROT ── K1 common (11)    J3 / J32 (SMA) ── K1 NO (14)
                                                           K1 NC (12) ── GND
                         VPP_PROT ├── D18 TVS to GND, TP16
                                  └── 1.6 MΩ / 240 kΩ ── U5A ── VPP_MON
-VPROG:  J4 ── 1 Ω ── K2 NO               K2 common ── VPROG ── mezz pin 19, TP15
-                        K2 NC ── GND               └── 10 kΩ / 12 kΩ ── VPROG_MON
+VPROG:  J4 / J33 (SMA) ── 1 Ω ── K2 NO   K2 common ── VPROG ── mezz pin 19, TP15
+                                    K2 NC ── GND       └── 10 kΩ / 12 kΩ ── VPROG_MON
 PUMP_OUT:  mezz pin 20 ── 10 kΩ ── PUMP_PROT ── K3 common (11)    K3 NC (12) ── GND
                                                       K3 NO (14) ── 1.6 MΩ / 400 kΩ ── U5B ── PUMP_MON
-                        PUMP_PROT ├── D19 TVS to GND, TP17, J5 (monitor connector)
+                        PUMP_PROT ├── D19 TVS to GND, TP17, J5 / J34 (SMA) (monitor connectors)
 ```
 
 - **Unpowered state.** Each relay coil hangs from the 5 V rail through a
@@ -351,8 +406,10 @@ die-driven:         Teensy pad ── CTRL_X ── A ┃ B ── X ── mezz
   their B port on `DVDD`, and their direction is strapped per line.
 - A series jumper on each of the eight controller-driven lines lets the bench
   drive the die from the header instead. With the jumper out, the controller is
-  disconnected. An external clock on the `CLK` header pin is the same
-  mechanism.
+  disconnected. An external clock on the `CLK` header pin — or on its parallel
+  50 Ω SMA jack `J30` (`CLK_H`) — is the same mechanism. Likewise `RO_OUT_H`
+  carries a parallel 50 Ω SMA jack `J31` so a frequency counter or oscilloscope
+  can measure the ring oscillator over coax without flying leads.
 - The die-driven lines have no jumper; the controller's pads are inputs.
 - **Back-feed to note.** While the bridges are fitted and the die supply is
   up, a controller that is unpowered sees the four select pull-ups through its
@@ -360,22 +417,48 @@ die-driven:         Teensy pad ── CTRL_X ── A ┃ B ── X ── mezz
   the translators fitted this path is gone. If it matters at a bench, pull the
   jumpers.
 
-### Guarded low-current bus
+### Guarded low-current bus and Faraday dark-box bulkhead
 
-Nine triaxial connectors, `J20`–`J28`, one per line: centre conductor on the
-line, guard on its own shield net, shell on ground. Between the mezzanine pin
-and the centre conductor there is nothing else on the net: no ESD device, test
-point or header, and no controller pin. The nine shields meet at `J13`, a
-9-way terminal block, to be strapped together at the bench or left apart for
-instruments at different guard potentials. Whether the die's `GUARD` pad takes
-the instrument's guard or drives the shields is for the block that owns the
-bus; the board does not choose.
+Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks, `J20`–`J28`
+(`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, zero through-holes), one per
+line (`F1`–`F4`, `S1`–`S4`, `GUARD`): Pin 1 (center SMT pad) on the guarded
+line, and Pin 2 (all four outer gull-wing SMT shell legs) **strictly on that
+line's isolated `SHIELD_<net>` driven guard ring (never `GND`)**. The test
+board operates inside a grounded Faraday dark box (TOJOIN `MS4345-C`), where
+the enclosure itself provides the outer `CHASSIS_GND` Faraday shield; short
+interior PTFE coaxial jumpers connect `J20`–`J28` to the matching 4-layer ENIG
+**Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`, generated by
+`scripts/bulkhead_pcb.py --write [--fab]`). Between the mezzanine pin and
+`J20`–`J28` there is nothing else on any of the nine nets: no grounded bench
+SMA, no ESD device, no test point, no header, and no controller pin. The nine
+driven shields meet at `J13`, a 9-way terminal block, to be strapped together
+at the bench or left apart for instruments at different guard potentials.
 
-The triaxial footprint is a placeholder: centre, guard and shell as three
-through-hole pads. The connector part is not chosen. `requirements.md` decides
-"triaxial, one per line, in PTFE" and leaves the part to this issue; without a
-part there is no land pattern to draw, so **the part is pending** and the
-footprint must be redrawn once it is chosen, before #20 routes around it.
+On the **Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`, parameterized at
+`220.0 × 90.0 mm` via `BULKHEAD_WIDTH_MM`, `BULKHEAD_HEIGHT_MM`,
+`GASKET_BORDER_MM = 8.0`, and `MOUNT_HOLES_MM` at the top of
+`scripts/bulkhead_pcb.py`):
+
+- **Perimeter Faraday gasket seal (`CHASSIS_GND`).** An `8.0 mm`-wide bare-ENIG
+  perimeter ring (`F.Mask` and `B.Mask` open on both Outside and Inside faces),
+  stitched every `2.5 mm` by a `CHASSIS_GND` Faraday via fence and 8 plated M3
+  mounting holes (`H1`–`H8`), clamps directly against the TOJOIN `MS4345-C`
+  conductive RF gasket.
+- **9 × Triax-Outside (`board:Triax_Bulkhead_BJ78`, `J1`–`J9` on `F.Cu`) →
+  4-layer stitched `GUARD_<net>` cylinder → Guarded-Shell SMT PTFE SMA-Inside
+  (`J10`–`J18` on `B.Cu`).** Each exterior panel-mount 3-lug PTFE triaxial
+  feedthrough (`Trompeter BJ78` / `BJ77` / `Pomona 5218` / `Keithley 7078-TBC`,
+  `12.80 mm` / `0.505"` cutout) bonds its outer shell lockwasher to
+  `CHASSIS_GND` while landing `CENTER_<net>` and `GUARD_<net>` on isolated
+  bare-ENIG pads wrapped in a 4-layer stitched `GUARD_<net>` copper cylinder
+  (`CHASSIS_GND` carved back `≥ 2.0 mm` on all 4 layers, `F.Mask`/`B.Mask`
+  open) that feeds the interior `B.Cu` Guarded-Shell SMT PTFE SMA jack.
+- **7 × Back-to-back 50 Ω coax SMA pass-throughs (`J20`–`J26` Outside ↔
+  `J30`–`J36` Inside)** for `CLK`, `RO_OUT`, `VPP`, `VPROG`, `PUMP_OUT`, `IREF`,
+  and `VCLAMP` (`≥ 0.80 mm` HV antipad clearance, shells on `CHASSIS_GND`), plus
+  a **2-pin `0.1"` safety lid-interlock feedthrough (`J40`)** for the Keithley
+  `2636B`/`2602B` enclosure switch and 4 asymmetric corner SMT optical fiducials
+  (`FID1`–`FID4`).
 
 ### Antifuse bias and rail pads: pending antifuse block record
 
@@ -384,7 +467,10 @@ footprint must be redrawn once it is chosen, before #20 routes around it.
 the issue directs, is the default: each is a bench-supplied net on its own
 0.1" header pin with a ground pin opposite and a test point, with no regulator,
 not on a program path and not on the guarded bus. They are `J11`, pins 1, 3, 5,
-7 and 9, with `TP1`–`TP5`. All five are **pending the antifuse block record**.
+7 and 9, with `TP1`–`TP5`; `IREF` and `VCLAMP` also carry parallel 50 Ω SMA
+jacks `J35` and `J36` (parameterized by `ANALOG_COAX_NETS` in
+`scripts/board_schematic.py`, which also covers `I_IN_EXT` when assigned). All
+five remain **pending the antifuse block record**.
 
 The two antifuse records read for this issue do not give their levels. They
 describe three program candidates: one near 8 V, one near 15–16 V, and one that
@@ -478,9 +564,9 @@ rule.
 the only exposed contacts are the mezzanine pins, and `VPP` and `PUMP_OUT` are
 bare pads with no clamp on the die.
 
-1. Disconnect every bench source from `J3`, `J4` and `J5` first. The relays
-   open the source inputs when off, but a cable left plugged in carries its
-   charge to the connector.
+1. Disconnect every bench source from `J3`–`J5` and their parallel SMA jacks
+   `J32`–`J34` first. The relays open the source inputs when off, but a cable
+   left plugged in carries its charge to the connector.
 2. Mate and unmate the COB only with the board **unpowered**. Check that the
    5 V rail is down; with the board off the three relays are at rest, which
    shorts `VPP`, `VPROG` and `PUMP_OUT` to ground.
@@ -500,15 +586,227 @@ bare pads with no clamp on the die.
   the base symbols KiCad derives them from, renamed; the INA228 pinout was
   checked against its data sheet.
 - `lib/board.pretty`: the Teensy 4.1 socket is drawn from the board's
-  dimensions, 2 × 24 pads at 0.1", rows 0.6" apart; the triaxial is the
-  placeholder described above.
+  dimensions, 2 × 24 pads at 0.1" (plus interior `VUSB` pad 49), rows 0.6"
+  apart; the triaxial is the placeholder described above.
+- `lib/kicad/*.pretty`: copies of the 38 footprints used by the board from the
+  KiCad 10.0.8 standard footprint libraries, CC BY-SA 4.0, matching the pattern
+  used for `lib/board.kicad_sym` so `scripts/board_pcb.py` runs deterministically
+  in CI without a KiCad installation while remaining byte-identical to KiCad
+  10.0.8's library definitions (`0` `lib_footprint_mismatch` warnings in DRC).
 
-## Carried to #20
+## PCB layout, stack-up, DRC and fabrication outputs
 
-The layout owns what a schematic cannot show: program connectors on a different
-board edge from the triaxial ones; no program trace on a layer next to the
-guarded bus, a ground trace between; a guard trace on every layer around each
-bus line tied to that line's shield; no solder mask over the guarded area;
-keep-outs for other signals and power planes there; clearances to IPC-2221 for
-20 V; and the mezzanine pin-1 orientation and the triaxial footprint once the
-parts are fixed.
+### 4-layer stack-up (`240.0 × 180.0 mm`, `1.6 mm` nominal, ENIG)
+
+`board.kicad_pcb` encodes a standard 4-layer FR-4 stack-up (`εr = 4.5`,
+`tan δ = 0.02`) with Electroless Nickel Immersion Gold (ENIG) surface finish so
+the exposed guard copper around the low-current bus does not oxidize:
+
+| Layer | Material | Thickness | Role |
+|---|---|---|---|
+| `F.SilkS` | White legend | — | Reference designators and pin-1 markers (omitted over the exposed guarded corridor) |
+| `F.Mask` | Green LPI solder mask | `0.010 mm` | Opened over the guarded low-current bus corridor (`Y = 22.8..67.5 mm`, `X ≥ 108.0 mm`) so bare ENIG guard rings surround each line without leaky mask resin, and `3.0 mm` circular openings around `FID1`–`FID4` |
+| `F.Cu` | Copper (1 oz) | `0.035 mm` | All components, `0.40 mm`-pitch mezzanine (`J1`) fan-out, guarded low-current signal traces (`F1`–`F4`, `S1`–`S4`, `GUARD`, **zero vias**), top `SHIELD_*` guard rings, grounded HV/guard screen trace, local escapes |
+| Dielectric 1 | FR-4 prepreg | `0.200 mm` | Outer prepreg between `F.Cu` and `In1.Cu` |
+| `In1.Cu` | Copper (0.5 oz) | `0.0175 mm` | Continuous `GND` reference plane everywhere **except** inside `GUARD_KEEPOUT_POLY` beneath the guarded low-current bus, where only per-line inner `SHIELD_*` guard rings run |
+| Dielectric 2 | FR-4 core | `1.065 mm` | Central core between `In1.Cu` and `In2.Cu` |
+| `In2.Cu` | Copper (0.5 oz) | `0.0175 mm` | Inner orthogonal routing and power distribution, strictly excluded from `GUARD_KEEPOUT_POLY` except for per-line inner `SHIELD_*` guard rings |
+| Dielectric 3 | FR-4 prepreg | `0.200 mm` | Outer prepreg between `In2.Cu` and `B.Cu` |
+| `B.Cu` | Copper (1 oz) | `0.035 mm` | Bottom orthogonal routing, bottom `SHIELD_*` guard rings, and north-edge shield trunk runs to the strap block `J13` |
+| `B.Mask` | Green LPI solder mask | `0.010 mm` | Opened opposite the top guarded corridor to match `F.Mask` |
+
+Total thickness over copper and dielectrics is `1.590 mm` (`1.6 mm` nominal).
+Manufacturing minimums in `board.kicad_pro` are within standard 4-layer pool
+capabilities: `0.127 mm` minimum track width (`0.16 mm` used solely on the
+`0.40 mm`-pitch `J1` escape stubs; `0.20–0.40 mm` elsewhere), `0.15 mm` minimum
+clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
+`0.60 / 0.30 mm` standard vias (`0.45 / 0.25 mm` minimum).
+
+### Floorplan, guarded low-current bus, and opposite-edge HV separation
+
+- **Mezzanine `J1` (`(116.0, 74.0)`, `0°`).** Centered slightly north of board
+  mid-height, with the `LM75B` temperature-sensor footprint `U6` adjacent on the
+  west (`(74.0, 77.5)`). In this orientation, pins 36–43 (`S4`–`S1`, `F4`–`F1`)
+  occupy the east end of the north pad row (`Y = 72.46 mm`) with pin 35
+  (`GUARD`) at the eastmost tip (`X = 122.80 mm`), and the high-voltage /
+  program pins 11 (`VPP`), 19 (`VPROG`), and 20 (`PUMP_OUT`) sit on the south
+  pad row (`Y = 75.54 mm`).
+- **North edge — guarded low-current bus (`J20`–`J28` + `J13`).** The nine
+  guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks `J20`–`J28`
+  (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`) occupy the north board edge
+  at `Y = 16.0 mm`, `X = 110.2..215.0 mm` (`13.1 mm` pitch, labeled on `F.SilkS`
+  `J20-J28: GUARDED-SHELL PTFE SMA (SHELL = DRIVEN GUARD, NOT GND — USE INSIDE
+  FARADAY BOX)`), with the 9-way shield strap block `J13` immediately west at
+  `(94.0, 14.0)`. Each of the nine low-current nets (`S1`, `F1`, `F2`, `S2`,
+  `F3`, `S3`, `F4`, `S4`, `GUARD`) routes exclusively on `F.Cu` with **zero
+  vias and zero through-holes** as an orthogonal river fan-out from its `J1` pad
+  straight north to Center Pad 1 of its SMT PTFE SMA jack. Every line is
+  enclosed on **all four copper layers** (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`) by
+  a continuous parallel-offset `SHIELD_<net>` guard ring tied directly to all
+  four outer SMT shell pads (Pad 2) of `J20`–`J28`, stitched vertically with
+  `SHIELD_<net>` vias, and carried along the north perimeter to its pin on
+  `J13`. `GUARD_KEEPOUT_POLY` keeps the `In1.Cu` `GND` plane and all
+  non-guarded / non-shield copper out of the guarded corridor on every layer,
+  reducing capacitive loading and eliminating leakage paths to `GND` or
+  digital/supply copper. Per-net `F.Mask` and `B.Mask` exposure strokes remove
+  solder mask over the guarded corridor (`Y = 13.0..67.5 mm`, `X ≥ 107.0 mm`) so
+  surface conduction occurs across clean ENIG-plated guard rings rather than
+  solder-mask polymer.
+- **South edge (opposite edge, `> 145 mm` away) — high-voltage program paths.**
+  Screw terminals `J3` (`VPP_SRC`), `J4` (`VPROG_SRC`), and `J5` (`PUMP_PROT`)
+  sit along the south board edge at `Y = 167.0 mm` (`X = 74.0, 108.0, 142.0 mm`)
+  with their parallel 50 Ω SMA jacks `J32`–`J34` beside them at `Y = 167.0 mm`
+  (`X = 89.0, 123.0, 157.0 mm`), and relays `K1`–`K3`, TVS diodes `D18`–`D19`,
+  coil drivers `Q3`–`Q5`, and buffer `U5` grouped in the south program bay
+  (`Y = 104..155 mm`). In compliance with `requirements.md` ("ESD protection",
+  item 2), the two `10 kΩ` series protection resistors `R40` (`VPP`, 0805,
+  `(102.5, 84.5)`) and `R45` (`PUMP_OUT`, 0603, `(124.5, 85.5)`) are placed
+  directly south of `J1` so the unprotected die nets `VPP` and `PUMP_OUT` are
+  short stubs on `F.Cu`, while every relay contact, TVS diode, test point,
+  divider, screw terminal, and SMA jack sits behind the `10 kΩ` limit. A
+  continuous grounded `GND` screen trace on `F.Cu` at `Y = 74.0 mm`
+  (`X = 106.0..119.0 mm`), stitched at both ends to `In1.Cu` `GND`, separates
+  `J1`'s south HV row from its north row, and no HV copper exists north of
+  `Y = 75.0 mm`.
+- **West and East sectors — controller, digital control, power, and headers.**
+  Socketed Teensy 4.1 `U1` (`(24.0, 86.0)`), UART header `J2` and unused-pin
+  header `J12` (`West`), 11-channel translator/bridge/jumper/ESD bank
+  (`X = 43.5..59.5 mm`), control header `J8` plus `CLK_H`/`RO_OUT_H` SMAs
+  `J30`–`J31` (`South-West`), bench power entry (`J6`–`J7`) and `LMR16006` +
+  `LT3045` + `INA228` die-supply chain (`East`, strictly south of
+  `GUARD_KEEPOUT_POLY`), and analog bias header `J11` + `IREF`/`VCLAMP` SMAs
+  `J35`–`J36` + spare headers `J9`/`J10` (`South-East`, dynamically sized from
+  `build/board.net` so reassigning spare mezzanine pins to `J11` or `J8`
+  regenerates cleanly with `board_pcb.py --write`).
+- **Four-corner M3 mounting holes (`H1`–`H4`), `16.4 mm` Subble silicone-foot
+  landing zones, and global SMT optical fiducials (`FID1`–`FID4`).**
+  - `H1` (`(9.5, 9.5)`), `H2` (`(230.5, 9.5)`), `H3` (`(9.5, 170.5)`), and `H4`
+    (`(230.5, 170.5)`) place standard M3 non-plated `3.2 mm` mounting holes
+    (`MountingHole:MountingHole_3.2mm_M3`, `221.0 × 161.0 mm` bolt rectangle)
+    with `7.1 mm` diameter 4-layer screw-head copper keepouts. Each corner is
+    surrounded by a **`16.4 mm` (`0.65"`, ≥ `16.0 mm`) circular flat bottom
+    landing zone** marked on `B.SilkS` and protected by a `16.4 mm` `B.Cu`/via
+    keepout (`0` vias, `0` protruding through-hole pins, `0` bottom SMD parts,
+    and `0` `B.Cu` tracks inside the circle) so **`0.6"` (`15.2 mm`) Subble
+    adhesive silicone hemisphere feet** bond completely flat without rocking.
+  - `FID1` (`(22.5, 5.5)`), `FID2` (`(234.5, 22.5)`), `FID3` (`(19.5, 174.5)`),
+    and `FID4` (`(220.5, 174.5)`) place IPC-7351 global SMT optical fiducials
+    (`Fiducial:Fiducial_1mm_Mask3mm`: `1.0 mm` bare ENIG `F.Cu` dot, `3.0 mm`
+    `F.Mask` opening, no paste, `3.7 mm` 4-layer copper/plane keepout so
+    pick-and-place cameras see high-contrast gold on translucent FR-4). `FID1`
+    is intentionally offset `+3.0 mm` in `X` (`22.5 mm` vs `19.5 mm`) so
+    automated vision immediately detects `180°` board rotation; `FID1`–`FID4`
+    are emitted in `fab/board-pos.csv` and excluded from `fab/board-bom.csv`.
+
+### High-voltage clearances and pending items
+
+IPC-2221B Table 6-1 minimum conductor spacings for `16–30 V` peak (`20 V`
+provisional maximum):
+
+| IPC-2221B category | Minimum at `16–30 V` | Enforced on `board.kicad_pcb` (`board.kicad_dru`) |
+|---|---|---|
+| B1 — Internal conductors | `0.05 mm` | **`0.50 mm`** (`10×` margin) |
+| B2 — External conductors, uncoated (`< 3050 m`) | `0.10 mm` | **`0.50 mm`** (`5×` margin) |
+| B4 — External conductors, polymer coated (solder mask) | `0.05 mm` | **`0.50 mm`** (`10×` margin) |
+| A6 — External component leads / terminations, uncoated | `0.25 mm` | **`0.50 mm`** (`2×` margin) everywhere outside `J1`'s fixed `0.40 mm`-pitch pad row |
+
+`board.kicad_dru` enforces `(constraint clearance (min 0.50mm))` across all nine
+program-path nets (`VPP`, `VPP_PROT`, `VPP_SRC`, `PUMP_OUT`, `PUMP_PROT`,
+`PUMP_DIV_IN`, `VPROG`, `VPROG_SRC`, `VPROG_R`) everywhere outside the
+`J1_FANOUT_RULE_BOX` (`105.5..126.0 × 69.0..89.2 mm`) immediately surrounding
+the `0.40 mm`-pitch mezzanine receptacle `J1`.
+
+Items that remain **pending** external answers or block records before hardware
+release:
+
+1. **Fixed `0.20 mm` pad-to-pad gap at `J1` (`0.40 mm` pitch, `0.20 mm` pad
+   width) — pending wafer.space Q2 and Q3.** At `J1` itself, the geometry of the
+   `HC-PBB40C-70DS-0.4V` receptacle fixes adjacent pad edge-to-edge spacing at
+   `0.20 mm` (which satisfies IPC-2221B B2 `0.10 mm` and B4 `0.05 mm` for
+   `20 V`, and lies `0.05 mm` below uncoated-lead category A6 `0.25 mm`).
+   Whether `20 V` is permissible on the mated connector and COB traces remains
+   gated on **Q2** (mezzanine voltage rating) and **Q3** (COB trace spacing).
+   Immediately upon exiting `J1`'s south row, `VPP`, `VPROG`, and `PUMP_OUT`
+   widen to `≥ 0.50 mm` clearance.
+2. **Mezzanine `J1` pin-1 physical corner and stack height (`2.0 mm` vs
+   `3.0 mm`) — pending COB plug check.** Verify pin-1 orientation and mating
+   height (`HC-PBB40C-70DS-0.4V-2.0-02` vs `-3.0-02`) against the wafer.space
+   COB plug assembly before ordering PCBs and BOM parts.
+3. **TOJOIN `MS4345-C` rear baffle opening dimensions — pending enclosure
+   caliper check.** `scripts/bulkhead_pcb.py` defaults to `220.0 × 90.0 mm` with
+   an `8.0 mm` Faraday gasket ring (`BULKHEAD_WIDTH_MM`, `BULKHEAD_HEIGHT_MM`,
+   `GASKET_BORDER_MM`, `MOUNT_HOLES_MM`); once the physical TOJOIN `MS4345-C`
+   rear filter plate is calipered, update those constants and rerun
+   `python3 scripts/bulkhead_pcb.py --write --fab`.
+4. **Antifuse `VDDH_I`–`VDDH_III`, `VCLAMP`, `IREF` voltage levels and `VPP`
+   polarity/max — pending antifuse block record.** Currently routed to `J11`
+   with standard `0.20 mm` clearances; if any of `VDDH_I`–`VDDH_III` exceeds
+   `5 V` or goes negative, add it to `HV_ALL_NETS` in `scripts/board_pcb.py` and
+   separate it from `3.3 V` bench headers.
+5. **TVS diode (`SMAJ18A`) reverse leakage and bare HV pad bonding — pending
+   bench measurement and wafer.space Q1.** Confirm reverse leakage of the
+   purchased `D18`/`D19` lot at `16–18 V` against the `PUMP_OUT` (`250 µA`)
+   budget before populating, and confirm **Q1** (bonding of bare `VPP` and
+   `PUMP_OUT` pads on the COB).
+6. **Operating temperature range (`requirements.md` open item 5 / Q4).** The
+   4-layer stack-up specifies standard Tg FR-4 and standard connectors for room-
+   temperature bench bring-up, with `U6` (`LM75B`) placed adjacent to `J1`; if
+   chamber testing beyond standard FR-4 / relay ratings is required, substitute
+   high-Tg FR-4 (`Tg ≥ 170 °C`) and temperature-rated connectors before fab.
+
+### DRC and schematic-to-PCB netlist round-trip parity
+
+- **`kicad-cli pcb drc --format report --severity-all --exit-code-violations`**
+  writes `fab/board-drc.rpt` with **`0` DRC violations, `0` warnings, `0`
+  unconnected items, and `0` footprint errors** (both on the committed zones and
+  under `--refill-zones`).
+- **Netlist round-trip parity (`build/board.net` ↔ `board.kicad_pcb` ↔
+  `fab/board.d356`).** Re-exporting the routed PCB's physical copper netlist via
+  `kicad-cli pcb export ipcd356` (`fab/board.d356`) and checking 3D copper
+  continuity in `tests/test_board_pcb.py` confirms `100 %` pad-for-pad parity
+  with `build/board.net`: `0` unrouted nets, `0` shorted/merged nets, and `0`
+  added or lost nets across all 164 components and 160 nets.
+- **Note on `--schematic-parity` and `J1` pin `MP`.** Running `kicad-cli pcb drc
+  --schematic-parity` matches every component, value, BOM/DNP attribute, and net
+  across the schematic and PCB, reporting only the single expected schematic-only
+  pin note on `J1`: `[net_conflict] No pad found for pin MP (GND) in schematic`.
+  As documented under "The mezzanine" above, wafer.space's upstream symbol
+  defines a grounded `MP` pin that the physical HCTL `70DS` receptacle footprint
+  does not have.
+
+## Surrogate Calibration COB (`cal_cob.kicad_pcb`, `14.0 × 16.0 mm`)
+
+`scripts/cal_cob_pcb.py` deterministically generates a 4-layer `1.6 mm` ENIG
+`14.0 × 16.0 mm` qualification coupon matching the wafer.space `1x1-cob`
+form factor so the entire mated bench chain (`SMU / Pulser / Counter` →
+`bulkhead.kicad_pcb` → `board.kicad_pcb` → `70DS/70DP` mezzanine) can be
+calibrated and verified before silicon arrives:
+
+- **Exact COB-side `70DP` mating plug (`71 − n` 3D alignment proof).** Mounts
+  `Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02` (LCSC
+  `C19089236`) on `B.Cu` at `(7.0, 8.0, 90°)`. `tests/test_cal_cob_pcb.py`
+  verifies under the pure 3D `SO(3)` horizontal mating rotation (`det = +1`,
+  zero reflection) against both `board.kicad_pcb` and KiCad's exported
+  `cal_cob.d356` / `board.d356` netlists that every COB pin `71 − n` aligns to
+  `< 1 µm` with motherboard `J1` pin `n` and matches its exact electrical net.
+- **Guarded fA / pA / 4-Wire Kelvin networks (`F1`–`F4`, `S1`–`S4`, `GUARD`):**
+  enclosed inside a 4-layer stitched bare-ENIG `GUARD` ring (`F.Mask` and
+  `B.Mask` opened, zero `In1.Cu` `GND` plane underneath):
+  - `F1`/`S1` (locally tied) → `R1` (`100 GΩ` 1206 Ohmite `HVC1206`) → `GND`
+    (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`).
+  - True 4-wire Kelvin bridge: `F2` → `R2` (`22 Ω` mux $R_{\text{on}}$
+    emulator) → `S2` sense tap → `R3` (`1.000 kΩ` `0.1%` thin-film reference) →
+    `S3` sense tap → `R4` (`22 Ω`) → `F3`.
+  - `F4` → `R5` (`1 GΩ` 0805 Ohmite `HVC0805`) → `GND` (`1.0 nA/V` programmed
+    antifuse signature).
+  - `S4` intentionally left **OPEN** inside the driven `GUARD` ring to verify
+    the `< 20 fA` open-circuit leakage floor of the complete mated system.
+- **HV & supply qualification loads (`VPP`, `VPROG`, `PUMP_OUT`, `DVDD`, `VDD`):**
+  `R6` (`100 kΩ` 0805 on `VPP → GND`, `160 µA @ 16 V`), `R7` (`220 Ω` 1206 on
+  `VPROG → GND`, `22.7 mA @ 5 V`), `R8` (`100 kΩ` 0603 pull-up from `DVDD` to
+  `PUMP_OUT`), `C1`/`C2` (`1 µF` 0603 decoupling on `DVDD`/`VDD`), and `R9`
+  (`3.3 kΩ` `0.1%` 0603 on `DVDD → GND`, `1.000 mA @ 3.300 V` `INA228`
+  quiescent signature).
+- **Digital spine loopbacks + asymmetric fiducials:** `R10` (`100 Ω` `CLK ↔
+  RO_OUT`), `R11` (`100 Ω` `SPI_MOSI ↔ SPI_MISO`), `R12` (`1 kΩ` `CS_N_AF ↔
+  READY`), plus asymmetric `F.Cu` optical fiducials `FID1` and `FID2`.

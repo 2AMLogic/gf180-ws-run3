@@ -1,0 +1,470 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for Step-0 Cold-COB Safety Screen and Day-1 cal_cob Fixture Qualification.
+
+Covers:
+  * Step-0 <= 20 mV / <= 1.0 mA cold impedance screening and immediate short abort
+  * gf180mcu_fd_io upper diode_pd2nw_06v0 back-powering prevention and power ordering
+  * Full Day-1 cal_cob.kicad_pcb qualification in Keithley 2636B (fA) and 2602B modes
+  * Parity between cal_cob_pcb.py BOM resistor values and wsboard.safety constants
+  * Fault injection:
+      - COB VDD->GND & DVDD->GND shorts (wafer.space Run 1/2 power-short hazard)
+      - Open GUARD / > 20 fA triaxial leakage on S4
+      - 2-wire vs 4-wire 22 ohm Kelvin series mux Ron error
+      - Reversed 71 - n mezzanine pin mating
+  * Raw-socket :5025 SCPI (Keysight E36312A) + TSP (Keithley 2602B/2636B) wire adapter
+  * CLI subcommands: `wsboard cold-check` and `wsboard qualify-fixture`
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import socket
+import sys
+import threading
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import pytest
+import wsboard
+from wsboard import (
+    COLD_SCREEN_RAILS,
+    BackPoweringError,
+    Board,
+    ColdCobSafetySequencer,
+    ColdShortError,
+    QuiescentCurrentError,
+    SafetyInstrumentHooks,
+    ScpiTspBenchAdapter,
+    SimulatedCalCobBench,
+    cli,
+    parse_host_port,
+    qualify_fixture,
+)
+from wsboard.safety import (
+    CAL_COB_R1_100G_OHMS,
+    CAL_COB_R2_MUX_OHMS,
+    CAL_COB_R3_KELVIN_OHMS,
+    CAL_COB_R4_MUX_OHMS,
+    CAL_COB_R5_1G_OHMS,
+    CAL_COB_R6_VPP_OHMS,
+    CAL_COB_R7_VPROG_OHMS,
+    CAL_COB_R8_PUMP_PULLUP_OHMS,
+    CAL_COB_R9_QUIESCENT_OHMS,
+    CAL_COB_R10_CLK_RO_OHMS,
+    CAL_COB_R11_SPI_OHMS,
+    CAL_COB_R12_CS_READY_OHMS,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _run_cli(*argv: str) -> tuple[int, str]:
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = cli.main(list(argv))
+    return code, out.getvalue()
+
+
+def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
+    """Ensure wsboard qualification constants match scripts/cal_cob_pcb.py BOM."""
+    scripts_dir = REPO_ROOT / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    spec = importlib.util.spec_from_file_location(
+        "cal_cob_pcb_ref", scripts_dir / "cal_cob_pcb.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["cal_cob_pcb_ref"] = mod
+    spec.loader.exec_module(mod)
+
+    bom = {}
+    for row in mod.build_bom_rows():
+        for ref in row["Refs"].split(","):
+            bom[ref.strip()] = row["Value"]
+
+    assert bom["R1"] == "100G" and CAL_COB_R1_100G_OHMS == 100.0e9
+    assert bom["R2"] == "22R" and CAL_COB_R2_MUX_OHMS == 22.0
+    assert bom["R3"] == "1.000k_0.1%" and CAL_COB_R3_KELVIN_OHMS == 1000.0
+    assert bom["R4"] == "22R" and CAL_COB_R4_MUX_OHMS == 22.0
+    assert bom["R5"] == "1G" and CAL_COB_R5_1G_OHMS == 1.0e9
+    assert bom["R6"] == "100k" and CAL_COB_R6_VPP_OHMS == 100.0e3
+    assert bom["R7"] == "220R" and CAL_COB_R7_VPROG_OHMS == 220.0
+    assert bom["R8"] == "100k" and CAL_COB_R8_PUMP_PULLUP_OHMS == 100.0e3
+    assert bom["R9"] == "3.3k" and CAL_COB_R9_QUIESCENT_OHMS == 3.30e3
+    assert bom["R10"] == "100R" and CAL_COB_R10_CLK_RO_OHMS == 100.0
+    assert bom["R11"] == "100R" and CAL_COB_R11_SPI_OHMS == 100.0
+    assert bom["R12"] == "1k" and CAL_COB_R12_CS_READY_OHMS == 1.00e3
+
+
+def test_step0_cold_screen_envelope_validation_and_healthy_pass():
+    bench = SimulatedCalCobBench()
+    with pytest.raises(ValueError, match="exceeds 0.02 V"):
+        ColdCobSafetySequencer(bench, probe_voltage_v=0.050)
+    with pytest.raises(ValueError, match="exceeds 0.001 A"):
+        ColdCobSafetySequencer(bench, compliance_a=5.0e-3)
+
+    seq = ColdCobSafetySequencer(bench)
+    report = seq.run_cold_check()
+    assert report.passed is True
+    assert report.aborted_rail is None
+    assert tuple(s.rail for s in report.samples) == COLD_SCREEN_RAILS
+    for sample in report.samples:
+        assert sample.passed is True
+        assert sample.forced_v <= 0.020
+        assert abs(sample.measured_i_a) < 0.9e-3
+        assert sample.r_shunt_ohms >= 500.0
+        # Max power dissipated into any cold COB pin <= 20 mV * 1 mA = 20 uW
+        assert abs(sample.measured_v * sample.measured_i_a) <= 20.0e-6
+
+
+@pytest.mark.parametrize(
+    ("shorted_rail", "short_ohms"),
+    [("VDD", 12.0), ("DVDD", 0.8), ("VPP", 45.0)],
+)
+def test_fault_injection_cob_power_to_gnd_short_aborts_before_3v3_ramp(
+    shorted_rail: str, short_ohms: float
+):
+    """Fault Injection: a Run 1/2 COB power-to-GND short aborts at <= 20 mV before 3.3 V."""
+    bench = SimulatedCalCobBench(rail_shunt_ohms={shorted_rail: short_ohms})
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        seq = ColdCobSafetySequencer(bench)
+        with pytest.raises(ColdShortError) as exc_info:
+            seq.safe_power_up(board)
+
+        err_report = exc_info.value.report
+        assert err_report.passed is False
+        assert err_report.aborted_rail == shorted_rail
+        # Verify 3.3 V was NEVER applied and controller DIE_EN was never asserted high!
+        assert bench.read_supply_rail("DVDD")[0] == 0.0
+        assert bench.read_supply_rail("VDD")[0] == 0.0
+        assert not board.power_on()
+        assert True not in transport.hardware.writes("DIE_EN")
+        assert seq.io_released is False
+
+    # Also verify qualify_fixture produces a structured ABORTED scorecard without energizing 3.3 V
+    q_report = qualify_fixture(
+        bench=SimulatedCalCobBench(rail_shunt_ohms={shorted_rail: short_ohms})
+    )
+    assert q_report.passed is False
+    assert q_report.aborted is True
+    assert q_report.cold_check is not None
+    assert q_report.cold_check.aborted_rail == shorted_rail
+    assert q_report.checks[0].name == "step0_cold_screen"
+    assert q_report.checks[0].status == "FAIL"
+
+
+def test_backpowering_prevention_and_strict_power_up_down_ordering():
+    """Verify DVDD is energized first and powered down last, preventing diode_pd2nw_06v0 conduction."""
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        seq = ColdCobSafetySequencer(bench)
+
+        # Driving guarded SMUs or HV channels while cold MUST be refused by the sequencer
+        with pytest.raises(BackPoweringError, match="diode_pd2nw_06v0"):
+            seq.drive_guarded_smu("F1", 1.0, 1e-6, True)
+        with pytest.raises(BackPoweringError, match="diode_pd2nw_06v0"):
+            seq.drive_hv_channel("VPP", 16.0, 1e-3, True)
+        assert bench.backpower_violations == []
+
+        # Execute full safe power-up -> guarded & HV measurement -> safe power-down
+        seq.safe_power_up(board)
+        assert seq.io_released is True
+        seq.drive_guarded_smu("F1", 1.0, 1e-6, True)
+        seq.drive_hv_channel("VPP", 12.0, 0.5e-3, True)
+        seq.safe_power_down(board)
+        assert seq.io_released is False
+        assert bench.backpower_violations == []
+
+        # Audit exact chronological order of power-up and power-down transitions
+        up_actions = [
+            (e.action, e.target) for e in seq.sequence_log if e.phase == "power-up"
+        ]
+        assert up_actions == [
+            ("ramp_supply", "DVDD"),
+            ("ramp_supply", "VDD"),
+            ("verify_quiescent", "DVDD+VDD"),
+            ("release_controller_ios", "RP2350/Teensy"),
+            ("unlock_smus", "F1..S4,HV"),
+        ]
+
+        down_actions = [
+            (e.action, e.target) for e in seq.sequence_log if e.phase == "power-down"
+        ]
+        assert down_actions == [
+            ("disable_hv_smus", "HV_RAILS"),
+            ("disable_guarded_smus", "F1..S4,GUARD"),
+            ("park_digital_ios", "CONTROLLER"),
+            ("ramp_down_supply", "VDD"),
+            ("ramp_down_supply", "DVDD"),
+        ]
+
+        # Confirm that bypassing the sequencer while cold IS caught by SimulatedCalCobBench's physics detector
+        bench.set_guarded_smu("F2", 3.3, 1e-3, True)
+        assert len(bench.backpower_violations) == 1
+        assert "diode_pd2nw_06v0" in bench.backpower_violations[0]
+
+
+def test_safety_instrument_hooks_and_quiescent_overcurrent_abort():
+    # 1. SafetyInstrumentHooks blocks board.power_up() automatically on a shorted COB
+    short_bench = SimulatedCalCobBench(rail_shunt_ohms={"VDD": 15.0})
+    with short_bench.create_firmware_transport() as transport:
+        seq = ColdCobSafetySequencer(short_bench)
+        board = Board(transport, hooks=SafetyInstrumentHooks(seq))
+        with pytest.raises(ColdShortError):
+            board.power_up()
+        assert not board.power_on()
+        assert True not in transport.hardware.writes("DIE_EN")
+
+    # 2. Quiescent I_DD limit abort shuts supplies straight back down to 0 V
+    healthy_bench = SimulatedCalCobBench()
+    with healthy_bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        # cal_cob R9 draws ~1.03 mA; set tight 0.50 mA cap to trigger quiescent abort
+        tight_seq = ColdCobSafetySequencer(
+            healthy_bench, max_quiescent_current_a=0.50e-3
+        )
+        with pytest.raises(QuiescentCurrentError):
+            tight_seq.safe_power_up(board)
+        assert healthy_bench.read_supply_rail("DVDD")[0] == 0.0
+        assert healthy_bench.read_supply_rail("VDD")[0] == 0.0
+        assert not board.power_on()
+
+
+def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
+    # Full TRS-RenTelco Keithley 2636B fA qualification mode
+    rep_2636 = qualify_fixture(smu_mode="2636b")
+    assert rep_2636.passed is True
+    assert rep_2636.aborted is False
+    assert rep_2636.fail_count == 0
+    assert rep_2636.skip_count == 0
+    assert rep_2636.pass_count == 14
+
+    by_name = {c.name: c for c in rep_2636.checks}
+    assert "100.00 fA" in by_name["femtoamp_100g_r1_100fa_at_10mv"].measured
+    assert "3.50 fA" in by_name["guarded_open_s4_leakage_floor"].measured
+    assert "R_meas=1000.00 ohm (2-wire=1044.00 ohm)" in by_name["kelvin_4wire_r2_r3_r4"].measured
+
+    # Markdown and JSON serialization round-trip cleanly
+    md = rep_2636.to_markdown()
+    assert "Fixture Qualification Scorecard: **PASS**" in md
+    parsed = json.loads(rep_2636.to_json())
+    assert parsed["passed"] is True
+    assert parsed["summary"] == {"pass": 14, "fail": 0, "skip": 0, "total": 14}
+
+    # Pre-silicon Keithley 2602B-only mode
+    rep_2602 = qualify_fixture(smu_mode="2602b")
+    assert rep_2602.passed is True
+    assert rep_2602.fail_count == 0
+    assert rep_2602.skip_count == 1
+    assert rep_2602.pass_count == 13
+    by_name_2602 = {c.name: c for c in rep_2602.checks}
+    assert by_name_2602["femtoamp_100g_r1_100fa_at_10mv"].status == "SKIP"
+
+
+def test_fault_injection_open_guard_or_triaxial_leak_above_20fa_on_s4():
+    """Fault Injection: floating GUARD ring or >20 fA triaxial leak fails S4 check."""
+    for fault_bench in (
+        SimulatedCalCobBench(open_guard=True),
+        SimulatedCalCobBench(s4_extra_leakage_a=25.0e-15),
+    ):
+        report = qualify_fixture(bench=fault_bench, smu_mode="2636b")
+        assert report.passed is False
+        assert report.aborted is False
+        by_name = {c.name: c for c in report.checks}
+        assert by_name["guarded_open_s4_leakage_floor"].status == "FAIL"
+        assert by_name["safe_power_down_zero_backpower"].status == "PASS"
+
+
+def test_fault_injection_two_wire_vs_four_wire_22_ohm_kelvin_lead_error():
+    """Fault Injection: 2-wire sense reads 1044 ohm (+4.4% mux Ron error) and fails."""
+    report = qualify_fixture(smu_mode="2636b", kelvin_four_wire=False)
+    assert report.passed is False
+    by_name = {c.name: c for c in report.checks}
+    kelvin = by_name["kelvin_4wire_r2_r3_r4"]
+    assert kelvin.status == "FAIL"
+    assert "R_meas=1044.00 ohm" in kelvin.measured
+    # Every other unrelated check on the healthy coupon still passes
+    other_fails = [c.name for c in report.checks if c.status == "FAIL" and c.name != kelvin.name]
+    assert other_fails == []
+
+
+def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
+    """Fault Injection: un-mirrored 1..70 pin mating fails HV, guarded, Kelvin, and digital checks."""
+    bench = SimulatedCalCobBench(reversed_pin_mating=True)
+    report = qualify_fixture(bench=bench, smu_mode="2636b")
+    assert report.passed is False
+    failed_names = {c.name for c in report.checks if c.status == "FAIL"}
+    expected_failures = {
+        "pump_out_k3_r8_100k",
+        "vpp_k1_r6_100k",
+        "vprog_k2_r7_220r",
+        "kelvin_4wire_r2_r3_r4",
+        "antifuse_1g_r5_f4",
+        "high_z_100g_r1_10pa_at_1v",
+        "femtoamp_100g_r1_100fa_at_10mv",
+        "guarded_open_s4_leakage_floor",
+        "digital_clk_ro_loopback_r10",
+        "digital_spi_loopback_r11",
+        "digital_cs_ready_loopback_r12",
+    }
+    assert expected_failures.issubset(failed_names)
+    # Sequencer still powered down cleanly with zero back-powering!
+    by_name = {c.name: c for c in report.checks}
+    assert by_name["safe_power_down_zero_backpower"].status == "PASS"
+
+
+class _MockTcpInstrumentServer:
+    """Ephemeral localhost TCP `:5025`-style server recording SCPI or TSP lines."""
+
+    def __init__(self, handler) -> None:
+        self._handler = handler
+        self.received: list[str] = []
+        self._srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self._srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self._srv.bind(("127.0.0.1", 0))
+        self._srv.listen(4)
+        self.port = self._srv.getsockname()[1]
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+
+    @property
+    def address(self) -> str:
+        return f"127.0.0.1:{self.port}"
+
+    def __enter__(self) -> _MockTcpInstrumentServer:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        try:
+            self._srv.close()
+        except OSError:
+            pass
+        self._thread.join(timeout=2.0)
+
+    def _serve(self) -> None:
+        self._srv.settimeout(0.2)
+        while not self._stop.is_set():
+            try:
+                conn, _ = self._srv.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                break
+            with conn:
+                reader = conn.makefile("r", encoding="ascii", newline="\n")
+                for raw in reader:
+                    line = raw.strip()
+                    if not line:
+                        continue
+                    self.received.append(line)
+                    reply = self._handler(line)
+                    if reply is not None:
+                        conn.sendall((reply + "\n").encode("ascii"))
+
+
+def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsys):
+    assert parse_host_port("192.168.1.50") == ("192.168.1.50", 5025)
+    assert parse_host_port("127.0.0.1:15025") == ("127.0.0.1", 15025)
+
+    scpi_state = {"ch": 1, "volt": {1: 0.0, 2: 0.0, 3: 0.0}, "out": {1: False, 2: False, 3: False}}
+
+    def scpi_handler(cmd: str) -> str | None:
+        if cmd.startswith("INST:NSEL"):
+            scpi_state["ch"] = int(cmd.split()[1])
+            return None
+        if cmd.startswith("VOLT "):
+            scpi_state["volt"][scpi_state["ch"]] = float(cmd.split()[1])
+            return None
+        if cmd.startswith("OUTP "):
+            scpi_state["out"][scpi_state["ch"]] = cmd.split()[1] == "ON"
+            return None
+        if cmd == "MEAS:VOLT?":
+            ch = scpi_state["ch"]
+            v = scpi_state["volt"][ch] if scpi_state["out"][ch] else 0.0
+            return f"{v:.6f}"
+        if cmd == "MEAS:CURR?":
+            ch = scpi_state["ch"]
+            return "0.001002" if (ch == 1 and scpi_state["out"][1]) else "0.000000"
+        return None
+
+    tsp_level = {"smua": 0.0, "smub": 0.0}
+
+    def tsp_handler(cmd: str) -> str | None:
+        for smu in ("smua", "smub"):
+            if cmd.startswith(f"{smu}.source.levelv ="):
+                tsp_level[smu] = float(cmd.split("=")[1].strip())
+                return None
+        if "measure.iv()" in cmd:
+            smu = "smua" if "smua" in cmd else "smub"
+            v = tsp_level[smu]
+            # Healthy 100 kohm cold / HV response (200 nA at 20 mV -> R = 100 kohm >= 500 ohm)
+            return f"{v / 100.0e3:.9e}, {v:.6f}"
+        if "source.compliance" in cmd:
+            return "false"
+        return None
+
+    with _MockTcpInstrumentServer(scpi_handler) as scpi_srv, _MockTcpInstrumentServer(
+        tsp_handler
+    ) as tsp_srv:
+        code, out = _run_cli(
+            "cold-check",
+            "--format",
+            "json",
+            "--scpi-supply",
+            scpi_srv.address,
+            "--tsp-smu",
+            tsp_srv.address,
+        )
+        assert code == 0
+        payload = json.loads(out)
+        assert payload["passed"] is True
+        assert len(payload["samples"]) == len(COLD_SCREEN_RAILS)
+        assert any("smua.source.limiti = 1.000000e-03" in ln for ln in tsp_srv.received)
+        assert any("smua.source.levelv = 0.020000" in ln for ln in tsp_srv.received)
+        assert any("INST:NSEL 1" in ln for ln in scpi_srv.received)
+
+        # Also test 4-wire Kelvin SENSE_REMOTE command emission via ScpiTspBenchAdapter
+        adapter = ScpiTspBenchAdapter.from_addresses(scpi_srv.address, tsp_srv.address)
+        adapter.set_guarded_smu(
+            "F2", 0.5, 1e-3, True, four_wire_sense=True, return_channel="F3"
+        )
+        sample = adapter.measure_guarded_smu("F2", four_wire_sense=True)
+        adapter.park_all_outputs()
+        adapter.scpi.close()
+        adapter.tsp.close()
+        assert sample.four_wire_sense is True
+        assert any("smua.sense = smua.SENSE_REMOTE" in ln for ln in tsp_srv.received)
+
+    # Offline CLI subcommands: cold-check & qualify-fixture (2636b, 2602b, output file, failure exit code)
+    code, txt = _run_cli("cold-check")
+    assert code == 0 and "cold-check PASS" in txt
+
+    scorecard_file = tmp_path / "cal_cob_scorecard.json"
+    code, js = _run_cli(
+        "qualify-fixture",
+        "--smu-mode",
+        "2636b",
+        "--format",
+        "json",
+        "--output",
+        str(scorecard_file),
+    )
+    assert code == 0
+    assert scorecard_file.is_file()
+    assert json.loads(scorecard_file.read_text(encoding="utf-8"))["passed"] is True
+
+    # Two-wire Kelvin error via CLI exits with code 1 while still printing the scorecard
+    code, fail_md = _run_cli("qualify-fixture", "--two-wire-kelvin")
+    assert code == 1
+    assert "Fixture Qualification Scorecard: **FAIL**" in fail_md
+    assert "kelvin_4wire_r2_r3_r4" in fail_md
+
+    # Mismatched single live-instrument flag returns clean error exit 1
+    assert cli.main(["cold-check", "--scpi-supply", "127.0.0.1:5025"]) == 1
+    assert "both --scpi-supply and --tsp-smu" in capsys.readouterr().err

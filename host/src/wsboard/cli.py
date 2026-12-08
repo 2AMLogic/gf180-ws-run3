@@ -7,9 +7,23 @@ import shlex
 import sys
 from collections.abc import Callable
 
+from pathlib import Path
+
 from .client import Board
 from .firmware_sim import FirmwareSimTransport
 from .protocol import HV_PATHS, SELECTS, ProtocolError, ProtocolViolation
+from .qualification import qualify_fixture
+from .safety import (
+    DEFAULT_ABORT_CURRENT_A,
+    DEFAULT_COLD_COMPLIANCE_A,
+    DEFAULT_COLD_PROBE_VOLTAGE_V,
+    DEFAULT_MIN_SHUNT_OHMS,
+    BenchInstrumentSuite,
+    ColdCobSafetySequencer,
+    SafetyError,
+    ScpiTspBenchAdapter,
+    SimulatedCalCobBench,
+)
 from .transport import SerialTransport, TransportError
 
 
@@ -90,6 +104,82 @@ def build_parser() -> argparse.ArgumentParser:
     reg_read = commands.add_parser("reg-read", help="read one register of one block")
     reg_read.add_argument("select", choices=SELECTS)
     reg_read.add_argument("register", metavar="NAME|ADDR")
+
+    cold_check = commands.add_parser(
+        "cold-check",
+        help="run Step-0 <=20 mV / <=1 mA Cold-COB power-short safety screen",
+    )
+    cold_check.add_argument(
+        "--format",
+        choices=("text", "markdown", "json"),
+        default="text",
+        help="output format (default: text)",
+    )
+    cold_check.add_argument(
+        "--probe-mv",
+        type=float,
+        default=DEFAULT_COLD_PROBE_VOLTAGE_V * 1000.0,
+        help="cold probe voltage in mV (max 20.0 mV)",
+    )
+    cold_check.add_argument(
+        "--compliance-ma",
+        type=float,
+        default=DEFAULT_COLD_COMPLIANCE_A * 1000.0,
+        help="hard current compliance in mA (max 1.0 mA)",
+    )
+    cold_check.add_argument(
+        "--min-shunt-ohms",
+        type=float,
+        default=DEFAULT_MIN_SHUNT_OHMS,
+        help="minimum cold shunt resistance in ohms before abort (default: 500)",
+    )
+    cold_check.add_argument(
+        "--scpi-supply",
+        metavar="HOST[:PORT]",
+        help="Keysight E36312A SCPI raw-socket address (default port 5025)",
+    )
+    cold_check.add_argument(
+        "--tsp-smu",
+        metavar="HOST[:PORT]",
+        help="Keithley 2602B/2636B TSP raw-socket address (default port 5025)",
+    )
+
+    qualify = commands.add_parser(
+        "qualify-fixture",
+        help="run automated Day-1 cal_cob.kicad_pcb fixture qualification scorecard",
+    )
+    qualify.add_argument(
+        "--smu-mode",
+        choices=("2636b", "2602b"),
+        default="2636b",
+        help="bench SMU mode: 2636b full fA mode or 2602b pre-silicon mode",
+    )
+    qualify.add_argument(
+        "--format",
+        choices=("markdown", "json"),
+        default="markdown",
+        help="scorecard output format (default: markdown)",
+    )
+    qualify.add_argument(
+        "--output",
+        type=Path,
+        help="optional file path to write the scorecard report",
+    )
+    qualify.add_argument(
+        "--two-wire-kelvin",
+        action="store_true",
+        help="use 2-wire local sense instead of 4-wire remote sense on F2/S2/S3/F3",
+    )
+    qualify.add_argument(
+        "--scpi-supply",
+        metavar="HOST[:PORT]",
+        help="Keysight E36312A SCPI raw-socket address (default port 5025)",
+    )
+    qualify.add_argument(
+        "--tsp-smu",
+        metavar="HOST[:PORT]",
+        help="Keithley 2602B/2636B TSP raw-socket address (default port 5025)",
+    )
     return parser
 
 
@@ -224,6 +314,86 @@ def _reg_read(board: Board, args: argparse.Namespace) -> str:
     return f"{args.select}[{name}] = 0x{value:02X}"
 
 
+class _CheckFailedOutput(Exception):
+    """Carries rendered report output when a safety or qualification check fails."""
+
+    def __init__(self, rendered: str) -> None:
+        super().__init__(rendered)
+        self.rendered = rendered
+
+
+def _make_bench(board: Board, args: argparse.Namespace) -> BenchInstrumentSuite:
+    scpi_addr = getattr(args, "scpi_supply", None)
+    tsp_addr = getattr(args, "tsp_smu", None)
+    if bool(scpi_addr) != bool(tsp_addr):
+        raise ValueError("give both --scpi-supply and --tsp-smu for live bench instruments, or neither for simulation")
+    if scpi_addr and tsp_addr:
+        return ScpiTspBenchAdapter.from_addresses(
+            scpi_addr,
+            tsp_addr,
+            timeout=getattr(args, "timeout", 5.0),
+            current_monitor=lambda _rail: board.supplies().current_nanoamps * 1e-9,
+        )
+    sim = SimulatedCalCobBench()
+    if isinstance(board.transport, FirmwareSimTransport):
+        sim.attach_firmware_transport(board.transport)
+    return sim
+
+
+def _close_bench(bench: BenchInstrumentSuite) -> None:
+    if isinstance(bench, ScpiTspBenchAdapter):
+        for ep in (bench.scpi, bench.tsp):
+            closer = getattr(ep, "close", None)
+            if callable(closer):
+                closer()
+
+
+def _cold_check(board: Board, args: argparse.Namespace) -> str:
+    bench = _make_bench(board, args)
+    try:
+        sequencer = ColdCobSafetySequencer(
+            bench,
+            probe_voltage_v=args.probe_mv / 1000.0,
+            compliance_a=args.compliance_ma / 1000.0,
+            min_shunt_ohms=args.min_shunt_ohms,
+            abort_current_a=min(
+                DEFAULT_ABORT_CURRENT_A, (args.compliance_ma / 1000.0) * 0.9
+            ),
+        )
+        report = sequencer.run_cold_check(board, raise_on_short=False)
+    finally:
+        _close_bench(bench)
+    if args.format == "json":
+        rendered = report.to_json()
+    elif args.format == "markdown":
+        rendered = report.to_markdown()
+    else:
+        rendered = report.to_text()
+    if not report.passed:
+        raise _CheckFailedOutput(rendered)
+    return rendered
+
+
+def _qualify_fixture(board: Board, args: argparse.Namespace) -> str:
+    bench = _make_bench(board, args)
+    try:
+        report = qualify_fixture(
+            board=board,
+            bench=bench,
+            smu_mode=args.smu_mode,
+            kelvin_four_wire=not args.two_wire_kelvin,
+        )
+    finally:
+        _close_bench(bench)
+    rendered = report.to_json() if args.format == "json" else report.to_markdown()
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n", encoding="utf-8")
+    if not report.passed:
+        raise _CheckFailedOutput(rendered)
+    return rendered
+
+
 _RUN: dict[str, Callable[[Board, argparse.Namespace], str]] = {
     "identify": _identify,
     "status": _status,
@@ -241,6 +411,8 @@ _RUN: dict[str, Callable[[Board, argparse.Namespace], str]] = {
     "xfer": _xfer,
     "reg-write": _reg_write,
     "reg-read": _reg_read,
+    "cold-check": _cold_check,
+    "qualify-fixture": _qualify_fixture,
 }
 
 
@@ -280,10 +452,13 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 else:
                     print(run_command(board, args))
+        except _CheckFailedOutput as failed:
+            print(failed.rendered, flush=True)
+            return 1
         except ProtocolError as error:
             print(str(error), file=sys.stderr)
             return 1
-        except (ProtocolViolation, TransportError, ValueError, KeyError) as error:
+        except (ProtocolViolation, TransportError, SafetyError, ValueError, KeyError, OSError) as error:
             print(f"wsboard: {error}", file=sys.stderr)
             return 1
     return 0

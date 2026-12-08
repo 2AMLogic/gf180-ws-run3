@@ -91,6 +91,9 @@ ANTIFUSE_HEADER_NETS = (
     "ADC_VBIAS",
     "ADC_IN",
 )
+CONTROL_COAX_LINES = ("CLK", "RO_OUT")
+ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
+SMA_REF_START = 30
 
 CONTROL_LINES = (
     ("CLK", "out", "6"),
@@ -168,6 +171,8 @@ FP = {
     "temp": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
     "lvc": "Package_TO_SOT_SMD:SOT-23-6",
     "inductor": "Inductor_SMD:L_Bourns_SRN6045TA",
+    "sma": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
+    "guarded_sma": "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
     "teensy": "board:Teensy_4.1_Socket",
     "triax": "board:Triax_PTFE",
 }
@@ -609,6 +614,10 @@ def claim(ref):
 
 
 SPARE_HEADER_SIZES = (16, 12, 10, 5)
+# J9 and J10 carry the first two spare banks; J11 (antifuse bias), J12 (Teensy
+# spare GPIOs), and J13 (guard shield strap block) are fixed, so any overflow
+# spare headers use J14..J17 without colliding with J11-J13 or J20+.
+SPARE_HEADER_REFS = ("J9", "J10", "J14", "J15", "J16", "J17")
 
 
 def split_header_positions(count, sizes):
@@ -632,6 +641,20 @@ def header_connector(sheet, ref, value, lib_id, footprint, signals, function="")
     for net in signals:
         nets.extend((net, GROUND_NET))
     return sheet.connector(lib_id, ref, value, footprint, nets, function)
+
+
+def coax_jack(sheet, ref, value, signal_net, function=""):
+    """50 ohm vertical SMA coaxial jack with centre on ``signal_net`` and shell on ground."""
+    return sheet.symbol(
+        "board:Conn_Coaxial",
+        ref,
+        value,
+        FP["sma"],
+        {"1": signal_net, "2": GROUND_NET},
+        function=function,
+        datasheet="https://www.amphenolrf.com/132134.html",
+        description="50 ohm SMA female vertical through-hole coaxial jack",
+    )
 
 
 def build(rows, grounds):
@@ -832,7 +855,8 @@ def build(rows, grounds):
         )
 
     headers.heading(
-        "J8: the 13 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply."
+        "J8: the 13 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply. "
+        "CLK and RO_OUT also carry parallel 50 ohm SMA coaxial jacks on their protected header branches."
     )
     header_connector(
         headers,
@@ -844,6 +868,16 @@ def build(rows, grounds):
         + [None] * (16 - len(CONTROL_LINES)),
         "The 13 control lines, ground opposite each, at the die's I/O voltage",
     )
+    sma_next = SMA_REF_START
+    for net in CONTROL_COAX_LINES:
+        coax_jack(
+            headers,
+            f"J{sma_next}",
+            f"SMA_{net}",
+            f"{net}{HEADER_NET_SUFFIX}",
+            f"50 ohm SMA coaxial jack on {net}{HEADER_NET_SUFFIX} (behind series resistor and ESD protection)",
+        )
+        sma_next += 1
     headers.heading(
         "J9, J10: every unassigned signal pad. Spares carry no ESD part or series resistor until the pad table names them."
     )
@@ -852,9 +886,10 @@ def build(rows, grounds):
     for index, (size, count) in enumerate(
         split_header_positions(len(spare_nets), SPARE_HEADER_SIZES)
     ):
+        spare_ref = SPARE_HEADER_REFS[index]
         header_connector(
             headers,
-            f"J{9 + index}",
+            spare_ref,
             f"Spare_header_{index + 1}",
             f"board:Conn_02x{size:02d}_Odd_Even",
             FP[f"hdr_2x{size}"],
@@ -876,6 +911,21 @@ def build(rows, grounds):
     )
     for net in ANTIFUSE_HEADER_NETS:
         headers.test_point(net)
+    analog_coax_present = [net for net in ANALOG_COAX_NETS if net in all_nets]
+    if analog_coax_present:
+        headers.heading(
+            "50 ohm SMA coaxial jacks in parallel with analog reference and bias lines for shielded bench SMU cables."
+        )
+    sma_program_base = sma_next
+    sma_analog_base = sma_program_base + 3
+    for offset, net in enumerate(analog_coax_present):
+        coax_jack(
+            headers,
+            f"J{sma_analog_base + offset}",
+            f"SMA_{net}",
+            net,
+            f"50 ohm SMA coaxial jack for shielded bench SMU connection to {net}",
+        )
     headers.heading(
         "Test points on each supply net, on ground and on each program path. The PUMP_OUT test point sits behind its series resistor."
     )
@@ -1168,6 +1218,13 @@ def build(rows, grounds):
             [f"{net}_SRC", GROUND_NET],
             function=f"{net} source connector: external source with its own current limit",
         )
+        coax_jack(
+            program,
+            f"J{sma_program_base + index}",
+            f"SMA_{net}",
+            f"{net}_SRC",
+            f"{net} 50 ohm SMA coaxial source jack in parallel with J{3 + index}",
+        )
         if die_side:
             program.resistor(
                 net,
@@ -1269,6 +1326,13 @@ def build(rows, grounds):
         [PUMP_PROTECTED, GROUND_NET],
         function="PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven",
     )
+    coax_jack(
+        program,
+        f"J{sma_program_base + 2}",
+        "SMA_PUMP_OUT",
+        PUMP_PROTECTED,
+        "PUMP_OUT 50 ohm SMA coaxial monitor jack in parallel with J5, behind the series resistor; never driven",
+    )
     program.heading(
         "ESD protection for the bare high-voltage pads: a low-leakage TVS from VPP and PUMP_OUT to ground, "
         "standoff just above the 16 V maximum program voltage, and on each a series resistor at the connector, "
@@ -1359,20 +1423,23 @@ def build(rows, grounds):
     )
 
     bus.heading(
-        "Nine triaxial connectors, one per line, mounted in PTFE. Between the mezzanine pin and the centre "
-        "conductor a line has only its trace, its guard ring and the connector: nothing else is on these nets."
+        "Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks (J20-J28), one per line, used inside the "
+        "grounded Faraday dark box with the matching BJ78 3-lug triaxial bulkhead PCB. Pin 1 (center) is on the "
+        "guarded signal net; Pin 2 (4 outer SMT shell legs) is STRICTLY on SHIELD_<net> (driven guard, NEVER GND)."
     )
     for index, net in enumerate(GUARDED_BUS):
         bus.symbol(
-            "board:Conn_Triax",
+            "board:Conn_Coaxial",
             f"J{20 + index}",
-            f"Triax_{net}",
-            FP["triax"],
-            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}", "3": GROUND_NET},
-            function=f"Triaxial connector {net}, PTFE",
+            f"SMA_GUARD_{net}",
+            FP["guarded_sma"],
+            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}"},
+            datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
+            description="Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box",
+            function=f"Guarded-shell SMT PTFE SMA {net} (shell on {BUS_SHIELD_PREFIX}{net}, never GND; mates to Faraday triaxial bulkhead)",
         )
     bus.heading(
-        "J13: the nine shields stay separate and meet here, to be strapped together at the bench."
+        "J13: the nine driven guard shields stay separate and meet here, to be strapped together at the bench."
     )
     bus.connector(
         "board:Conn_01x09",
@@ -1380,7 +1447,7 @@ def build(rows, grounds):
         "Shield_strap_block",
         FP["term9"],
         [f"{BUS_SHIELD_PREFIX}{net}" for net in GUARDED_BUS],
-        "The nine triaxial shields, to be strapped together at the bench",
+        "The nine driven guard shields (SHIELD_F1..SHIELD_GUARD), to be strapped together at the bench",
     )
 
     monitor.heading(
