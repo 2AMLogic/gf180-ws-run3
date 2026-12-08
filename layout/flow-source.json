@@ -109,7 +109,7 @@
       "kind": "added",
       "change": "EC2 job script running scripts/verify_whole_die.py, scripts/stitch_whole_die_spice.py, and Foundry KLayout gf180mcu.lvs inside the pinned flake dev shell",
       "source_sha256": null,
-      "sha256": "d9f0e204e6f63f4bbe1795c98b21d151f829cd3fce6fe7e7e98862b73da37bce"
+      "sha256": "54229c0f6c2f0c2051f4a2d60eb65a969e6db09cb62a6f92efe3b5de40a2bfb3"
     },
     {
       "path": "layout/spot_record.py",

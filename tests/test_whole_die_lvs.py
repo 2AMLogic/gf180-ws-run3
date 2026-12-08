@@ -145,7 +145,10 @@ def build_synthetic_pdk(root: Path, *, with_quirk: bool = True, with_lvs_decks: 
     if with_lvs_decks:
         rd_dir = vdir / "libs.tech" / "klayout" / "tech" / "lvs" / "rule_decks"
         rd_dir.mkdir(parents=True)
-        (rd_dir.parent / "gf180mcu.lvs").write_text("# synthetic gf180mcu.lvs\n", encoding="utf-8")
+        (rd_dir.parent / "gf180mcu.lvs").write_text(
+            "# synthetic gf180mcu.lvs\n" + swds._OPEN_PDKS_PRE_ALIGN_OLD + "\nresult = compare\n",
+            encoding="utf-8",
+        )
         if with_quirk:
             (rd_dir / "diode_extraction.lvs").write_text(SYNTHETIC_DIODE_EXTRACTION_QUIRK, encoding="utf-8")
         (rd_dir / "general_connections.lvs").write_text(
@@ -486,22 +489,25 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
             self.assertIn("Xi_core.u0 P_A[0] P_Z[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_1", spice_txt)
             self.assertIn("Xi_core.u1 P_A[1] P_Z[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_1", spice_txt)
 
-            # Verify prepare_klayout_lvs_runset applies both sha256-tracked open_pdks BEOL patches
+            # Verify prepare_klayout_lvs_runset applies all 3 sha256-tracked open_pdks LVS patches
             staged_dir = tdir / "staged_lvs"
             rm = swds.prepare_klayout_lvs_runset(pdk_dir, staged_dir)
-            self.assertEqual(len(rm["patches_applied"]), 2)
+            self.assertEqual(len(rm["patches_applied"]), 3)
             fixes = {p["fix"] for p in rm["patches_applied"]}
             self.assertEqual(
                 fixes,
                 {
                     "connect_top_metal_con_to_metal_con",
                     "scope_fusetop_via_cutout_to_mim_contact_via_only",
+                    "pre_align_purge_floating_fillers",
                 },
             )
             gc_after = (staged_dir / "rule_decks" / "general_connections.lvs").read_text(encoding="utf-8")
             gd_after = (staged_dir / "rule_decks" / "general_derivations.lvs").read_text(encoding="utf-8")
+            ml_after = (staged_dir / "gf180mcu.lvs").read_text(encoding="utf-8")
             self.assertIn("connect(metal5_con, top_metal_con)", gc_after)
             self.assertIn("if (MIM_OPTION == 'A') || (MIM_OPTION == 'B' && METAL_LEVEL == '3LM')", gd_after)
+            self.assertIn("netlist.purge if PURGE\nschematic.purge if PURGE\n\n#=== FLATTEN CELLS ===\nalign", ml_after)
 
     def test_parses_all_committed_run3_ip_spice_files_without_collision(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -627,6 +633,61 @@ class LvsSpotRunnerTest(unittest.TestCase):
                 "--no-require-vpp-dw2ps",
             ],
         )
+
+    def test_strip_verified_dummy_fill_proves_isolation_and_rejects_shorting_fill(self):
+        klt_py = vwd.find_klt_python()
+        if klt_py is None:
+            self.skipTest("klayout Python environment not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            clean_gds = tdir / "clean.gds"
+            bad_gds = tdir / "bad.gds"
+            out_gds = tdir / "active.gds"
+            build_gds_script = (
+                "import klayout.db as db\n"
+                f"tdir = {str(tdir)!r}\n"
+                "for bad in (False, True):\n"
+                "  ly = db.Layout(); ly.dbu = 0.001\n"
+                "  top = ly.create_cell('chip_top')\n"
+                "  top.shapes(ly.layer(36, 0)).insert(db.Box(0, 0, 10000, 2000))\n"
+                "  fc = ly.create_cell('Metal2_fill_cell')\n"
+                "  fc.shapes(ly.layer(36, 4)).insert(db.Box(0, 0, 2000, 2000))\n"
+                "  fp = ly.create_cell('METAL2_FILL')\n"
+                "  fp.insert(db.CellInstArray(fc.cell_index(), db.Trans(5000 if bad else 20000, 0)))\n"
+                "  top.insert(db.CellInstArray(fp.cell_index(), db.Trans()))\n"
+                "  ly.write(tdir + ('/bad.gds' if bad else '/clean.gds'))\n"
+            )
+            subprocess.run([str(klt_py), "-c", build_gds_script], check=True)
+
+            proc_ok = subprocess.run(
+                [
+                    str(klt_py),
+                    str(STITCH_PATH),
+                    "--gds",
+                    str(clean_gds),
+                    "--strip-dummy-fill-out",
+                    str(out_gds),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stderr)
+            self.assertTrue(out_gds.is_file())
+
+            proc_bad = subprocess.run(
+                [
+                    str(klt_py),
+                    str(STITCH_PATH),
+                    "--gds",
+                    str(bad_gds),
+                    "--strip-dummy-fill-out",
+                    str(tdir / "bad_out.gds"),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(proc_bad.returncode, 0)
+            self.assertIn("CMP dummy fill 36/4 overlaps drawn 36/0", proc_bad.stderr)
 
 
 if __name__ == "__main__":

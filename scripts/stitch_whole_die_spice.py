@@ -82,6 +82,34 @@ ARTWORK_ONLY_MASTERS: frozenset[str] = frozenset(
     }
 )
 
+# CMP planarization dummy-fill `(layer, 4)` -> corresponding drawn `(layer, 0)` pairs
+CMP_DUMMY_TO_DRAWN_LAYERS: tuple[tuple[tuple[int, int], tuple[int, int]], ...] = (
+    ((22, 4), (22, 0)),  # COMP_dummy vs COMP
+    ((30, 4), (30, 0)),  # Poly2_dummy vs Poly2
+    ((34, 4), (34, 0)),  # Metal1_dummy vs Metal1
+    ((36, 4), (36, 0)),  # Metal2_dummy vs Metal2
+    ((42, 4), (42, 0)),  # Metal3_dummy vs Metal3
+    ((46, 4), (46, 0)),  # Metal4_dummy vs Metal4
+    ((81, 4), (81, 0)),  # Metal5_dummy vs Metal5
+)
+
+CMP_DUMMY_CONTAINER_PREFIXES: tuple[str, ...] = (
+    "COMP_FILL",
+    "POLY2_FILL",
+    "METAL1_FILL",
+    "METAL2_FILL",
+    "METAL3_FILL",
+    "METAL4_FILL",
+    "METAL5_FILL",
+    "COMP_fill_cell",
+    "Poly2_fill_cell",
+    "Metal1_fill_cell",
+    "Metal2_fill_cell",
+    "Metal3_fill_cell",
+    "Metal4_fill_cell",
+    "Metal5_fill_cell",
+)
+
 # GF180D primitive device models recognized by Foundry KLayout `gf180mcu.lvs`
 MOS_MODELS: frozenset[str] = frozenset(
     {
@@ -1602,6 +1630,152 @@ when '6LM'
 end"""
 
 
+_OPEN_PDKS_PRE_ALIGN_OLD = """\
+#=== FLATTEN CELLS ===
+align"""
+
+_OPEN_PDKS_PRE_ALIGN_NEW = """\
+#=== PRE-ALIGN PURGE OF 0-DEVICE FILLERS ===
+# Purge floating 0-device filler subcircuits in O(N) before `align` so `align`
+# does not flatten 80k..1.5M+ empty filler instances one by one into `chip_top`.
+netlist.make_top_level_pins if TOP_LVL_PINS
+schematic.make_top_level_pins if TOP_LVL_PINS
+netlist.purge if PURGE
+schematic.purge if PURGE
+
+#=== FLATTEN CELLS ===
+align"""
+
+
+def _strip_dummy_fill_with_db_module(
+    db: Any,
+    gds_in: Path,
+    gds_out: Path,
+    *,
+    top_cell: str = TOP_MODULE_DEFAULT,
+    threads: int = 8,
+) -> dict[str, Any]:
+    ly = db.Layout()
+    ly.read(str(gds_in))
+    top = ly.cell(top_cell)
+    if top is None:
+        raise StitchError(f"Top cell {top_cell!r} not found in {gds_in}")
+
+    dss = db.DeepShapeStore()
+    dss.threads = max(1, int(threads))
+
+    layer_checks: list[dict[str, Any]] = []
+    for dummy_ld, drawn_ld in CMP_DUMMY_TO_DRAWN_LAYERS:
+        dummy_li = ly.find_layer(*dummy_ld)
+        if dummy_li is None or dummy_li < 0:
+            continue
+        dummy_shape_defs = sum(c.shapes(dummy_li).size() for c in ly.each_cell())
+        if dummy_shape_defs == 0:
+            continue
+        drawn_li = ly.find_layer(*drawn_ld)
+        overlap_count = 0
+        if drawn_li is not None and drawn_li >= 0:
+            r_dummy = db.Region(top.begin_shapes_rec(dummy_li), dss)
+            r_drawn = db.Region(top.begin_shapes_rec(drawn_li), dss)
+            inter = r_dummy & r_drawn
+            if not inter.is_empty():
+                overlap_count = int(inter.count())
+                raise StitchError(
+                    f"CMP dummy fill {dummy_ld[0]}/{dummy_ld[1]} overlaps drawn "
+                    f"{drawn_ld[0]}/{drawn_ld[1]} ({overlap_count} polygon(s)) in {gds_in}"
+                )
+        layer_checks.append(
+            {
+                "dummy_layer": f"{dummy_ld[0]}/{dummy_ld[1]}",
+                "drawn_layer": f"{drawn_ld[0]}/{drawn_ld[1]}",
+                "dummy_cell_shape_defs": dummy_shape_defs,
+                "overlap_polygons": overlap_count,
+            }
+        )
+        ly.clear_layer(dummy_li)
+
+    removed_cells: list[str] = []
+    for cname in [c.name for c in ly.each_cell()]:
+        if cname.startswith(CMP_DUMMY_CONTAINER_PREFIXES) or cname.endswith("__density_fill"):
+            cobj = ly.cell(cname)
+            if cobj is not None:
+                has_any_non_empty = any(
+                    cobj.shapes(li).size() > 0 for li in ly.layer_indices()
+                )
+                if not has_any_non_empty:
+                    ly.delete_cell_rec(cobj.cell_index())
+                    removed_cells.append(cname)
+
+    gds_out.parent.mkdir(parents=True, exist_ok=True)
+    ly.write(str(gds_out))
+    return {
+        "input_gds": str(gds_in),
+        "input_sha256": _sha256_file(gds_in),
+        "input_bytes": gds_in.stat().st_size,
+        "output_gds": str(gds_out),
+        "output_sha256": _sha256_file(gds_out),
+        "output_bytes": gds_out.stat().st_size,
+        "top_cell": top_cell,
+        "dummy_to_drawn_overlap_clean": True,
+        "layer_checks": layer_checks,
+        "removed_dummy_cells": sorted(removed_cells),
+    }
+
+
+def strip_verified_dummy_fill_for_lvs(
+    gds_in: Path,
+    gds_out: Path,
+    *,
+    top_cell: str = TOP_MODULE_DEFAULT,
+    threads: int = 8,
+    klayout_bin: str | None = None,
+) -> dict[str, Any]:
+    """Verify `0` overlap between `(L, 4)` CMP fill and `(L, 0)` drawn layers, then write active-only GDS."""
+    if not gds_in.is_file():
+        raise StitchError(f"GDS input not found: {gds_in}")
+    try:
+        import klayout.db as db
+    except ImportError:
+        helper = textwrap.dedent(
+            f"""\
+            import json, sys
+            from pathlib import Path
+            sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+            import pya as db
+            import stitch_whole_die_spice as swds
+
+            res = swds._strip_dummy_fill_with_db_module(
+                db,
+                Path(gds_in_arg),
+                Path(gds_out_arg),
+                top_cell=top_cell_arg,
+                threads=int(threads_arg),
+            )
+            with open(out_json, "w", encoding="utf-8") as fh:
+                json.dump(res, fh)
+            """
+        )
+        return dict(
+            _run_klayout_pya_json(
+                helper,
+                {
+                    "gds_in_arg": str(gds_in.resolve()),
+                    "gds_out_arg": str(gds_out.resolve()),
+                    "top_cell_arg": top_cell,
+                    "threads_arg": str(threads),
+                },
+                klayout_bin=klayout_bin,
+            )
+        )
+    return _strip_dummy_fill_with_db_module(
+        db,
+        gds_in,
+        gds_out,
+        top_cell=top_cell,
+        threads=threads,
+    )
+
+
 def prepare_klayout_lvs_runset(
     pdk_variant_dir: Path,
     dest_dir: Path,
@@ -1666,6 +1840,23 @@ def prepare_klayout_lvs_runset(
                         "reason": "Preserve legal Via2/Via3 routing under MIM-B (Metal4/FuseTop) capacitor plates",
                         "source_sha256": _sha256_bytes(gd_orig),
                         "patched_sha256": _sha256_bytes(gd_patched),
+                    }
+                )
+
+        main_lvs_path = dest_dir / "gf180mcu.lvs"
+        if main_lvs_path.is_file():
+            ml_orig = main_lvs_path.read_bytes()
+            ml_text = ml_orig.decode("utf-8")
+            if _OPEN_PDKS_PRE_ALIGN_OLD in ml_text:
+                ml_patched = ml_text.replace(_OPEN_PDKS_PRE_ALIGN_OLD, _OPEN_PDKS_PRE_ALIGN_NEW, 1).encode("utf-8")
+                main_lvs_path.write_bytes(ml_patched)
+                patches_applied.append(
+                    {
+                        "file": "gf180mcu.lvs",
+                        "fix": "pre_align_purge_floating_fillers",
+                        "reason": "Purge 0-device filler subcircuits in O(N) before align flattens unmatched hierarchy",
+                        "source_sha256": _sha256_bytes(ml_orig),
+                        "patched_sha256": _sha256_bytes(ml_patched),
                     }
                 )
 
@@ -2330,6 +2521,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--summarize-lvsdb", type=Path, default=None, help="Parse a KLayout .lvsdb report into JSON/text summaries")
     p.add_argument("--summary-json", type=Path, default=None, help="Output JSON path for --summarize-lvsdb")
     p.add_argument("--findings-txt", type=Path, default=None, help="Output human-readable findings text for --summarize-lvsdb")
+    p.add_argument(
+        "--strip-dummy-fill-out",
+        type=Path,
+        default=None,
+        help="Verify 0 overlap between (*,4) CMP fill and (*,0) drawn layers on --gds and write active-only GDS here",
+    )
+    p.add_argument("--dummy-fill-report", type=Path, default=None, help="Optional JSON report path for --strip-dummy-fill-out")
+    p.add_argument("--threads", type=int, default=8, help="Worker thread count for KLayout DeepShapeStore operations")
     return p
 
 
@@ -2337,6 +2536,27 @@ def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     try:
         did_action = False
+
+        if args.strip_dummy_fill_out is not None:
+            if args.gds is None:
+                raise StitchError("--strip-dummy-fill-out requires --gds")
+            df_rep = strip_verified_dummy_fill_for_lvs(
+                args.gds,
+                args.strip_dummy_fill_out,
+                top_cell=args.top,
+                threads=args.threads,
+            )
+            if args.dummy_fill_report is not None:
+                args.dummy_fill_report.parent.mkdir(parents=True, exist_ok=True)
+                args.dummy_fill_report.write_text(
+                    json.dumps(df_rep, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            print(
+                f"[stitch_whole_die_spice] verified 0 CMP dummy-to-drawn overlaps and wrote {args.strip_dummy_fill_out} "
+                f"({df_rep['output_bytes']} bytes, removed_cells={len(df_rep['removed_dummy_cells'])})"
+            )
+            did_action = True
 
         if args.prepare_runset is not None:
             pdk_dir = resolve_pdk_variant_dir(args.pdk_root, args.pdk)

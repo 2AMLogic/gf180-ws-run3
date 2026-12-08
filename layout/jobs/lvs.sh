@@ -88,7 +88,49 @@ ws_job_init "$out"
 ws_bootstrap "$precheck"
 
 # ---------------------------------------------------------------------------
-# Phase 1: Whole-die physical COB 37/0 XOR + BEOL pad/macro pin continuity
+# Phase 1: Stitch whole-die SPICE reference, stage Foundry gf180mcu.lvs deck,
+#          and prove 0 dummy-to-drawn overlap while preparing active-only GDS
+# ---------------------------------------------------------------------------
+net_args=()
+pnl_for_waivers="$pnl"
+if [ -n "$pnl" ]; then
+	net_args=(--pnl "$pnl")
+else
+	pnl_for_waivers="$WS_OUT/${top}.reconstructed.pnl.v"
+	net_args=(--def "$def_file" --pnl-out "$pnl_for_waivers")
+fi
+
+active_gds="$work/${top}_active.gds"
+ws_phase "stitch_whole_die_spice + verify CMP dummy-fill isolation top=$top"
+ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
+	"${net_args[@]}" \
+	--pdk-root "$pdk_root" \
+	--pdk "$pdk_name" \
+	--gds "$gds" \
+	--top "$top" \
+	--threads "$threads" \
+	--out "$WS_OUT/${top}.spice" \
+	--manifest-out "$WS_OUT/stitch_manifest.json" \
+	--prepare-runset "$work/lvs_runset" \
+	--runset-manifest-out "$WS_OUT/runset_manifest.json" \
+	--strip-dummy-fill-out "$active_gds" \
+	--dummy-fill-report "$WS_OUT/dummy_fill_isolation.json" >>"$WS_OUT/console.log" 2>&1
+
+if [ -n "$break_pin" ]; then
+	ws_phase "stitch_whole_die_spice negative control break_pin=$break_pin"
+	ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
+		"${net_args[@]}" \
+		--pdk-root "$pdk_root" \
+		--pdk "$pdk_name" \
+		--gds "$gds" \
+		--top "$top" \
+		--break-pin "$break_pin" \
+		--out "$WS_OUT/${top}.open.spice" >>"$WS_OUT/console.log" 2>&1
+fi
+
+# ---------------------------------------------------------------------------
+# Phase 2: Whole-die physical COB 37/0 XOR + BEOL pad/macro pin continuity
+#          (auto-waiving only macro pins explicitly left unbound `()` in PNL)
 # ---------------------------------------------------------------------------
 macro_lef_args=()
 for lef in ip/*/lef/*.lef; do
@@ -104,7 +146,48 @@ if [ "$require_vpp" -eq 1 ]; then
 	vpp_args+=(--require-vpp-dw2ps)
 fi
 
-ws_phase "verify_whole_die $(basename "$gds") threads=$threads require_vpp=$require_vpp"
+waiver_args=()
+while IFS= read -r wpin; do
+	[ -n "$wpin" ] && waiver_args+=(--allow-unconnected-pin "$wpin")
+done < <(
+	python3 - "$pnl_for_waivers" "$WS_OUT/rtl_unbound_macro_pins.json" <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "scripts")
+import stitch_whole_die_spice as swds
+import verify_whole_die as vwd
+
+pnl_path, out_json = Path(sys.argv[1]), Path(sys.argv[2])
+pnl_mod = swds.parse_powered_verilog(pnl_path.read_text(encoding="utf-8"))
+macro_pins = {}
+for lef in sorted(Path("ip").glob("*/lef/*.lef")):
+    if lef.name.startswith("gf180mcu_ws_ip__"):
+        continue
+    for mname, lm in vwd.parse_lef_macros(lef.read_text(encoding="utf-8")).items():
+        macro_pins[mname] = sorted(lm.pins)
+
+unbound = []
+for inst in pnl_mod.instances:
+    if inst.master not in macro_pins:
+        continue
+    bound = {p for p, nets in inst.conns.items() if nets}
+    # Also expand bus groups (`row_sel` -> `row_sel[0]`, `row_sel[1]`)
+    for bbase, bports in swds._group_subckt_ports_by_bus(macro_pins[inst.master]).items():
+        if bbase in bound:
+            bound.update(bports)
+    for pin in macro_pins[inst.master]:
+        if pin not in bound and pin not in vwd.SUPPLY_VDD_NAMES and pin not in vwd.SUPPLY_VSS_NAMES:
+            tag = f"{inst.master}.{pin}"
+            if tag not in unbound:
+                unbound.append(tag)
+
+out_json.write_text(json.dumps({"rtl_unbound_macro_pins": unbound}, indent=2) + "\n", encoding="utf-8")
+for item in unbound:
+    print(item)
+PY
+)
+
+ws_phase "verify_whole_die $(basename "$gds") threads=$threads require_vpp=$require_vpp rtl_unbound_waivers=${#waiver_args[@]}"
 set +e
 ws_nix_develop "$precheck" python3 scripts/verify_whole_die.py "$gds" \
 	--top "$top" \
@@ -114,50 +197,17 @@ ws_nix_develop "$precheck" python3 scripts/verify_whole_die.py "$gds" \
 	--require-hv-in-core \
 	"${vpp_args[@]}" \
 	"${macro_lef_args[@]}" \
+	"${waiver_args[@]}" \
 	--json-out "$WS_OUT/whole_die_physical.json" >>"$WS_OUT/console.log" 2>&1
 phys_rc=$?
 set -e
 ws_log "verify_whole_die exit=$phys_rc"
 
 # ---------------------------------------------------------------------------
-# Phase 2: Stitch whole-die SPICE reference & stage Foundry gf180mcu.lvs deck
-# ---------------------------------------------------------------------------
-net_args=()
-if [ -n "$pnl" ]; then
-	net_args=(--pnl "$pnl")
-else
-	net_args=(--def "$def_file" --pnl-out "$WS_OUT/${top}.reconstructed.pnl.v")
-fi
-
-ws_phase "stitch_whole_die_spice top=$top"
-ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
-	"${net_args[@]}" \
-	--pdk-root "$pdk_root" \
-	--pdk "$pdk_name" \
-	--gds "$gds" \
-	--top "$top" \
-	--out "$WS_OUT/${top}.spice" \
-	--manifest-out "$WS_OUT/stitch_manifest.json" \
-	--prepare-runset "$work/lvs_runset" \
-	--runset-manifest-out "$WS_OUT/runset_manifest.json" >>"$WS_OUT/console.log" 2>&1
-
-if [ -n "$break_pin" ]; then
-	ws_phase "stitch_whole_die_spice negative control break_pin=$break_pin"
-	ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
-		"${net_args[@]}" \
-		--pdk-root "$pdk_root" \
-		--pdk "$pdk_name" \
-		--gds "$gds" \
-		--top "$top" \
-		--break-pin "$break_pin" \
-		--out "$WS_OUT/${top}.open.spice" >>"$WS_OUT/console.log" 2>&1
-fi
-
-# ---------------------------------------------------------------------------
 # Phase 3: Foundry KLayout gf180mcu.lvs whole-die transistor-level extraction
 # ---------------------------------------------------------------------------
 lvs_common_rd=(
-	-rd "input=$gds"
+	-rd "input=$active_gds"
 	-rd "topcell=$top"
 	-rd "thr=$threads"
 	-rd "metal_level=5LM"
