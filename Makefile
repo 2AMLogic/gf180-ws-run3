@@ -165,3 +165,7 @@ sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-f
 sim-view: ## View simulation waveforms in GTKWave
 	gtkwave cocotb/sim_build/chip_top.fst
 .PHONY: sim-view
+
+formal-check: ## Run dual-layer Lean 4 + Yosys/Z3 formal verification and negative controls
+	python3 formal/verify_spine.py
+.PHONY: formal-check

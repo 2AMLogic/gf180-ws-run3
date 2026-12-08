@@ -7,6 +7,7 @@
 Instead of treating an open-source shuttle tapeout as an isolated demonstrator, this repository pairs **two 100%-pin-compatible full `1x1` dies** (**`25.83 mm²` combined core area**) with a **calibrated 3-board guarded Kelvin chip-on-board (COB) test fixture** and an **unattended Python/SCPI/TSP measurement stack (`wsboard`)** — closing the quantitative loop between unvalidated open-PDK models (`sm141064.ngspice`, `OpenRCX`, `mcu7t5v0` Liberty, and unstated MPW defect/reliability parameters) and automated silicon data with **zero flying wafer probes**.
 
 - **Full Scientific Program, Procurement & Experiment Plan:** [`docs/scientific-goals.md`](docs/scientific-goals.md)
+- **Cross-Stack Silicon-to-Host Formal Verification (`Lean 4` + `Yosys/Z3`):** [`docs/formal-verification.md`](docs/formal-verification.md) and [`formal/README.md`](formal/README.md)
 - **Live Die Layout Releases (`Slot A (A.4)`, `Slot B (B.0)`, and Rolling 2-Up Showcase):** [GitHub Releases](https://github.com/2AMLogic/gf180-ws-run3/releases)
 - **3-Board Guarded Kelvin Test Fixture (`board`, `bulkhead`, `cal_cob`):** [`board/README.md`](board/README.md)
 - **Automated Host Library, Safety Sequencer & Hardware `LIST`-Sweep CLI (`wsboard`):** [`host/README.md`](host/README.md) and [`firmware/README.md`](firmware/README.md)
@@ -83,12 +84,17 @@ The complete hardware and software measurement system is committed in this repos
 
 See **[`docs/scientific-goals.md` §§4–6](docs/scientific-goals.md)** for the full JLCPCB fabrication checklist, bench equipment procurement list, and phased experiment execution schedule.
 
+> **7-Layer Silicon-to-Host Formal Verification ([`docs/formal-verification.md`](docs/formal-verification.md)):** Shared and candidate digital controllers, closed-form metrology estimators (`LC` switched-capacitor tank, Cramer `PeriMIMC1/2`, `±I` Kelvin thermoelectric cancellation, `1:1` differential CBCM), NIST SP 800-90B `SHA-256` conditioning and $\mathbb{Z}[\sqrt{2}]$ health-test cutoffs (`C_RCT=41`, `C_APT=411`), and the `74`-pad die-to-`70DP/70DS`-to-`board.d356`-to-`wsboard` chain are machine-checked by **`144` zero-`sorry` Lean 4 theorems**, **`121` unbounded Yosys `clk2fflogic` + Z3 SMT proofs**, post-PnR `chip_top.pnl.v` and macro SPICE gate-cone audits, and **`24/24` fault-injected mutant kills** ([`formal/`](formal/README.md), [`tests/test_cross_stack_equivalence.py`](tests/test_cross_stack_equivalence.py)). Pre-tapeout gate-to-spec equivalence checking caught a physical SPICE predecoder truncation in Slot B's `yield_mismatch_char_block` (`ADDR 254/255` vs. `510/511` on `CAL-OPEN` / `CAL-SHORT`) that had passed whole-die Foundry LVS (`410,315` devices), DRC, 9-corner STA, and `cocotb` simulation with zero errors.
+
 ---
 
 ## 4. Quick Verification Commands
 
 ```bash
-# Board generator parity, netlist invariants, pinmap & layout flow checks (274 tests)
+# Dual-layer Lean 4 (144 theorems, 0 sorry) + Yosys/Z3 (121 proofs + 24/24 mutant kills)
+python3 formal/verify_spine.py
+
+# Board generator parity, netlist invariants, pinmap, cross-stack & layout flow checks
 python3 -m unittest discover -s tests -p "test_*.py" -v
 
 # Native controller firmware core build + 164 wsboard host tests
