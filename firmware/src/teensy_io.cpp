@@ -6,6 +6,8 @@
 #include <FreqCount.h>
 #include <SPI.h>
 #include <Wire.h>
+#include <stdio.h>
+#include <string.h>
 
 namespace ws {
 
@@ -16,20 +18,84 @@ constexpr int32_t kAdcReferenceMillivolts = 3300;
 constexpr uint32_t kPwmResolution = 16;
 constexpr int kPwmHalfDuty = 1 << (kPwmResolution - 1);
 constexpr uint32_t kGateMicrosPerMs = 1000;
+constexpr Sig kTeensySelectSigs[kSelectCount] = {
+    Sig::CS_N_AF, Sig::CS_N_EF, Sig::CS_N_AUX, Sig::CS_N_SEL, Sig::CS_N_RF,
+};
 
 }  // namespace
 
+int TeensyIO::selectIndex(Sig sig) {
+  for (size_t i = 0; i < kSelectCount; ++i) {
+    if (kTeensySelectSigs[i] == sig) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+bool TeensyIO::isDieNonSelectOut(Sig sig) {
+  return sig == Sig::CLK || sig == Sig::RST_N || sig == Sig::SPI_SCLK || sig == Sig::SPI_MOSI;
+}
+
+void TeensyIO::syncSelectPin(int idx) {
+  const int p = pin(kTeensySelectSigs[idx]);
+  if (diePowered()) {
+    digitalWrite(p, selectLevel_[idx] ? HIGH : LOW);
+    pinMode(p, OUTPUT);
+  } else if (!selectLevel_[idx]) {
+    digitalWrite(p, LOW);
+    pinMode(p, OUTPUT);
+  } else {
+    // Keep active-low CS_N_* Hi-Z (with internal pull-ups disabled) whenever
+    // DVDD is off or ramping so the five 0R translator bypass bridges never
+    // back-power an unpowered COB via the 10k DVDD pull-ups or pad ESD diodes.
+    digitalWrite(p, LOW);
+    pinMode(p, INPUT);
+  }
+}
+
+void TeensyIO::syncAllSelectPins() {
+  for (size_t i = 0; i < kSelectCount; ++i) {
+    syncSelectPin(static_cast<int>(i));
+  }
+}
+
+void TeensyIO::clampColdDiePins() {
+  busIdle();
+  pinMode(pin(Sig::CLK), OUTPUT);
+  digitalWrite(pin(Sig::CLK), LOW);
+  pinMode(pin(Sig::RST_N), OUTPUT);
+  digitalWrite(pin(Sig::RST_N), LOW);
+  const Sig dieInputs[] = {Sig::SPI_MISO, Sig::RO_OUT, Sig::READY, Sig::BUSY_AF};
+  for (Sig s : dieInputs) {
+    digitalWrite(pin(s), LOW);
+    pinMode(pin(s), INPUT);
+  }
+  syncAllSelectPins();
+}
+
 void TeensyIO::begin() {
+  dieEn_ = false;
+  diePg_ = false;
+  for (size_t i = 0; i < kSelectCount; ++i) {
+    selectLevel_[i] = true;
+  }
   analogWriteRes(kPwmResolution);
   analogReadResolution(12);
   for (int i = 0; i < static_cast<int>(Sig::SigCount); ++i) {
+    const Sig s = static_cast<Sig>(i);
     const int p = WS_PINS[i];
     switch (WS_SIG_KINDS[i]) {
       case SigKind::Out:
         digitalWrite(p, LOW);
-        pinMode(p, OUTPUT);
+        if (selectIndex(s) >= 0) {
+          pinMode(p, INPUT);
+        } else {
+          pinMode(p, OUTPUT);
+        }
         break;
       case SigKind::In:
+        digitalWrite(p, LOW);
         pinMode(p, INPUT);
         break;
       case SigKind::Adc:
@@ -51,16 +117,53 @@ void TeensyIO::begin() {
 }
 
 void TeensyIO::write(Sig sig, bool level) {
+  if (sig == Sig::DIE_EN) {
+    if (!level) {
+      dieEn_ = false;
+      diePg_ = false;
+      clampColdDiePins();
+      digitalWrite(pin(Sig::DIE_EN), LOW);
+    } else {
+      dieEn_ = true;
+      diePg_ = false;
+      clampColdDiePins();
+      digitalWrite(pin(Sig::DIE_EN), HIGH);
+    }
+    return;
+  }
+  const int idx = selectIndex(sig);
+  if (idx >= 0) {
+    selectLevel_[idx] = level;
+    syncSelectPin(idx);
+    return;
+  }
+  if (isDieNonSelectOut(sig) && !diePowered()) {
+    pinMode(pin(sig), OUTPUT);
+    digitalWrite(pin(sig), LOW);
+    return;
+  }
   digitalWrite(pin(sig), level ? HIGH : LOW);
 }
 
 bool TeensyIO::read(Sig sig) {
-  return digitalRead(pin(sig)) == HIGH;
+  const bool val = digitalRead(pin(sig)) == HIGH;
+  if (sig == Sig::DIE_PG) {
+    const bool newPg = dieEn_ && val;
+    if (newPg != diePg_) {
+      diePg_ = newPg;
+      if (!diePg_) {
+        clampColdDiePins();
+      } else {
+        syncAllSelectPins();
+      }
+    }
+  }
+  return val;
 }
 
 uint32_t TeensyIO::clock(bool on, uint32_t hz) {
   const uint32_t divisor = (F_BUS_ACTUAL + hz / 2) / hz;
-  if (on) {
+  if (on && diePowered()) {
     analogWriteFrequency(pin(Sig::CLK), static_cast<float>(hz));
     analogWrite(pin(Sig::CLK), kPwmHalfDuty);
   } else {
@@ -76,9 +179,18 @@ void TeensyIO::busIdle() {
   digitalWrite(pin(Sig::SPI_MOSI), LOW);
   pinMode(pin(Sig::SPI_SCLK), OUTPUT);
   digitalWrite(pin(Sig::SPI_SCLK), LOW);
+  digitalWrite(pin(Sig::SPI_MISO), LOW);
+  pinMode(pin(Sig::SPI_MISO), INPUT);
 }
 
 void TeensyIO::shift(const uint8_t *mosi, uint8_t *miso, size_t n, uint32_t sclkHz, uint32_t) {
+  if (!diePowered()) {
+    if (miso != nullptr && n > 0) {
+      memset(miso, 0, n);
+    }
+    busIdle();
+    return;
+  }
   SPI.begin();
   SPI.beginTransaction(SPISettings(sclkHz, MSBFIRST, SPI_MODE0));
   SPI.transfer(mosi, miso, static_cast<uint32_t>(n));
@@ -143,4 +255,4 @@ bool TeensyIO::linkUp() { return static_cast<bool>(Serial); }
 
 void TeensyIO::flushInput() { Serial.clear(); }
 
-}
+}  // namespace ws

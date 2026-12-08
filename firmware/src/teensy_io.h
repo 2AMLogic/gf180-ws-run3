@@ -27,9 +27,18 @@ public:
 
 private:
   static int pin(Sig sig) { return WS_PINS[static_cast<int>(sig)]; }
+  static int selectIndex(Sig sig);
+  static bool isDieNonSelectOut(Sig sig);
+  bool diePowered() const { return dieEn_ && diePg_; }
+  void syncSelectPin(int idx);
+  void syncAllSelectPins();
+  void clampColdDiePins();
   void busIdle();
 
+  bool dieEn_ = false;
+  bool diePg_ = false;
+  bool selectLevel_[kSelectCount] = {true, true, true, true, true};
   char serial_[16] = {};
 };
 
-}
+}  // namespace ws
