@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Stage pinned P2a `gf180-cryo-char` (`cryo_char_block` v1, 3048 x 1000 um) views.
+"""Stage pinned P2a `gf180-cryo-char` (`cryo_char_block` v2, 3048 x 1700 um, 45/45 macros) views.
 
 Source repository: https://github.com/2AMLogic/gf180-cryo-char
-Pinned commit:     f922db2b06949c8dde3056275f583c9ae49aa8c7 (PR #426 merged to main)
+Pinned commit:     61248c923a30a2c763c41f5ff762d8119f606aa4 (v2 45/45 macros, CUT_PATHS=0, 386 active codes)
 
 Safety & physical signoff invariants:
-  1. Verifies exact SHA-256 digests of all 5 upstream `layout/block/v1/cryo_char_block.*` views.
+  1. Verifies exact SHA-256 digests of all 5 upstream `layout/block/v2/cryo_char_block.*` views.
   2. Prefixes all non-top GDS subcells (`cryo_char_block__*`) so subcell definitions never
      collide during `chip_top` KLayout/Magic stream-out.
   3. Ensures top cell `cryo_char_block` carries an explicit `(0, 0)` `PR_bndry` rectangle
-     `(0, 0 .. 3048.0, 1000.0)` matching LEF `SIZE` (required by Magic `56-magic-streamout`).
+     `(0, 0 .. 3048.0, 1700.0)` matching LEF `SIZE` (required by Magic `56-magic-streamout`).
   4. Strips conflicting `UNITS DATABASE MICRONS 1000` header from LEF so OpenROAD TechLEF
      (`DATABASE MICRONS 2000`) merges cleanly.
 """
@@ -28,15 +28,15 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
-UPSTREAM_COMMIT = "f922db2b06949c8dde3056275f583c9ae49aa8c7"
-MACRO_SIZE_UM = (3048.000, 1000.000)
+UPSTREAM_COMMIT = "61248c923a30a2c763c41f5ff762d8119f606aa4"
+MACRO_SIZE_UM = (3048.000, 1700.000)
 
 UPSTREAM_SHA256 = {
-    "cryo_char_block.gds": "f1709825e65f17763143af12c5466fc277c29f416ef2626bbf073dbb9820043a",
-    "cryo_char_block.lef": "3e640bafbd63d5392d57de29a3ed98bf56f92e31fa2dbefeda4ef2c46e088e9e",
-    "cryo_char_block.lib": "abfd3b7cd729ee4035bcd8eb67cf249f836d91c338484e3cfecdbb74df5e929b",
-    "cryo_char_block.v": "36a9d9b8ac7094b8d2448506d53cb56ef846b9b46ee99c7c65b79a34c0ff946b",
-    "cryo_char_block.spice": "19420861c309b773395730ad9b472ed804f31c8d203abc1c08ba9931a41fb94d",
+    "cryo_char_block.gds": "afe30c4a1c35e51cf21351b3e3311b4165178f4fbf90922c5487061a30f80ccd",
+    "cryo_char_block.lef": "34ed578c4ca089970b64a0b02daadb88a01063bed98d0b0c64fbb210a8d9648c",
+    "cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
+    "cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",
+    "cryo_char_block.spice": "4c0dece9b2a5b1c496f6ba92c9778d6591b2931bc7ec0859acf6c55bbeded84f",
 }
 
 
@@ -45,7 +45,7 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def load_raw_bytes(raw_dir: Path, fname: str) -> bytes:
-    for candidate in (raw_dir / fname, raw_dir / "layout/block/v1" / fname):
+    for candidate in (raw_dir / fname, raw_dir / "layout/block/v2" / fname):
         if candidate.is_file():
             return candidate.read_bytes()
         gz = candidate.with_name(candidate.name + ".gz")
@@ -122,18 +122,20 @@ def main() -> None:
     }
     prov = {
         "macro": "cryo_char_block",
-        "variant": "v1",
+        "variant": "v2",
+        "macro_count": 45,
+        "active_code_count": 386,
+        "cut_codes": [],
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": args.upstream_commit,
-        "upstream_pr": 426,
         "size_um": list(MACRO_SIZE_UM),
         "gds_subcell_prefix": "cryo_char_block__",
         "upstream_inputs": {
-            "layout/block/v1/cryo_char_block.gds": UPSTREAM_SHA256["cryo_char_block.gds"],
-            "layout/block/v1/cryo_char_block.lef": UPSTREAM_SHA256["cryo_char_block.lef"],
-            "layout/block/v1/cryo_char_block.lib": UPSTREAM_SHA256["cryo_char_block.lib"],
-            "layout/block/v1/cryo_char_block.v": UPSTREAM_SHA256["cryo_char_block.v"],
-            "layout/block/v1/cryo_char_block.spice": UPSTREAM_SHA256["cryo_char_block.spice"],
+            "layout/block/v2/cryo_char_block.gds": UPSTREAM_SHA256["cryo_char_block.gds"],
+            "layout/block/v2/cryo_char_block.lef": UPSTREAM_SHA256["cryo_char_block.lef"],
+            "layout/block/v2/cryo_char_block.lib": UPSTREAM_SHA256["cryo_char_block.lib"],
+            "layout/block/v2/cryo_char_block.v": UPSTREAM_SHA256["cryo_char_block.v"],
+            "layout/block/v2/cryo_char_block.spice": UPSTREAM_SHA256["cryo_char_block.spice"],
         },
         "generated_outputs_sha256": outputs,
     }

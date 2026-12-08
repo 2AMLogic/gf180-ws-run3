@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Behavioral RTL simulation model for cryo_char_block v1 (3048 x 1000 um, 28 boundary pins).
+// Behavioral RTL simulation model for cryo_char_block v2 (3048 x 1700 um, 45/45 macros, CUT_PATHS=0, 28 boundary pins).
 `default_nettype none
 
 module cryo_char_block (

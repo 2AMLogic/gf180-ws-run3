@@ -1,28 +1,30 @@
 {
   "macro": "cryo_char_block",
-  "variant": "v1",
+  "variant": "v2",
+  "macro_count": 45,
+  "active_code_count": 386,
+  "cut_codes": [],
   "upstream_repo": "https://github.com/2AMLogic/gf180-cryo-char",
-  "upstream_commit": "f922db2b06949c8dde3056275f583c9ae49aa8c7",
-  "upstream_pr": 426,
+  "upstream_commit": "61248c923a30a2c763c41f5ff762d8119f606aa4",
   "size_um": [
     3048.0,
-    1000.0
+    1700.0
   ],
   "gds_subcell_prefix": "cryo_char_block__",
   "upstream_inputs": {
-    "layout/block/v1/cryo_char_block.gds": "f1709825e65f17763143af12c5466fc277c29f416ef2626bbf073dbb9820043a",
-    "layout/block/v1/cryo_char_block.lef": "3e640bafbd63d5392d57de29a3ed98bf56f92e31fa2dbefeda4ef2c46e088e9e",
-    "layout/block/v1/cryo_char_block.lib": "abfd3b7cd729ee4035bcd8eb67cf249f836d91c338484e3cfecdbb74df5e929b",
-    "layout/block/v1/cryo_char_block.v": "36a9d9b8ac7094b8d2448506d53cb56ef846b9b46ee99c7c65b79a34c0ff946b",
-    "layout/block/v1/cryo_char_block.spice": "19420861c309b773395730ad9b472ed804f31c8d203abc1c08ba9931a41fb94d"
+    "layout/block/v2/cryo_char_block.gds": "afe30c4a1c35e51cf21351b3e3311b4165178f4fbf90922c5487061a30f80ccd",
+    "layout/block/v2/cryo_char_block.lef": "34ed578c4ca089970b64a0b02daadb88a01063bed98d0b0c64fbb210a8d9648c",
+    "layout/block/v2/cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
+    "layout/block/v2/cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",
+    "layout/block/v2/cryo_char_block.spice": "4c0dece9b2a5b1c496f6ba92c9778d6591b2931bc7ec0859acf6c55bbeded84f"
   },
   "generated_outputs_sha256": {
-    "gds/cryo_char_block.gds": "5d8215ce5babd96923a8dc4ac2e9820a355dee529a83bfe4b16aa84e7b5db807",
-    "lef/cryo_char_block.lef": "47f1982ae65d15af5480e747549eb7a5e532a931ddad8c495b5f25c27b440a33",
-    "lib/cryo_char_block.lib": "abfd3b7cd729ee4035bcd8eb67cf249f836d91c338484e3cfecdbb74df5e929b",
-    "vh/cryo_char_block.v": "36a9d9b8ac7094b8d2448506d53cb56ef846b9b46ee99c7c65b79a34c0ff946b",
+    "gds/cryo_char_block.gds": "15e1d1ddd5880089f3a90210530bb955a4a43237ec8d37da061f5c95006529a5",
+    "lef/cryo_char_block.lef": "bfa243afe704692d1e0064ad4c9c53c4862b08ca4faeabf3850aac501f98b4c2",
+    "lib/cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
+    "vh/cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",
     "vh/cryo_char_block__pp.v": "709a71b6809bcd367796cac1c096e866fe34715f3d542b8c406dfad78e8c3b0e",
-    "vh/cryo_char_block_behav.v": "a87f6a156e94762d62a628a929e2a62e238ab90e969b2ba914205e281a8052a7",
-    "spice/cryo_char_block.spice": "19420861c309b773395730ad9b472ed804f31c8d203abc1c08ba9931a41fb94d"
+    "vh/cryo_char_block_behav.v": "f0b8ab6d4d37214fcfc5099619593d5514fb45168a4a292d860c86d4184f477f",
+    "spice/cryo_char_block.spice": "4c0dece9b2a5b1c496f6ba92c9778d6591b2931bc7ec0859acf6c55bbeded84f"
   }
 }

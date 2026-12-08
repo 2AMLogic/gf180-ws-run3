@@ -287,7 +287,7 @@ async def test_release_a0_padring_and_digital_spine(dut):
         ef_st_zero = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
         assert (ef_st_zero & 0x03) == 0x00, f"Expected unblown fuse {unblown_addr} BUSY=0, DOUT=0, got 0x{ef_st_zero:02x}"
 
-    # 6. Exercise P1a `antifuse_macro` (352-cell `region_i`) over `CS_N_AF` (`bidir[5]`) + `BUSY_AF` (`bidir[10]`):
+    # 6. Exercise P1a `antifuse_macro` (1,024-cell `array_32x32`) over `CS_N_AF` (`bidir[5]`) + `BUSY_AF` (`bidir[10]`):
     await spi_xfer(dut, target="af", rw_write=True, addr=0x00, data=5)     # ROW = 5
     await spi_xfer(dut, target="af", rw_write=True, addr=0x01, data=3)     # COL = 3 (Region-I col 3)
     await spi_xfer(dut, target="af", rw_write=True, addr=0x03, data=24)    # PULSE_WIDTH = 24 CLK cycles
@@ -310,6 +310,19 @@ async def test_release_a0_padring_and_digital_spine(dut):
     assert af_st1 == 0x06, f"Expected antifuse STATUS=0x06 (READ_VALID|PROG_DONE, BUSY=0, PERR=0), got 0x{af_st1:02x}"
 
     await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)  # CTRL.READ_STROBE
+    await ClockCycles(dut.clk_PAD, 16)
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x01
+
+    # Also exercise Region-III (`ROW=29, COL=27`) in the full 32x32 1,024-cell array!
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x00, data=29)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x01, data=27)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)
+    await ClockCycles(dut.clk_PAD, 16)
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x00
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x01)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x78, data=0x01)
+    await ClockCycles(dut.clk_PAD, 32)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)
     await ClockCycles(dut.clk_PAD, 16)
     assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x01
 
@@ -433,9 +446,9 @@ def chip_top_runner():
         proj_path / "../ip/gf180mcu_ws_ip__bare_hv_pad/vh/gf180mcu_ws_ip__bare_hv_pad.v",
         proj_path / "../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/vh/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v",
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
-        proj_path / "../ip/gf180_chip_art__wafer_space_140/vh/gf180_chip_art__wafer_space_140.v",
+        proj_path / "../ip/gf180_chip_art__wafer_space_171/vh/gf180_chip_art__wafer_space_171.v",
         proj_path / "../ip/gf180_chip_art__corner_swatch/vh/gf180_chip_art__corner_swatch.v",
-        proj_path / "../ip/gf180_chip_art__owl_140/vh/gf180_chip_art__owl_140.v",
+        proj_path / "../ip/gf180_chip_art__owl_166/vh/gf180_chip_art__owl_166.v",
         proj_path / "../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v",
         proj_path / "../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v",
         proj_path / "../ip/gf180mcu_ws_ip__shuttle_id/vh/gf180mcu_ws_ip__shuttle_id.v",

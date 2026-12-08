@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Behavioral RTL simulation model for P1 `antifuse_macro` (`region_i`, 32x11 = 352 cells).
-// Derived from https://github.com/2AMLogic/gf180-antifuse@8d71b901472c8250304b4de7b482438f446db2dd (`rtl/antifuse_{decode,spi_regs,digital_top}.v`).
+// Behavioral RTL simulation model for P1a `antifuse_macro` (`array_32x32`, 32x32 = 1,024 cells).
+// Derived from https://github.com/2AMLogic/gf180-antifuse@834144289910e4c15a025be5702a7879d2e37ae3 (`rtl/antifuse_{decode,spi_regs,digital_top}.v`).
 
 // af_macro_behav__antifuse_decode.v -- binary index to one-hot select decoder with enable
 //
@@ -55,7 +55,9 @@ endmodule
 // Implements the register map, the enable-then-strobe program interlock and
 // the read sequence ratified in spec/architecture.md section 5 (as amended by
 // A1: the strobe is the FIRE command at address 0x78, not a CTRL bit), with the
-// design-stage choices recorded in spec/spi-register-implementation-decision.md.
+// design-stage choices recorded in spec/spi-register-implementation-decision.md,
+// and the time-to-breakdown capture of amendment A2 against the abstract
+// `bd_detect` input (spec/time-to-breakdown-decision.md).
 // Port, clock/reset and timing contract: rtl/README.md.
 //
 // Verilog-2001, single clock domain.  SCLK, MOSI and CS_N are treated as
@@ -82,9 +84,10 @@ module af_macro_behav__antifuse_spi_regs #(
 
     output wire [clog2(N)-1:0]  row_sel,   // target row, always a valid row (< N)
     output wire [clog2(N)-1:0]  col_sel,   // target column, always a valid column (< N)
-    output wire                 prog_en,   // program pulse, high for exactly PULSE_WIDTH clk cycles
+    output wire                 prog_en,   // program pulse, up to {PULSE_WIDTH_H, PULSE_WIDTH} clocks with end-on-detect
     output wire                 read_en,   // read leg enable, high for READ_SETTLE clk cycles
     input  wire                 sense_in,  // sensed cell state, 1 = programmed (async, synchronized here)
+    input  wire                 bd_detect, // breakdown detect, 1 = detected (async, synchronized here; A2, source pending #783)
     output wire                 busy,      // program pulse, pump startup wait, or read settle in progress
     output wire                 pump_en,   // HV pump enable, high from accepted ARM through pulse end (#639)
     input  wire                 pump_ready // HV pump settled indicator (async, synchronized here; used when PUMP_WAIT_EN=1)
@@ -146,6 +149,7 @@ module af_macro_behav__antifuse_spi_regs #(
     reg mosi_1, mosi_2;
     reg sns_1, sns_2;
     reg prdy_1, prdy_2;
+    reg bd_1, bd_2;
 
     always @(posedge clk or negedge rst_s) begin
         if (!rst_s) begin
@@ -154,12 +158,14 @@ module af_macro_behav__antifuse_spi_regs #(
             mosi_1 <= 1'b0; mosi_2 <= 1'b0;
             sns_1 <= 1'b0; sns_2 <= 1'b0;
             prdy_1 <= 1'b0; prdy_2 <= 1'b0;
+            bd_1 <= 1'b0;  bd_2 <= 1'b0;
         end else begin
             cs_1 <= cs_n;   cs_2 <= cs_1;   cs_d <= cs_2;
             sck_1 <= sclk;  sck_2 <= sck_1; sck_d <= sck_2;
             mosi_1 <= mosi; mosi_2 <= mosi_1;
             sns_1 <= sense_in; sns_2 <= sns_1;
             prdy_1 <= pump_ready; prdy_2 <= prdy_1;
+            bd_1 <= bd_detect; bd_2 <= bd_1;
         end
     end
 
@@ -172,15 +178,23 @@ module af_macro_behav__antifuse_spi_regs #(
     // Registers and sequencer state
     // ------------------------------------------------------------------
     reg [AW-1:0] row_r, col_r;
-    reg [7:0]    pw_r;
+    reg [15:0]   pw_r;                // PULSE_WIDTH = {PULSE_WIDTH_H, PULSE_WIDTH} clk cycles, 1..65535 (A2)
     reg          arm;                 // PROG_ARM
     reg [CW-1:0] arm_cnt;             // remaining armed cycles
     reg          fire_wait;           // FIRE committed, waiting for pump_ready inside ARM_TIMEOUT
     reg          strobe;              // PROG_STROBE; high for the whole pulse
-    reg [7:0]    pw_cnt;
+    reg [15:0]   pw_cnt;
     reg          rd_busy;             // READ_STROBE in flight
     reg [7:0]    rd_cnt;
     reg          prog_done, read_valid, perr, rdata;
+    // time-to-breakdown capture (A2)
+    reg          ttb_en, ttb_end_det;             // TTB_CTRL: capture enable, end the pulse on detect
+    reg          ttb_det, ttb_cens, ttb_first;     // TTB_STATUS
+    reg [15:0]   ttb_time;                        // TTB_TIME: latched cycle count
+    reg [16:0]   ttb_cnt;                         // clk cycles completed since prog_en rose
+    reg          ttb_run;                         // capture in flight
+    reg          ttb_lat;                         // result latched
+    reg          ttb_drain;                       // prog_en fell; the synchronizer gets one more cycle
 
     wire pump_ok  = (PUMP_WAIT_EN == 0) ? 1'b1 : prdy_2;
     wire busy_i   = strobe | rd_busy | fire_wait;
@@ -202,9 +216,14 @@ module af_macro_behav__antifuse_spi_regs #(
             7'h00:   rmux = { {(8-AW){1'b0}}, row_r };
             7'h01:   rmux = { {(8-AW){1'b0}}, col_r };
             7'h02:   rmux = {5'b0, rd_busy, strobe, arm};
-            7'h03:   rmux = pw_r;
+            7'h03:   rmux = pw_r[7:0];
             7'h04:   rmux = {4'b0, perr, read_valid, prog_done, busy_i};
             7'h05:   rmux = {7'b0, rdata};
+            7'h06:   rmux = {6'b0, ttb_end_det, ttb_en};          // TTB_CTRL (A2)
+            7'h07:   rmux = {5'b0, ttb_first, ttb_cens, ttb_det}; // TTB_STATUS (A2)
+            7'h09:   rmux = ttb_time[7:0];                         // TTB_TIME_L (A2)
+            7'h0A:   rmux = ttb_time[15:8];                        // TTB_TIME_H (A2)
+            7'h0B:   rmux = pw_r[15:8];                            // PULSE_WIDTH_H (A2)
             default: rmux = 8'h00;
         endcase
     end
@@ -217,11 +236,12 @@ module af_macro_behav__antifuse_spi_regs #(
     wire        is_wr     = cmd[7];
     wire [6:0]  a         = cmd[6:0];
     wire        in_range  = ({1'b0, dat} < NV);
+    wire        a_defined = (a <= 7'h07) || ((a >= 7'h09) && (a <= 7'h0B));   // 0x08 is no register (A1 distance rule)
 
-    reg wr_row, wr_col, wr_pw, do_arm, do_disarm, do_fire, do_read, err, clr_perr;
+    reg wr_row, wr_col, wr_pw, wr_pwh, wr_ttb, do_arm, do_disarm, do_fire, do_read, err, clr_perr;
 
     always @* begin
-        wr_row = 1'b0; wr_col = 1'b0; wr_pw = 1'b0;
+        wr_row = 1'b0; wr_col = 1'b0; wr_pw = 1'b0; wr_pwh = 1'b0; wr_ttb = 1'b0;
         do_arm = 1'b0; do_disarm = 1'b0; do_fire = 1'b0; do_read = 1'b0;
         err = 1'b0; clr_perr = 1'b0;
         if (commit_ev && frame_bad) err = 1'b1;
@@ -238,7 +258,8 @@ module af_macro_behav__antifuse_spi_regs #(
                         if (arm) err = 1'b1;
                     end
                     7'h03: begin
-                        if (dat != 8'h00) wr_pw = 1'b1; else err = 1'b1;
+                        // A2: 0x00 stays illegal while PULSE_WIDTH_H is 0; under a nonzero high byte the width is not 0
+                        if ((dat != 8'h00) || (pw_r[15:8] != 8'h00)) wr_pw = 1'b1; else err = 1'b1;
                         if (arm) err = 1'b1;
                     end
                     7'h02: begin
@@ -250,13 +271,21 @@ module af_macro_behav__antifuse_spi_regs #(
                             default: err = 1'b1;              // incl. PROG_STROBE: not writable via CTRL
                         endcase
                     end
+                    7'h06: begin                             // TTB_CTRL (A2)
+                        if (dat[7:2] != 6'b0) err = 1'b1; else wr_ttb = 1'b1;
+                        if (arm) err = 1'b1;                  // ARM-GUARD (A2): TTB_CTRL is pulse shape
+                    end
+                    7'h0B: begin                             // PULSE_WIDTH_H (A2): 0x00 is illegal only while the low byte is 0
+                        if ((dat != 8'h00) || (pw_r[7:0] != 8'h00)) wr_pwh = 1'b1; else err = 1'b1;
+                        if (arm) err = 1'b1;                  // ARM-GUARD (A2): PULSE_WIDTH_H is pulse shape
+                    end
                     A_FIRE: begin                             // the only path to a program pulse
                         if (arm) do_fire = 1'b1; else err = 1'b1; // ARM-GUARD
                     end
                     default: err = 1'b1;                      // RO register or unknown address
                 endcase
             end else begin
-                if (a > 7'h05) err = 1'b1;                    // unknown address read
+                if (!a_defined) err = 1'b1;                   // unknown address read
                 if (a == 7'h04) clr_perr = 1'b1;              // STATUS read clears PROTOCOL_ERROR
             end
         end
@@ -267,17 +296,26 @@ module af_macro_behav__antifuse_spi_regs #(
     // ------------------------------------------------------------------
     wire arm_last_cyc = (arm_cnt == {{(CW-1){1'b0}}, 1'b1});
     wire pump_to_err  = arm && !strobe && arm_last_cyc && !pump_ok && (fire_wait || do_fire);
+    wire pulse_start  = (fire_wait && pump_ok) || (do_fire && pump_ok);
+    // At count 2, bd_2 first holds a sample taken while prog_en was high.
+    // Earlier samples belong to idle or pump wait, even if they arrive after launch.
+    wire ttb_hit = ttb_run && !ttb_lat && (ttb_cnt >= 17'd2) && bd_2;
+    wire [15:0] ttb_stamp = ttb_cnt[15:0] - 16'd2;   // capture-cycle index, including the final drain edge
 
     always @(posedge clk or negedge rst_s) begin
         if (!rst_s) begin
             row_r <= {AW{1'b0}};
             col_r <= {AW{1'b0}};
-            pw_r  <= 8'h01;
+            pw_r  <= 16'h0001;
             arm <= 1'b0;  arm_cnt <= {CW{1'b0}};
             fire_wait <= 1'b0;
-            strobe <= 1'b0; pw_cnt <= 8'h00;
+            strobe <= 1'b0; pw_cnt <= 16'h0000;
             rd_busy <= 1'b0; rd_cnt <= 8'h00;
             prog_done <= 1'b0; read_valid <= 1'b0; perr <= 1'b0; rdata <= 1'b0;
+            ttb_en <= 1'b0; ttb_end_det <= 1'b0;
+            ttb_det <= 1'b0; ttb_cens <= 1'b0; ttb_first <= 1'b0;
+            ttb_time <= 16'h0000; ttb_cnt <= 17'h00000;
+            ttb_run <= 1'b0; ttb_lat <= 1'b0; ttb_drain <= 1'b0;
             bitcnt <= 5'd0; cmd <= 8'h00; dat <= 8'h00; rd_byte <= 8'h00; miso_r <= 1'b0;
         end else begin
             // ---- SPI shifting ----
@@ -322,13 +360,49 @@ module af_macro_behav__antifuse_spi_regs #(
 
             // ---- program pulse ----
             if (strobe) begin
-                if (pw_cnt == 8'h01) begin
+                if (pw_cnt == 16'h0001) begin
                     strobe <= 1'b0;
                     arm <= 1'b0;
                     prog_done <= 1'b1;
                 end
-                pw_cnt <= pw_cnt - 8'h01;
+                pw_cnt <= pw_cnt - 16'h1;
             end
+
+            // ---- A2: TTB_END_ON_DETECT ends the pulse on a captured detect ----
+            if (strobe && ttb_hit && ttb_end_det) begin
+                strobe <= 1'b0;
+                arm <= 1'b0;
+                prog_done <= 1'b1;
+            end
+
+            // ---- time-to-breakdown capture (A2) ----
+            if (pulse_start) begin
+                ttb_run   <= ttb_en;
+                ttb_lat   <= 1'b0;
+                ttb_drain <= 1'b0;
+                ttb_cnt   <= 17'd0;
+                ttb_det   <= 1'b0;
+                ttb_cens  <= 1'b0;
+                ttb_first <= 1'b0;
+                ttb_time  <= 16'd0;
+            end else if (ttb_hit) begin
+                ttb_time  <= ttb_stamp;
+                ttb_first <= (ttb_stamp == 16'd0);
+                ttb_det   <= 1'b1;
+                ttb_lat   <= 1'b1;
+                ttb_run   <= 1'b0;
+            end else if (ttb_run && !strobe) begin
+                // prog_en fell: one more cycle lets a detect from the last pulse cycle through the synchronizer
+                if (ttb_drain) begin
+                    ttb_time <= ttb_cnt[15:0] - 16'd1;              // the pulse length in clk cycles
+                    ttb_cens <= 1'b1;
+                    ttb_lat  <= 1'b1;
+                    ttb_run  <= 1'b0;
+                end else begin
+                    ttb_drain <= 1'b1;
+                end
+            end
+            if (ttb_run && !ttb_lat) ttb_cnt <= ttb_cnt + 17'd1;
 
             // ---- read settle ----
             if (rd_busy) begin
@@ -343,12 +417,17 @@ module af_macro_behav__antifuse_spi_regs #(
             // ---- committed register effects ----
             if (wr_row) row_r <= dat[AW-1:0];
             if (wr_col) col_r <= dat[AW-1:0];
-            if (wr_pw)  pw_r  <= dat;
+            if (wr_pw)  pw_r[7:0]  <= dat;
+            if (wr_pwh) pw_r[15:8] <= dat;
+            if (wr_ttb) begin ttb_en <= dat[0]; ttb_end_det <= dat[1]; end
             if (do_disarm) arm <= 1'b0;
             if (do_arm) begin
                 arm <= 1'b1;
                 arm_cnt <= ARM_TIMEOUT;
                 prog_done <= 1'b0;
+                ttb_run <= 1'b0;
+                ttb_det <= 1'b0; ttb_cens <= 1'b0; ttb_first <= 1'b0;
+                ttb_time <= 16'd0;
             end
             if (do_fire) begin
                 if (pump_ok) begin
@@ -379,7 +458,7 @@ module af_macro_behav__antifuse_spi_regs #(
     assign row_sel = row_r;
     assign col_sel = col_r;
     assign prog_en = strobe;
-    assign read_en = rd_busy;
+    assign read_en = rd_busy && !arm && !strobe;
     assign busy    = busy_i;
     assign pump_en = arm;
     assign miso_oe = ~cs_2;
@@ -422,6 +501,7 @@ module af_macro_behav__antifuse_digital_top #(
     output wire                 prog_en,
     output wire                 read_en,
     input  wire                 sense_in,
+    input  wire                 bd_detect,   // breakdown detect, 1 = detected (A2, #780; source pending #783)
     output wire                 busy,
     output wire                 pump_en,     // HV pump enable from sequencer ARM (#639)
     input  wire                 pump_ready   // HV pump settled indicator (#639)
@@ -447,7 +527,7 @@ module af_macro_behav__antifuse_digital_top #(
         .miso(miso), .miso_oe(miso_oe),
         .row_sel(row_sel), .col_sel(col_sel),
         .prog_en(prog_en), .read_en(read_en),
-        .sense_in(sense_in), .busy(busy),
+        .sense_in(sense_in), .bd_detect(bd_detect), .busy(busy),
         .pump_en(pump_en), .pump_ready(pump_ready)
     );
 
@@ -497,24 +577,24 @@ module antifuse_macro (
     wire        pump_en;
     reg         sense_in;
 
-    // 32 rows x 11 active Region-I columns (cols 0..10 = 352 cells)
-    reg [10:0] blown_rows [0:31];
+    // 32 rows x 32 columns (Region I + II + III = 1,024 cells)
+    reg [31:0] blown_rows [0:31];
     integer r_idx;
     initial begin
         for (r_idx = 0; r_idx < 32; r_idx = r_idx + 1) begin
-            blown_rows[r_idx] = 11'd0;
+            blown_rows[r_idx] = 32'd0;
         end
     end
 
     always @(posedge clk) begin
-        if (prog_en && (col_sel < 5'd11)) begin
-            blown_rows[row_sel][col_sel[3:0]] <= 1'b1;
+        if (prog_en) begin
+            blown_rows[row_sel][col_sel] <= 1'b1;
         end
     end
 
     always @* begin
-        if (read_en && (col_sel < 5'd11)) begin
-            sense_in = blown_rows[row_sel][col_sel[3:0]];
+        if (read_en) begin
+            sense_in = blown_rows[row_sel][col_sel];
         end else begin
             sense_in = 1'b0;
         end
@@ -540,6 +620,7 @@ module antifuse_macro (
         .prog_en    (prog_en),
         .read_en    (read_en),
         .sense_in   (sense_in),
+        .bd_detect  (1'b0),
         .busy       (busy),
         .pump_en    (pump_en),
         .pump_ready (1'b1)

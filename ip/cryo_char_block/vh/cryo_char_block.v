@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Blackbox Verilog model for cryo_char_block v1 (3048 x 1000 um, 38 non-array macros,
-// 28 boundary pins including Decision 0005 RO_READ, CUT_PATHS masking mim_454/455 + arrays).
+// Blackbox Verilog model for cryo_char_block v2 (3048 x 1700 um, all 45/45 macros,
+// 28 boundary pins including Decision 0005 RO_READ, CUT_PATHS = 0: all 386 codes active).
 (* blackbox *)
 module cryo_char_block (
 `ifdef USE_POWER_PINS

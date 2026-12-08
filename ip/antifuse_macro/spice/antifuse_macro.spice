@@ -1335,7 +1335,7 @@ Xu_row_dec__76_ u_row_dec__08_ u_row_dec__18_ u_row_dec__21_ row_onehot[1] VDD V
 Xu_row_dec__77_ u_row_dec__19_ u_row_dec__21_ row_onehot[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
 .ENDS antifuse_digital_top
 
-* --- Program/read legs (layout/demo_legs) ---
+* --- Program/read legs (shuttle poly_res=1k, 7.5 kohm ballast) ---
 .subckt program_leg PROG_EN READ_EN VDD VSS BL VPP
 MIL_MN1 IL_PENB PROG_EN VSS VSS nfet_03v3 L=0.28u W=1u
 MIL_MP1 IL_PENB PROG_EN VDD VDD pfet_03v3 L=0.28u W=2u
@@ -1356,7 +1356,7 @@ MMLSP2 PGB PG VPP VPP pfet_06v0 L=0.7u W=0.5u
 MMLSN1 PG PON VSS VSS nfet_06v0 L=0.7u W=2u
 MMLSN2 PGB PONB VSS VSS nfet_06v0 L=0.7u W=2u
 MMSW RB_TOP PG VPP VPP pfet_06v0 L=0.7u W=20u
-RRB BL RB_TOP VSS ppolyf_u_2k_6p0 W=2u L=7.5u R=7500 A=15 P=19
+RRB BL RB_TOP VSS ppolyf_u_1k_6p0 W=2u L=15u R=7500 A=30 P=34
 .ends
 .subckt read_leg PROG_EN READ_EN VCLAMP IREF VDD VSS BL SENSE RDATA
 MIL_MN1 IL_PENB PROG_EN VSS VSS nfet_03v3 L=0.28u W=1u
@@ -1387,7 +1387,7 @@ XPG PROG_EN READ_EN VDD VSS BLG_I VPP program_leg
 XRD PROG_EN READ_EN VCLAMP IREF VDD VSS BLG_I SENSE RDATA read_leg
 .ends
 
-* --- Selected array macro (array_region_i_addressed) ---
+* --- Selected array macro (array_32x32) ---
 * LVS reference for layout/cell_candidate1/cell_candidate1.gds.
 * Derived from design/netlists/cell_candidate1.spice (do not edit that file):
 * same subcircuit, same device models and connectivity, with the subcircuit's
@@ -1782,6 +1782,1057 @@ Xc_31_8 BL_8 WL_31_I PL_31_I VSS cell_candidate1_A2x_G2x
 Xc_31_9 BL_9 WL_31_I PL_31_I VSS cell_candidate1_A2x_Gmin
 Xc_31_10 BL_10 WL_31_I PL_31_I VSS cell_candidate1_Amin_G2x
 .ends
+* LVS reference for layout/cell_candidate2/cell_candidate2.gds.
+* Derived from design/netlists/cell_candidate2.spice (do not edit that file):
+* same subcircuit, same device models and connectivity, with the subcircuit's
+* parameters (wcap, lcap, wacc, lacc) resolved to the drawn geometry, because
+* klt lvs --reference-form subckt-call cannot carry parameter expressions.
+*
+* Two stated deviations from the schematic defaults, both forced by the drawn
+* PCell and both resolved to what is actually drawn:
+*   W=8u nf=2  the PDK nfet_10v0_asym PCell draws two gate fingers of
+*              W = 4 um sharing the centre drain stripe (it clamps any
+*              smaller w request up to 4 um), so the drawn total width is
+*              8 um, not the schematic default wacc = 25 um. The request sets
+*              options.combine_devices so klt lvs folds the two per-finger
+*              layout devices into one device of w_um = 8.0 before comparing
+*              (the gf180mcu extraction deck models nfet_10v0_asym as a mos
+*              *flavour*, not a device class, so the PCell always extracts as
+*              two plain nfet devices -- klayout-tools docs/cli/lvs.md,
+*              "gf180mcu LDMOS PCell against a single reference device").
+*              KLayout's comparer compares w_um and l_um only; nf and m are
+*              not compared, and are written here to record the drawn finger
+*              count, not as a compared assertion.
+*   capacitor  c_width/c_length resolved to the drawn 1.0 um x 0.70 um.
+.subckt cell_candidate2 BL WL PL VB
+MM1 BL WL CN VB nfet_10v0_asym L=0.60u W=8u
+CC1 CN PL cap_nmos_06v0 w=1.0u l=0.70u m=1
+.ends
+* Signed cell from design/netlists/cell_candidate2.spice at the drawn split dimensions.
+.subckt cell_candidate2_A2x_G2x BL WL PL VB
+MM1 BL WL CN VB nfet_10v0_asym L=0.60u W=16u
+CC1 CN PL cap_nmos_06v0 w=2.0u l=0.70u m=1
+.ends
+* Signed cell from design/netlists/cell_candidate2.spice at the drawn split dimensions.
+.subckt cell_candidate2_A2x_Gmin BL WL PL VB
+MM1 BL WL CN VB nfet_10v0_asym L=0.60u W=16u
+CC1 CN PL cap_nmos_06v0 w=1.0u l=0.70u m=1
+.ends
+* Signed cell from design/netlists/cell_candidate2.spice at the drawn split dimensions.
+.subckt cell_candidate2_Amin_G2x BL WL PL VB
+MM1 BL WL CN VB nfet_10v0_asym L=0.60u W=8u
+CC1 CN PL cap_nmos_06v0 w=2.0u l=0.70u m=1
+.ends
+.subckt array_region_ii BL_11 BL_12 BL_13 BL_14 BL_15 BL_16 BL_17 BL_18 BL_19 BL_20 BL_21 WL_0_II WL_1_II WL_2_II WL_3_II WL_4_II WL_5_II WL_6_II WL_7_II WL_8_II WL_9_II WL_10_II WL_11_II WL_12_II WL_13_II WL_14_II WL_15_II WL_16_II WL_17_II WL_18_II WL_19_II WL_20_II WL_21_II WL_22_II WL_23_II WL_24_II WL_25_II WL_26_II WL_27_II WL_28_II WL_29_II WL_30_II WL_31_II PL_0_II PL_1_II PL_2_II PL_3_II PL_4_II PL_5_II PL_6_II PL_7_II PL_8_II PL_9_II PL_10_II PL_11_II PL_12_II PL_13_II PL_14_II PL_15_II PL_16_II PL_17_II PL_18_II PL_19_II PL_20_II PL_21_II PL_22_II PL_23_II PL_24_II PL_25_II PL_26_II PL_27_II PL_28_II PL_29_II PL_30_II PL_31_II VSS
+Xc_0_11 BL_11 WL_0_II PL_0_II VSS cell_candidate2
+Xc_0_12 BL_12 WL_0_II PL_0_II VSS cell_candidate2_Amin_G2x
+Xc_0_13 BL_13 WL_0_II PL_0_II VSS cell_candidate2_A2x_Gmin
+Xc_0_14 BL_14 WL_0_II PL_0_II VSS cell_candidate2_A2x_G2x
+Xc_0_15 BL_15 WL_0_II PL_0_II VSS cell_candidate2
+Xc_0_16 BL_16 WL_0_II PL_0_II VSS cell_candidate2_Amin_G2x
+Xc_0_17 BL_17 WL_0_II PL_0_II VSS cell_candidate2_A2x_Gmin
+Xc_0_18 BL_18 WL_0_II PL_0_II VSS cell_candidate2_A2x_G2x
+Xc_0_19 BL_19 WL_0_II PL_0_II VSS cell_candidate2
+Xc_0_20 BL_20 WL_0_II PL_0_II VSS cell_candidate2_Amin_G2x
+Xc_0_21 BL_21 WL_0_II PL_0_II VSS cell_candidate2_A2x_Gmin
+Xc_1_11 BL_11 WL_1_II PL_1_II VSS cell_candidate2_Amin_G2x
+Xc_1_12 BL_12 WL_1_II PL_1_II VSS cell_candidate2
+Xc_1_13 BL_13 WL_1_II PL_1_II VSS cell_candidate2_A2x_G2x
+Xc_1_14 BL_14 WL_1_II PL_1_II VSS cell_candidate2_A2x_Gmin
+Xc_1_15 BL_15 WL_1_II PL_1_II VSS cell_candidate2_Amin_G2x
+Xc_1_16 BL_16 WL_1_II PL_1_II VSS cell_candidate2
+Xc_1_17 BL_17 WL_1_II PL_1_II VSS cell_candidate2_A2x_G2x
+Xc_1_18 BL_18 WL_1_II PL_1_II VSS cell_candidate2_A2x_Gmin
+Xc_1_19 BL_19 WL_1_II PL_1_II VSS cell_candidate2_Amin_G2x
+Xc_1_20 BL_20 WL_1_II PL_1_II VSS cell_candidate2
+Xc_1_21 BL_21 WL_1_II PL_1_II VSS cell_candidate2_A2x_G2x
+Xc_2_11 BL_11 WL_2_II PL_2_II VSS cell_candidate2_A2x_Gmin
+Xc_2_12 BL_12 WL_2_II PL_2_II VSS cell_candidate2_A2x_G2x
+Xc_2_13 BL_13 WL_2_II PL_2_II VSS cell_candidate2
+Xc_2_14 BL_14 WL_2_II PL_2_II VSS cell_candidate2_Amin_G2x
+Xc_2_15 BL_15 WL_2_II PL_2_II VSS cell_candidate2_A2x_Gmin
+Xc_2_16 BL_16 WL_2_II PL_2_II VSS cell_candidate2_A2x_G2x
+Xc_2_17 BL_17 WL_2_II PL_2_II VSS cell_candidate2
+Xc_2_18 BL_18 WL_2_II PL_2_II VSS cell_candidate2_Amin_G2x
+Xc_2_19 BL_19 WL_2_II PL_2_II VSS cell_candidate2_A2x_Gmin
+Xc_2_20 BL_20 WL_2_II PL_2_II VSS cell_candidate2_A2x_G2x
+Xc_2_21 BL_21 WL_2_II PL_2_II VSS cell_candidate2
+Xc_3_11 BL_11 WL_3_II PL_3_II VSS cell_candidate2_A2x_G2x
+Xc_3_12 BL_12 WL_3_II PL_3_II VSS cell_candidate2_A2x_Gmin
+Xc_3_13 BL_13 WL_3_II PL_3_II VSS cell_candidate2_Amin_G2x
+Xc_3_14 BL_14 WL_3_II PL_3_II VSS cell_candidate2
+Xc_3_15 BL_15 WL_3_II PL_3_II VSS cell_candidate2_A2x_G2x
+Xc_3_16 BL_16 WL_3_II PL_3_II VSS cell_candidate2_A2x_Gmin
+Xc_3_17 BL_17 WL_3_II PL_3_II VSS cell_candidate2_Amin_G2x
+Xc_3_18 BL_18 WL_3_II PL_3_II VSS cell_candidate2
+Xc_3_19 BL_19 WL_3_II PL_3_II VSS cell_candidate2_A2x_G2x
+Xc_3_20 BL_20 WL_3_II PL_3_II VSS cell_candidate2_A2x_Gmin
+Xc_3_21 BL_21 WL_3_II PL_3_II VSS cell_candidate2_Amin_G2x
+Xc_4_11 BL_11 WL_4_II PL_4_II VSS cell_candidate2
+Xc_4_12 BL_12 WL_4_II PL_4_II VSS cell_candidate2_Amin_G2x
+Xc_4_13 BL_13 WL_4_II PL_4_II VSS cell_candidate2_A2x_Gmin
+Xc_4_14 BL_14 WL_4_II PL_4_II VSS cell_candidate2_A2x_G2x
+Xc_4_15 BL_15 WL_4_II PL_4_II VSS cell_candidate2
+Xc_4_16 BL_16 WL_4_II PL_4_II VSS cell_candidate2_Amin_G2x
+Xc_4_17 BL_17 WL_4_II PL_4_II VSS cell_candidate2_A2x_Gmin
+Xc_4_18 BL_18 WL_4_II PL_4_II VSS cell_candidate2_A2x_G2x
+Xc_4_19 BL_19 WL_4_II PL_4_II VSS cell_candidate2
+Xc_4_20 BL_20 WL_4_II PL_4_II VSS cell_candidate2_Amin_G2x
+Xc_4_21 BL_21 WL_4_II PL_4_II VSS cell_candidate2_A2x_Gmin
+Xc_5_11 BL_11 WL_5_II PL_5_II VSS cell_candidate2_Amin_G2x
+Xc_5_12 BL_12 WL_5_II PL_5_II VSS cell_candidate2
+Xc_5_13 BL_13 WL_5_II PL_5_II VSS cell_candidate2_A2x_G2x
+Xc_5_14 BL_14 WL_5_II PL_5_II VSS cell_candidate2_A2x_Gmin
+Xc_5_15 BL_15 WL_5_II PL_5_II VSS cell_candidate2_Amin_G2x
+Xc_5_16 BL_16 WL_5_II PL_5_II VSS cell_candidate2
+Xc_5_17 BL_17 WL_5_II PL_5_II VSS cell_candidate2_A2x_G2x
+Xc_5_18 BL_18 WL_5_II PL_5_II VSS cell_candidate2_A2x_Gmin
+Xc_5_19 BL_19 WL_5_II PL_5_II VSS cell_candidate2_Amin_G2x
+Xc_5_20 BL_20 WL_5_II PL_5_II VSS cell_candidate2
+Xc_5_21 BL_21 WL_5_II PL_5_II VSS cell_candidate2_A2x_G2x
+Xc_6_11 BL_11 WL_6_II PL_6_II VSS cell_candidate2_A2x_Gmin
+Xc_6_12 BL_12 WL_6_II PL_6_II VSS cell_candidate2_A2x_G2x
+Xc_6_13 BL_13 WL_6_II PL_6_II VSS cell_candidate2
+Xc_6_14 BL_14 WL_6_II PL_6_II VSS cell_candidate2_Amin_G2x
+Xc_6_15 BL_15 WL_6_II PL_6_II VSS cell_candidate2_A2x_Gmin
+Xc_6_16 BL_16 WL_6_II PL_6_II VSS cell_candidate2_A2x_G2x
+Xc_6_17 BL_17 WL_6_II PL_6_II VSS cell_candidate2
+Xc_6_18 BL_18 WL_6_II PL_6_II VSS cell_candidate2_Amin_G2x
+Xc_6_19 BL_19 WL_6_II PL_6_II VSS cell_candidate2_A2x_Gmin
+Xc_6_20 BL_20 WL_6_II PL_6_II VSS cell_candidate2_A2x_G2x
+Xc_6_21 BL_21 WL_6_II PL_6_II VSS cell_candidate2
+Xc_7_11 BL_11 WL_7_II PL_7_II VSS cell_candidate2_A2x_G2x
+Xc_7_12 BL_12 WL_7_II PL_7_II VSS cell_candidate2_A2x_Gmin
+Xc_7_13 BL_13 WL_7_II PL_7_II VSS cell_candidate2_Amin_G2x
+Xc_7_14 BL_14 WL_7_II PL_7_II VSS cell_candidate2
+Xc_7_15 BL_15 WL_7_II PL_7_II VSS cell_candidate2_A2x_G2x
+Xc_7_16 BL_16 WL_7_II PL_7_II VSS cell_candidate2_A2x_Gmin
+Xc_7_17 BL_17 WL_7_II PL_7_II VSS cell_candidate2_Amin_G2x
+Xc_7_18 BL_18 WL_7_II PL_7_II VSS cell_candidate2
+Xc_7_19 BL_19 WL_7_II PL_7_II VSS cell_candidate2_A2x_G2x
+Xc_7_20 BL_20 WL_7_II PL_7_II VSS cell_candidate2_A2x_Gmin
+Xc_7_21 BL_21 WL_7_II PL_7_II VSS cell_candidate2_Amin_G2x
+Xc_8_11 BL_11 WL_8_II PL_8_II VSS cell_candidate2
+Xc_8_12 BL_12 WL_8_II PL_8_II VSS cell_candidate2_Amin_G2x
+Xc_8_13 BL_13 WL_8_II PL_8_II VSS cell_candidate2_A2x_Gmin
+Xc_8_14 BL_14 WL_8_II PL_8_II VSS cell_candidate2_A2x_G2x
+Xc_8_15 BL_15 WL_8_II PL_8_II VSS cell_candidate2
+Xc_8_16 BL_16 WL_8_II PL_8_II VSS cell_candidate2_Amin_G2x
+Xc_8_17 BL_17 WL_8_II PL_8_II VSS cell_candidate2_A2x_Gmin
+Xc_8_18 BL_18 WL_8_II PL_8_II VSS cell_candidate2_A2x_G2x
+Xc_8_19 BL_19 WL_8_II PL_8_II VSS cell_candidate2
+Xc_8_20 BL_20 WL_8_II PL_8_II VSS cell_candidate2_Amin_G2x
+Xc_8_21 BL_21 WL_8_II PL_8_II VSS cell_candidate2_A2x_Gmin
+Xc_9_11 BL_11 WL_9_II PL_9_II VSS cell_candidate2_Amin_G2x
+Xc_9_12 BL_12 WL_9_II PL_9_II VSS cell_candidate2
+Xc_9_13 BL_13 WL_9_II PL_9_II VSS cell_candidate2_A2x_G2x
+Xc_9_14 BL_14 WL_9_II PL_9_II VSS cell_candidate2_A2x_Gmin
+Xc_9_15 BL_15 WL_9_II PL_9_II VSS cell_candidate2_Amin_G2x
+Xc_9_16 BL_16 WL_9_II PL_9_II VSS cell_candidate2
+Xc_9_17 BL_17 WL_9_II PL_9_II VSS cell_candidate2_A2x_G2x
+Xc_9_18 BL_18 WL_9_II PL_9_II VSS cell_candidate2_A2x_Gmin
+Xc_9_19 BL_19 WL_9_II PL_9_II VSS cell_candidate2_Amin_G2x
+Xc_9_20 BL_20 WL_9_II PL_9_II VSS cell_candidate2
+Xc_9_21 BL_21 WL_9_II PL_9_II VSS cell_candidate2_A2x_G2x
+Xc_10_11 BL_11 WL_10_II PL_10_II VSS cell_candidate2_A2x_Gmin
+Xc_10_12 BL_12 WL_10_II PL_10_II VSS cell_candidate2_A2x_G2x
+Xc_10_13 BL_13 WL_10_II PL_10_II VSS cell_candidate2
+Xc_10_14 BL_14 WL_10_II PL_10_II VSS cell_candidate2_Amin_G2x
+Xc_10_15 BL_15 WL_10_II PL_10_II VSS cell_candidate2_A2x_Gmin
+Xc_10_16 BL_16 WL_10_II PL_10_II VSS cell_candidate2_A2x_G2x
+Xc_10_17 BL_17 WL_10_II PL_10_II VSS cell_candidate2
+Xc_10_18 BL_18 WL_10_II PL_10_II VSS cell_candidate2_Amin_G2x
+Xc_10_19 BL_19 WL_10_II PL_10_II VSS cell_candidate2_A2x_Gmin
+Xc_10_20 BL_20 WL_10_II PL_10_II VSS cell_candidate2_A2x_G2x
+Xc_10_21 BL_21 WL_10_II PL_10_II VSS cell_candidate2
+Xc_11_11 BL_11 WL_11_II PL_11_II VSS cell_candidate2_A2x_G2x
+Xc_11_12 BL_12 WL_11_II PL_11_II VSS cell_candidate2_A2x_Gmin
+Xc_11_13 BL_13 WL_11_II PL_11_II VSS cell_candidate2_Amin_G2x
+Xc_11_14 BL_14 WL_11_II PL_11_II VSS cell_candidate2
+Xc_11_15 BL_15 WL_11_II PL_11_II VSS cell_candidate2_A2x_G2x
+Xc_11_16 BL_16 WL_11_II PL_11_II VSS cell_candidate2_A2x_Gmin
+Xc_11_17 BL_17 WL_11_II PL_11_II VSS cell_candidate2_Amin_G2x
+Xc_11_18 BL_18 WL_11_II PL_11_II VSS cell_candidate2
+Xc_11_19 BL_19 WL_11_II PL_11_II VSS cell_candidate2_A2x_G2x
+Xc_11_20 BL_20 WL_11_II PL_11_II VSS cell_candidate2_A2x_Gmin
+Xc_11_21 BL_21 WL_11_II PL_11_II VSS cell_candidate2_Amin_G2x
+Xc_12_11 BL_11 WL_12_II PL_12_II VSS cell_candidate2
+Xc_12_12 BL_12 WL_12_II PL_12_II VSS cell_candidate2_Amin_G2x
+Xc_12_13 BL_13 WL_12_II PL_12_II VSS cell_candidate2_A2x_Gmin
+Xc_12_14 BL_14 WL_12_II PL_12_II VSS cell_candidate2_A2x_G2x
+Xc_12_15 BL_15 WL_12_II PL_12_II VSS cell_candidate2
+Xc_12_16 BL_16 WL_12_II PL_12_II VSS cell_candidate2_Amin_G2x
+Xc_12_17 BL_17 WL_12_II PL_12_II VSS cell_candidate2_A2x_Gmin
+Xc_12_18 BL_18 WL_12_II PL_12_II VSS cell_candidate2_A2x_G2x
+Xc_12_19 BL_19 WL_12_II PL_12_II VSS cell_candidate2
+Xc_12_20 BL_20 WL_12_II PL_12_II VSS cell_candidate2_Amin_G2x
+Xc_12_21 BL_21 WL_12_II PL_12_II VSS cell_candidate2_A2x_Gmin
+Xc_13_11 BL_11 WL_13_II PL_13_II VSS cell_candidate2_Amin_G2x
+Xc_13_12 BL_12 WL_13_II PL_13_II VSS cell_candidate2
+Xc_13_13 BL_13 WL_13_II PL_13_II VSS cell_candidate2_A2x_G2x
+Xc_13_14 BL_14 WL_13_II PL_13_II VSS cell_candidate2_A2x_Gmin
+Xc_13_15 BL_15 WL_13_II PL_13_II VSS cell_candidate2_Amin_G2x
+Xc_13_16 BL_16 WL_13_II PL_13_II VSS cell_candidate2
+Xc_13_17 BL_17 WL_13_II PL_13_II VSS cell_candidate2_A2x_G2x
+Xc_13_18 BL_18 WL_13_II PL_13_II VSS cell_candidate2_A2x_Gmin
+Xc_13_19 BL_19 WL_13_II PL_13_II VSS cell_candidate2_Amin_G2x
+Xc_13_20 BL_20 WL_13_II PL_13_II VSS cell_candidate2
+Xc_13_21 BL_21 WL_13_II PL_13_II VSS cell_candidate2_A2x_G2x
+Xc_14_11 BL_11 WL_14_II PL_14_II VSS cell_candidate2_A2x_Gmin
+Xc_14_12 BL_12 WL_14_II PL_14_II VSS cell_candidate2_A2x_G2x
+Xc_14_13 BL_13 WL_14_II PL_14_II VSS cell_candidate2
+Xc_14_14 BL_14 WL_14_II PL_14_II VSS cell_candidate2_Amin_G2x
+Xc_14_15 BL_15 WL_14_II PL_14_II VSS cell_candidate2_A2x_Gmin
+Xc_14_16 BL_16 WL_14_II PL_14_II VSS cell_candidate2_A2x_G2x
+Xc_14_17 BL_17 WL_14_II PL_14_II VSS cell_candidate2
+Xc_14_18 BL_18 WL_14_II PL_14_II VSS cell_candidate2_Amin_G2x
+Xc_14_19 BL_19 WL_14_II PL_14_II VSS cell_candidate2_A2x_Gmin
+Xc_14_20 BL_20 WL_14_II PL_14_II VSS cell_candidate2_A2x_G2x
+Xc_14_21 BL_21 WL_14_II PL_14_II VSS cell_candidate2
+Xc_15_11 BL_11 WL_15_II PL_15_II VSS cell_candidate2_A2x_G2x
+Xc_15_12 BL_12 WL_15_II PL_15_II VSS cell_candidate2_A2x_Gmin
+Xc_15_13 BL_13 WL_15_II PL_15_II VSS cell_candidate2_Amin_G2x
+Xc_15_14 BL_14 WL_15_II PL_15_II VSS cell_candidate2
+Xc_15_15 BL_15 WL_15_II PL_15_II VSS cell_candidate2_A2x_G2x
+Xc_15_16 BL_16 WL_15_II PL_15_II VSS cell_candidate2_A2x_Gmin
+Xc_15_17 BL_17 WL_15_II PL_15_II VSS cell_candidate2_Amin_G2x
+Xc_15_18 BL_18 WL_15_II PL_15_II VSS cell_candidate2
+Xc_15_19 BL_19 WL_15_II PL_15_II VSS cell_candidate2_A2x_G2x
+Xc_15_20 BL_20 WL_15_II PL_15_II VSS cell_candidate2_A2x_Gmin
+Xc_15_21 BL_21 WL_15_II PL_15_II VSS cell_candidate2_Amin_G2x
+Xc_16_11 BL_11 WL_16_II PL_16_II VSS cell_candidate2
+Xc_16_12 BL_12 WL_16_II PL_16_II VSS cell_candidate2_Amin_G2x
+Xc_16_13 BL_13 WL_16_II PL_16_II VSS cell_candidate2_A2x_Gmin
+Xc_16_14 BL_14 WL_16_II PL_16_II VSS cell_candidate2_A2x_G2x
+Xc_16_15 BL_15 WL_16_II PL_16_II VSS cell_candidate2
+Xc_16_16 BL_16 WL_16_II PL_16_II VSS cell_candidate2_Amin_G2x
+Xc_16_17 BL_17 WL_16_II PL_16_II VSS cell_candidate2_A2x_Gmin
+Xc_16_18 BL_18 WL_16_II PL_16_II VSS cell_candidate2_A2x_G2x
+Xc_16_19 BL_19 WL_16_II PL_16_II VSS cell_candidate2
+Xc_16_20 BL_20 WL_16_II PL_16_II VSS cell_candidate2_Amin_G2x
+Xc_16_21 BL_21 WL_16_II PL_16_II VSS cell_candidate2_A2x_Gmin
+Xc_17_11 BL_11 WL_17_II PL_17_II VSS cell_candidate2_Amin_G2x
+Xc_17_12 BL_12 WL_17_II PL_17_II VSS cell_candidate2
+Xc_17_13 BL_13 WL_17_II PL_17_II VSS cell_candidate2_A2x_G2x
+Xc_17_14 BL_14 WL_17_II PL_17_II VSS cell_candidate2_A2x_Gmin
+Xc_17_15 BL_15 WL_17_II PL_17_II VSS cell_candidate2_Amin_G2x
+Xc_17_16 BL_16 WL_17_II PL_17_II VSS cell_candidate2
+Xc_17_17 BL_17 WL_17_II PL_17_II VSS cell_candidate2_A2x_G2x
+Xc_17_18 BL_18 WL_17_II PL_17_II VSS cell_candidate2_A2x_Gmin
+Xc_17_19 BL_19 WL_17_II PL_17_II VSS cell_candidate2_Amin_G2x
+Xc_17_20 BL_20 WL_17_II PL_17_II VSS cell_candidate2
+Xc_17_21 BL_21 WL_17_II PL_17_II VSS cell_candidate2_A2x_G2x
+Xc_18_11 BL_11 WL_18_II PL_18_II VSS cell_candidate2_A2x_Gmin
+Xc_18_12 BL_12 WL_18_II PL_18_II VSS cell_candidate2_A2x_G2x
+Xc_18_13 BL_13 WL_18_II PL_18_II VSS cell_candidate2
+Xc_18_14 BL_14 WL_18_II PL_18_II VSS cell_candidate2_Amin_G2x
+Xc_18_15 BL_15 WL_18_II PL_18_II VSS cell_candidate2_A2x_Gmin
+Xc_18_16 BL_16 WL_18_II PL_18_II VSS cell_candidate2_A2x_G2x
+Xc_18_17 BL_17 WL_18_II PL_18_II VSS cell_candidate2
+Xc_18_18 BL_18 WL_18_II PL_18_II VSS cell_candidate2_Amin_G2x
+Xc_18_19 BL_19 WL_18_II PL_18_II VSS cell_candidate2_A2x_Gmin
+Xc_18_20 BL_20 WL_18_II PL_18_II VSS cell_candidate2_A2x_G2x
+Xc_18_21 BL_21 WL_18_II PL_18_II VSS cell_candidate2
+Xc_19_11 BL_11 WL_19_II PL_19_II VSS cell_candidate2_A2x_G2x
+Xc_19_12 BL_12 WL_19_II PL_19_II VSS cell_candidate2_A2x_Gmin
+Xc_19_13 BL_13 WL_19_II PL_19_II VSS cell_candidate2_Amin_G2x
+Xc_19_14 BL_14 WL_19_II PL_19_II VSS cell_candidate2
+Xc_19_15 BL_15 WL_19_II PL_19_II VSS cell_candidate2_A2x_G2x
+Xc_19_16 BL_16 WL_19_II PL_19_II VSS cell_candidate2_A2x_Gmin
+Xc_19_17 BL_17 WL_19_II PL_19_II VSS cell_candidate2_Amin_G2x
+Xc_19_18 BL_18 WL_19_II PL_19_II VSS cell_candidate2
+Xc_19_19 BL_19 WL_19_II PL_19_II VSS cell_candidate2_A2x_G2x
+Xc_19_20 BL_20 WL_19_II PL_19_II VSS cell_candidate2_A2x_Gmin
+Xc_19_21 BL_21 WL_19_II PL_19_II VSS cell_candidate2_Amin_G2x
+Xc_20_11 BL_11 WL_20_II PL_20_II VSS cell_candidate2
+Xc_20_12 BL_12 WL_20_II PL_20_II VSS cell_candidate2_Amin_G2x
+Xc_20_13 BL_13 WL_20_II PL_20_II VSS cell_candidate2_A2x_Gmin
+Xc_20_14 BL_14 WL_20_II PL_20_II VSS cell_candidate2_A2x_G2x
+Xc_20_15 BL_15 WL_20_II PL_20_II VSS cell_candidate2
+Xc_20_16 BL_16 WL_20_II PL_20_II VSS cell_candidate2_Amin_G2x
+Xc_20_17 BL_17 WL_20_II PL_20_II VSS cell_candidate2_A2x_Gmin
+Xc_20_18 BL_18 WL_20_II PL_20_II VSS cell_candidate2_A2x_G2x
+Xc_20_19 BL_19 WL_20_II PL_20_II VSS cell_candidate2
+Xc_20_20 BL_20 WL_20_II PL_20_II VSS cell_candidate2_Amin_G2x
+Xc_20_21 BL_21 WL_20_II PL_20_II VSS cell_candidate2_A2x_Gmin
+Xc_21_11 BL_11 WL_21_II PL_21_II VSS cell_candidate2_Amin_G2x
+Xc_21_12 BL_12 WL_21_II PL_21_II VSS cell_candidate2
+Xc_21_13 BL_13 WL_21_II PL_21_II VSS cell_candidate2_A2x_G2x
+Xc_21_14 BL_14 WL_21_II PL_21_II VSS cell_candidate2_A2x_Gmin
+Xc_21_15 BL_15 WL_21_II PL_21_II VSS cell_candidate2_Amin_G2x
+Xc_21_16 BL_16 WL_21_II PL_21_II VSS cell_candidate2
+Xc_21_17 BL_17 WL_21_II PL_21_II VSS cell_candidate2_A2x_G2x
+Xc_21_18 BL_18 WL_21_II PL_21_II VSS cell_candidate2_A2x_Gmin
+Xc_21_19 BL_19 WL_21_II PL_21_II VSS cell_candidate2_Amin_G2x
+Xc_21_20 BL_20 WL_21_II PL_21_II VSS cell_candidate2
+Xc_21_21 BL_21 WL_21_II PL_21_II VSS cell_candidate2_A2x_G2x
+Xc_22_11 BL_11 WL_22_II PL_22_II VSS cell_candidate2_A2x_Gmin
+Xc_22_12 BL_12 WL_22_II PL_22_II VSS cell_candidate2_A2x_G2x
+Xc_22_13 BL_13 WL_22_II PL_22_II VSS cell_candidate2
+Xc_22_14 BL_14 WL_22_II PL_22_II VSS cell_candidate2_Amin_G2x
+Xc_22_15 BL_15 WL_22_II PL_22_II VSS cell_candidate2_A2x_Gmin
+Xc_22_16 BL_16 WL_22_II PL_22_II VSS cell_candidate2_A2x_G2x
+Xc_22_17 BL_17 WL_22_II PL_22_II VSS cell_candidate2
+Xc_22_18 BL_18 WL_22_II PL_22_II VSS cell_candidate2_Amin_G2x
+Xc_22_19 BL_19 WL_22_II PL_22_II VSS cell_candidate2_A2x_Gmin
+Xc_22_20 BL_20 WL_22_II PL_22_II VSS cell_candidate2_A2x_G2x
+Xc_22_21 BL_21 WL_22_II PL_22_II VSS cell_candidate2
+Xc_23_11 BL_11 WL_23_II PL_23_II VSS cell_candidate2_A2x_G2x
+Xc_23_12 BL_12 WL_23_II PL_23_II VSS cell_candidate2_A2x_Gmin
+Xc_23_13 BL_13 WL_23_II PL_23_II VSS cell_candidate2_Amin_G2x
+Xc_23_14 BL_14 WL_23_II PL_23_II VSS cell_candidate2
+Xc_23_15 BL_15 WL_23_II PL_23_II VSS cell_candidate2_A2x_G2x
+Xc_23_16 BL_16 WL_23_II PL_23_II VSS cell_candidate2_A2x_Gmin
+Xc_23_17 BL_17 WL_23_II PL_23_II VSS cell_candidate2_Amin_G2x
+Xc_23_18 BL_18 WL_23_II PL_23_II VSS cell_candidate2
+Xc_23_19 BL_19 WL_23_II PL_23_II VSS cell_candidate2_A2x_G2x
+Xc_23_20 BL_20 WL_23_II PL_23_II VSS cell_candidate2_A2x_Gmin
+Xc_23_21 BL_21 WL_23_II PL_23_II VSS cell_candidate2_Amin_G2x
+Xc_24_11 BL_11 WL_24_II PL_24_II VSS cell_candidate2
+Xc_24_12 BL_12 WL_24_II PL_24_II VSS cell_candidate2_Amin_G2x
+Xc_24_13 BL_13 WL_24_II PL_24_II VSS cell_candidate2_A2x_Gmin
+Xc_24_14 BL_14 WL_24_II PL_24_II VSS cell_candidate2_A2x_G2x
+Xc_24_15 BL_15 WL_24_II PL_24_II VSS cell_candidate2
+Xc_24_16 BL_16 WL_24_II PL_24_II VSS cell_candidate2_Amin_G2x
+Xc_24_17 BL_17 WL_24_II PL_24_II VSS cell_candidate2_A2x_Gmin
+Xc_24_18 BL_18 WL_24_II PL_24_II VSS cell_candidate2_A2x_G2x
+Xc_24_19 BL_19 WL_24_II PL_24_II VSS cell_candidate2
+Xc_24_20 BL_20 WL_24_II PL_24_II VSS cell_candidate2_Amin_G2x
+Xc_24_21 BL_21 WL_24_II PL_24_II VSS cell_candidate2_A2x_Gmin
+Xc_25_11 BL_11 WL_25_II PL_25_II VSS cell_candidate2_Amin_G2x
+Xc_25_12 BL_12 WL_25_II PL_25_II VSS cell_candidate2
+Xc_25_13 BL_13 WL_25_II PL_25_II VSS cell_candidate2_A2x_G2x
+Xc_25_14 BL_14 WL_25_II PL_25_II VSS cell_candidate2_A2x_Gmin
+Xc_25_15 BL_15 WL_25_II PL_25_II VSS cell_candidate2_Amin_G2x
+Xc_25_16 BL_16 WL_25_II PL_25_II VSS cell_candidate2
+Xc_25_17 BL_17 WL_25_II PL_25_II VSS cell_candidate2_A2x_G2x
+Xc_25_18 BL_18 WL_25_II PL_25_II VSS cell_candidate2_A2x_Gmin
+Xc_25_19 BL_19 WL_25_II PL_25_II VSS cell_candidate2_Amin_G2x
+Xc_25_20 BL_20 WL_25_II PL_25_II VSS cell_candidate2
+Xc_25_21 BL_21 WL_25_II PL_25_II VSS cell_candidate2_A2x_G2x
+Xc_26_11 BL_11 WL_26_II PL_26_II VSS cell_candidate2_A2x_Gmin
+Xc_26_12 BL_12 WL_26_II PL_26_II VSS cell_candidate2_A2x_G2x
+Xc_26_13 BL_13 WL_26_II PL_26_II VSS cell_candidate2
+Xc_26_14 BL_14 WL_26_II PL_26_II VSS cell_candidate2_Amin_G2x
+Xc_26_15 BL_15 WL_26_II PL_26_II VSS cell_candidate2_A2x_Gmin
+Xc_26_16 BL_16 WL_26_II PL_26_II VSS cell_candidate2_A2x_G2x
+Xc_26_17 BL_17 WL_26_II PL_26_II VSS cell_candidate2
+Xc_26_18 BL_18 WL_26_II PL_26_II VSS cell_candidate2_Amin_G2x
+Xc_26_19 BL_19 WL_26_II PL_26_II VSS cell_candidate2_A2x_Gmin
+Xc_26_20 BL_20 WL_26_II PL_26_II VSS cell_candidate2_A2x_G2x
+Xc_26_21 BL_21 WL_26_II PL_26_II VSS cell_candidate2
+Xc_27_11 BL_11 WL_27_II PL_27_II VSS cell_candidate2_A2x_G2x
+Xc_27_12 BL_12 WL_27_II PL_27_II VSS cell_candidate2_A2x_Gmin
+Xc_27_13 BL_13 WL_27_II PL_27_II VSS cell_candidate2_Amin_G2x
+Xc_27_14 BL_14 WL_27_II PL_27_II VSS cell_candidate2
+Xc_27_15 BL_15 WL_27_II PL_27_II VSS cell_candidate2_A2x_G2x
+Xc_27_16 BL_16 WL_27_II PL_27_II VSS cell_candidate2_A2x_Gmin
+Xc_27_17 BL_17 WL_27_II PL_27_II VSS cell_candidate2_Amin_G2x
+Xc_27_18 BL_18 WL_27_II PL_27_II VSS cell_candidate2
+Xc_27_19 BL_19 WL_27_II PL_27_II VSS cell_candidate2_A2x_G2x
+Xc_27_20 BL_20 WL_27_II PL_27_II VSS cell_candidate2_A2x_Gmin
+Xc_27_21 BL_21 WL_27_II PL_27_II VSS cell_candidate2_Amin_G2x
+Xc_28_11 BL_11 WL_28_II PL_28_II VSS cell_candidate2
+Xc_28_12 BL_12 WL_28_II PL_28_II VSS cell_candidate2_Amin_G2x
+Xc_28_13 BL_13 WL_28_II PL_28_II VSS cell_candidate2_A2x_Gmin
+Xc_28_14 BL_14 WL_28_II PL_28_II VSS cell_candidate2_A2x_G2x
+Xc_28_15 BL_15 WL_28_II PL_28_II VSS cell_candidate2
+Xc_28_16 BL_16 WL_28_II PL_28_II VSS cell_candidate2_Amin_G2x
+Xc_28_17 BL_17 WL_28_II PL_28_II VSS cell_candidate2_A2x_Gmin
+Xc_28_18 BL_18 WL_28_II PL_28_II VSS cell_candidate2_A2x_G2x
+Xc_28_19 BL_19 WL_28_II PL_28_II VSS cell_candidate2
+Xc_28_20 BL_20 WL_28_II PL_28_II VSS cell_candidate2_Amin_G2x
+Xc_28_21 BL_21 WL_28_II PL_28_II VSS cell_candidate2_A2x_Gmin
+Xc_29_11 BL_11 WL_29_II PL_29_II VSS cell_candidate2_Amin_G2x
+Xc_29_12 BL_12 WL_29_II PL_29_II VSS cell_candidate2
+Xc_29_13 BL_13 WL_29_II PL_29_II VSS cell_candidate2_A2x_G2x
+Xc_29_14 BL_14 WL_29_II PL_29_II VSS cell_candidate2_A2x_Gmin
+Xc_29_15 BL_15 WL_29_II PL_29_II VSS cell_candidate2_Amin_G2x
+Xc_29_16 BL_16 WL_29_II PL_29_II VSS cell_candidate2
+Xc_29_17 BL_17 WL_29_II PL_29_II VSS cell_candidate2_A2x_G2x
+Xc_29_18 BL_18 WL_29_II PL_29_II VSS cell_candidate2_A2x_Gmin
+Xc_29_19 BL_19 WL_29_II PL_29_II VSS cell_candidate2_Amin_G2x
+Xc_29_20 BL_20 WL_29_II PL_29_II VSS cell_candidate2
+Xc_29_21 BL_21 WL_29_II PL_29_II VSS cell_candidate2_A2x_G2x
+Xc_30_11 BL_11 WL_30_II PL_30_II VSS cell_candidate2_A2x_Gmin
+Xc_30_12 BL_12 WL_30_II PL_30_II VSS cell_candidate2_A2x_G2x
+Xc_30_13 BL_13 WL_30_II PL_30_II VSS cell_candidate2
+Xc_30_14 BL_14 WL_30_II PL_30_II VSS cell_candidate2_Amin_G2x
+Xc_30_15 BL_15 WL_30_II PL_30_II VSS cell_candidate2_A2x_Gmin
+Xc_30_16 BL_16 WL_30_II PL_30_II VSS cell_candidate2_A2x_G2x
+Xc_30_17 BL_17 WL_30_II PL_30_II VSS cell_candidate2
+Xc_30_18 BL_18 WL_30_II PL_30_II VSS cell_candidate2_Amin_G2x
+Xc_30_19 BL_19 WL_30_II PL_30_II VSS cell_candidate2_A2x_Gmin
+Xc_30_20 BL_20 WL_30_II PL_30_II VSS cell_candidate2_A2x_G2x
+Xc_30_21 BL_21 WL_30_II PL_30_II VSS cell_candidate2
+Xc_31_11 BL_11 WL_31_II PL_31_II VSS cell_candidate2_A2x_G2x
+Xc_31_12 BL_12 WL_31_II PL_31_II VSS cell_candidate2_A2x_Gmin
+Xc_31_13 BL_13 WL_31_II PL_31_II VSS cell_candidate2_Amin_G2x
+Xc_31_14 BL_14 WL_31_II PL_31_II VSS cell_candidate2
+Xc_31_15 BL_15 WL_31_II PL_31_II VSS cell_candidate2_A2x_G2x
+Xc_31_16 BL_16 WL_31_II PL_31_II VSS cell_candidate2_A2x_Gmin
+Xc_31_17 BL_17 WL_31_II PL_31_II VSS cell_candidate2_Amin_G2x
+Xc_31_18 BL_18 WL_31_II PL_31_II VSS cell_candidate2
+Xc_31_19 BL_19 WL_31_II PL_31_II VSS cell_candidate2_A2x_G2x
+Xc_31_20 BL_20 WL_31_II PL_31_II VSS cell_candidate2_A2x_Gmin
+Xc_31_21 BL_21 WL_31_II PL_31_II VSS cell_candidate2_Amin_G2x
+.ends
+* LVS reference for layout/cell_candidate3/cell_candidate3.gds.
+* Derived from design/netlists/cell_candidate3.spice (do not edit that file):
+* same subcircuit, same device models and connectivity, with the subcircuit's
+* parameters (wcap, lcap, wacc, lacc) resolved to the drawn Minimum x Minimum
+* geometry point, because klt lvs --reference-form subckt-call cannot carry
+* parameter expressions. Only literal geometry differs from the source netlist.
+* Drawn Region III split from design/netlists/cell_candidate3.spice.
+* Drawn Region III split from design/netlists/cell_candidate3.spice.
+* LVS reference for layout/cell_candidate3_Amin_G2x/cell_candidate3_Amin_G2x.gds.
+* Derived from design/netlists/cell_candidate3.spice (do not edit that file):
+* same subcircuit, same device models and connectivity, with the subcircuit's
+* parameters (wcap, lcap, wacc, lacc) resolved to the drawn access Minimum x capacitor 2x
+* geometry point, because klt lvs --reference-form subckt-call cannot carry
+* parameter expressions. Only literal geometry differs from the source netlist.
+.subckt array_region_iii BL_22 BL_23 BL_24 BL_25 BL_26 BL_27 BL_28 BL_29 BL_30 BL_31 WL_0_III WL_1_III WL_2_III WL_3_III WL_4_III WL_5_III WL_6_III WL_7_III WL_8_III WL_9_III WL_10_III WL_11_III WL_12_III WL_13_III WL_14_III WL_15_III WL_16_III WL_17_III WL_18_III WL_19_III WL_20_III WL_21_III WL_22_III WL_23_III WL_24_III WL_25_III WL_26_III WL_27_III WL_28_III WL_29_III WL_30_III WL_31_III PL_0_III PL_1_III PL_2_III PL_3_III PL_4_III PL_5_III PL_6_III PL_7_III PL_8_III PL_9_III PL_10_III PL_11_III PL_12_III PL_13_III PL_14_III PL_15_III PL_16_III PL_17_III PL_18_III PL_19_III PL_20_III PL_21_III PL_22_III PL_23_III PL_24_III PL_25_III PL_26_III PL_27_III PL_28_III PL_29_III PL_30_III PL_31_III VDDH_III
+MM_c_0_22 cn_c_0_22 WL_0_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_0_22 cn_c_0_22 PL_0_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_0_23 cn_c_0_23 WL_0_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_0_23 cn_c_0_23 PL_0_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_0_24 cn_c_0_24 WL_0_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_0_24 cn_c_0_24 PL_0_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_0_25 cn_c_0_25 WL_0_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_0_25 cn_c_0_25 PL_0_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_0_26 cn_c_0_26 WL_0_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_0_26 cn_c_0_26 PL_0_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_0_27 cn_c_0_27 WL_0_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_0_27 cn_c_0_27 PL_0_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_0_28 cn_c_0_28 WL_0_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_0_28 cn_c_0_28 PL_0_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_0_29 cn_c_0_29 WL_0_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_0_29 cn_c_0_29 PL_0_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_0_30 cn_c_0_30 WL_0_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_0_30 cn_c_0_30 PL_0_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_0_31 cn_c_0_31 WL_0_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_0_31 cn_c_0_31 PL_0_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_1_22 cn_c_1_22 WL_1_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_1_22 cn_c_1_22 PL_1_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_1_23 cn_c_1_23 WL_1_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_1_23 cn_c_1_23 PL_1_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_1_24 cn_c_1_24 WL_1_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_1_24 cn_c_1_24 PL_1_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_1_25 cn_c_1_25 WL_1_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_1_25 cn_c_1_25 PL_1_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_1_26 cn_c_1_26 WL_1_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_1_26 cn_c_1_26 PL_1_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_1_27 cn_c_1_27 WL_1_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_1_27 cn_c_1_27 PL_1_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_1_28 cn_c_1_28 WL_1_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_1_28 cn_c_1_28 PL_1_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_1_29 cn_c_1_29 WL_1_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_1_29 cn_c_1_29 PL_1_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_1_30 cn_c_1_30 WL_1_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_1_30 cn_c_1_30 PL_1_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_1_31 cn_c_1_31 WL_1_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_1_31 cn_c_1_31 PL_1_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_2_22 cn_c_2_22 WL_2_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_2_22 cn_c_2_22 PL_2_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_2_23 cn_c_2_23 WL_2_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_2_23 cn_c_2_23 PL_2_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_2_24 cn_c_2_24 WL_2_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_2_24 cn_c_2_24 PL_2_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_2_25 cn_c_2_25 WL_2_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_2_25 cn_c_2_25 PL_2_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_2_26 cn_c_2_26 WL_2_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_2_26 cn_c_2_26 PL_2_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_2_27 cn_c_2_27 WL_2_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_2_27 cn_c_2_27 PL_2_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_2_28 cn_c_2_28 WL_2_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_2_28 cn_c_2_28 PL_2_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_2_29 cn_c_2_29 WL_2_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_2_29 cn_c_2_29 PL_2_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_2_30 cn_c_2_30 WL_2_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_2_30 cn_c_2_30 PL_2_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_2_31 cn_c_2_31 WL_2_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_2_31 cn_c_2_31 PL_2_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_3_22 cn_c_3_22 WL_3_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_3_22 cn_c_3_22 PL_3_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_3_23 cn_c_3_23 WL_3_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_3_23 cn_c_3_23 PL_3_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_3_24 cn_c_3_24 WL_3_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_3_24 cn_c_3_24 PL_3_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_3_25 cn_c_3_25 WL_3_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_3_25 cn_c_3_25 PL_3_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_3_26 cn_c_3_26 WL_3_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_3_26 cn_c_3_26 PL_3_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_3_27 cn_c_3_27 WL_3_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_3_27 cn_c_3_27 PL_3_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_3_28 cn_c_3_28 WL_3_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_3_28 cn_c_3_28 PL_3_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_3_29 cn_c_3_29 WL_3_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_3_29 cn_c_3_29 PL_3_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_3_30 cn_c_3_30 WL_3_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_3_30 cn_c_3_30 PL_3_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_3_31 cn_c_3_31 WL_3_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_3_31 cn_c_3_31 PL_3_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_4_22 cn_c_4_22 WL_4_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_4_22 cn_c_4_22 PL_4_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_4_23 cn_c_4_23 WL_4_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_4_23 cn_c_4_23 PL_4_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_4_24 cn_c_4_24 WL_4_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_4_24 cn_c_4_24 PL_4_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_4_25 cn_c_4_25 WL_4_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_4_25 cn_c_4_25 PL_4_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_4_26 cn_c_4_26 WL_4_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_4_26 cn_c_4_26 PL_4_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_4_27 cn_c_4_27 WL_4_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_4_27 cn_c_4_27 PL_4_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_4_28 cn_c_4_28 WL_4_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_4_28 cn_c_4_28 PL_4_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_4_29 cn_c_4_29 WL_4_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_4_29 cn_c_4_29 PL_4_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_4_30 cn_c_4_30 WL_4_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_4_30 cn_c_4_30 PL_4_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_4_31 cn_c_4_31 WL_4_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_4_31 cn_c_4_31 PL_4_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_5_22 cn_c_5_22 WL_5_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_5_22 cn_c_5_22 PL_5_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_5_23 cn_c_5_23 WL_5_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_5_23 cn_c_5_23 PL_5_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_5_24 cn_c_5_24 WL_5_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_5_24 cn_c_5_24 PL_5_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_5_25 cn_c_5_25 WL_5_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_5_25 cn_c_5_25 PL_5_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_5_26 cn_c_5_26 WL_5_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_5_26 cn_c_5_26 PL_5_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_5_27 cn_c_5_27 WL_5_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_5_27 cn_c_5_27 PL_5_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_5_28 cn_c_5_28 WL_5_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_5_28 cn_c_5_28 PL_5_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_5_29 cn_c_5_29 WL_5_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_5_29 cn_c_5_29 PL_5_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_5_30 cn_c_5_30 WL_5_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_5_30 cn_c_5_30 PL_5_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_5_31 cn_c_5_31 WL_5_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_5_31 cn_c_5_31 PL_5_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_6_22 cn_c_6_22 WL_6_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_6_22 cn_c_6_22 PL_6_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_6_23 cn_c_6_23 WL_6_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_6_23 cn_c_6_23 PL_6_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_6_24 cn_c_6_24 WL_6_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_6_24 cn_c_6_24 PL_6_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_6_25 cn_c_6_25 WL_6_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_6_25 cn_c_6_25 PL_6_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_6_26 cn_c_6_26 WL_6_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_6_26 cn_c_6_26 PL_6_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_6_27 cn_c_6_27 WL_6_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_6_27 cn_c_6_27 PL_6_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_6_28 cn_c_6_28 WL_6_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_6_28 cn_c_6_28 PL_6_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_6_29 cn_c_6_29 WL_6_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_6_29 cn_c_6_29 PL_6_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_6_30 cn_c_6_30 WL_6_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_6_30 cn_c_6_30 PL_6_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_6_31 cn_c_6_31 WL_6_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_6_31 cn_c_6_31 PL_6_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_7_22 cn_c_7_22 WL_7_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_7_22 cn_c_7_22 PL_7_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_7_23 cn_c_7_23 WL_7_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_7_23 cn_c_7_23 PL_7_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_7_24 cn_c_7_24 WL_7_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_7_24 cn_c_7_24 PL_7_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_7_25 cn_c_7_25 WL_7_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_7_25 cn_c_7_25 PL_7_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_7_26 cn_c_7_26 WL_7_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_7_26 cn_c_7_26 PL_7_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_7_27 cn_c_7_27 WL_7_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_7_27 cn_c_7_27 PL_7_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_7_28 cn_c_7_28 WL_7_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_7_28 cn_c_7_28 PL_7_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_7_29 cn_c_7_29 WL_7_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_7_29 cn_c_7_29 PL_7_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_7_30 cn_c_7_30 WL_7_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_7_30 cn_c_7_30 PL_7_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_7_31 cn_c_7_31 WL_7_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_7_31 cn_c_7_31 PL_7_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_8_22 cn_c_8_22 WL_8_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_8_22 cn_c_8_22 PL_8_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_8_23 cn_c_8_23 WL_8_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_8_23 cn_c_8_23 PL_8_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_8_24 cn_c_8_24 WL_8_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_8_24 cn_c_8_24 PL_8_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_8_25 cn_c_8_25 WL_8_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_8_25 cn_c_8_25 PL_8_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_8_26 cn_c_8_26 WL_8_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_8_26 cn_c_8_26 PL_8_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_8_27 cn_c_8_27 WL_8_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_8_27 cn_c_8_27 PL_8_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_8_28 cn_c_8_28 WL_8_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_8_28 cn_c_8_28 PL_8_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_8_29 cn_c_8_29 WL_8_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_8_29 cn_c_8_29 PL_8_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_8_30 cn_c_8_30 WL_8_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_8_30 cn_c_8_30 PL_8_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_8_31 cn_c_8_31 WL_8_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_8_31 cn_c_8_31 PL_8_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_9_22 cn_c_9_22 WL_9_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_9_22 cn_c_9_22 PL_9_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_9_23 cn_c_9_23 WL_9_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_9_23 cn_c_9_23 PL_9_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_9_24 cn_c_9_24 WL_9_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_9_24 cn_c_9_24 PL_9_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_9_25 cn_c_9_25 WL_9_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_9_25 cn_c_9_25 PL_9_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_9_26 cn_c_9_26 WL_9_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_9_26 cn_c_9_26 PL_9_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_9_27 cn_c_9_27 WL_9_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_9_27 cn_c_9_27 PL_9_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_9_28 cn_c_9_28 WL_9_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_9_28 cn_c_9_28 PL_9_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_9_29 cn_c_9_29 WL_9_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_9_29 cn_c_9_29 PL_9_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_9_30 cn_c_9_30 WL_9_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_9_30 cn_c_9_30 PL_9_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_9_31 cn_c_9_31 WL_9_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_9_31 cn_c_9_31 PL_9_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_10_22 cn_c_10_22 WL_10_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_10_22 cn_c_10_22 PL_10_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_10_23 cn_c_10_23 WL_10_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_10_23 cn_c_10_23 PL_10_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_10_24 cn_c_10_24 WL_10_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_10_24 cn_c_10_24 PL_10_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_10_25 cn_c_10_25 WL_10_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_10_25 cn_c_10_25 PL_10_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_10_26 cn_c_10_26 WL_10_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_10_26 cn_c_10_26 PL_10_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_10_27 cn_c_10_27 WL_10_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_10_27 cn_c_10_27 PL_10_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_10_28 cn_c_10_28 WL_10_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_10_28 cn_c_10_28 PL_10_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_10_29 cn_c_10_29 WL_10_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_10_29 cn_c_10_29 PL_10_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_10_30 cn_c_10_30 WL_10_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_10_30 cn_c_10_30 PL_10_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_10_31 cn_c_10_31 WL_10_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_10_31 cn_c_10_31 PL_10_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_11_22 cn_c_11_22 WL_11_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_11_22 cn_c_11_22 PL_11_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_11_23 cn_c_11_23 WL_11_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_11_23 cn_c_11_23 PL_11_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_11_24 cn_c_11_24 WL_11_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_11_24 cn_c_11_24 PL_11_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_11_25 cn_c_11_25 WL_11_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_11_25 cn_c_11_25 PL_11_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_11_26 cn_c_11_26 WL_11_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_11_26 cn_c_11_26 PL_11_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_11_27 cn_c_11_27 WL_11_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_11_27 cn_c_11_27 PL_11_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_11_28 cn_c_11_28 WL_11_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_11_28 cn_c_11_28 PL_11_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_11_29 cn_c_11_29 WL_11_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_11_29 cn_c_11_29 PL_11_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_11_30 cn_c_11_30 WL_11_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_11_30 cn_c_11_30 PL_11_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_11_31 cn_c_11_31 WL_11_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_11_31 cn_c_11_31 PL_11_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_12_22 cn_c_12_22 WL_12_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_12_22 cn_c_12_22 PL_12_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_12_23 cn_c_12_23 WL_12_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_12_23 cn_c_12_23 PL_12_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_12_24 cn_c_12_24 WL_12_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_12_24 cn_c_12_24 PL_12_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_12_25 cn_c_12_25 WL_12_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_12_25 cn_c_12_25 PL_12_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_12_26 cn_c_12_26 WL_12_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_12_26 cn_c_12_26 PL_12_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_12_27 cn_c_12_27 WL_12_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_12_27 cn_c_12_27 PL_12_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_12_28 cn_c_12_28 WL_12_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_12_28 cn_c_12_28 PL_12_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_12_29 cn_c_12_29 WL_12_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_12_29 cn_c_12_29 PL_12_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_12_30 cn_c_12_30 WL_12_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_12_30 cn_c_12_30 PL_12_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_12_31 cn_c_12_31 WL_12_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_12_31 cn_c_12_31 PL_12_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_13_22 cn_c_13_22 WL_13_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_13_22 cn_c_13_22 PL_13_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_13_23 cn_c_13_23 WL_13_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_13_23 cn_c_13_23 PL_13_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_13_24 cn_c_13_24 WL_13_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_13_24 cn_c_13_24 PL_13_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_13_25 cn_c_13_25 WL_13_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_13_25 cn_c_13_25 PL_13_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_13_26 cn_c_13_26 WL_13_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_13_26 cn_c_13_26 PL_13_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_13_27 cn_c_13_27 WL_13_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_13_27 cn_c_13_27 PL_13_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_13_28 cn_c_13_28 WL_13_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_13_28 cn_c_13_28 PL_13_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_13_29 cn_c_13_29 WL_13_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_13_29 cn_c_13_29 PL_13_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_13_30 cn_c_13_30 WL_13_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_13_30 cn_c_13_30 PL_13_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_13_31 cn_c_13_31 WL_13_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_13_31 cn_c_13_31 PL_13_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_14_22 cn_c_14_22 WL_14_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_14_22 cn_c_14_22 PL_14_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_14_23 cn_c_14_23 WL_14_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_14_23 cn_c_14_23 PL_14_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_14_24 cn_c_14_24 WL_14_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_14_24 cn_c_14_24 PL_14_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_14_25 cn_c_14_25 WL_14_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_14_25 cn_c_14_25 PL_14_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_14_26 cn_c_14_26 WL_14_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_14_26 cn_c_14_26 PL_14_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_14_27 cn_c_14_27 WL_14_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_14_27 cn_c_14_27 PL_14_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_14_28 cn_c_14_28 WL_14_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_14_28 cn_c_14_28 PL_14_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_14_29 cn_c_14_29 WL_14_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_14_29 cn_c_14_29 PL_14_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_14_30 cn_c_14_30 WL_14_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_14_30 cn_c_14_30 PL_14_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_14_31 cn_c_14_31 WL_14_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_14_31 cn_c_14_31 PL_14_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_15_22 cn_c_15_22 WL_15_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_15_22 cn_c_15_22 PL_15_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_15_23 cn_c_15_23 WL_15_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_15_23 cn_c_15_23 PL_15_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_15_24 cn_c_15_24 WL_15_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_15_24 cn_c_15_24 PL_15_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_15_25 cn_c_15_25 WL_15_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_15_25 cn_c_15_25 PL_15_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_15_26 cn_c_15_26 WL_15_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_15_26 cn_c_15_26 PL_15_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_15_27 cn_c_15_27 WL_15_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_15_27 cn_c_15_27 PL_15_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_15_28 cn_c_15_28 WL_15_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_15_28 cn_c_15_28 PL_15_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_15_29 cn_c_15_29 WL_15_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_15_29 cn_c_15_29 PL_15_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_15_30 cn_c_15_30 WL_15_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_15_30 cn_c_15_30 PL_15_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_15_31 cn_c_15_31 WL_15_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_15_31 cn_c_15_31 PL_15_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_16_22 cn_c_16_22 WL_16_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_16_22 cn_c_16_22 PL_16_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_16_23 cn_c_16_23 WL_16_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_16_23 cn_c_16_23 PL_16_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_16_24 cn_c_16_24 WL_16_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_16_24 cn_c_16_24 PL_16_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_16_25 cn_c_16_25 WL_16_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_16_25 cn_c_16_25 PL_16_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_16_26 cn_c_16_26 WL_16_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_16_26 cn_c_16_26 PL_16_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_16_27 cn_c_16_27 WL_16_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_16_27 cn_c_16_27 PL_16_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_16_28 cn_c_16_28 WL_16_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_16_28 cn_c_16_28 PL_16_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_16_29 cn_c_16_29 WL_16_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_16_29 cn_c_16_29 PL_16_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_16_30 cn_c_16_30 WL_16_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_16_30 cn_c_16_30 PL_16_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_16_31 cn_c_16_31 WL_16_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_16_31 cn_c_16_31 PL_16_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_17_22 cn_c_17_22 WL_17_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_17_22 cn_c_17_22 PL_17_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_17_23 cn_c_17_23 WL_17_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_17_23 cn_c_17_23 PL_17_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_17_24 cn_c_17_24 WL_17_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_17_24 cn_c_17_24 PL_17_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_17_25 cn_c_17_25 WL_17_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_17_25 cn_c_17_25 PL_17_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_17_26 cn_c_17_26 WL_17_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_17_26 cn_c_17_26 PL_17_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_17_27 cn_c_17_27 WL_17_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_17_27 cn_c_17_27 PL_17_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_17_28 cn_c_17_28 WL_17_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_17_28 cn_c_17_28 PL_17_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_17_29 cn_c_17_29 WL_17_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_17_29 cn_c_17_29 PL_17_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_17_30 cn_c_17_30 WL_17_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_17_30 cn_c_17_30 PL_17_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_17_31 cn_c_17_31 WL_17_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_17_31 cn_c_17_31 PL_17_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_18_22 cn_c_18_22 WL_18_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_18_22 cn_c_18_22 PL_18_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_18_23 cn_c_18_23 WL_18_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_18_23 cn_c_18_23 PL_18_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_18_24 cn_c_18_24 WL_18_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_18_24 cn_c_18_24 PL_18_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_18_25 cn_c_18_25 WL_18_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_18_25 cn_c_18_25 PL_18_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_18_26 cn_c_18_26 WL_18_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_18_26 cn_c_18_26 PL_18_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_18_27 cn_c_18_27 WL_18_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_18_27 cn_c_18_27 PL_18_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_18_28 cn_c_18_28 WL_18_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_18_28 cn_c_18_28 PL_18_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_18_29 cn_c_18_29 WL_18_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_18_29 cn_c_18_29 PL_18_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_18_30 cn_c_18_30 WL_18_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_18_30 cn_c_18_30 PL_18_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_18_31 cn_c_18_31 WL_18_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_18_31 cn_c_18_31 PL_18_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_19_22 cn_c_19_22 WL_19_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_19_22 cn_c_19_22 PL_19_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_19_23 cn_c_19_23 WL_19_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_19_23 cn_c_19_23 PL_19_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_19_24 cn_c_19_24 WL_19_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_19_24 cn_c_19_24 PL_19_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_19_25 cn_c_19_25 WL_19_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_19_25 cn_c_19_25 PL_19_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_19_26 cn_c_19_26 WL_19_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_19_26 cn_c_19_26 PL_19_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_19_27 cn_c_19_27 WL_19_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_19_27 cn_c_19_27 PL_19_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_19_28 cn_c_19_28 WL_19_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_19_28 cn_c_19_28 PL_19_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_19_29 cn_c_19_29 WL_19_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_19_29 cn_c_19_29 PL_19_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_19_30 cn_c_19_30 WL_19_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_19_30 cn_c_19_30 PL_19_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_19_31 cn_c_19_31 WL_19_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_19_31 cn_c_19_31 PL_19_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_20_22 cn_c_20_22 WL_20_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_20_22 cn_c_20_22 PL_20_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_20_23 cn_c_20_23 WL_20_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_20_23 cn_c_20_23 PL_20_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_20_24 cn_c_20_24 WL_20_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_20_24 cn_c_20_24 PL_20_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_20_25 cn_c_20_25 WL_20_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_20_25 cn_c_20_25 PL_20_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_20_26 cn_c_20_26 WL_20_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_20_26 cn_c_20_26 PL_20_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_20_27 cn_c_20_27 WL_20_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_20_27 cn_c_20_27 PL_20_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_20_28 cn_c_20_28 WL_20_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_20_28 cn_c_20_28 PL_20_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_20_29 cn_c_20_29 WL_20_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_20_29 cn_c_20_29 PL_20_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_20_30 cn_c_20_30 WL_20_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_20_30 cn_c_20_30 PL_20_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_20_31 cn_c_20_31 WL_20_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_20_31 cn_c_20_31 PL_20_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_21_22 cn_c_21_22 WL_21_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_21_22 cn_c_21_22 PL_21_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_21_23 cn_c_21_23 WL_21_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_21_23 cn_c_21_23 PL_21_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_21_24 cn_c_21_24 WL_21_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_21_24 cn_c_21_24 PL_21_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_21_25 cn_c_21_25 WL_21_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_21_25 cn_c_21_25 PL_21_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_21_26 cn_c_21_26 WL_21_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_21_26 cn_c_21_26 PL_21_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_21_27 cn_c_21_27 WL_21_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_21_27 cn_c_21_27 PL_21_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_21_28 cn_c_21_28 WL_21_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_21_28 cn_c_21_28 PL_21_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_21_29 cn_c_21_29 WL_21_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_21_29 cn_c_21_29 PL_21_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_21_30 cn_c_21_30 WL_21_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_21_30 cn_c_21_30 PL_21_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_21_31 cn_c_21_31 WL_21_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_21_31 cn_c_21_31 PL_21_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_22_22 cn_c_22_22 WL_22_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_22_22 cn_c_22_22 PL_22_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_22_23 cn_c_22_23 WL_22_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_22_23 cn_c_22_23 PL_22_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_22_24 cn_c_22_24 WL_22_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_22_24 cn_c_22_24 PL_22_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_22_25 cn_c_22_25 WL_22_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_22_25 cn_c_22_25 PL_22_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_22_26 cn_c_22_26 WL_22_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_22_26 cn_c_22_26 PL_22_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_22_27 cn_c_22_27 WL_22_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_22_27 cn_c_22_27 PL_22_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_22_28 cn_c_22_28 WL_22_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_22_28 cn_c_22_28 PL_22_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_22_29 cn_c_22_29 WL_22_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_22_29 cn_c_22_29 PL_22_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_22_30 cn_c_22_30 WL_22_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_22_30 cn_c_22_30 PL_22_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_22_31 cn_c_22_31 WL_22_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_22_31 cn_c_22_31 PL_22_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_23_22 cn_c_23_22 WL_23_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_23_22 cn_c_23_22 PL_23_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_23_23 cn_c_23_23 WL_23_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_23_23 cn_c_23_23 PL_23_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_23_24 cn_c_23_24 WL_23_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_23_24 cn_c_23_24 PL_23_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_23_25 cn_c_23_25 WL_23_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_23_25 cn_c_23_25 PL_23_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_23_26 cn_c_23_26 WL_23_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_23_26 cn_c_23_26 PL_23_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_23_27 cn_c_23_27 WL_23_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_23_27 cn_c_23_27 PL_23_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_23_28 cn_c_23_28 WL_23_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_23_28 cn_c_23_28 PL_23_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_23_29 cn_c_23_29 WL_23_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_23_29 cn_c_23_29 PL_23_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_23_30 cn_c_23_30 WL_23_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_23_30 cn_c_23_30 PL_23_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_23_31 cn_c_23_31 WL_23_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_23_31 cn_c_23_31 PL_23_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_24_22 cn_c_24_22 WL_24_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_24_22 cn_c_24_22 PL_24_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_24_23 cn_c_24_23 WL_24_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_24_23 cn_c_24_23 PL_24_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_24_24 cn_c_24_24 WL_24_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_24_24 cn_c_24_24 PL_24_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_24_25 cn_c_24_25 WL_24_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_24_25 cn_c_24_25 PL_24_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_24_26 cn_c_24_26 WL_24_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_24_26 cn_c_24_26 PL_24_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_24_27 cn_c_24_27 WL_24_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_24_27 cn_c_24_27 PL_24_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_24_28 cn_c_24_28 WL_24_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_24_28 cn_c_24_28 PL_24_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_24_29 cn_c_24_29 WL_24_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_24_29 cn_c_24_29 PL_24_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_24_30 cn_c_24_30 WL_24_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_24_30 cn_c_24_30 PL_24_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_24_31 cn_c_24_31 WL_24_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_24_31 cn_c_24_31 PL_24_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_25_22 cn_c_25_22 WL_25_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_25_22 cn_c_25_22 PL_25_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_25_23 cn_c_25_23 WL_25_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_25_23 cn_c_25_23 PL_25_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_25_24 cn_c_25_24 WL_25_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_25_24 cn_c_25_24 PL_25_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_25_25 cn_c_25_25 WL_25_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_25_25 cn_c_25_25 PL_25_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_25_26 cn_c_25_26 WL_25_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_25_26 cn_c_25_26 PL_25_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_25_27 cn_c_25_27 WL_25_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_25_27 cn_c_25_27 PL_25_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_25_28 cn_c_25_28 WL_25_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_25_28 cn_c_25_28 PL_25_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_25_29 cn_c_25_29 WL_25_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_25_29 cn_c_25_29 PL_25_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_25_30 cn_c_25_30 WL_25_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_25_30 cn_c_25_30 PL_25_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_25_31 cn_c_25_31 WL_25_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_25_31 cn_c_25_31 PL_25_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_26_22 cn_c_26_22 WL_26_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_26_22 cn_c_26_22 PL_26_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_26_23 cn_c_26_23 WL_26_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_26_23 cn_c_26_23 PL_26_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_26_24 cn_c_26_24 WL_26_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_26_24 cn_c_26_24 PL_26_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_26_25 cn_c_26_25 WL_26_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_26_25 cn_c_26_25 PL_26_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_26_26 cn_c_26_26 WL_26_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_26_26 cn_c_26_26 PL_26_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_26_27 cn_c_26_27 WL_26_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_26_27 cn_c_26_27 PL_26_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_26_28 cn_c_26_28 WL_26_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_26_28 cn_c_26_28 PL_26_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_26_29 cn_c_26_29 WL_26_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_26_29 cn_c_26_29 PL_26_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_26_30 cn_c_26_30 WL_26_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_26_30 cn_c_26_30 PL_26_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_26_31 cn_c_26_31 WL_26_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_26_31 cn_c_26_31 PL_26_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_27_22 cn_c_27_22 WL_27_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_27_22 cn_c_27_22 PL_27_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_27_23 cn_c_27_23 WL_27_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_27_23 cn_c_27_23 PL_27_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_27_24 cn_c_27_24 WL_27_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_27_24 cn_c_27_24 PL_27_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_27_25 cn_c_27_25 WL_27_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_27_25 cn_c_27_25 PL_27_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_27_26 cn_c_27_26 WL_27_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_27_26 cn_c_27_26 PL_27_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_27_27 cn_c_27_27 WL_27_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_27_27 cn_c_27_27 PL_27_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_27_28 cn_c_27_28 WL_27_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_27_28 cn_c_27_28 PL_27_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_27_29 cn_c_27_29 WL_27_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_27_29 cn_c_27_29 PL_27_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_27_30 cn_c_27_30 WL_27_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_27_30 cn_c_27_30 PL_27_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_27_31 cn_c_27_31 WL_27_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_27_31 cn_c_27_31 PL_27_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_28_22 cn_c_28_22 WL_28_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_28_22 cn_c_28_22 PL_28_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_28_23 cn_c_28_23 WL_28_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_28_23 cn_c_28_23 PL_28_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_28_24 cn_c_28_24 WL_28_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_28_24 cn_c_28_24 PL_28_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_28_25 cn_c_28_25 WL_28_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_28_25 cn_c_28_25 PL_28_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_28_26 cn_c_28_26 WL_28_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_28_26 cn_c_28_26 PL_28_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_28_27 cn_c_28_27 WL_28_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_28_27 cn_c_28_27 PL_28_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_28_28 cn_c_28_28 WL_28_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_28_28 cn_c_28_28 PL_28_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_28_29 cn_c_28_29 WL_28_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_28_29 cn_c_28_29 PL_28_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_28_30 cn_c_28_30 WL_28_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_28_30 cn_c_28_30 PL_28_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_28_31 cn_c_28_31 WL_28_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_28_31 cn_c_28_31 PL_28_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_29_22 cn_c_29_22 WL_29_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_29_22 cn_c_29_22 PL_29_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_29_23 cn_c_29_23 WL_29_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_29_23 cn_c_29_23 PL_29_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_29_24 cn_c_29_24 WL_29_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_29_24 cn_c_29_24 PL_29_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_29_25 cn_c_29_25 WL_29_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_29_25 cn_c_29_25 PL_29_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_29_26 cn_c_29_26 WL_29_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_29_26 cn_c_29_26 PL_29_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_29_27 cn_c_29_27 WL_29_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_29_27 cn_c_29_27 PL_29_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_29_28 cn_c_29_28 WL_29_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_29_28 cn_c_29_28 PL_29_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_29_29 cn_c_29_29 WL_29_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_29_29 cn_c_29_29 PL_29_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_29_30 cn_c_29_30 WL_29_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_29_30 cn_c_29_30 PL_29_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_29_31 cn_c_29_31 WL_29_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_29_31 cn_c_29_31 PL_29_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_30_22 cn_c_30_22 WL_30_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_30_22 cn_c_30_22 PL_30_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_30_23 cn_c_30_23 WL_30_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_30_23 cn_c_30_23 PL_30_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_30_24 cn_c_30_24 WL_30_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_30_24 cn_c_30_24 PL_30_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_30_25 cn_c_30_25 WL_30_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_30_25 cn_c_30_25 PL_30_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_30_26 cn_c_30_26 WL_30_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_30_26 cn_c_30_26 PL_30_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_30_27 cn_c_30_27 WL_30_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_30_27 cn_c_30_27 PL_30_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_30_28 cn_c_30_28 WL_30_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_30_28 cn_c_30_28 PL_30_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_30_29 cn_c_30_29 WL_30_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_30_29 cn_c_30_29 PL_30_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_30_30 cn_c_30_30 WL_30_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_30_30 cn_c_30_30 PL_30_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_30_31 cn_c_30_31 WL_30_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_30_31 cn_c_30_31 PL_30_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_31_22 cn_c_31_22 WL_31_III BL_22 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_31_22 cn_c_31_22 PL_31_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_31_23 cn_c_31_23 WL_31_III BL_23 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_31_23 cn_c_31_23 PL_31_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_31_24 cn_c_31_24 WL_31_III BL_24 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_31_24 cn_c_31_24 PL_31_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_31_25 cn_c_31_25 WL_31_III BL_25 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_31_25 cn_c_31_25 PL_31_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_31_26 cn_c_31_26 WL_31_III BL_26 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_31_26 cn_c_31_26 PL_31_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_31_27 cn_c_31_27 WL_31_III BL_27 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_31_27 cn_c_31_27 PL_31_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_31_28 cn_c_31_28 WL_31_III BL_28 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_31_28 cn_c_31_28 PL_31_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_31_29 cn_c_31_29 WL_31_III BL_29 VDDH_III pfet_06v0 L=0.55u W=0.42u
+CC1_c_31_29 cn_c_31_29 PL_31_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+MM_c_31_30 cn_c_31_30 WL_31_III BL_30 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_31_30 cn_c_31_30 PL_31_III cap_pmos_03v3 w=2.0u l=0.28u m=1
+MM_c_31_31 cn_c_31_31 WL_31_III BL_31 VDDH_III pfet_06v0 L=0.55u W=0.84u
+CC1_c_31_31 cn_c_31_31 PL_31_III cap_pmos_03v3 w=1.0u l=0.28u m=1
+.ends
 .subckt ls_hv06 IN VDDL VSS OUT OUTB VDDH
 MM1 INB IN VSS VSS nfet_03v3 L=0.28u W=2u
 MM2 INB IN VDDL VDDL pfet_03v3 L=0.28u W=4u
@@ -1790,11 +2841,24 @@ MM4 OUT INB VSS VSS nfet_06v0 L=0.7u W=10u
 MM5 OUT OUTB VDDH VDDH pfet_06v0 L=0.55u W=1u
 MM6 OUTB OUT VDDH VDDH pfet_06v0 L=0.55u W=1u
 .ends
+.subckt ls_hv10 IN VDDL VSS OUT OUTB VDDH
+MM1 INB IN VSS VSS nfet_03v3 L=0.28u W=2u
+MM2 INB IN VDDL VDDL pfet_03v3 L=0.28u W=4u
+MM3 OUTB IN VSS VSS nfet_10v0_asym L=0.6u W=20u
+MM4 OUT INB VSS VSS nfet_10v0_asym L=0.6u W=20u
+MM5 OUT OUTB VDDH VDDH pfet_06v0 L=0.6u W=5u
+MM6 OUTB OUT VDDH VDDH pfet_06v0 L=0.6u W=5u
+.ends
 .subckt pg_n06 A G B VB
 MM1 A G B VB nfet_06v0 L=0.7u W=20u
 .ends
-.subckt array_region_i_addressed RSEL_0 RSEL_1 RSEL_2 RSEL_3 RSEL_4 RSEL_5 RSEL_6 RSEL_7 RSEL_8 RSEL_9 RSEL_10 RSEL_11 RSEL_12 RSEL_13 RSEL_14 RSEL_15 RSEL_16 RSEL_17 RSEL_18 RSEL_19 RSEL_20 RSEL_21 RSEL_22 RSEL_23 RSEL_24 RSEL_25 RSEL_26 RSEL_27 RSEL_28 RSEL_29 RSEL_30 RSEL_31 CSEL_0 CSEL_1 CSEL_2 CSEL_3 CSEL_4 CSEL_5 CSEL_6 CSEL_7 CSEL_8 CSEL_9 CSEL_10 BLG_I PLG_I VDDH_I VDDL VSS
+.subckt pg_n10 A G B VB
+MM1 A G B VB nfet_10v0_asym L=0.6u W=25u
+.ends
+.subckt array_32x32 RSEL_0 RSEL_1 RSEL_2 RSEL_3 RSEL_4 RSEL_5 RSEL_6 RSEL_7 RSEL_8 RSEL_9 RSEL_10 RSEL_11 RSEL_12 RSEL_13 RSEL_14 RSEL_15 RSEL_16 RSEL_17 RSEL_18 RSEL_19 RSEL_20 RSEL_21 RSEL_22 RSEL_23 RSEL_24 RSEL_25 RSEL_26 RSEL_27 RSEL_28 RSEL_29 RSEL_30 RSEL_31 CSEL_0 CSEL_1 CSEL_2 CSEL_3 CSEL_4 CSEL_5 CSEL_6 CSEL_7 CSEL_8 CSEL_9 CSEL_10 CSEL_11 CSEL_12 CSEL_13 CSEL_14 CSEL_15 CSEL_16 CSEL_17 CSEL_18 CSEL_19 CSEL_20 CSEL_21 CSEL_22 CSEL_23 CSEL_24 CSEL_25 CSEL_26 CSEL_27 CSEL_28 CSEL_29 CSEL_30 CSEL_31 BLG_I PLG_I BLG_II PLG_II BLG_III PLG_III VDDH_I VDDH_II VDDH_III VDDL VSS
 Xregion_I BL_0 BL_1 BL_2 BL_3 BL_4 BL_5 BL_6 BL_7 BL_8 BL_9 BL_10 WL_0_I WL_1_I WL_2_I WL_3_I WL_4_I WL_5_I WL_6_I WL_7_I WL_8_I WL_9_I WL_10_I WL_11_I WL_12_I WL_13_I WL_14_I WL_15_I WL_16_I WL_17_I WL_18_I WL_19_I WL_20_I WL_21_I WL_22_I WL_23_I WL_24_I WL_25_I WL_26_I WL_27_I WL_28_I WL_29_I WL_30_I WL_31_I PL_0_I PL_1_I PL_2_I PL_3_I PL_4_I PL_5_I PL_6_I PL_7_I PL_8_I PL_9_I PL_10_I PL_11_I PL_12_I PL_13_I PL_14_I PL_15_I PL_16_I PL_17_I PL_18_I PL_19_I PL_20_I PL_21_I PL_22_I PL_23_I PL_24_I PL_25_I PL_26_I PL_27_I PL_28_I PL_29_I PL_30_I PL_31_I VSS array_region_i
+Xregion_II BL_11 BL_12 BL_13 BL_14 BL_15 BL_16 BL_17 BL_18 BL_19 BL_20 BL_21 WL_0_II WL_1_II WL_2_II WL_3_II WL_4_II WL_5_II WL_6_II WL_7_II WL_8_II WL_9_II WL_10_II WL_11_II WL_12_II WL_13_II WL_14_II WL_15_II WL_16_II WL_17_II WL_18_II WL_19_II WL_20_II WL_21_II WL_22_II WL_23_II WL_24_II WL_25_II WL_26_II WL_27_II WL_28_II WL_29_II WL_30_II WL_31_II PL_0_II PL_1_II PL_2_II PL_3_II PL_4_II PL_5_II PL_6_II PL_7_II PL_8_II PL_9_II PL_10_II PL_11_II PL_12_II PL_13_II PL_14_II PL_15_II PL_16_II PL_17_II PL_18_II PL_19_II PL_20_II PL_21_II PL_22_II PL_23_II PL_24_II PL_25_II PL_26_II PL_27_II PL_28_II PL_29_II PL_30_II PL_31_II VSS array_region_ii
+Xregion_III BL_22 BL_23 BL_24 BL_25 BL_26 BL_27 BL_28 BL_29 BL_30 BL_31 WL_0_III WL_1_III WL_2_III WL_3_III WL_4_III WL_5_III WL_6_III WL_7_III WL_8_III WL_9_III WL_10_III WL_11_III WL_12_III WL_13_III WL_14_III WL_15_III WL_16_III WL_17_III WL_18_III WL_19_III WL_20_III WL_21_III WL_22_III WL_23_III WL_24_III WL_25_III WL_26_III WL_27_III WL_28_III WL_29_III WL_30_III WL_31_III PL_0_III PL_1_III PL_2_III PL_3_III PL_4_III PL_5_III PL_6_III PL_7_III PL_8_III PL_9_III PL_10_III PL_11_III PL_12_III PL_13_III PL_14_III PL_15_III PL_16_III PL_17_III PL_18_III PL_19_III PL_20_III PL_21_III PL_22_III PL_23_III PL_24_III PL_25_III PL_26_III PL_27_III PL_28_III PL_29_III PL_30_III PL_31_III VDDH_III array_region_iii
 XLC_0 CSEL_0 VDDL VSS CG_0 CGB_0 VDDH_I ls_hv06
 XPC_0 BLG_I CG_0 BL_0 VSS pg_n06
 XLC_1 CSEL_1 VDDL VSS CG_1 CGB_1 VDDH_I ls_hv06
@@ -1817,6 +2881,48 @@ XLC_9 CSEL_9 VDDL VSS CG_9 CGB_9 VDDH_I ls_hv06
 XPC_9 BLG_I CG_9 BL_9 VSS pg_n06
 XLC_10 CSEL_10 VDDL VSS CG_10 CGB_10 VDDH_I ls_hv06
 XPC_10 BLG_I CG_10 BL_10 VSS pg_n06
+XLC_11 CSEL_11 VDDL VSS CG_11 CGB_11 VDDH_II ls_hv10
+XPC_11 BLG_II CG_11 BL_11 VSS pg_n10
+XLC_12 CSEL_12 VDDL VSS CG_12 CGB_12 VDDH_II ls_hv10
+XPC_12 BLG_II CG_12 BL_12 VSS pg_n10
+XLC_13 CSEL_13 VDDL VSS CG_13 CGB_13 VDDH_II ls_hv10
+XPC_13 BLG_II CG_13 BL_13 VSS pg_n10
+XLC_14 CSEL_14 VDDL VSS CG_14 CGB_14 VDDH_II ls_hv10
+XPC_14 BLG_II CG_14 BL_14 VSS pg_n10
+XLC_15 CSEL_15 VDDL VSS CG_15 CGB_15 VDDH_II ls_hv10
+XPC_15 BLG_II CG_15 BL_15 VSS pg_n10
+XLC_16 CSEL_16 VDDL VSS CG_16 CGB_16 VDDH_II ls_hv10
+XPC_16 BLG_II CG_16 BL_16 VSS pg_n10
+XLC_17 CSEL_17 VDDL VSS CG_17 CGB_17 VDDH_II ls_hv10
+XPC_17 BLG_II CG_17 BL_17 VSS pg_n10
+XLC_18 CSEL_18 VDDL VSS CG_18 CGB_18 VDDH_II ls_hv10
+XPC_18 BLG_II CG_18 BL_18 VSS pg_n10
+XLC_19 CSEL_19 VDDL VSS CG_19 CGB_19 VDDH_II ls_hv10
+XPC_19 BLG_II CG_19 BL_19 VSS pg_n10
+XLC_20 CSEL_20 VDDL VSS CG_20 CGB_20 VDDH_II ls_hv10
+XPC_20 BLG_II CG_20 BL_20 VSS pg_n10
+XLC_21 CSEL_21 VDDL VSS CG_21 CGB_21 VDDH_II ls_hv10
+XPC_21 BLG_II CG_21 BL_21 VSS pg_n10
+XLC_22 CSEL_22 VDDL VSS CG_22 CGB_22 VDDH_III ls_hv06
+XPC_22 BLG_III CG_22 BL_22 VSS pg_n06
+XLC_23 CSEL_23 VDDL VSS CG_23 CGB_23 VDDH_III ls_hv06
+XPC_23 BLG_III CG_23 BL_23 VSS pg_n06
+XLC_24 CSEL_24 VDDL VSS CG_24 CGB_24 VDDH_III ls_hv06
+XPC_24 BLG_III CG_24 BL_24 VSS pg_n06
+XLC_25 CSEL_25 VDDL VSS CG_25 CGB_25 VDDH_III ls_hv06
+XPC_25 BLG_III CG_25 BL_25 VSS pg_n06
+XLC_26 CSEL_26 VDDL VSS CG_26 CGB_26 VDDH_III ls_hv06
+XPC_26 BLG_III CG_26 BL_26 VSS pg_n06
+XLC_27 CSEL_27 VDDL VSS CG_27 CGB_27 VDDH_III ls_hv06
+XPC_27 BLG_III CG_27 BL_27 VSS pg_n06
+XLC_28 CSEL_28 VDDL VSS CG_28 CGB_28 VDDH_III ls_hv06
+XPC_28 BLG_III CG_28 BL_28 VSS pg_n06
+XLC_29 CSEL_29 VDDL VSS CG_29 CGB_29 VDDH_III ls_hv06
+XPC_29 BLG_III CG_29 BL_29 VSS pg_n06
+XLC_30 CSEL_30 VDDL VSS CG_30 CGB_30 VDDH_III ls_hv06
+XPC_30 BLG_III CG_30 BL_30 VSS pg_n06
+XLC_31 CSEL_31 VDDL VSS CG_31 CGB_31 VDDH_III ls_hv06
+XPC_31 BLG_III CG_31 BL_31 VSS pg_n06
 XLR_0_I RSEL_0 VDDL VSS WL_0_I RGB_0_I VDDH_I ls_hv06
 XPR_0_I PL_0_I WL_0_I PLG_I VSS pg_n06
 XLR_1_I RSEL_1 VDDL VSS WL_1_I RGB_1_I VDDH_I ls_hv06
@@ -1881,10 +2987,138 @@ XLR_30_I RSEL_30 VDDL VSS WL_30_I RGB_30_I VDDH_I ls_hv06
 XPR_30_I PL_30_I WL_30_I PLG_I VSS pg_n06
 XLR_31_I RSEL_31 VDDL VSS WL_31_I RGB_31_I VDDH_I ls_hv06
 XPR_31_I PL_31_I WL_31_I PLG_I VSS pg_n06
+XLR_0_II RSEL_0 VDDL VSS WL_0_II RGB_0_II VDDH_II ls_hv10
+XPR_0_II PL_0_II WL_0_II PLG_II VSS pg_n10
+XLR_1_II RSEL_1 VDDL VSS WL_1_II RGB_1_II VDDH_II ls_hv10
+XPR_1_II PL_1_II WL_1_II PLG_II VSS pg_n10
+XLR_2_II RSEL_2 VDDL VSS WL_2_II RGB_2_II VDDH_II ls_hv10
+XPR_2_II PL_2_II WL_2_II PLG_II VSS pg_n10
+XLR_3_II RSEL_3 VDDL VSS WL_3_II RGB_3_II VDDH_II ls_hv10
+XPR_3_II PL_3_II WL_3_II PLG_II VSS pg_n10
+XLR_4_II RSEL_4 VDDL VSS WL_4_II RGB_4_II VDDH_II ls_hv10
+XPR_4_II PL_4_II WL_4_II PLG_II VSS pg_n10
+XLR_5_II RSEL_5 VDDL VSS WL_5_II RGB_5_II VDDH_II ls_hv10
+XPR_5_II PL_5_II WL_5_II PLG_II VSS pg_n10
+XLR_6_II RSEL_6 VDDL VSS WL_6_II RGB_6_II VDDH_II ls_hv10
+XPR_6_II PL_6_II WL_6_II PLG_II VSS pg_n10
+XLR_7_II RSEL_7 VDDL VSS WL_7_II RGB_7_II VDDH_II ls_hv10
+XPR_7_II PL_7_II WL_7_II PLG_II VSS pg_n10
+XLR_8_II RSEL_8 VDDL VSS WL_8_II RGB_8_II VDDH_II ls_hv10
+XPR_8_II PL_8_II WL_8_II PLG_II VSS pg_n10
+XLR_9_II RSEL_9 VDDL VSS WL_9_II RGB_9_II VDDH_II ls_hv10
+XPR_9_II PL_9_II WL_9_II PLG_II VSS pg_n10
+XLR_10_II RSEL_10 VDDL VSS WL_10_II RGB_10_II VDDH_II ls_hv10
+XPR_10_II PL_10_II WL_10_II PLG_II VSS pg_n10
+XLR_11_II RSEL_11 VDDL VSS WL_11_II RGB_11_II VDDH_II ls_hv10
+XPR_11_II PL_11_II WL_11_II PLG_II VSS pg_n10
+XLR_12_II RSEL_12 VDDL VSS WL_12_II RGB_12_II VDDH_II ls_hv10
+XPR_12_II PL_12_II WL_12_II PLG_II VSS pg_n10
+XLR_13_II RSEL_13 VDDL VSS WL_13_II RGB_13_II VDDH_II ls_hv10
+XPR_13_II PL_13_II WL_13_II PLG_II VSS pg_n10
+XLR_14_II RSEL_14 VDDL VSS WL_14_II RGB_14_II VDDH_II ls_hv10
+XPR_14_II PL_14_II WL_14_II PLG_II VSS pg_n10
+XLR_15_II RSEL_15 VDDL VSS WL_15_II RGB_15_II VDDH_II ls_hv10
+XPR_15_II PL_15_II WL_15_II PLG_II VSS pg_n10
+XLR_16_II RSEL_16 VDDL VSS WL_16_II RGB_16_II VDDH_II ls_hv10
+XPR_16_II PL_16_II WL_16_II PLG_II VSS pg_n10
+XLR_17_II RSEL_17 VDDL VSS WL_17_II RGB_17_II VDDH_II ls_hv10
+XPR_17_II PL_17_II WL_17_II PLG_II VSS pg_n10
+XLR_18_II RSEL_18 VDDL VSS WL_18_II RGB_18_II VDDH_II ls_hv10
+XPR_18_II PL_18_II WL_18_II PLG_II VSS pg_n10
+XLR_19_II RSEL_19 VDDL VSS WL_19_II RGB_19_II VDDH_II ls_hv10
+XPR_19_II PL_19_II WL_19_II PLG_II VSS pg_n10
+XLR_20_II RSEL_20 VDDL VSS WL_20_II RGB_20_II VDDH_II ls_hv10
+XPR_20_II PL_20_II WL_20_II PLG_II VSS pg_n10
+XLR_21_II RSEL_21 VDDL VSS WL_21_II RGB_21_II VDDH_II ls_hv10
+XPR_21_II PL_21_II WL_21_II PLG_II VSS pg_n10
+XLR_22_II RSEL_22 VDDL VSS WL_22_II RGB_22_II VDDH_II ls_hv10
+XPR_22_II PL_22_II WL_22_II PLG_II VSS pg_n10
+XLR_23_II RSEL_23 VDDL VSS WL_23_II RGB_23_II VDDH_II ls_hv10
+XPR_23_II PL_23_II WL_23_II PLG_II VSS pg_n10
+XLR_24_II RSEL_24 VDDL VSS WL_24_II RGB_24_II VDDH_II ls_hv10
+XPR_24_II PL_24_II WL_24_II PLG_II VSS pg_n10
+XLR_25_II RSEL_25 VDDL VSS WL_25_II RGB_25_II VDDH_II ls_hv10
+XPR_25_II PL_25_II WL_25_II PLG_II VSS pg_n10
+XLR_26_II RSEL_26 VDDL VSS WL_26_II RGB_26_II VDDH_II ls_hv10
+XPR_26_II PL_26_II WL_26_II PLG_II VSS pg_n10
+XLR_27_II RSEL_27 VDDL VSS WL_27_II RGB_27_II VDDH_II ls_hv10
+XPR_27_II PL_27_II WL_27_II PLG_II VSS pg_n10
+XLR_28_II RSEL_28 VDDL VSS WL_28_II RGB_28_II VDDH_II ls_hv10
+XPR_28_II PL_28_II WL_28_II PLG_II VSS pg_n10
+XLR_29_II RSEL_29 VDDL VSS WL_29_II RGB_29_II VDDH_II ls_hv10
+XPR_29_II PL_29_II WL_29_II PLG_II VSS pg_n10
+XLR_30_II RSEL_30 VDDL VSS WL_30_II RGB_30_II VDDH_II ls_hv10
+XPR_30_II PL_30_II WL_30_II PLG_II VSS pg_n10
+XLR_31_II RSEL_31 VDDL VSS WL_31_II RGB_31_II VDDH_II ls_hv10
+XPR_31_II PL_31_II WL_31_II PLG_II VSS pg_n10
+XLR_0_III RSEL_0 VDDL VSS RG_0_III WL_0_III VDDH_III ls_hv06
+XPR_0_III PL_0_III RG_0_III PLG_III VSS pg_n06
+XLR_1_III RSEL_1 VDDL VSS RG_1_III WL_1_III VDDH_III ls_hv06
+XPR_1_III PL_1_III RG_1_III PLG_III VSS pg_n06
+XLR_2_III RSEL_2 VDDL VSS RG_2_III WL_2_III VDDH_III ls_hv06
+XPR_2_III PL_2_III RG_2_III PLG_III VSS pg_n06
+XLR_3_III RSEL_3 VDDL VSS RG_3_III WL_3_III VDDH_III ls_hv06
+XPR_3_III PL_3_III RG_3_III PLG_III VSS pg_n06
+XLR_4_III RSEL_4 VDDL VSS RG_4_III WL_4_III VDDH_III ls_hv06
+XPR_4_III PL_4_III RG_4_III PLG_III VSS pg_n06
+XLR_5_III RSEL_5 VDDL VSS RG_5_III WL_5_III VDDH_III ls_hv06
+XPR_5_III PL_5_III RG_5_III PLG_III VSS pg_n06
+XLR_6_III RSEL_6 VDDL VSS RG_6_III WL_6_III VDDH_III ls_hv06
+XPR_6_III PL_6_III RG_6_III PLG_III VSS pg_n06
+XLR_7_III RSEL_7 VDDL VSS RG_7_III WL_7_III VDDH_III ls_hv06
+XPR_7_III PL_7_III RG_7_III PLG_III VSS pg_n06
+XLR_8_III RSEL_8 VDDL VSS RG_8_III WL_8_III VDDH_III ls_hv06
+XPR_8_III PL_8_III RG_8_III PLG_III VSS pg_n06
+XLR_9_III RSEL_9 VDDL VSS RG_9_III WL_9_III VDDH_III ls_hv06
+XPR_9_III PL_9_III RG_9_III PLG_III VSS pg_n06
+XLR_10_III RSEL_10 VDDL VSS RG_10_III WL_10_III VDDH_III ls_hv06
+XPR_10_III PL_10_III RG_10_III PLG_III VSS pg_n06
+XLR_11_III RSEL_11 VDDL VSS RG_11_III WL_11_III VDDH_III ls_hv06
+XPR_11_III PL_11_III RG_11_III PLG_III VSS pg_n06
+XLR_12_III RSEL_12 VDDL VSS RG_12_III WL_12_III VDDH_III ls_hv06
+XPR_12_III PL_12_III RG_12_III PLG_III VSS pg_n06
+XLR_13_III RSEL_13 VDDL VSS RG_13_III WL_13_III VDDH_III ls_hv06
+XPR_13_III PL_13_III RG_13_III PLG_III VSS pg_n06
+XLR_14_III RSEL_14 VDDL VSS RG_14_III WL_14_III VDDH_III ls_hv06
+XPR_14_III PL_14_III RG_14_III PLG_III VSS pg_n06
+XLR_15_III RSEL_15 VDDL VSS RG_15_III WL_15_III VDDH_III ls_hv06
+XPR_15_III PL_15_III RG_15_III PLG_III VSS pg_n06
+XLR_16_III RSEL_16 VDDL VSS RG_16_III WL_16_III VDDH_III ls_hv06
+XPR_16_III PL_16_III RG_16_III PLG_III VSS pg_n06
+XLR_17_III RSEL_17 VDDL VSS RG_17_III WL_17_III VDDH_III ls_hv06
+XPR_17_III PL_17_III RG_17_III PLG_III VSS pg_n06
+XLR_18_III RSEL_18 VDDL VSS RG_18_III WL_18_III VDDH_III ls_hv06
+XPR_18_III PL_18_III RG_18_III PLG_III VSS pg_n06
+XLR_19_III RSEL_19 VDDL VSS RG_19_III WL_19_III VDDH_III ls_hv06
+XPR_19_III PL_19_III RG_19_III PLG_III VSS pg_n06
+XLR_20_III RSEL_20 VDDL VSS RG_20_III WL_20_III VDDH_III ls_hv06
+XPR_20_III PL_20_III RG_20_III PLG_III VSS pg_n06
+XLR_21_III RSEL_21 VDDL VSS RG_21_III WL_21_III VDDH_III ls_hv06
+XPR_21_III PL_21_III RG_21_III PLG_III VSS pg_n06
+XLR_22_III RSEL_22 VDDL VSS RG_22_III WL_22_III VDDH_III ls_hv06
+XPR_22_III PL_22_III RG_22_III PLG_III VSS pg_n06
+XLR_23_III RSEL_23 VDDL VSS RG_23_III WL_23_III VDDH_III ls_hv06
+XPR_23_III PL_23_III RG_23_III PLG_III VSS pg_n06
+XLR_24_III RSEL_24 VDDL VSS RG_24_III WL_24_III VDDH_III ls_hv06
+XPR_24_III PL_24_III RG_24_III PLG_III VSS pg_n06
+XLR_25_III RSEL_25 VDDL VSS RG_25_III WL_25_III VDDH_III ls_hv06
+XPR_25_III PL_25_III RG_25_III PLG_III VSS pg_n06
+XLR_26_III RSEL_26 VDDL VSS RG_26_III WL_26_III VDDH_III ls_hv06
+XPR_26_III PL_26_III RG_26_III PLG_III VSS pg_n06
+XLR_27_III RSEL_27 VDDL VSS RG_27_III WL_27_III VDDH_III ls_hv06
+XPR_27_III PL_27_III RG_27_III PLG_III VSS pg_n06
+XLR_28_III RSEL_28 VDDL VSS RG_28_III WL_28_III VDDH_III ls_hv06
+XPR_28_III PL_28_III RG_28_III PLG_III VSS pg_n06
+XLR_29_III RSEL_29 VDDL VSS RG_29_III WL_29_III VDDH_III ls_hv06
+XPR_29_III PL_29_III RG_29_III PLG_III VSS pg_n06
+XLR_30_III RSEL_30 VDDL VSS RG_30_III WL_30_III VDDH_III ls_hv06
+XPR_30_III PL_30_III RG_30_III PLG_III VSS pg_n06
+XLR_31_III RSEL_31 VDDL VSS RG_31_III WL_31_III VDDH_III ls_hv06
+XPR_31_III PL_31_III RG_31_III PLG_III VSS pg_n06
 .ends
 
 .SUBCKT antifuse_macro VDD VSS clk rst_n sclk mosi miso miso_oe cs_n busy VPP VDDH_I VDDH_II VDDH_III VCLAMP IREF LEG_VDD VDDL VSS_ANALOG PLG_I BLG_I_MON PLG_II BLG_II PLG_III BLG_III
-XDIGITAL busy clk cs_n miso miso_oe mosi dig_prog_en dig_read_en rst_n sclk dig_sense_in CSEL_0 CSEL_1 CSEL_2 CSEL_3 CSEL_4 CSEL_5 CSEL_6 CSEL_7 CSEL_8 CSEL_9 CSEL_10 nc_dig_col_onehot[11] nc_dig_col_onehot[12] nc_dig_col_onehot[13] nc_dig_col_onehot[14] nc_dig_col_onehot[15] nc_dig_col_onehot[16] nc_dig_col_onehot[17] nc_dig_col_onehot[18] nc_dig_col_onehot[19] nc_dig_col_onehot[20] nc_dig_col_onehot[21] nc_dig_col_onehot[22] nc_dig_col_onehot[23] nc_dig_col_onehot[24] nc_dig_col_onehot[25] nc_dig_col_onehot[26] nc_dig_col_onehot[27] nc_dig_col_onehot[28] nc_dig_col_onehot[29] nc_dig_col_onehot[30] nc_dig_col_onehot[31] nc_dig_col_sel[0] nc_dig_col_sel[1] nc_dig_col_sel[2] nc_dig_col_sel[3] nc_dig_col_sel[4] RSEL_0 RSEL_1 RSEL_2 RSEL_3 RSEL_4 RSEL_5 RSEL_6 RSEL_7 RSEL_8 RSEL_9 RSEL_10 RSEL_11 RSEL_12 RSEL_13 RSEL_14 RSEL_15 RSEL_16 RSEL_17 RSEL_18 RSEL_19 RSEL_20 RSEL_21 RSEL_22 RSEL_23 RSEL_24 RSEL_25 RSEL_26 RSEL_27 RSEL_28 RSEL_29 RSEL_30 RSEL_31 nc_dig_row_sel[0] nc_dig_row_sel[1] nc_dig_row_sel[2] nc_dig_row_sel[3] nc_dig_row_sel[4] VDD VSS antifuse_digital_top
+XDIGITAL busy clk cs_n miso miso_oe mosi dig_prog_en dig_read_en rst_n sclk dig_sense_in CSEL_0 CSEL_1 CSEL_2 CSEL_3 CSEL_4 CSEL_5 CSEL_6 CSEL_7 CSEL_8 CSEL_9 CSEL_10 CSEL_11 CSEL_12 CSEL_13 CSEL_14 CSEL_15 CSEL_16 CSEL_17 CSEL_18 CSEL_19 CSEL_20 CSEL_21 CSEL_22 CSEL_23 CSEL_24 CSEL_25 CSEL_26 CSEL_27 CSEL_28 CSEL_29 CSEL_30 CSEL_31 nc_dig_col_sel[0] nc_dig_col_sel[1] nc_dig_col_sel[2] nc_dig_col_sel[3] nc_dig_col_sel[4] RSEL_0 RSEL_1 RSEL_2 RSEL_3 RSEL_4 RSEL_5 RSEL_6 RSEL_7 RSEL_8 RSEL_9 RSEL_10 RSEL_11 RSEL_12 RSEL_13 RSEL_14 RSEL_15 RSEL_16 RSEL_17 RSEL_18 RSEL_19 RSEL_20 RSEL_21 RSEL_22 RSEL_23 RSEL_24 RSEL_25 RSEL_26 RSEL_27 RSEL_28 RSEL_29 RSEL_30 RSEL_31 nc_dig_row_sel[0] nc_dig_row_sel[1] nc_dig_row_sel[2] nc_dig_row_sel[3] nc_dig_row_sel[4] VDD VSS antifuse_digital_top
 XLEGS dig_prog_en dig_read_en LEG_VDD VSS BLG_I_MON VPP VCLAMP IREF dig_sense_in demo_legs
-XARRAY RSEL_0 RSEL_1 RSEL_2 RSEL_3 RSEL_4 RSEL_5 RSEL_6 RSEL_7 RSEL_8 RSEL_9 RSEL_10 RSEL_11 RSEL_12 RSEL_13 RSEL_14 RSEL_15 RSEL_16 RSEL_17 RSEL_18 RSEL_19 RSEL_20 RSEL_21 RSEL_22 RSEL_23 RSEL_24 RSEL_25 RSEL_26 RSEL_27 RSEL_28 RSEL_29 RSEL_30 RSEL_31 CSEL_0 CSEL_1 CSEL_2 CSEL_3 CSEL_4 CSEL_5 CSEL_6 CSEL_7 CSEL_8 CSEL_9 CSEL_10 BLG_I_MON PLG_I VDDH_I VDDL VSS array_region_i_addressed
+XARRAY RSEL_0 RSEL_1 RSEL_2 RSEL_3 RSEL_4 RSEL_5 RSEL_6 RSEL_7 RSEL_8 RSEL_9 RSEL_10 RSEL_11 RSEL_12 RSEL_13 RSEL_14 RSEL_15 RSEL_16 RSEL_17 RSEL_18 RSEL_19 RSEL_20 RSEL_21 RSEL_22 RSEL_23 RSEL_24 RSEL_25 RSEL_26 RSEL_27 RSEL_28 RSEL_29 RSEL_30 RSEL_31 CSEL_0 CSEL_1 CSEL_2 CSEL_3 CSEL_4 CSEL_5 CSEL_6 CSEL_7 CSEL_8 CSEL_9 CSEL_10 CSEL_11 CSEL_12 CSEL_13 CSEL_14 CSEL_15 CSEL_16 CSEL_17 CSEL_18 CSEL_19 CSEL_20 CSEL_21 CSEL_22 CSEL_23 CSEL_24 CSEL_25 CSEL_26 CSEL_27 CSEL_28 CSEL_29 CSEL_30 CSEL_31 BLG_I_MON PLG_I BLG_II PLG_II BLG_III PLG_III VDDH_I VDDH_II VDDH_III VDDL VSS array_32x32
 .ENDS antifuse_macro

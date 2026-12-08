@@ -63,19 +63,19 @@ MACROS:
         location: ["expr::($DIE_AREA[2] - (245 + 36))", "expr::($DIE_AREA[3] - (245 + 36))"]
         orientation: N
 
-  gf180_chip_art__wafer_space_140:
+  gf180_chip_art__wafer_space_171:
     gds:
-      - dir::../ip/gf180_chip_art__wafer_space_140/gds/gf180_chip_art__wafer_space_140.gds
+      - dir::../ip/gf180_chip_art__wafer_space_171/gds/gf180_chip_art__wafer_space_171.gds
     lef:
-      - dir::../ip/gf180_chip_art__wafer_space_140/lef/gf180_chip_art__wafer_space_140.lef
+      - dir::../ip/gf180_chip_art__wafer_space_171/lef/gf180_chip_art__wafer_space_171.lef
     vh:
-      - dir::../ip/gf180_chip_art__wafer_space_140/vh/gf180_chip_art__wafer_space_140.v
+      - dir::../ip/gf180_chip_art__wafer_space_171/vh/gf180_chip_art__wafer_space_171.v
     lib:
       "*":
-        - dir::../ip/gf180_chip_art__wafer_space_140/lib/gf180_chip_art__wafer_space_140.lib
+        - dir::../ip/gf180_chip_art__wafer_space_171/lib/gf180_chip_art__wafer_space_171.lib
     instances:
       wafer_space_logo:
-        location: [27.62, "expr::$DIE_AREA[3] - 167.62"]
+        location: [28, "expr::$DIE_AREA[3] - 170"]
         orientation: N
 
   gf180_chip_art__corner_swatch:
@@ -93,22 +93,22 @@ MACROS:
         location: ["expr::$DIE_AREA[2] - 230", "expr::$DIE_AREA[3] - 230"]
         orientation: N
 
-  gf180_chip_art__owl_140:
+  gf180_chip_art__owl_166:
     gds:
-      - dir::../ip/gf180_chip_art__owl_140/gds/gf180_chip_art__owl_140.gds
+      - dir::../ip/gf180_chip_art__owl_166/gds/gf180_chip_art__owl_166.gds
     lef:
-      - dir::../ip/gf180_chip_art__owl_140/lef/gf180_chip_art__owl_140.lef
+      - dir::../ip/gf180_chip_art__owl_166/lef/gf180_chip_art__owl_166.lef
     vh:
-      - dir::../ip/gf180_chip_art__owl_140/vh/gf180_chip_art__owl_140.v
+      - dir::../ip/gf180_chip_art__owl_166/vh/gf180_chip_art__owl_166.v
     lib:
       "*":
-        - dir::../ip/gf180_chip_art__owl_140/lib/gf180_chip_art__owl_140.lib
+        - dir::../ip/gf180_chip_art__owl_166/lib/gf180_chip_art__owl_166.lib
     instances:
       owl_logo:
-        location: ["expr::$DIE_AREA[2] - 167.62", 27.62]
+        location: ["expr::$DIE_AREA[2] - 195", 29]
         orientation: N
 
-  # P4 eFuse OTP 2x2 demonstrator (`floorplan/regions.csv` efuse-otp bay: die [2190..2640, 1842..2876])
+  # P4 eFuse OTP 8x8 64-bit statistical array (die [2192.40..3323.60, 2073.68..2645.44])
   efuse_otp_ctrl:
     gds:
       - dir::../ip/efuse_otp_ctrl/gds/efuse_otp_ctrl.gds
@@ -123,7 +123,7 @@ MACROS:
         - dir::../ip/efuse_otp_ctrl/lib/efuse_otp_ctrl.lib
     instances:
       i_chip_core.i_efuse_ctrl:
-        location: [2244.76, 1928.36]
+        location: [2223.20, 2073.68]
         orientation: N
 
   efuse_otp_array:
@@ -140,10 +140,10 @@ MACROS:
         - dir::../ip/efuse_otp_array/lib/efuse_otp_array.lib
     instances:
       i_chip_core.i_efuse_array:
-        location: [2206.12, 2101.40]
+        location: [2192.40, 2324.00]
         orientation: N
 
-  # P1a antifuse OTP 352-cell `region_i` macro (`floorplan/regions.csv` SE antifuse bay: die [2190..3490, 442..1842])
+  # P1a antifuse OTP 1,024-cell `array_32x32` macro (die [2564.80..3460.80, 482.16..1756.16])
   antifuse_macro:
     gds:
       - dir::../ip/antifuse_macro/gds/antifuse_macro.gds
@@ -158,10 +158,10 @@ MACROS:
         - dir::../ip/antifuse_macro/lib/antifuse_macro.lib
     instances:
       i_chip_core.i_antifuse:
-        location: [2506.28, 504.45]
+        location: [2564.80, 482.16]
         orientation: N
 
-  # P3 high-voltage charge pump (`floorplan/regions.csv` charge-pump bay: die [2640..3490, 1842..2876])
+  # P3 high-voltage charge pump (die [1949.52..2507.95, 495.15..1473.27], exact 75 um PDN phase from A.2)
   charge_pump_5v_compact_macro:
     gds:
       - dir::../ip/charge_pump_5v_compact_macro/gds/charge_pump_5v_compact_macro.gds
@@ -176,10 +176,10 @@ MACROS:
         - dir::../ip/charge_pump_5v_compact_macro/lib/charge_pump_5v_compact_macro.lib
     instances:
       i_chip_core.i_charge_pump:
-        location: [2774.52, 1920.15]
+        location: [1949.52, 495.15]
         orientation: N
 
-  # P2b RF characterization v2 full macro (`floorplan/regions.csv` West rf-char bay: die [500.64..1900.64, 521.36..2721.36])
+  # P2b RF characterization v2.1 full macro (die [464.80..1864.80, 482.16..2682.16])
   rf_char_block:
     gds:
       - dir::../ip/rf_char_block/gds/rf_char_block.gds
@@ -194,10 +194,10 @@ MACROS:
         - dir::../ip/rf_char_block/lib/rf_char_block.lib
     instances:
       i_chip_core.i_rf_char:
-        location: [500.64, 521.36]
+        location: [464.80, 482.16]
         orientation: N
 
-  # P2a cryogenic device characterization block (`floorplan/regions.csv` cryo-char bay: die [442.40..3490.40, 3680.48..4680.48])
+  # P2a cryogenic device characterization block v2 45/45 macros (die [442.40..3490.40, 2980.48..4680.48])
   cryo_char_block:
     gds:
       - dir::../ip/cryo_char_block/gds/cryo_char_block.gds
@@ -212,10 +212,10 @@ MACROS:
         - dir::../ip/cryo_char_block/lib/cryo_char_block.lib
     instances:
       i_chip_core.i_cryo_char:
-        location: [442.40, 3680.48]
+        location: [442.40, 2980.48]
         orientation: N
 
-  # P1b current-to-digital converter hard macro (`floorplan/regions.csv` SE converter slot: die [2223.20..2447.20, 521.36..717.36])
+  # P1b current-to-digital converter hard macro (die [1953.28..2177.28, 1599.36..1795.36])
   current_adc_macro:
     gds:
       - dir::../ip/current_adc_macro/gds/current_adc_macro.gds
@@ -230,7 +230,7 @@ MACROS:
         - dir::../ip/current_adc_macro/lib/current_adc_macro.lib
     instances:
       i_chip_core.i_current_adc_macro:
-        location: [2223.20, 521.36]
+        location: [1953.28, 1599.36]
         orientation: N
 
 PDN_MACRO_CONNECTIONS:

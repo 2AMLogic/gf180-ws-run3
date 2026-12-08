@@ -96,6 +96,38 @@ def normalize_lef(raw_lef: str, macro_name: str, size_um: tuple[float, float]) -
             "  CLASS BLOCK ;\n  ORIGIN 0.000 0.000 ;\n",
             1,
         )
+    # Strip `LAYER Via1..Via4` blocks from `OBS` so OpenROAD `pdngen` can place `Via4` onto `PIN VDD`/`VSS`
+    if "\n  OBS\n" in body:
+        pre_obs, obs_and_tail = body.split("\n  OBS\n", 1)
+        obs_body, post_obs = obs_and_tail.split("\n  END\n", 1)
+        obs_lines = obs_body.splitlines()
+        cleaned_obs: list[str] = []
+        skip_via = False
+        in_m5 = False
+        for line in obs_lines:
+            m = re.match(r"\s*LAYER\s+(\S+)\s*;", line)
+            if m:
+                lname = m.group(1)
+                skip_via = lname.startswith("Via")
+                in_m5 = lname == "Metal5"
+            if skip_via:
+                continue
+            if in_m5 and macro_name == "efuse_otp_array":
+                # Open the empty North Metal5 PDN landing band `x = 0..1110.0, y = 307.50..321.44`
+                # over horizontal Metal4 `PIN VDD` (`y=308.44..312.44`) and `PIN VSS` (`y=315.44..319.44`)
+                rm = re.match(r"(\s*)RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*;", line)
+                if rm:
+                    indent, sx0, sy0, sx1, sy1 = rm.groups()
+                    x0, y0, x1, y1 = float(sx0), float(sy0), float(sx1), float(sy1)
+                    cx0, cy0, cx1, cy1 = 0.0, 305.500, 1110.000, size_um[1]
+                    if x0 < cx1 and x1 > cx0 and y0 < cy1 and y1 > cy0:
+                        if y0 < cy0:
+                            cleaned_obs.append(f"{indent}RECT {x0:.3f} {y0:.3f} {x1:.3f} {cy0:.3f} ;")
+                        if x1 > cx1:
+                            cleaned_obs.append(f"{indent}RECT { max(x0, cx1):.3f} {max(y0, cy0):.3f} {x1:.3f} {y1:.3f} ;")
+                        continue
+            cleaned_obs.append(line)
+        body = pre_obs + "\n  OBS\n" + "\n".join(cleaned_obs) + "\n  END\n" + post_obs
     header = 'VERSION 5.7 ;\n  NOWIREEXTENSIONATPIN ON ;\n  DIVIDERCHAR "/" ;\n  BUSBITCHARS "[]" ;\n'
     return header + body
 

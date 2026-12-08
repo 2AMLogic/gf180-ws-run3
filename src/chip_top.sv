@@ -383,13 +383,13 @@ module chip_top #(
     (* keep *) gf180mcu_ws_ip__marker marker ();
 
     // Padring corner-only chip art (0.00 mm^2 core area consumed):
-    // NW corner: reworked wafer.space logo (140 x 140 um);
+    // NW corner: reworked wafer.space logo (171 x 142 um, 164.8 x 137.5 um drawn metal);
     // NE corner: triangular 118-tile calibration swatch inside corner marker pocket (176 x 176 um);
-    // SE corner (1x1): Two AM Logic owl mark (140 x 140 um)
-    (* keep *) gf180_chip_art__wafer_space_140 wafer_space_logo ();
+    // SE corner (1x1): Two AM Logic owl mark (166 x 122 um, 159.7 x 115.8 um drawn metal, +55% over A.2)
+    (* keep *) gf180_chip_art__wafer_space_171 wafer_space_logo ();
     `ifdef SLOT_1X1
     (* keep *) gf180_chip_art__corner_swatch corner_swatch ();
-    (* keep *) gf180_chip_art__owl_140 owl_logo ();
+    (* keep *) gf180_chip_art__owl_166 owl_logo ();
     `endif
 
 endmodule

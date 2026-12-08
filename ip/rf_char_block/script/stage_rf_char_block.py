@@ -3,7 +3,7 @@
 """Stage pinned P2b `gf180-rf-char` v2 (`rf_char_block` 1400 x 2200 um + `src/rf_sel_reg.sv`) views.
 
 Source repository: https://github.com/2AMLogic/gf180-rf-char
-Pinned commit:     6e249314c78dbf61d65b18e56f84b8cfcfdbb4d3
+Pinned commit:     0e4ad0fe10452f06cb96d6364e525239324aea8d (PR #16 merged to main)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 6 upstream `layout/rf_char_mvp/build/rf_char_block.*`
@@ -36,16 +36,16 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "6e249314c78dbf61d65b18e56f84b8cfcfdbb4d3"
+UPSTREAM_COMMIT = "0e4ad0fe10452f06cb96d6364e525239324aea8d"
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "5cf4dd6be12761318a2f02f41a71fcc77ccd6a6b9c9265e8fcd88018e353323f",
-    "rf_char_block.lef": "75799c88d4c58bfd0a5e6187b275e392e13e6088b451a40507c09c073bcb8584",
+    "rf_char_block.gds": "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
+    "rf_char_block.lef": "f0107369ba0a6469660f95c44cdfd98c758ceaa340a3feb72bc7903bccf3d19f",
     "rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
-    "rf_char_block.spice": "8042e9de9bb02bd6bed9d3de7b3d8d5feefdd247d1b9889f1f0a9255cf54675e",
+    "rf_char_block.spice": "b9998653dc1b698a9f5d8c45b0b2dfbefe4a80ce0141709ec23151593a82db6a",
     "rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "rf_sel_reg.sv": "2710b9cbd29c8833e5cae63ef051785593508e4c36e91c2ea90d39c3e6febd59",
+    "rf_sel_reg.sv": "4eaaa9b0abe1cf5b1988111a5c3df99b69e5902cdc9fba2d2dc93ad6cf1c81f2",
 }
 
 MACRO_SIZE_UM = (1400.000, 2200.000)

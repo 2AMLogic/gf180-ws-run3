@@ -1,5 +1,5 @@
 library ("cryo_char_block") {
-  comment : "Timing abstract for cryo_char_block v1 (3048 x 1000 um, 28 pins). Constraints bound the controller STA in layout/block/controller/sta/ctrl_v1_sta.json (3.00/3.30/3.60 V corners, ideal clock); nom_voltage is the 3.3 V controller domain.";
+  comment : "Timing abstract for cryo_char_block v2 (3048 x 1700 um, 45/45 macros, 28 pins). Constraints computed directly from layout/block/controller_v2/sta/ctrl_v2_sta.json (3.00/3.30/3.60 V corners, ideal clock); nom_voltage is the 3.3 V controller domain.";
   delay_model : table_lookup;
   time_unit : "1ns";
   voltage_unit : "1V";
@@ -29,7 +29,7 @@ library ("cryo_char_block") {
   }
 
   cell ("cryo_char_block") {
-    area : 3048000.0;
+    area : 5181600.0;
     dont_touch : true;
     dont_use : true;
     pg_pin ("VDD") {
@@ -51,8 +51,8 @@ library ("cryo_char_block") {
       timing () {
         related_pin : "CLK";
         timing_type : setup_rising;
-        rise_constraint (scalar) { values ("3.5000"); }
-        fall_constraint (scalar) { values ("3.5000"); }
+        rise_constraint (scalar) { values ("11.0000"); }
+        fall_constraint (scalar) { values ("11.0000"); }
       }
       timing () {
         related_pin : "CLK";
@@ -67,8 +67,8 @@ library ("cryo_char_block") {
       timing () {
         related_pin : "CLK";
         timing_type : setup_rising;
-        rise_constraint (scalar) { values ("3.5000"); }
-        fall_constraint (scalar) { values ("3.5000"); }
+        rise_constraint (scalar) { values ("11.0000"); }
+        fall_constraint (scalar) { values ("11.0000"); }
       }
       timing () {
         related_pin : "CLK";
@@ -106,14 +106,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[1]") {
@@ -122,14 +122,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[2]") {
@@ -138,14 +138,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[3]") {
@@ -154,14 +154,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[4]") {
@@ -170,14 +170,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[5]") {
@@ -186,14 +186,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[6]") {
@@ -202,14 +202,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[7]") {
@@ -218,14 +218,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[8]") {
@@ -234,14 +234,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
       pin ("ADDR[9]") {
@@ -250,14 +250,14 @@ library ("cryo_char_block") {
         timing () {
           related_pin : "CLK";
           timing_type : setup_rising;
-          rise_constraint (scalar) { values ("18.0000"); }
-          fall_constraint (scalar) { values ("18.0000"); }
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
         }
         timing () {
           related_pin : "CLK";
           timing_type : hold_rising;
-          rise_constraint (scalar) { values ("0.7000"); }
-          fall_constraint (scalar) { values ("0.7000"); }
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
         }
       }
     }
@@ -268,8 +268,8 @@ library ("cryo_char_block") {
         related_pin : "CLK";
         timing_type : rising_edge;
         timing_sense : non_unate;
-        cell_rise (scalar) { values ("7.2000"); }
-        cell_fall (scalar) { values ("7.2000"); }
+        cell_rise (scalar) { values ("8.8000"); }
+        cell_fall (scalar) { values ("8.8000"); }
         rise_transition (scalar) { values ("0.6000"); }
         fall_transition (scalar) { values ("0.6000"); }
       }

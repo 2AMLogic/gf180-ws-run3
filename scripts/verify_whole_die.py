@@ -100,8 +100,10 @@ FIXED_FRAME_ARTWORK_MASTERS = frozenset(
         "gf180mcu_ws_ip__marker",
         "gf180mcu_ws_ip__logo",
         "gf180_chip_art__wafer_space_140",
+        "gf180_chip_art__wafer_space_171",
         "gf180_chip_art__corner_swatch",
         "gf180_chip_art__owl_140",
+        "gf180_chip_art__owl_166",
     }
 )
 HV_PAD_MASTERS = frozenset(

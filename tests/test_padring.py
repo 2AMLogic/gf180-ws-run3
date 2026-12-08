@@ -407,10 +407,10 @@ class AntifuseMacroIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-antifuse")
-        self.assertEqual(prov["upstream_commit"], "aed5e25e6768277c8444e80cdee6dc581ab19b84")
+        self.assertEqual(prov["upstream_commit"], "834144289910e4c15a025be5702a7879d2e37ae3")
         self.assertEqual(
             prov["upstream_inputs"]["layout/antifuse_macro/antifuse_macro.gds"],
-            "c636e73a7dc5c3440b7acf4ba55d6342ccce2c46535a56abf0947e180c585a8e",
+            "48d30424e1ac253d4770509fe357c9e7cfd2c1e21d76a63cfc715fc8f232612b",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
@@ -485,10 +485,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
-        self.assertRegex(prov["upstream_commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual(prov["upstream_commit"], "0e4ad0fe10452f06cb96d6364e525239324aea8d")
         self.assertEqual(
             prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
-            "5cf4dd6be12761318a2f02f41a71fcc77ccd6a6b9c9265e8fcd88018e353323f",
+            "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
@@ -616,6 +616,18 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
         chip_top = (REPO_ROOT / "src" / "chip_top.sv").read_text(encoding="utf-8")
         self.assertIn("gf180mcu_ws_ip__marker marker ();", chip_top)
         self.assertIn("gf180_chip_art__corner_swatch corner_swatch ();", chip_top)
+        self.assertIn("gf180_chip_art__owl_166 owl_logo ();", chip_top)
+        self.assertIn("gf180_chip_art__wafer_space_171 wafer_space_logo ();", chip_top)
+
+        for art_macro in ("gf180_chip_art__corner_swatch", "gf180_chip_art__owl_166", "gf180_chip_art__wafer_space_171"):
+            adir = REPO_ROOT / "ip" / art_macro
+            aprov = json.loads((adir / "provenance.json").read_text(encoding="utf-8"))
+            self.assertEqual(aprov["macro"], art_macro)
+            self.assertEqual(aprov["upstream_commit"], "c6e230eeeeae4eec0047db351e9397af64eb98c5")
+            self.assertEqual(aprov["core_area_consumed_mm2"], 0.0)
+            for rel_path, expected_sha in aprov["generated_outputs_sha256"].items():
+                actual = hashlib.sha256((adir / rel_path).read_bytes()).hexdigest()
+                self.assertEqual(actual, expected_sha, f"Digest mismatch for {art_macro}/{rel_path}")
 
     def test_current_adc_pinned_to_merged_main_and_pdn_stdcell_guard(self):
         mdir = REPO_ROOT / "ip" / "current_adc_macro"
@@ -631,7 +643,7 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
     def test_cryo_char_pinned_to_merged_main_and_all_ip_gds_have_top_pr_bndry(self):
         cryo_dir = REPO_ROOT / "ip" / "cryo_char_block"
         cryo_prov = json.loads((cryo_dir / "provenance.json").read_text(encoding="utf-8"))
-        self.assertEqual(cryo_prov["upstream_commit"], "f922db2b06949c8dde3056275f583c9ae49aa8c7")
+        self.assertEqual(cryo_prov["upstream_commit"], "61248c923a30a2c763c41f5ff762d8119f606aa4")
         for rel_path, expected_sha in cryo_prov["generated_outputs_sha256"].items():
             actual = hashlib.sha256((cryo_dir / rel_path).read_bytes()).hexdigest()
             self.assertEqual(actual, expected_sha, f"Digest mismatch for cryo_char_block/{rel_path}")

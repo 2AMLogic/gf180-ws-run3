@@ -76,9 +76,9 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__qrcode_id
 - gf180mcu_ws_ip__shuttle_id
 - gf180mcu_ws_ip__project_id
-- gf180_chip_art__wafer_space_140
+- gf180_chip_art__wafer_space_171
 - gf180_chip_art__corner_swatch
-- gf180_chip_art__owl_140
+- gf180_chip_art__owl_166
 - gf180mcu_ws_ip__marker
 - efuse_otp_array
 - antifuse_macro
@@ -125,8 +125,8 @@ CLOCK_PERIOD: 40 # 25 MHz
 # 1.62x wire capacitance delta across the 3.05 x 4.24 mm core at ss_125C_4v50
 PL_RESIZER_HOLD_SLACK_MARGIN: 0.35
 GRT_RESIZER_HOLD_SLACK_MARGIN: 0.3
-PL_RESIZER_SETUP_SLACK_MARGIN: 9.5
-GRT_RESIZER_SETUP_SLACK_MARGIN: 9.5
+PL_RESIZER_SETUP_SLACK_MARGIN: 13.5
+GRT_RESIZER_SETUP_SLACK_MARGIN: 13.5
 
 # Increase density for more 
 # logic on your die

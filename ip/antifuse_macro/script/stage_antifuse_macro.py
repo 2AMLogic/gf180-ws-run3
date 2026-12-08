@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Stage pinned P1 `gf180-antifuse` (`region_i` 352-cell `antifuse_macro`) views under `ip/antifuse_macro/`.
+"""Stage pinned P1a `gf180-antifuse` (`array_32x32` 1,024-cell `antifuse_macro`, `poly_res=1k`) views under `ip/antifuse_macro/`.
 
 Source repository: https://github.com/2AMLogic/gf180-antifuse
-Pinned commit:     aed5e25e6768277c8444e80cdee6dc581ab19b84 (region_i views byte-identical to PR #856)
+Pinned commit:     834144289910e4c15a025be5702a7879d2e37ae3 (PR #866 merged to main)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 5 upstream `layout/antifuse_macro/` views
      (`gds`, `lef`, `v`, `lib`, `cdl`) and the 3 `rtl/` behavioral simulation sources.
   2. Prefixes all non-top GDS subcells (`antifuse_macro__*`) in `gds/antifuse_macro.gds`
-     so `p33`, `n33`, `p60`, `n60`, `VIA_*`, and `gf180mcu_fd_sc_mcu7t5v0__*` subcells
-     never collide during `chip_top` KLayout stream-out, while preserving `antifuse_macro.lef`,
-     `antifuse_macro.lib`, `antifuse_macro.v`, and `antifuse_macro.cdl` byte-for-byte.
+     and stamps an explicit `(0, 0)` `PR_bndry` (`0, 0 .. 896.0, 1274.0`) on top cell
+     `antifuse_macro` with reproducible zero-timestamp GDS output.
   3. Builds a self-contained behavioral simulation model (`vh/antifuse_macro_behav.v`)
-     wrapping the exact upstream `antifuse_digital_top` RTL + a 32x11 (`region_i`, 352-cell)
-     behavioral antifuse array for `cocotb/chip_top_tb.py`.
+     wrapping the exact upstream `antifuse_digital_top` RTL + a full 32x32 (`array_32x32`,
+     1,024-cell) behavioral antifuse array for `cocotb/chip_top_tb.py`.
 """
 
 from __future__ import annotations
@@ -29,20 +28,21 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-antifuse"
-UPSTREAM_COMMIT = "aed5e25e6768277c8444e80cdee6dc581ab19b84"
+UPSTREAM_COMMIT = "834144289910e4c15a025be5702a7879d2e37ae3"
+MACRO_SIZE_UM = (896.000, 1274.000)
 
 UPSTREAM_MACRO_SHA256 = {
-    "antifuse_macro.gds": "c636e73a7dc5c3440b7acf4ba55d6342ccce2c46535a56abf0947e180c585a8e",
-    "antifuse_macro.lef": "558ef1f683c37e9673a9a749960864c1b9b934ca4b6e840dc49c6a2336f3645b",
+    "antifuse_macro.gds": "48d30424e1ac253d4770509fe357c9e7cfd2c1e21d76a63cfc715fc8f232612b",
+    "antifuse_macro.lef": "a30d5069e43b9ad73465c8fc12e84a6abf2958ab05f8f818ef1b200c1d31d3ef",
     "antifuse_macro.v": "f2f9d367b8cb973d0dad7ba4acb63e8e499b8fc164d9bc23aed95b2b3de5d6a2",
     "antifuse_macro.lib": "394149fff91f2359f1a6ba5357b58442d54d98235b3f42efb2430dd545b754d2",
-    "antifuse_macro.cdl": "b519e23b10b5a73ecc9a6380b07ccbdd6873d381d4b8992a101f7ec1bb36d062",
+    "antifuse_macro.cdl": "544627f1cf1091da730d9dadd76a89755d0fa17450e520539314e24b6bbcc89e",
 }
 
 UPSTREAM_RTL_SHA256 = {
     "antifuse_decode.v": "614c57cdfec400f1c6e54e222d51a4887c5f399a20983fe53ee087cae8c53d39",
-    "antifuse_digital_top.v": "0277182b953869a18f23a4abdd9ed1bcaacc420601c8cc4704e328c611cc7a75",
-    "antifuse_spi_regs.v": "397b5ae9f8f43928bab0f2208f9514de70623100ab4ee88431f69a23570d837a",
+    "antifuse_digital_top.v": "38777ea65a795af3aa6ac37bb74f4ba9f2299c7522cf96beb26b9f8355e5884d",
+    "antifuse_spi_regs.v": "debf19ea8786ae6630f7105185754d8e6022e82603bdca1fd302ead0d806c9e5",
 }
 
 
@@ -72,7 +72,7 @@ def build_behav_verilog(rtl_dir: Path) -> str:
         dtop_v = dtop_v.replace(mod, f"af_macro_behav__{mod}")
 
     wrapper = f"""// SPDX-License-Identifier: Apache-2.0
-// Behavioral RTL simulation model for P1 `antifuse_macro` (`region_i`, 32x11 = 352 cells).
+// Behavioral RTL simulation model for P1a `antifuse_macro` (`array_32x32`, 32x32 = 1,024 cells).
 // Derived from {UPSTREAM_REPO}@{UPSTREAM_COMMIT} (`rtl/antifuse_{{decode,spi_regs,digital_top}}.v`).
 
 {decode_v}
@@ -121,24 +121,24 @@ module antifuse_macro (
     wire        pump_en;
     reg         sense_in;
 
-    // 32 rows x 11 active Region-I columns (cols 0..10 = 352 cells)
-    reg [10:0] blown_rows [0:31];
+    // 32 rows x 32 columns (Region I + II + III = 1,024 cells)
+    reg [31:0] blown_rows [0:31];
     integer r_idx;
     initial begin
         for (r_idx = 0; r_idx < 32; r_idx = r_idx + 1) begin
-            blown_rows[r_idx] = 11'd0;
+            blown_rows[r_idx] = 32'd0;
         end
     end
 
     always @(posedge clk) begin
-        if (prog_en && (col_sel < 5'd11)) begin
-            blown_rows[row_sel][col_sel[3:0]] <= 1'b1;
+        if (prog_en) begin
+            blown_rows[row_sel][col_sel] <= 1'b1;
         end
     end
 
     always @* begin
-        if (read_en && (col_sel < 5'd11)) begin
-            sense_in = blown_rows[row_sel][col_sel[3:0]];
+        if (read_en) begin
+            sense_in = blown_rows[row_sel][col_sel];
         end else begin
             sense_in = 1'b0;
         end
@@ -164,6 +164,7 @@ module antifuse_macro (
         .prog_en    (prog_en),
         .read_en    (read_en),
         .sense_in   (sense_in),
+        .bd_detect  (1'b0),
         .busy       (busy),
         .pump_en    (pump_en),
         .pump_ready (1'b1)
@@ -199,19 +200,28 @@ def main() -> None:
     for cell in list(ly.each_cell()):
         if cell.cell_index() != top.cell_index() and not cell.name.startswith("antifuse_macro__"):
             cell.name = f"antifuse_macro__{cell.name}"
+    pr_box = db.Box(0, 0, round(MACRO_SIZE_UM[0] / ly.dbu), round(MACRO_SIZE_UM[1] / ly.dbu))
+    pr_li = ly.layer(0, 0)
+    top.shapes(pr_li).clear()
+    top.shapes(pr_li).insert(pr_box)
     gds_out = out_dir / "gds" / "antifuse_macro.gds"
-    ly.write(str(gds_out))
+    sv_opts = db.SaveLayoutOptions()
+    sv_opts.gds2_write_timestamps = False
+    ly.write(str(gds_out), sv_opts)
 
     # 2. Copy LEF, Liberty, blackbox Verilog, and CDL/SPICE byte-for-byte unchanged
     lef_out = out_dir / "lef" / "antifuse_macro.lef"
     lib_out = out_dir / "lib" / "antifuse_macro.lib"
     vh_out = out_dir / "vh" / "antifuse_macro.v"
+    pp_out = out_dir / "vh" / "antifuse_macro__pp.v"
     spice_out = out_dir / "spice" / "antifuse_macro.spice"
 
     shutil.copy2(args.macro_dir / "antifuse_macro.lef", lef_out)
     shutil.copy2(args.macro_dir / "antifuse_macro.lib", lib_out)
     shutil.copy2(args.macro_dir / "antifuse_macro.v", vh_out)
     shutil.copy2(args.macro_dir / "antifuse_macro.cdl", spice_out)
+    if not pp_out.is_file():
+        raise RuntimeError("Missing expected vh/antifuse_macro__pp.v")
 
     # 3. Write behavioral RTL simulation model for cocotb
     behav_out = out_dir / "vh" / "antifuse_macro_behav.v"
@@ -219,15 +229,16 @@ def main() -> None:
 
     outputs = {
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
-        for p in (gds_out, lef_out, lib_out, vh_out, behav_out, spice_out)
+        for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
     }
     prov = {
         "macro": "antifuse_macro",
-        "variant": "region_i",
-        "total_measurement_cells": 352,
+        "variant": "array_32x32",
+        "poly_res": "1k",
+        "total_measurement_cells": 1024,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
-        "upstream_pr": 856,
+        "upstream_pr": 866,
         "upstream_inputs": {
             **{f"layout/antifuse_macro/{k}": v for k, v in UPSTREAM_MACRO_SHA256.items()},
             **{f"rtl/{k}": v for k, v in UPSTREAM_RTL_SHA256.items()},
