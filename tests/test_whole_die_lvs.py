@@ -146,9 +146,9 @@ def build_synthetic_pdk(root: Path, *, with_quirk: bool = True, with_lvs_decks: 
         rd_dir = vdir / "libs.tech" / "klayout" / "tech" / "lvs" / "rule_decks"
         rd_dir.mkdir(parents=True)
         (rd_dir.parent / "gf180mcu.lvs").write_text(
-            "# synthetic gf180mcu.lvs\n"
+            "# synthetic gf180mcu.lvs\ncase $run_mode\n"
             + swds._OPEN_PDKS_THREADS_OLD
-            + "\n"
+            + "\nend\n"
             + swds._OPEN_PDKS_PRE_ALIGN_OLD
             + "\nresult = compare\n",
             encoding="utf-8",
@@ -156,11 +156,17 @@ def build_synthetic_pdk(root: Path, *, with_quirk: bool = True, with_lvs_decks: 
         if with_quirk:
             (rd_dir / "diode_extraction.lvs").write_text(SYNTHETIC_DIODE_EXTRACTION_QUIRK, encoding="utf-8")
         (rd_dir / "general_connections.lvs").write_text(
-            "# header\n" + swds._OPEN_PDKS_GEN_CONN_OLD + "\n  raise\nend\nconnect(top_via, top_metal_con)\n",
+            "# header\n"
+            + swds._OPEN_PDKS_GEN_CONN_OLD
+            + "\n  raise\nend\nconnect(top_via, top_metal_con)\n",
             encoding="utf-8",
         )
         (rd_dir / "general_derivations.lvs").write_text(
             "# header\n" + swds._OPEN_PDKS_GEN_DERIV_OLD + "\n",
+            encoding="utf-8",
+        )
+        (rd_dir / "diode_derivations.lvs").write_text(
+            "# header\n" + swds._OPEN_PDKS_DIODE_DW2PS_OLD + "\n",
             encoding="utf-8",
         )
     return vdir
@@ -493,31 +499,44 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
             self.assertIn("Xi_core.u0 P_A[0] P_Z[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_1", spice_txt)
             self.assertIn("Xi_core.u1 P_A[1] P_Z[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_1", spice_txt)
 
-            # Verify prepare_klayout_lvs_runset applies all 4 sha256-tracked open_pdks LVS patches
+            # Verify prepare_klayout_lvs_runset applies all 5 sha256-tracked open_pdks LVS patches
             staged_dir = tdir / "staged_lvs"
             rm = swds.prepare_klayout_lvs_runset(pdk_dir, staged_dir)
-            self.assertEqual(len(rm["patches_applied"]), 4)
+            self.assertEqual(len(rm["patches_applied"]), 5)
             fixes = {p["fix"] for p in rm["patches_applied"]}
             self.assertEqual(
                 fixes,
                 {
                     "connect_top_metal_con_to_metal_con",
                     "scope_fusetop_via_cutout_to_mim_contact_via_only",
+                    "scope_diode_dw2ps_ptap_extent_to_well_diode_mk_halo",
                     "enable_multithreaded_deep_extraction",
                     "pre_align_purge_floating_fillers_and_abstract_subcells",
                 },
             )
             gc_after = (staged_dir / "rule_decks" / "general_connections.lvs").read_text(encoding="utf-8")
             gd_after = (staged_dir / "rule_decks" / "general_derivations.lvs").read_text(encoding="utf-8")
+            dd_after = (staged_dir / "rule_decks" / "diode_derivations.lvs").read_text(encoding="utf-8")
             ml_after = (staged_dir / "gf180mcu.lvs").read_text(encoding="utf-8")
             self.assertIn("connect(metal5_con, top_metal_con)", gc_after)
             self.assertIn("if (MIM_OPTION == 'A') || (MIM_OPTION == 'B' && METAL_LEVEL == '3LM')", gd_after)
+            self.assertIn("ptap_extent = ptap.and(well_diode_mk.sized(10.um)).extents", dd_after)
             self.assertIn("threads(lvs_thr)", ml_after)
-            self.assertIn(
-                "netlist.purge if PURGE || SIMPLIFY\nschematic.purge if PURGE || SIMPLIFY\n\n#=== FLATTEN CELLS ===\nalign",
-                ml_after,
-            )
+            self.assertIn("PROMOTE UNROUTED LABELED STDCELL PINS", ml_after)
+            self.assertIn("PER-CIRCUIT LOCAL FLATTEN ALIGNMENT", ml_after)
             self.assertTrue((Path(tmp) / "staged_lvs" / "abstract_cells.json").is_file())
+            import shutil as _shutil
+
+            ruby_bin = _shutil.which("ruby")
+            if ruby_bin:
+                for rb_file in (
+                    staged_dir / "gf180mcu.lvs",
+                    staged_dir / "rule_decks" / "general_connections.lvs",
+                    staged_dir / "rule_decks" / "general_derivations.lvs",
+                    staged_dir / "rule_decks" / "diode_derivations.lvs",
+                ):
+                    rb_proc = subprocess.run([ruby_bin, "-c", str(rb_file)], capture_output=True, text=True)
+                    self.assertEqual(rb_proc.returncode, 0, f"{rb_file}: {rb_proc.stderr}")
 
     def test_parses_all_committed_run3_ip_spice_files_without_collision(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -754,6 +773,186 @@ class LvsSpotRunnerTest(unittest.TestCase):
                 "assert sum(1 for _ in c.each_device()) == 2\n"
             )
             subprocess.run([str(klt_py), "-c", script], check=True)
+
+    def test_end_to_end_abutted_vpp_dw2ps_and_cts_dummy_stdcell_and_local_flatten_lvs(self):
+        import shutil
+
+        klt_py = vwd.find_klt_python()
+        klayout_bin = shutil.which("klayout")
+        if klt_py is None or klayout_bin is None:
+            self.skipTest("klayout CLI / Python environment not available")
+        try:
+            pdk_dir = swds.resolve_pdk_variant_dir(None, "gf180mcuD")
+        except swds.StitchError:
+            self.skipTest("gf180mcuD PDK not installed locally")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            gds_path = tdir / "mini_top.gds"
+            pnl_path = tdir / "mini_top.pnl.v"
+            mac_spice = tdir / "flat_ctrl_mock.spice"
+            spice_out = tdir / "mini_top.spice"
+            runset_dir = tdir / "lvs_runset"
+            lvsdb_out = tdir / "mini_top.lvsdb"
+
+            mac_spice.write_text(
+                ".SUBCKT flat_ctrl_mock A Y VDD VSS\n"
+                "Xu0 A Y VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_4\n"
+                ".ENDS\n",
+                encoding="utf-8",
+            )
+            pnl_path.write_text(
+                "module mini_top (VDD, VSS, VPP_PAD, IO_PAD, CLK_IN, CTRL_Y);\n"
+                " inout VDD, VSS, VPP_PAD, IO_PAD;\n"
+                " input CLK_IN; output CTRL_Y;\n"
+                " gf180mcu_ws_ip__vpp_hv_pad_dw2ps u_vpp (.PAD(VPP_PAD), .DVDD(VDD), .DVSS(VSS), .VDD(VDD), .VSS(VSS));\n"
+                " gf180mcu_fd_io__in_c u_in (.PAD(IO_PAD), .Y(), .PU(VSS), .PD(VSS), .DVDD(VDD), .DVSS(VSS), .VDD(VDD), .VSS(VSS));\n"
+                " gf180mcu_fd_sc_mcu7t5v0__clkinv_4 u_cts_load (.I(CLK_IN), .ZN(), .VDD(VDD), .VNW(VDD), .VPW(VSS), .VSS(VSS));\n"
+                " flat_ctrl_mock u_ctrl (.A(CLK_IN), .Y(CTRL_Y), .VDD(VDD), .VSS(VSS));\n"
+                "endmodule\n",
+                encoding="utf-8",
+            )
+
+            build_mini_gds = (
+                "import klayout.db as db\n"
+                f"pdk_dir = {str(pdk_dir)!r}\n"
+                f"vpp_gds = {str(REPO_ROOT / 'ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/gds/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.gds')!r}\n"
+                f"out_gds = {str(gds_path)!r}\n"
+                "ly = db.Layout(); ly.dbu = 0.001\n"
+                "ly.read(vpp_gds)\n"
+                "io_ly = db.Layout(); io_ly.read(pdk_dir + '/libs.ref/gf180mcu_fd_io/gds/gf180mcu_fd_io.gds')\n"
+                "sc_ly = db.Layout(); sc_ly.read(pdk_dir + '/libs.ref/gf180mcu_fd_sc_mcu7t5v0/gds/gf180mcu_fd_sc_mcu7t5v0.gds')\n"
+                "in_c = ly.create_cell('gf180mcu_fd_io__in_c'); in_c.copy_tree(io_ly.cell('gf180mcu_fd_io__in_c'))\n"
+                "cinv = ly.create_cell('gf180mcu_fd_sc_mcu7t5v0__clkinv_4'); cinv.copy_tree(sc_ly.cell('gf180mcu_fd_sc_mcu7t5v0__clkinv_4'))\n"
+                "ctrl = ly.create_cell('flat_ctrl_mock'); ctrl.copy_tree(sc_ly.cell('gf180mcu_fd_sc_mcu7t5v0__clkinv_4'))\n"
+                "ctrl.flatten(True)\n"
+                "m1_lbl = ly.layer(34, 10)\n"
+                "for s in list(ctrl.each_shape(m1_lbl)):\n"
+                "  if s.is_text():\n"
+                "    mp = {'I': 'A', 'ZN': 'Y'}.get(s.text.string)\n"
+                "    if mp: ctrl.shapes(m1_lbl).replace(s, db.Text(mp, s.text.trans))\n"
+                "top = ly.create_cell('mini_top')\n"
+                "vpp = ly.cell('gf180mcu_ws_ip__vpp_hv_pad_dw2ps')\n"
+                "# Abut vpp_hv_pad_dw2ps directly against gf180mcu_fd_io__in_c (x=0..75000 and x=75000..150000)!\n"
+                "top.insert(db.CellInstArray(vpp.cell_index(), db.Trans(0, 0)))\n"
+                "top.insert(db.CellInstArray(in_c.cell_index(), db.Trans(75000, 0)))\n"
+                "# Place CTS dummy load clkinv_4 (ZN intentionally unrouted!) and locally-flattened flat_ctrl_mock\n"
+                "top.insert(db.CellInstArray(cinv.cell_index(), db.Trans(200000, 10000)))\n"
+                "top.insert(db.CellInstArray(ctrl.cell_index(), db.Trans(200000, 20000)))\n"
+                "# Connect VDD (DVDD+VDD), VSS (DVSS+VSS+PU+PD), CLK_IN, CTRL_Y, VPP_PAD, IO_PAD\n"
+                "def find_text_pt(cell, txt):\n"
+                "  for ld in ((34,10),(36,10),(42,10),(46,10),(81,10)):\n"
+                "    li = ly.find_layer(*ld)\n"
+                "    if li is None: continue\n"
+                "    for it in cell.begin_shapes_rec(li):\n"
+                "      if it.shape().is_text() and it.shape().text.string == txt:\n"
+                "        p = (it.trans() * it.shape().text.trans).disp\n"
+                "        return (ld[0], p.x, p.y)\n"
+                "  raise RuntimeError((cell.name, txt))\n"
+                "# Label VPP_PAD and IO_PAD directly on Pad Metal5\n"
+                "top.shapes(ly.layer(81, 10)).insert(db.Text('VPP_PAD', db.Trans(37500, 32000)))\n"
+                "top.shapes(ly.layer(81, 10)).insert(db.Text('IO_PAD', db.Trans(112500, 32000)))\n"
+                "# Tie DVDD and VDD together on Metal5; tie DVSS, VSS, PU, PD together\n"
+                "_, x_dvdd, y_dvdd = find_text_pt(in_c, 'DVDD')\n"
+                "_, x_vdd, y_vdd = find_text_pt(in_c, 'VDD')\n"
+                "top.shapes(ly.layer(81, 0)).insert(db.Box(148000, min(y_dvdd, y_vdd), 150000, max(y_dvdd, y_vdd)))\n"
+                "top.shapes(ly.layer(81, 10)).insert(db.Text('VDD', db.Trans(149000, y_vdd)))\n"
+                "_, x_dvss, y_dvss = find_text_pt(in_c, 'DVSS')\n"
+                "_, x_vss, y_vss = find_text_pt(in_c, 'VSS')\n"
+                "top.shapes(ly.layer(81, 0)).insert(db.Box(151000, min(y_dvss, y_vss), 153000, max(y_dvss, y_vss)))\n"
+                "top.shapes(ly.layer(81, 0)).insert(db.Box(149000, y_dvss - 500, 153000, y_dvss + 500))\n"
+                "top.shapes(ly.layer(81, 0)).insert(db.Box(149000, y_vss - 500, 153000, y_vss + 500))\n"
+                "top.shapes(ly.layer(81, 10)).insert(db.Text('VSS', db.Trans(152000, y_vss)))\n"
+                "for pname in ('PU', 'PD'):\n"
+                "  ml, px, py = find_text_pt(in_c, pname)\n"
+                "  gx = 75000 + px\n"
+                "  # Strap PU/PD on its own metal layer to VSS Metal2/Metal3 or via stack to VSS\n"
+                "  top.shapes(ly.layer(ml, 10)).insert(db.Text('VSS', db.Trans(gx, py)))\n"
+                "# Label VDD, VSS, CLK_IN, CTRL_Y on stdcells (connect_implicit or explicit M1 straps)\n"
+                "_, ix, iy = find_text_pt(cinv, 'I')\n"
+                "_, ax, ay = find_text_pt(ctrl, 'A')\n"
+                "_, yx, yy = find_text_pt(ctrl, 'Y')\n"
+                "_, vx, vy = find_text_pt(cinv, 'VDD')\n"
+                "_, sx, sy = find_text_pt(cinv, 'VSS')\n"
+                "# Route M1 strap connecting cinv.I and ctrl.A as CLK_IN\n"
+                "top.shapes(ly.layer(34, 0)).insert(db.Box(200000 + ix - 100, 10000 + iy, 200000 + ax + 100, 20000 + ay))\n"
+                "top.shapes(ly.layer(34, 10)).insert(db.Text('CLK_IN', db.Trans(200000 + ix, 10000 + iy)))\n"
+                "top.shapes(ly.layer(34, 10)).insert(db.Text('CTRL_Y', db.Trans(200000 + yx, 20000 + yy)))\n"
+                "# Connect stdcell VDD to pad VDD and stdcell VSS (plus PU/PD) via M1->M5 stacks\n"
+                "def stack_m1_m5(x, y):\n"
+                "  for l in (34, 36, 42, 46, 81): top.shapes(ly.layer(l, 0)).insert(db.Box(x-500, y-500, x+500, y+500))\n"
+                "  for v in (35, 38, 40): top.shapes(ly.layer(v, 0)).insert(db.Box(x-130, y-130, x+130, y+130))\n"
+                "  top.shapes(ly.layer(41, 0)).insert(db.Box(x-180, y-180, x+180, y+180))\n"
+                "for row_y in (10000, 20000):\n"
+                "  stack_m1_m5(200000 + vx, row_y + vy)\n"
+                "  top.shapes(ly.layer(81, 0)).insert(db.Box(149000, min(y_vdd, row_y+vy)-500, 200000+vx+500, min(y_vdd, row_y+vy)+500))\n"
+                "  top.shapes(ly.layer(81, 0)).insert(db.Box(200000+vx-500, min(y_vdd, row_y+vy), 200000+vx+500, max(y_vdd, row_y+vy)))\n"
+                "  stack_m1_m5(200000 + sx, row_y + sy)\n"
+                "  top.shapes(ly.layer(81, 0)).insert(db.Box(152000, min(y_vss, row_y+sy)-500, 200000+sx+500, min(y_vss, row_y+sy)+500))\n"
+                "  top.shapes(ly.layer(81, 0)).insert(db.Box(200000+sx-500, min(y_vss, row_y+sy), 200000+sx+500, max(y_vss, row_y+sy)))\n"
+                "for pname in ('PU', 'PD'):\n"
+                "  ml, px, py = find_text_pt(in_c, pname)\n"
+                "  gx = 75000 + px\n"
+                "  stack_m1_m5(gx, py)\n"
+                "  top.shapes(ly.layer(81, 0)).insert(db.Box(gx-500, min(py, y_vss), gx+500, max(py, y_vss)))\n"
+                "  top.shapes(ly.layer(81, 0)).insert(db.Box(min(gx, 152000), y_vss-500, max(gx, 152000), y_vss+500))\n"
+                "ly.write(out_gds)\n"
+            )
+            subprocess.run([str(klt_py), "-c", build_mini_gds], check=True)
+
+            spice_txt, _ = swds.stitch_whole_die_spice(
+                pdk_variant_dir=pdk_dir,
+                pnl_path=pnl_path,
+                gds_path=gds_path,
+                top_module="mini_top",
+                ip_spice_paths=[
+                    REPO_ROOT / "ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/spice/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.spice",
+                    mac_spice,
+                ],
+            )
+            spice_out.write_text(spice_txt, encoding="utf-8")
+            swds.prepare_klayout_lvs_runset(pdk_dir, runset_dir)
+
+            proc = subprocess.run(
+                [
+                    klayout_bin,
+                    "-b",
+                    "-r",
+                    str(runset_dir / "gf180mcu.lvs"),
+                    "-rd",
+                    f"input={gds_path}",
+                    "-rd",
+                    "topcell=mini_top",
+                    "-rd",
+                    f"report={lvsdb_out}",
+                    "-rd",
+                    f"schematic={spice_out}",
+                    "-rd",
+                    "thr=2",
+                    "-rd",
+                    "run_mode=deep",
+                    "-rd",
+                    "metal_top=11K",
+                    "-rd",
+                    "metal_level=5LM",
+                    "-rd",
+                    "poly_res=1k",
+                    "-rd",
+                    "mim_option=B",
+                    "-rd",
+                    "mim_cap=2",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
+            summary = swds.summarize_klayout_lvsdb(lvsdb_out)
+            self.assertTrue(
+                summary["overall_matched"],
+                swds.format_lvs_findings_text(summary),
+            )
+            self.assertEqual(summary["tree_devices"]["layout"].get("diode_dw2ps_06v0"), 1)
+            self.assertEqual(summary["tree_devices"]["schematic"].get("diode_dw2ps_06v0"), 1)
 
 
 if __name__ == "__main__":

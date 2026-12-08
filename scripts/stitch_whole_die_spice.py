@@ -1678,6 +1678,19 @@ when '6LM'
 end"""
 
 
+_OPEN_PDKS_DIODE_DW2PS_OLD = """\
+# diode_dw2ps_03v3 diode
+ptap_extent = ptap.extents
+diode_dw2ps_03v3_terminal_p = ptap_extent.not_interacting(lvpwell)"""
+
+_OPEN_PDKS_DIODE_DW2PS_NEW = """\
+# diode_dw2ps_03v3 diode
+# Scope ptap_extent to the local 10 um anode guard ring around well_diode_mk so an enclosing
+# chip-wide or IO-padring outer ptap ring does not merge diode_dw2ps_* into neighboring pads' lvpwell/poly2.
+ptap_extent = ptap.and(well_diode_mk.sized(10.um)).extents
+diode_dw2ps_03v3_terminal_p = ptap_extent.not_interacting(lvpwell)"""
+
+
 _OPEN_PDKS_THREADS_OLD = """\
 when 'deep'
   #=== HIER MODE ===
@@ -1775,8 +1788,67 @@ schematic.make_top_level_pins if TOP_LVL_PINS || SIMPLIFY
 netlist.purge if PURGE || SIMPLIFY
 schematic.purge if PURGE || SIMPLIFY
 
+#=== PROMOTE UNROUTED LABELED STDCELL PINS (OPENROAD CTS DUMMY LOADS) ===
+# When every unflattened GDS instance of a PDK stdcell (e.g. clkinv_4, inv_3) is an OpenROAD CTS
+# dummy capacitive load whose output pin (ZN) is left unrouted in parent cells, LayoutToNetlist
+# keeps ZN as an internal labeled net without a Pin. Promote that labeled net to a Pin before align.
+netlist.each_circuit do |c1|
+  next unless c1.name.downcase.start_with?('gf180mcu_fd_sc_')
+  c2 = schematic.circuit_by_name(c1.name) || schematic.circuit_by_name(c1.name.upcase)
+  next unless c2 && c1.pin_count < c2.pin_count
+  net_by_label = {}
+  c1.each_net do |n|
+    n_str = n.name.to_s
+    n_str.split(',').each { |part| net_by_label[part.upcase] = n } unless n_str.empty?
+  end
+  pinned_nets = {}
+  c1.each_pin do |p|
+    pn = c1.net_for_pin(p.id)
+    pinned_nets[pn.expanded_name] = true if pn
+  end
+  c2.each_pin do |p2|
+    n2 = c2.net_for_pin(p2.id)
+    pname = p2.name.to_s.empty? ? (n2 ? n2.name.to_s : '') : p2.name.to_s
+    next if pname.empty?
+    tnet = net_by_label[pname.upcase]
+    next unless tnet && !pinned_nets[tnet.expanded_name]
+    new_pin = c1.create_pin(pname)
+    c1.connect_pin(new_pin.id, tnet)
+    pinned_nets[tnet.expanded_name] = true
+    netlist.each_circuit do |parent_ckt|
+      parent_ckt.each_subcircuit do |subc|
+        if subc.circuit_ref.name == c1.name
+          subc.connect_pin(new_pin.id, parent_ckt.create_net(''))
+        end
+      end
+    end
+    logger.info("Promoted unrouted stdcell pin #{c1.name}.#{pname}")
+  end
+end
+
 #=== FLATTEN CELLS ===
-align"""
+align
+
+#=== PER-CIRCUIT LOCAL FLATTEN ALIGNMENT ===
+# When a macro GDS (e.g. efuse_otp_ctrl, antifuse_digital_top) flattens PDK stdcells locally
+# while top-level chip_top keeps those same PDK stdcells hierarchical, global `align` retains
+# the stdcell subcircuits globally. Flatten only the locally-flattened subcircuit calls inside
+# those specific schematic circuits before `simplify`/`combine_devices`.
+netlist.each_circuit do |c1|
+  c2 = schematic.circuit_by_name(c1.name) || schematic.circuit_by_name(c1.name.upcase)
+  next unless c2
+  c1_children = {}
+  c1.each_subcircuit { |s| c1_children[s.circuit_ref.name.downcase] = true }
+  loop do
+    to_flat = []
+    c2.each_subcircuit do |s|
+      to_flat << s unless c1_children[s.circuit_ref.name.downcase]
+    end
+    break if to_flat.empty?
+    logger.info("Local flatten alignment: flattening #{to_flat.size} subcircuit call(s) in #{c2.name}")
+    to_flat.each { |s| c2.flatten_subcircuit(s) }
+  end
+end"""
 
 _OPEN_PDKS_DOUBLE_COMPARE_OLD = """\
 compare
@@ -2025,6 +2097,23 @@ def prepare_klayout_lvs_runset(
                         "reason": "Preserve legal Via2/Via3 routing under MIM-B (Metal4/FuseTop) capacitor plates",
                         "source_sha256": _sha256_bytes(gd_orig),
                         "patched_sha256": _sha256_bytes(gd_patched),
+                    }
+                )
+
+        dd_path = dest_dir / "rule_decks" / "diode_derivations.lvs"
+        if dd_path.is_file():
+            dd_orig = dd_path.read_bytes()
+            dd_text = dd_orig.decode("utf-8")
+            if _OPEN_PDKS_DIODE_DW2PS_OLD in dd_text:
+                dd_patched = dd_text.replace(_OPEN_PDKS_DIODE_DW2PS_OLD, _OPEN_PDKS_DIODE_DW2PS_NEW, 1).encode("utf-8")
+                dd_path.write_bytes(dd_patched)
+                patches_applied.append(
+                    {
+                        "file": "rule_decks/diode_derivations.lvs",
+                        "fix": "scope_diode_dw2ps_ptap_extent_to_well_diode_mk_halo",
+                        "reason": "Prevent chip/IO-ring outer ptap.extents from merging diode_dw2ps_* into neighboring pads' lvpwell/poly2",
+                        "source_sha256": _sha256_bytes(dd_orig),
+                        "patched_sha256": _sha256_bytes(dd_patched),
                     }
                 )
 
@@ -2428,6 +2517,20 @@ def _verify_open_control_with_db_module(
                 else:
                     oc.dont_purge = True
     open_nl.make_top_level_pins()
+    for c2 in list(open_nl.each_circuit()):
+        if ext_nl.circuit_by_name(c2.name) is None and ext_nl.circuit_by_name(c2.name.lower()) is None:
+            open_nl.flatten_circuit(c2)
+    for c1 in ext_nl.each_circuit():
+        c2 = open_nl.circuit_by_name(c1.name) or open_nl.circuit_by_name(c1.name.upper())
+        if c2 is None:
+            continue
+        c1_children = {s.circuit_ref().name.lower() for s in c1.each_subcircuit()}
+        while True:
+            to_flat = [s for s in c2.each_subcircuit() if s.circuit_ref().name.lower() not in c1_children]
+            if not to_flat:
+                break
+            for s in to_flat:
+                c2.flatten_subcircuit(s)
     open_nl.combine_devices()
     open_nl.purge()
 
