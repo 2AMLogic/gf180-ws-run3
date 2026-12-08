@@ -1,0 +1,6 @@
+2026-12-07T22:03:55Z 1796681035 install nix 2.28.4
+2026-12-07T22:04:07Z 1796681047 fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)
+2026-12-07T22:05:16Z 1796681116 check the PDK revision
+2026-12-07T22:05:16Z 1796681116 record the toolchain
+2026-12-07T22:05:18Z 1796681118 precheck owl-cob.gds id=FFFFFFFF threads=2 workers=8 cob=1
+2026-12-07T23:56:33Z 1796687793 done: precheck exit 0

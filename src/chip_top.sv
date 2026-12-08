@@ -366,6 +366,9 @@ module chip_top #(
     // wafer.space logo - can be removed if desired
     (* keep *) gf180mcu_ws_ip__logo wafer_space_logo ();
 
+    // Die mark: pinned art macro, floating metal only, no pins
+    (* keep *) gf180_chip_art__owl_200 owl_art ();
+
 endmodule
 
 `default_nettype wire

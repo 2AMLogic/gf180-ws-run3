@@ -1,0 +1,38 @@
+[harness 2026-12-07T22:03:39Z] watchdog armed: unconditional poweroff in 90m
+[harness 2026-12-07T22:03:39Z] instance=EC2_INSTANCE_1 type=m7i.4xlarge az=us-east-1b ami=EC2_IMAGE_1 lifecycle=spot
+[harness 2026-12-07T22:03:39Z] job=ws3-precheck-20261207T220128Z-s00 bucket=2am-batch-jobs-AWS_ACCOUNT_1 prefix=jobs
+[harness 2026-12-07T22:03:39Z] watchdog armed: unconditional poweroff in 126m
+[harness 2026-12-07T22:03:40Z] aws CLI already on the image
+[harness 2026-12-07T22:03:40Z] cpu: vcpus=16 physical_cores=8
+[harness 2026-12-07T22:03:50Z] concurrency: 8 (cores_per_job=1, physical_cores=8, vcpus=16)
+[harness 2026-12-07T22:03:50Z] status=running (fetching inputs)
+[harness 2026-12-07T22:03:51Z] inputs: 3 listed object(s) present (aws s3 cp exit 0)
+[harness 2026-12-07T22:03:51Z] WARNING: PDK_ROOT unresolved (see eda-runner-env.sh's four layers)
+[harness 2026-12-07T22:03:52Z] status=running (executing)
+[harness 2026-12-07T22:03:52Z] running (timeout 7200s): RS_SRC_SHA256=2f391c07c7478fe6698efb0a6fdcd3824932fb3768c008cc16cf90c62c770169 bash "$EDA_INPUT_DIR/repo-script-run.sh"
+[repo-script-run 2026-12-07T22:03:55Z] running layout/jobs/precheck.sh (5 args)
+[layout-job 2026-12-07T22:03:55Z] install nix 2.28.4
+Note: a multi-user installation is possible. See https://nixos.org/manual/nix/stable/installation/installing-binary.html#multi-user-installation
+[1;31mwarning: installing Nix as root is not supported by this script![0m
+performing a single-user installation of Nix...
+directory /nix does not exist; creating it by running 'mkdir -m 0755 /nix && chown root /nix' using sudo
+copying Nix to /nix/store...
+
+installing 'nix-2.28.4'
+building '/nix/store/kan4b2s450daf0674v3f1gvskws44dky-user-environment.drv'...
+unpacking 1 channels...
+modifying /root/.profile...
+
+Installation finished!  To ensure that the necessary environment
+variables are set, either log in again, or type
+
+  . /root/.nix-profile/etc/profile.d/nix.sh
+
+in your shell.
+[layout-job 2026-12-07T22:04:07Z] fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)
+[layout-job 2026-12-07T22:05:16Z] check the PDK revision
+[layout-job 2026-12-07T22:05:16Z] record the toolchain
+[layout-job 2026-12-07T22:05:18Z] precheck owl-cob.gds id=FFFFFFFF threads=2 workers=8 cob=1
+2026-12-07T23:56:33.820715+00:00 precheck exit 0
+[layout-job 2026-12-07T23:56:33Z] done: precheck exit 0
+[repo-script-run 2026-12-07T23:56:33Z] complete: all 1 declared output(s) present

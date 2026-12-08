@@ -1,0 +1,122 @@
+{
+  "exit_code": 0,
+  "golden_mask": {
+    "bytes": 5014,
+    "commit": "2b68a0be44a27d319cd87eb17259a815968503af",
+    "path": "assets/golden_masks/mask_1x1.gds",
+    "repo": "https://github.com/wafer-space/gf180mcu-precheck",
+    "sha256": "77bbb647e191291255943cf343ef3b4a8c52e1b70cf3e34e631bd6a8bb188c66"
+  },
+  "host": "ip-172-31-15-236",
+  "image": {
+    "base_ami": "EC2_IMAGE_2",
+    "built_at": "2026-11-11T19:14:18Z",
+    "issue": "2am-3632",
+    "pin_digest": "82dfbbbf638f934eb74099e1faff5eeca4de66352daf4cf2f89229e9f18d829f",
+    "profile": "heavy",
+    "schema": "eda-batch-image/1",
+    "security": {
+      "awscli_botocore": "1.43.62 /opt/aws-cli/lib/python3.12/site-packages/awscli/botocore/__init__.py",
+      "awscli_certifi": "2026.10.19",
+      "awscli_pyvenv_cfg": "include-system-site-packages=false",
+      "bundles": {
+        "awscli_botocore": {
+          "certs": 120,
+          "path": "/opt/aws-cli/lib/python3.12/site-packages/certifi/cacert.pem",
+          "sha256": "50f79f98dac192b20dbf73f35c56f0b0c557ab267ff5199d1117cc1180b70785"
+        },
+        "eda_venv": {
+          "certs": 120,
+          "path": "/opt/eda/venv/lib/python3.12/site-packages/certifi/cacert.pem",
+          "sha256": "50f79f98dac192b20dbf73f35c56f0b0c557ab267ff5199d1117cc1180b70785"
+        },
+        "system": {
+          "certs": 120,
+          "path": "/etc/ssl/certs/ca-certificates.crt",
+          "sha256": "e05a523d99de77c6b1f2c7b7c3af502c8378f29e6e8484358ec55f96b0972ad6"
+        },
+        "system_python": {
+          "certs": 120,
+          "path": "/etc/ssl/certs/ca-certificates.crt",
+          "sha256": "e05a523d99de77c6b1f2c7b7c3af502c8378f29e6e8484358ec55f96b0972ad6"
+        }
+      },
+      "ca_certificates": "20260816ubuntu0.24.04.2",
+      "distrusted_root": "emSign ECC Root CA - G3|AAA Certificate Services",
+      "eda_certifi": "2026.10.19",
+      "libnss3": "2:3.98-1ubuntu0.3"
+    },
+    "source_commit": "1329fd0b9",
+    "tools": {
+      "awscli": "1.46.3",
+      "klt": "0.9.0",
+      "klt_build": "0.9.0",
+      "openroad": "26Q4-1310-g98c6045c72",
+      "orfs_commit": "7bf5a814e47c54ec6c64692b464d398184d99891",
+      "sby": "v0.70",
+      "tool_bytes": "4209819730",
+      "yosys": "0.68",
+      "z3": "4.8.12-3.1build1"
+    }
+  },
+  "input": {
+    "bytes": 172000516,
+    "name": "owl-cob.gds",
+    "sha256": "df2d64a7b720e7e17b84e175a5985277e671d49348c3da2329de77a6bd503ce2"
+  },
+  "metrics": {
+    "klayout__antenna_error__count": 0,
+    "klayout__density_error__count": 0,
+    "klayout__drc_error__count": 0,
+    "klayout__zero_area_polygons__count": 0,
+    "magic__drc_error__count": 0
+  },
+  "options": {
+    "cob": true,
+    "id": "FFFFFFFF",
+    "slot": "1x1",
+    "threads": 2,
+    "top": "chip_top",
+    "workers": "8"
+  },
+  "pad_mask": {
+    "status": "pass",
+    "step": "KLayout.CheckPadMask",
+    "step_dir": "04-klayout-checkpadmask"
+  },
+  "pass": true,
+  "pdk_open_pdks_observed": [
+    "open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74"
+  ],
+  "pins": {
+    "pdk": {
+      "delivered_by": "ciel",
+      "name": "gf180mcuD",
+      "open_pdks_commit": "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74"
+    },
+    "precheck_commit": "2b68a0be44a27d319cd87eb17259a815968503af"
+  },
+  "run_tag": "RUN_2026-12-08_07-06-07",
+  "tools": {
+    "klayout": "KLayout 0.30.13",
+    "librelane": "3.1.0.dev8",
+    "magic": "8.3.706",
+    "nix": "nix (Nix) 2.28.4",
+    "openroad": "26Q4",
+    "paths": {
+      "klayout": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/klayout",
+      "magic": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/magic",
+      "openroad": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/openroad",
+      "yosys": "/nix/store/fcdv9v2963qrv2fgwj9apsdf4552lihz-devshell-dir/bin/yosys"
+    },
+    "python": "Python 3.13.13",
+    "yosys": "Yosys 0.70 (git sha1 28ba3cb926fe376fa05ebfc1b921747d011d4557, Release, Clang /nix/store/874j5xydsj6nr6i1zdrjvhln5gmxvvrr-clang-wrapper-21.1.8/bin/clang++ 21.1.8)"
+  },
+  "wall_seconds": {
+    "check the PDK revision": 0,
+    "fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)": 65,
+    "install nix 2.28.4": 11,
+    "precheck owl-cob.gds id=FFFFFFFF threads=2 workers=8 cob=1": 7060,
+    "record the toolchain": 2
+  }
+}
