@@ -5,7 +5,8 @@
   "active_code_count": 386,
   "cut_codes": [],
   "upstream_repo": "https://github.com/2AMLogic/gf180-cryo-char",
-  "upstream_commit": "61248c923a30a2c763c41f5ff762d8119f606aa4",
+  "upstream_commit": "f46d1150439aa7901298ecc50e91882f852ffc8e",
+  "upstream_pr": 431,
   "size_um": [
     3048.0,
     1700.0

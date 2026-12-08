@@ -3,7 +3,7 @@
 """Stage pinned P2a `gf180-cryo-char` (`cryo_char_block` v2, 3048 x 1700 um, 45/45 macros) views.
 
 Source repository: https://github.com/2AMLogic/gf180-cryo-char
-Pinned commit:     61248c923a30a2c763c41f5ff762d8119f606aa4 (v2 45/45 macros, CUT_PATHS=0, 386 active codes)
+Pinned commit:     f46d1150439aa7901298ecc50e91882f852ffc8e (PR #431 merged to main: v2 45/45 macros, CUT_PATHS=0, 386 active codes)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 5 upstream `layout/block/v2/cryo_char_block.*` views.
@@ -28,7 +28,7 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
-UPSTREAM_COMMIT = "61248c923a30a2c763c41f5ff762d8119f606aa4"
+UPSTREAM_COMMIT = "f46d1150439aa7901298ecc50e91882f852ffc8e"
 MACRO_SIZE_UM = (3048.000, 1700.000)
 
 UPSTREAM_SHA256 = {
@@ -128,6 +128,7 @@ def main() -> None:
         "cut_codes": [],
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": args.upstream_commit,
+        "upstream_pr": 431,
         "size_um": list(MACRO_SIZE_UM),
         "gds_subcell_prefix": "cryo_char_block__",
         "upstream_inputs": {

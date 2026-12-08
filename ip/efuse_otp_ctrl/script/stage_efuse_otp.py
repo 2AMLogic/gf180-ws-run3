@@ -37,6 +37,190 @@ UPSTREAM_COMMIT = "10b0102477f95e43ea81eb2a7f7223b81879d627"
 ARRAY_SIZE_UM = (1131.200, 321.440)
 CTRL_SIZE_UM = (139.400, 139.400)
 
+METAL_LAYERS = {
+    "Metal1": (34, 0, 34, 4),
+    "Metal2": (36, 0, 36, 4),
+    "Metal3": (42, 0, 42, 4),
+    "Metal4": (46, 0, 46, 4),
+    "Metal5": (81, 0, 81, 4),
+}
+
+
+def dbox(x0: float, y0: float, x1: float, y1: float, dbu: float = 0.001) -> db.Box:
+    return db.Box(round(x0 / dbu), round(y0 / dbu), round(x1 / dbu), round(y1 / dbu))
+
+
+def region_to_lef_rects(reg: db.Region, layer_name: str, dbu: float = 0.001, indent: str = "    ") -> list[str]:
+    if reg.is_empty():
+        return []
+    lines = [f"{indent}LAYER {layer_name} ;"]
+    rects: list[tuple[int, int, int, int]] = []
+    for poly in reg.merged().each():
+        for trap in poly.decompose_trapezoids():
+            b = trap.bbox()
+            rects.append((b.left, b.bottom, b.right, b.top))
+    for x0, y0, x1, y1 in sorted(set(rects)):
+        if x1 > x0 and y1 > y0:
+            lines.append(f"{indent}  RECT {x0 * dbu:.3f} {y0 * dbu:.3f} {x1 * dbu:.3f} {y1 * dbu:.3f} ;")
+    return lines
+
+
+def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: Path) -> None:
+    """Stage `efuse_otp_ctrl` (8x8, 139.400 x 139.400 um) with pruned dummy fill and PG-clean tight OBS."""
+    ly = db.Layout()
+    ly.read(str(src_gds))
+    top = ly.cell("efuse_otp_ctrl")
+    if top is None:
+        raise RuntimeError(f"Missing top cell efuse_otp_ctrl in {src_gds}")
+    for cell in list(ly.each_cell()):
+        if cell.cell_index() != top.cell_index() and not cell.name.startswith("efuse_otp_ctrl__"):
+            cell.name = f"efuse_otp_ctrl__{cell.name}"
+
+    macro_box = dbox(0.0, 0.0, *CTRL_SIZE_UM, dbu=ly.dbu)
+    pre_obs = raw_lef.split("  OBS\n", 1)[0]
+    pin_blocks = re.findall(r"(  PIN (\S+)\n.*?  END \2)", pre_obs, flags=re.DOTALL)
+
+    m2_pins = db.Region()
+    m4_pins = db.Region()
+    m5_pins = db.Region()
+    cleaned_pins: list[str] = []
+
+    # Expose efuse_otp_ctrl's 6 internal vertical Metal4 VDD/VSS stripes inside the two
+    # Metal5-free horizontal bands (`y = 15.38..53.00` and `y = 60.12..97.80`, total 82.42 um > 75 um HPITCH)
+    # AND clear OBS LAYER Metal5 over `PIN VDD` (`10.08..129.36, 99.12..103.60`) and `PIN VSS`
+    # (`10.08..129.36, 54.32..58.80`) so BOTH horizontal Metal5 and vertical Metal4 stdcell_grid straps
+    # drop Via4 arrays onto VDD and VSS (`0` PSM-0038/PSM-0039 warnings in OpenROAD.IRDropReport).
+    extra_ctrl_m4_ports = {
+        "VDD": [
+            (35.280, 15.380, 39.760, 53.000),
+            (80.080, 15.380, 84.560, 53.000),
+            (124.880, 15.380, 129.360, 53.000),
+            (35.280, 60.120, 39.760, 97.800),
+            (80.080, 60.120, 84.560, 97.800),
+            (124.880, 60.120, 129.360, 97.800),
+        ],
+        "VSS": [
+            (30.240, 15.380, 34.720, 53.000),
+            (75.040, 15.380, 79.520, 53.000),
+            (119.840, 15.380, 124.320, 53.000),
+            (30.240, 60.120, 34.720, 97.800),
+            (75.040, 60.120, 79.520, 97.800),
+            (119.840, 60.120, 124.320, 97.800),
+        ],
+    }
+
+    for block_text, pname in pin_blocks:
+        lines = block_text.splitlines()
+        if "DIRECTION INPUT" in block_text and "USE SIGNAL" in block_text and "ANTENNA" not in block_text:
+            idx = next(i for i, l in enumerate(lines) if "USE SIGNAL" in l)
+            lines.insert(idx + 1, "    ANTENNAGATEAREA 0.600000 ;")
+        elif "DIRECTION OUTPUT" in block_text and "USE SIGNAL" in block_text and "ANTENNA" not in block_text:
+            idx = next(i for i, l in enumerate(lines) if "USE SIGNAL" in l)
+            lines.insert(idx + 1, "    ANTENNADIFFAREA 0.720000 ;")
+        if pname in extra_ctrl_m4_ports:
+            end_idx = len(lines) - 1
+            extra_lines = ["    PORT", "      LAYER Metal4 ;"]
+            for x0, y0, x1, y1 in extra_ctrl_m4_ports[pname]:
+                extra_lines.append(f"        RECT {x0:.3f} {y0:.3f} {x1:.3f} {y1:.3f} ;")
+                m4_pins.insert(dbox(x0, y0, x1, y1, dbu=ly.dbu))
+            extra_lines.append("    END")
+            lines[end_idx:end_idx] = extra_lines
+        cleaned_pins.append("\n".join(lines))
+        cur_layer = None
+        for l in lines:
+            lm = re.search(r"LAYER\s+(Metal\d)", l)
+            if lm:
+                cur_layer = lm.group(1)
+            rm = re.search(r"RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)", l)
+            if rm and cur_layer in ("Metal2", "Metal5"):
+                bx = dbox(*(float(v) for v in rm.groups()), dbu=ly.dbu)
+                if cur_layer == "Metal2":
+                    m2_pins.insert(bx)
+                else:
+                    m5_pins.insert(bx)
+
+    m5_pdn_bands = db.Region()
+    m5_pdn_bands.insert(dbox(0.000, 15.380, CTRL_SIZE_UM[0], 53.000, dbu=ly.dbu))
+    m5_pdn_bands.insert(dbox(0.000, 60.120, CTRL_SIZE_UM[0], 97.800, dbu=ly.dbu))
+
+    # Also leave Metal4-free segments underneath Metal5 PIN VDD / PIN VSS open in OBS Metal4
+    # so vertical stdcell_grid Metal4 straps can drop Via4 directly onto PIN VDD / PIN VSS too
+    m4_open_under_m5_pg = db.Region()
+    for y0, y1 in ((54.320, 58.800), (99.120, 103.600)):
+        for x0, x1 in ((10.080, 28.500), (41.500, 54.000), (58.000, 73.300), (93.800, 118.000)):
+            m4_open_under_m5_pg.insert(dbox(x0, y0, x1, y1, dbu=ly.dbu))
+
+    keepout_by_layer = {
+        "Metal2": m2_pins.sized(round(3.0 / ly.dbu)),
+        "Metal3": (m2_pins.sized(round(3.0 / ly.dbu)) + m4_pins.sized(round(3.0 / ly.dbu))).merged(),
+        "Metal4": (
+            m2_pins.sized(round(3.0 / ly.dbu))
+            + m4_pins.sized(round(3.0 / ly.dbu))
+            + m4_open_under_m5_pg.sized(round(3.0 / ly.dbu))
+            + m5_pdn_bands.sized(round(3.0 / ly.dbu))
+        ).merged(),
+        "Metal5": (m5_pins.sized(round(3.0 / ly.dbu)) + m5_pdn_bands.sized(round(3.0 / ly.dbu))).merged(),
+    }
+
+    fill_cell = ly.cell("efuse_otp_ctrl__density_fill")
+    if fill_cell is None:
+        raise RuntimeError("Missing efuse_otp_ctrl__density_fill cell")
+    fill_insts = [inst for inst in top.each_inst() if inst.cell_index == fill_cell.cell_index()]
+    if len(fill_insts) != 1:
+        raise RuntimeError(f"Expected 1 density_fill instance, found {len(fill_insts)}")
+    to_fill = fill_insts[0].trans.inverted()
+    perim_dbu = round(2.5 / ly.dbu)
+    inner = db.Box(
+        macro_box.left + perim_dbu,
+        macro_box.bottom + perim_dbu,
+        macro_box.right - perim_dbu,
+        macro_box.top - perim_dbu,
+    )
+    perim_ring = db.Region(macro_box) - db.Region(inner)
+    for mname in ("Metal2", "Metal3", "Metal4", "Metal5"):
+        _, _, dl, dd = METAL_LAYERS[mname]
+        li = ly.find_layer(dl, dd)
+        if li is None or li < 0:
+            continue
+        keepout_local = (perim_ring + keepout_by_layer[mname]).merged().transformed(to_fill)
+        existing = db.Region(fill_cell.shapes(li))
+        fill_cell.shapes(li).clear()
+        fill_cell.shapes(li).insert(existing.not_interacting(keepout_local))
+
+    pr_li = ly.layer(0, 0)
+    top.shapes(pr_li).clear()
+    top.shapes(pr_li).insert(macro_box)
+    sv_opts = db.SaveLayoutOptions()
+    sv_opts.gds2_write_timestamps = False
+    ly.write(str(dst_gds), sv_opts)
+
+    full = db.Region(macro_box)
+    obs_regions = {
+        "Metal1": full,
+        "Metal2": (full - m2_pins).merged(),
+        "Metal3": full,
+        "Metal4": (full - (m4_pins + m4_open_under_m5_pg)).merged(),
+        "Metal5": (full - (m5_pins + m5_pdn_bands)).merged(),
+    }
+    lef_lines = [
+        "VERSION 5.7 ;",
+        "  NOWIREEXTENSIONATPIN ON ;",
+        '  DIVIDERCHAR "/" ;',
+        '  BUSBITCHARS "[]" ;',
+        "MACRO efuse_otp_ctrl",
+        "  CLASS BLOCK ;",
+        "  FOREIGN efuse_otp_ctrl 0.000 0.000 ;",
+        "  ORIGIN 0.000 0.000 ;",
+        f"  SIZE {CTRL_SIZE_UM[0]:.3f} BY {CTRL_SIZE_UM[1]:.3f} ;",
+        "  SYMMETRY X Y R90 ;",
+        *cleaned_pins,
+        "  OBS",
+    ]
+    for mname in ("Metal1", "Metal2", "Metal3", "Metal4", "Metal5"):
+        lef_lines.extend(region_to_lef_rects(obs_regions[mname], mname, dbu=ly.dbu))
+    lef_lines.extend(["  END", "END efuse_otp_ctrl", "END LIBRARY", ""])
+    dst_lef.write_text("\n".join(lef_lines), encoding="utf-8")
+
 UPSTREAM_SHA256 = {
     "layout/variant-8x8/macro/efuse_otp_array.gds": "7320af2e82bed7704a396fecfd37689ae58bb1c49b4be1e9f48e3dfa1a686303",
     "layout/variant-8x8/macro/efuse_otp_array.lef": "d1c96ccfdb4843a1434fe8cfafbda2ada1df5f31a992bcec98d130949d64d5d5",
@@ -370,20 +554,12 @@ endmodule
 
     # --- 2. Stage efuse_otp_ctrl (ROWS=8, COLS=8, AW=6, 139.400 x 139.400 um) ---
     ctrl_gds = ctrl_dir / "gds" / "efuse_otp_ctrl.gds"
-    stage_gds_with_prefix_and_bndry(
-        args.upstream_dir / "layout/variant-8x8/efuse_otp_ctrl.gds",
-        ctrl_gds,
-        "efuse_otp_ctrl",
-        CTRL_SIZE_UM,
-    )
     ctrl_lef = ctrl_dir / "lef" / "efuse_otp_ctrl.lef"
-    ctrl_lef.write_text(
-        normalize_lef(
-            (args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_ctrl.lef").read_text(encoding="utf-8"),
-            "efuse_otp_ctrl",
-            CTRL_SIZE_UM,
-        ),
-        encoding="utf-8",
+    stage_ctrl_gds_and_lef(
+        args.upstream_dir / "layout/variant-8x8/efuse_otp_ctrl.gds",
+        (args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_ctrl.lef").read_text(encoding="utf-8"),
+        ctrl_gds,
+        ctrl_lef,
     )
     ctrl_lib = ctrl_dir / "lib" / "efuse_otp_ctrl.lib"
     ctrl_lib.write_bytes((args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_ctrl.lib").read_bytes())
