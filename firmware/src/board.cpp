@@ -34,7 +34,8 @@ constexpr uint8_t kTemperatureRegister = 0x00;
 constexpr int32_t kShuntLsbNumerator = 625;
 constexpr int32_t kShuntLsbDenominator = 8;
 
-constexpr Sig kSelectSigs[kSelectCount] = {Sig::CS_N_AF, Sig::CS_N_EF, Sig::CS_N_AUX, Sig::CS_N_SEL};
+constexpr Sig kSelectSigs[kSelectCount] = {
+    Sig::CS_N_AF, Sig::CS_N_EF, Sig::CS_N_AUX, Sig::CS_N_SEL, Sig::CS_N_RF};
 constexpr char kHex[] = "0123456789ABCDEF";
 
 uint32_t quantiseClockHz(uint32_t hz) {

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 PROTO_VERSION = 1
-SELECTS = ("AF", "EF", "AUX", "SEL")
+SELECTS = ("AF", "EF", "AUX", "SEL", "RF")
 HV_PATHS = ("VPP", "VPROG")
 MAX_FRAME_BYTES = 16
 REG_WRITE = 0x80

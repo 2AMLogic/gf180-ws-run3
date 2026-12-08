@@ -72,7 +72,25 @@ DIE_SUPPLY_CORE = "VDD"
 RAIL_NET = "5V_RAIL"
 USB_NET = "VUSB"
 
-ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
+ANTIFUSE_HEADER_NETS = (
+    "VDDH_I",
+    "VDDH_II",
+    "VDDH_III",
+    "VCLAMP",
+    "IREF",
+    "PLG_I",
+    "VSS_ANALOG",
+    "LEG_VDD",
+    "VDDL",
+    "BLG_I_MON",
+    "BLG_II",
+    "PLG_II",
+    "BLG_III",
+    "PLG_III",
+    "PUMP_PGOOD",
+    "ADC_VBIAS",
+    "ADC_IN",
+)
 CONTROL_COAX_LINES = ("CLK", "RO_OUT")
 ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
 SMA_REF_START = 30
@@ -89,8 +107,10 @@ CONTROL_LINES = (
     ("CS_N_SEL", "out", "22"),
     ("RO_OUT", "in", "9"),
     ("READY", "in", "7"),
+    ("CS_N_RF", "out", "24"),
+    ("BUSY_AF", "in", "25"),
 )
-PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL")
+PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
 CONTROLLER_NET_PREFIX = "CTRL_"
 JUMPER_NET_PREFIX = "T_"
@@ -101,7 +121,7 @@ SWITCH_OUTPUTS = (("VPP_EN", "2"), ("VPROG_EN", "3"), ("PUMP_SW", "4"), ("DIE_EN
 SUPPLY_INPUTS = (("DIE_PG", "23"), ("VDIE_MON", "17"))
 I2C_NETS = (("SDA0", "18"), ("SCL0", "19"))
 HOST_LINK = (("UART_TX1", "1"), ("UART_RX1", "0"))
-TEENSY_UNUSED = tuple(str(n) for n in range(24, 42))
+TEENSY_UNUSED = tuple(str(n) for n in range(26, 42))
 
 R_PGFB_TOP = "270k"
 R_PGFB_BOTTOM = "30k"
@@ -136,6 +156,7 @@ FP = {
     "term2": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
     "term9": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal",
     "hdr_2x5": "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
+    "hdr_2x10": "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical",
     "hdr_2x12": "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
     "hdr_2x16": "Connector_PinHeader_2.54mm:PinHeader_2x16_P2.54mm_Vertical",
     "hdr_2x17": "Connector_PinHeader_2.54mm:PinHeader_2x17_P2.54mm_Vertical",
@@ -155,6 +176,67 @@ FP = {
     "teensy": "board:Teensy_4.1_Socket",
     "triax": "board:Triax_PTFE",
 }
+
+# Verified live LCSC catalog map (2026-12-08) for JLCPCB SMT PCBA and LCSC cart ordering.
+# Bucket 3 specialty/post-clean parts (Teensy 4.1 U1, Samtec guarded PTFE SMAs J20-J28,
+# gold-contact relays K1-K3, 9-pin shield strap J13, and 400 kOhm 0.1% R51) intentionally
+# carry no LCSC SKU so turnkey SMT BOM/CPL exports never substitute unverified parts.
+LCSC_BY_VALUE_FP = {
+    ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089292",
+    ("LMR16006YQ5", FP["buck"]): "C962072",
+    ("LT3045", FP["ldo"]): "C514420",
+    ("INA228", FP["ina"]): "C2887910",
+    ("TLV9062", FP["opamp"]): "C398355",
+    ("LM75B", FP["temp"]): "C34565",
+    ("SN74LVC1T45", FP["lvc"]): "C7843",
+    ("PESD5V0S1BA", FP["esd"]): "C19224",
+    ("SS34", FP["schottky"]): "C8678",
+    ("1N4148", FP["esd"]): "C2128",
+    ("SMAJ18A", FP["tvs"]): "C134965",
+    ("22uH", FP["inductor"]): "C2044314",
+    ("AO3401A", FP["pfet"]): "C15127",
+    ("2N7002", FP["nfet"]): "C8545",
+    ("100n", FP["c"]): "C14663",
+    ("10u", FP["c"]): "C326057",
+    ("10u/25V", FP["c_big"]): "C54157530",
+    ("10u", FP["c_big"]): "C54157530",
+    ("22u/10V", FP["c_big"]): "C7393980",
+    ("4.7u", FP["c_big"]): "C380365",
+    ("0R", FP["r"]): "C21189",
+    ("1R", FP["r"]): "C22936",
+    ("100R", FP["r"]): "C22775",
+    ("4.7k", FP["r"]): "C23162",
+    ("10k", FP["r"]): "C25804",
+    ("10k", FP["r_big"]): "C17414",
+    ("12k", FP["r"]): "C22790",
+    ("30k", FP["r"]): "C22984",
+    ("33k", FP["r"]): "C327457",
+    ("50k", FP["r"]): "C861451",
+    ("100k", FP["r"]): "C25803",
+    ("240k", FP["r"]): "C137765",
+    ("270k", FP["r"]): "C22965",
+    ("1.6M", FP["r"]): "C22770",
+    ("0R082", FP["r_big"]): "C246744",
+}
+
+LCSC_BY_FOOTPRINT = {
+    FP["sma"]: "C3174425",
+    FP["term2"]: "C474881",
+    FP["hdr_1x2"]: "C32713261",
+    FP["hdr_1x3"]: "C49257",
+    FP["hdr_2x5"]: "C41376109",
+    FP["hdr_2x10"]: "C5383109",
+    FP["hdr_2x12"]: "C60563",
+    FP["hdr_2x16"]: "C5383110",
+    FP["hdr_2x18"]: "C25503139",
+}
+
+
+def resolve_lcsc(value, footprint):
+    """Return verified LCSC catalog number for ``(value, footprint)``, or ``""`` for Bucket 3 / bare pads."""
+    if not footprint:
+        return ""
+    return LCSC_BY_VALUE_FP.get((value, footprint)) or LCSC_BY_FOOTPRINT.get(footprint, "")
 
 
 class SchematicError(Exception):
@@ -334,6 +416,7 @@ class Sheet:
         x=None,
         y=None,
         function="",
+        lcsc=None,
     ):
         """Place a symbol and wire each of its pins to a global label.
 
@@ -376,6 +459,8 @@ class Sheet:
             self._connect(
                 ref, number, pins.get(number, ""), x + dx, y + dy, ox, oy, stub
             )
+        if lcsc is None:
+            lcsc = resolve_lcsc(value, footprint)
         self._emit(
             lib_id,
             ref,
@@ -390,6 +475,7 @@ class Sheet:
             datasheet,
             description,
             function,
+            lcsc,
         )
         return {
             number: (x + dx, y + dy)
@@ -439,6 +525,7 @@ class Sheet:
         datasheet,
         description,
         function,
+        lcsc="",
     ):
         def prop(name, text, dy, hide=False, justify="left"):
             hidden = "\n\t\t\t(hide yes)" if hide else ""
@@ -464,6 +551,7 @@ class Sheet:
             + prop("Datasheet", datasheet, 3.81, hide=True)
             + prop("Description", description, 5.08, hide=True)
             + (prop("Function", function, 6.35, hide=True) if function else "")
+            + (prop("LCSC", lcsc, 7.62, hide=True) if lcsc else "")
             + pins
             + f'\t\t(instances\n\t\t\t(project "{PROJECT}"\n\t\t\t\t(path "/{ROOT_UUID}/{self.uuid}"\n'
             f'\t\t\t\t\t(reference "{ref}")\n\t\t\t\t\t(unit {unit})\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)'
@@ -592,7 +680,7 @@ def claim(ref):
     COUNTERS[prefix] = max(COUNTERS.get(prefix, 0), number)
 
 
-SPARE_HEADER_SIZES = (16, 12, 5)
+SPARE_HEADER_SIZES = (16, 12, 10, 5)
 # J9 and J10 carry the first two spare banks; J11 (antifuse bias), J12 (Teensy
 # spare GPIOs), and J13 (guard shield strap block) are fixed, so any overflow
 # spare headers use J14..J17 without colliding with J11-J13 or J20+.
@@ -603,7 +691,7 @@ def split_header_positions(count, sizes):
     """Split ``count`` signals over the largest headers that leave no position nearly empty."""
     chosen = []
     remaining = count
-    while remaining:
+    while remaining > 0:
         for size in sizes:
             if remaining - size == 0 or remaining - size >= 4:
                 break
@@ -705,8 +793,8 @@ def build(rows, grounds):
         x=180.34,
         y=101.6,
         function="70-pin mezzanine to the COB assembly, board side",
-        datasheet="https://www.lcsc.com/product-detail/C19089262.html",
-        description="Board side of the 70-pin 0.4 mm mezzanine, 70DS receptacle; pin n is COB pin 71 - n",
+        datasheet="https://www.lcsc.com/product-detail/C19089292.html",
+        description="Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n",
     )
     root.power_flag(GROUND_NET)
 
@@ -767,9 +855,9 @@ def build(rows, grounds):
         controller,
         "J12",
         "Aux_controller",
-        "board:Conn_02x18_Odd_Even",
-        FP["hdr_2x18"],
-        [f"AUX_{name}" for name in TEENSY_UNUSED],
+        "board:Conn_02x16_Odd_Even",
+        FP["hdr_2x16"],
+        [f"AUX_{name}" for name in TEENSY_UNUSED] + [None] * (16 - len(TEENSY_UNUSED)),
         "Unused controller lines, ground opposite each",
     )
 
@@ -834,17 +922,18 @@ def build(rows, grounds):
         )
 
     headers.heading(
-        "J8: the 11 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply. "
+        "J8: the 13 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply. "
         "CLK and RO_OUT also carry parallel 50 ohm SMA coaxial jacks on their protected header branches."
     )
     header_connector(
         headers,
         "J8",
         "Control_header",
-        "board:Conn_02x12_Odd_Even",
-        FP["hdr_2x12"],
-        [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES] + [None],
-        "The 11 control lines, ground opposite each, at the die's I/O voltage",
+        "board:Conn_02x16_Odd_Even",
+        FP["hdr_2x16"],
+        [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES]
+        + [None] * (16 - len(CONTROL_LINES)),
+        "The 13 control lines, ground opposite each, at the die's I/O voltage",
     )
     sma_next = SMA_REF_START
     for net in CONTROL_COAX_LINES:
@@ -876,16 +965,16 @@ def build(rows, grounds):
         )
         start += count
     headers.heading(
-        "J11: antifuse bias and rail pads (pending antifuse block record): bench-supplied, a ground pin opposite, a test point each."
+        "J11: antifuse, charge-pump and current-ADC bias, rail and monitor pads: bench-supplied, a ground pin opposite, a test point each."
     )
     header_connector(
         headers,
         "J11",
         "Antifuse_header",
-        "board:Conn_02x05_Odd_Even",
-        FP["hdr_2x5"],
-        list(ANTIFUSE_HEADER_NETS),
-        "Antifuse bias and rail pads, bench-supplied, ground opposite each (pending antifuse block record)",
+        "board:Conn_02x18_Odd_Even",
+        FP["hdr_2x18"],
+        list(ANTIFUSE_HEADER_NETS) + [None] * (18 - len(ANTIFUSE_HEADER_NETS)),
+        "Antifuse, charge-pump and current-ADC bias, rail and monitor pads, bench-supplied, ground opposite each",
     )
     for net in ANTIFUSE_HEADER_NETS:
         headers.test_point(net)
@@ -1365,7 +1454,10 @@ def build(rows, grounds):
         "PUMP_OUT monitor divider, top: 5 uA at 10 V",
     )
     program.resistor(
-        "PUMP_DIV", GROUND_NET, R_PUMP_DIV_BOTTOM, "PUMP_OUT monitor divider, bottom"
+        "PUMP_DIV",
+        GROUND_NET,
+        R_PUMP_DIV_BOTTOM,
+        "PUMP_OUT monitor divider, bottom (400k 0.1%: Yageo RT0603BRD07400KL Bucket 3; alt 402k 0.1% LCSC C218017)",
     )
     program.heading(
         "U5: unity-gain buffers for the two high-impedance dividers (pA input bias), so the ADC sees a low source impedance."

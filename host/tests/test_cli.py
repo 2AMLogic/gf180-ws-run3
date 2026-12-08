@@ -56,7 +56,7 @@ def test_power_up_read_supplies_and_a_register():
         "$ reg-read SEL 1\nSEL[0x01] = 0x08\n"
         "$ xfer AF 8001\n0000\n"
         "$ status\n"
-        "power     on\nclock     on 25000 kHz\nselects   AF=H EF=H AUX=H SEL=H\n"
+        "power     on\nclock     on 25000 kHz\nselects   AF=H EF=H AUX=H SEL=H RF=H\n"
         "hv        vpp=disarmed vprog=disarmed\npump      shorted\nsel_zero  0\n"
     )
 

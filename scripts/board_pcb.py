@@ -45,7 +45,10 @@ from __future__ import annotations
 
 import argparse
 import collections
+import csv
+import fnmatch
 import heapq
+import io
 import math
 import os
 import re
@@ -293,6 +296,7 @@ class CompMeta:
     datasheet: str
     description: str
     function: str
+    lcsc: str
     is_dnp: bool
     excl_bom: bool
 
@@ -465,6 +469,7 @@ def load_netlist_metadata(netlist_path: Path) -> tuple[bnc.Netlist, dict[str, Co
             datasheet=value(comp, "datasheet") or fields.get("Datasheet", ""),
             description=value(comp, "description") or fields.get("Description", ""),
             function=fields.get("Function", props.get("Function", "")),
+            lcsc=fields.get("LCSC", props.get("LCSC", "")),
             is_dnp="dnp" in props,
             excl_bom="exclude_from_bom" in props,
         )
@@ -527,10 +532,10 @@ def place_components(
         elif "PinHeader_2x" in m.fp_id and any(n.startswith("AUX_") for n in nets):
             assign(ref, 9.0, 113.0, 180.0)
 
-    # 4. West-center digital control bank (11 control channels, 12 mm east of U1 right row!)
+    # 4. West-center digital control bank (up to 13 control channels, 12 mm east of U1 right row!)
     ctrl_names = [name for name, _driven in bnc.CONTROL_LINES]
     for idx, net in enumerate(ctrl_names):
-        y = 18.0 + idx * 9.5  # 18.0 .. 113.0, X <= 59.0 stays west of J1 North fanout (X=66.0)
+        y = 16.0 + idx * 8.5  # 16.0 .. 118.0, X <= 59.5 stays west of J1 North fanout (X=66.0) & north of ctrl_smas (Y=134.0)
         ctrl_net = f"CTRL_{net}"
         t_net = f"T_{net}"
         hdr_net = f"{net}_H"
@@ -720,9 +725,9 @@ def place_components(
         if ref not in placements and m.fp_id.startswith("TestPoint")
     ]
     for idx, ref in enumerate(rem_tps):
-        col = idx % 9
-        row = idx // 9
-        assign(ref, 174.0 + col * 5.5, 114.5 + row * 5.0, 0.0)
+        col = idx % 15
+        row = idx // 15
+        assign(ref, 168.0 + col * 4.4, 113.5 + row * 4.8, 0.0)
 
     # 9. Generic fallback for any future schematic component not matched above
     fallback_idx = 0
@@ -745,6 +750,7 @@ def place_components(
             datasheet="",
             description="Mounting Hole 3.2mm, M3, non-plated, center of 16.4mm Subble silicone foot landing zone",
             function=hfunc,
+            lcsc="",
             is_dnp=False,
             excl_bom=True,
         )
@@ -761,6 +767,7 @@ def place_components(
             datasheet="",
             description="IPC-7351 global optical fiducial, 1.0mm bare ENIG F.Cu circle, 3.0mm F.Mask opening",
             function=ffunc,
+            lcsc="",
             is_dnp=False,
             excl_bom=True,
         )
@@ -1071,16 +1078,25 @@ def fanout_mezzanine_and_gnd(
     def gnd_via_ok(vx: float, vy: float, src_pad: PlacedPad) -> bool:
         if vx < 2.5 or vy < 2.5 or vx > BOARD_W - 2.5 or vy > BOARD_H - 2.5:
             return False
-        if point_in_poly(vx, vy, GUARD_KEEPOUT_POLY):
+        if any(
+            point_in_poly(vx + px_off, vy + py_off, GUARD_KEEPOUT_POLY)
+            for px_off, py_off in ((0.0, 0.0), (-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0))
+        ):
             return False
-        if any(math.hypot(vx - hx, vy - hy) < SUBBLE_FOOT_RAD + 0.4 for _, hx, hy, _ in CORNER_MOUNTING_HOLES):
+        if any(math.hypot(vx - hx, vy - hy) < SUBBLE_FOOT_RAD + 0.8 for _, hx, hy, _ in CORNER_MOUNTING_HOLES):
             return False
-        if any(math.hypot(vx - fx, vy - fy) < FIDUCIAL_KEEP_RAD + 0.4 for _, fx, fy, _ in CORNER_FIDUCIALS):
+        if any(math.hypot(vx - fx, vy - fy) < FIDUCIAL_KEEP_RAD + 0.8 for _, fx, fy, _ in CORNER_FIDUCIALS):
             return False
-        # Stay clear of non-GND pads, existing vias, and existing non-GND segments
+        # Stay clear of ALL SMD pads (including src_pad: >=0.165 mm mask dam & >=0.315 mm drill clearance -> 0 VIPPO!),
+        # non-GND pads, existing vias, and existing non-GND segments.
         stub_w = 0.18
         stub_r = stub_w / 2
         for op in all_pads:
+            if not op.is_tht:
+                dx_smd = max(0.0, abs(vx - op.wx) - op.w / 2.0)
+                dy_smd = max(0.0, abs(vy - op.wy) - op.h / 2.0)
+                if math.hypot(dx_smd, dy_smd) < (0.30 + 0.165):
+                    return False
             if op is src_pad:
                 continue
             clr = 0.56 if op.net in HV_ALL_NETS else 0.22
@@ -1123,7 +1139,7 @@ def fanout_mezzanine_and_gnd(
 
     candidate_offsets = [
         (dx, dy)
-        for dist in (1.1, 1.5, 2.0, 2.5, 3.2)
+        for dist in (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.2)
         for dx, dy in (
             (0.0, dist),
             (0.0, -dist),
@@ -1139,16 +1155,39 @@ def fanout_mezzanine_and_gnd(
     for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
         if ref == mezz_ref:
             continue  # J1's 6 GND pins already got fanout vias above!
-        # If component has a central exposed thermal GND pad (e.g. LT3045 DFN-10 pad 11), drop via-in-pad there
-        # and tie outer SMD GND pins inward to the exposed pad so outer routing channels stay wide open!
+        # If component has a central exposed thermal GND pad (e.g. LT3045 DFN-10-1EP pad 11), dogbone two GND vias
+        # cleanly North and South outside the exposed pad (>=0.26 mm solder-mask dam, 0 VIPPO / 0 paste wicking!)
+        # and tie outer SMD GND pins inward to the exposed pad on F.Cu so outer routing channels stay wide open!
         ep_pads = [
-            p for p in pc.pads if p.net == "GND" and not p.is_tht and p.w >= 1.4 and p.h >= 1.4
+            p
+            for p in pc.pads
+            if len(pc.pads) >= 8
+            and p.net == "GND"
+            and not p.is_tht
+            and p.w >= 1.4
+            and p.h >= 1.4
+            and abs(p.wx - pc.x) < 0.1
+            and abs(p.wy - pc.y) < 0.1
         ]
-        # Multi-pin ICs (SOIC, TSSOP, SOT-23-6 without conflicting center pad): route their SMD GND pins inward
-        # to a single GND via at the package center (pc.x, pc.y) when unobstructed, keeping exterior escape lanes clear!
         smd_gnds = [p for p in pc.pads if p.net == "GND" and not p.is_tht]
+        if ep_pads:
+            ep = ep_pads[0]
+            ep_off = math.ceil(((ep.h / 2.0) + 0.70) * 2.0) / 2.0  # 2.00 mm (exact 0.5 mm grid) -> 0.51 mm mask dam!
+            for sign in (-1.0, 1.0):
+                vy_ep = round(pc.y + sign * ep_off, 4)
+                vias.append(Via(pc.x, vy_ep, 0.60, 0.30, "GND"))
+                segments.append(Segment(pc.x, pc.y, pc.x, vy_ep, 0.45, "F.Cu", "GND"))
+            for pad in smd_gnds:
+                if pad is ep:
+                    continue
+                segments.append(Segment(pad.wx, pad.wy, pc.x, pad.wy, 0.16, "F.Cu", "GND"))
+                segments.append(Segment(pc.x, pad.wy, pc.x, pc.y, 0.20, "F.Cu", "GND"))
+            continue
+
+        # Multi-pin ICs (SOIC, TSSOP without conflicting center pad): route their SMD GND pins inward
+        # to a single GND via at the package center (pc.x, pc.y) when unobstructed, keeping exterior escape lanes clear!
         center_blocked = any(
-            p.net != "GND" and abs(pc.x - p.wx) < (p.w / 2 + 0.55) and abs(pc.y - p.wy) < (p.h / 2 + 0.55)
+            abs(pc.x - p.wx) < (p.w / 2 + 0.55) and abs(pc.y - p.wy) < (p.h / 2 + 0.55)
             for p in pc.pads
         )
         if smd_gnds and len(pc.pads) >= 6 and not center_blocked:
@@ -1258,6 +1297,24 @@ class GridRouter:
                     elif cur != nid:
                         arr[base + gy] = -1
 
+    def _mark_rect_keepout(
+        self, arr: list[int], cx: float, cy: float, w: float, h: float, margin: float
+    ) -> None:
+        """Hard-block (-1, even same-net) every grid point within Euclidean ``margin`` of rectangle (cx, cy, w, h)."""
+        gx0 = max(0, int(math.floor((cx - w / 2 - margin) / GRID)))
+        gx1 = min(GW - 1, int(math.ceil((cx + w / 2 + margin) / GRID)))
+        gy0 = max(0, int(math.floor((cy - h / 2 - margin) / GRID)))
+        gy1 = min(GH - 1, int(math.ceil((cy + h / 2 + margin) / GRID)))
+        for gx in range(gx0, gx1 + 1):
+            wx = gx * GRID
+            dx = max(0.0, abs(wx - cx) - w / 2.0)
+            base = gx * GH
+            for gy in range(gy0, gy1 + 1):
+                wy = gy * GRID
+                dy = max(0.0, abs(wy - cy) - h / 2.0)
+                if math.hypot(dx, dy) < margin:
+                    arr[base + gy] = -1
+
     def initialize_obstacles(self) -> None:
         # 1. Board edge margin (2.0 mm)
         for gx in range(GW):
@@ -1355,6 +1412,10 @@ class GridRouter:
                     p.wy + p.h / 2 + hv_via_m,
                     nid,
                 )
+                # Enforce >=0.165 mm solder-mask dam & >=0.315 mm drill clearance around ALL SMD pads (even same-net -> 0 VIPPO!)
+                if not p.is_tht:
+                    self._mark_rect_keepout(self.via_halo, p.wx, p.wy, p.w, p.h, 0.30 + 0.165)
+                    self._mark_rect_keepout(self.hv_via_halo, p.wx, p.wy, p.w, p.h, 0.30 + 0.165)
 
         # 5. Register pre-routed segments (guarded bus, shield bus, J1 fanout, GND stubs) and vias
         for seg in self.segments:
@@ -1379,8 +1440,9 @@ class GridRouter:
     def register_via(self, v: Via) -> None:
         nid = self._nid(v.net)
         is_hv = v.net in HV_ALL_NETS
+        is_gnd = v.net == "GND"
         std_r = v.size / 2 + (0.60 if is_hv else 0.235) + 0.125
-        std_vr = v.size / 2 + (0.60 if is_hv else 0.235) + 0.305
+        std_vr = v.size / 2 + (0.60 if is_hv else (0.38 if is_gnd else 0.235)) + 0.305
         hv_r = v.size / 2 + 0.60 + 0.20
         hv_vr = v.size / 2 + 0.60 + 0.31
         for l in range(3):
@@ -2268,6 +2330,19 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "\n\t)"
         )
 
+    if m.lcsc:
+        esc_lcsc = m.lcsc.replace('"', '\\"')
+        lcsc_uid = uid(f"fp:{m.ref}:lcsc")
+        extra_props += (
+            f'\n\t(property "LCSC" "{esc_lcsc}"'
+            "\n\t\t(at 0 0 0)"
+            '\n\t\t(layer "F.Fab")'
+            "\n\t\t(hide yes)"
+            f'\n\t\t(uuid "{lcsc_uid}")'
+            "\n\t\t(effects (font (size 1 1) (thickness 0.15)))"
+            "\n\t)"
+        )
+
     if extra_props:
         raw = raw.replace(meta, meta + extra_props, 1)
 
@@ -2629,6 +2704,80 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
     }
 
 
+JLCPCB_ROTATION_CORRECTIONS = (
+    ("SOT-23*", 180.0),
+    ("D_SOD-*", 180.0),
+    ("D_SMA*", 180.0),
+    ("SOIC-*", 270.0),
+    ("TSSOP-*", 270.0),
+    ("DFN-*", 270.0),
+    ("QFN-*", 270.0),
+)
+
+
+def jlcpcb_rotation(pkg: str, kicad_rot: float) -> float:
+    corr = 0.0
+    for pat, offset in JLCPCB_ROTATION_CORRECTIONS:
+        if fnmatch.fnmatch(pkg, pat):
+            corr = offset
+            break
+    return (kicad_rot + corr) % 360.0
+
+
+def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Path) -> None:
+    """Emit turnkey JLCPCB SMT assembly BOM (board-jlcpcb-bom.csv) and CPL (board-jlcpcb-cpl.csv)."""
+    nl, metas, _net_ids = load_netlist_metadata(netlist_path)
+    placed = place_components(nl, metas, lib_dir)
+
+    smt_items: list[PlacedComp] = []
+    for ref in sorted(placed, key=ref_sort_key):
+        pc = placed[ref]
+        m = pc.meta
+        if m.is_dnp or m.excl_bom or not m.lcsc:
+            continue
+        if any(p.is_tht for p in pc.pads) or not pc.pads:
+            continue
+        smt_items.append(pc)
+
+    # Group BOM rows by (Package, LCSC Part #) so duplicate-LCSC lines never go unticked on JLCPCB
+    groups: dict[tuple[str, str], list[PlacedComp]] = collections.defaultdict(list)
+    for pc in smt_items:
+        pkg = pc.meta.fp_id.split(":", 1)[-1]
+        groups[(pkg, pc.meta.lcsc)].append(pc)
+
+    bom_buf = io.StringIO()
+    bom_writer = csv.writer(bom_buf, lineterminator="\n")
+    bom_writer.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+    bom_rows = []
+    for (pkg, lcsc), pcs in groups.items():
+        vals = "; ".join(sorted({p.meta.value for p in pcs if p.meta.value.strip()}))
+        refs = ",".join(p.meta.ref for p in sorted(pcs, key=lambda p: ref_sort_key(p.meta.ref)))
+        bom_rows.append((vals, pkg, lcsc, refs))
+    bom_rows.sort()
+    for vals, pkg, lcsc, refs in bom_rows:
+        bom_writer.writerow([vals, refs, pkg, lcsc])
+    (fab_dir / "board-jlcpcb-bom.csv").write_text(bom_buf.getvalue(), encoding="utf-8", newline="\n")
+
+    cpl_buf = io.StringIO()
+    cpl_writer = csv.writer(cpl_buf, lineterminator="\n")
+    cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
+    for pc in sorted(smt_items, key=lambda p: ref_sort_key(p.meta.ref)):
+        pkg = pc.meta.fp_id.split(":", 1)[-1]
+        rot = jlcpcb_rotation(pkg, pc.rot)
+        cpl_writer.writerow(
+            [
+                pc.meta.ref,
+                pc.meta.value,
+                pkg,
+                f"{pc.x:.4f}mm",
+                f"{-pc.y:.4f}mm",
+                f"{rot:.1f}",
+                "Top",
+            ]
+        )
+    (fab_dir / "board-jlcpcb-cpl.csv").write_text(cpl_buf.getvalue(), encoding="utf-8", newline="\n")
+
+
 def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = False) -> None:
     kicad_cli = shutil.which("kicad-cli")
     if not kicad_cli:
@@ -2725,7 +2874,7 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
         ]
     )
 
-    # 5. Bill of Materials (BOM) from schematic
+    # 5. Bill of Materials (BOM) from schematic (includes verified LCSC column)
     run_cli(
         [
             kicad_cli,
@@ -2734,9 +2883,9 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
             "bom",
             "--exclude-dnp",
             "--fields",
-            "Reference,Value,Footprint,${QUANTITY},${DNP},Datasheet,Description",
+            "Reference,Value,Footprint,${QUANTITY},${DNP},LCSC,Datasheet,Description",
             "--labels",
-            "Refs,Value,Footprint,Qty,DNP,Datasheet,Description",
+            "Refs,Value,Footprint,Qty,DNP,LCSC,Datasheet,Description",
             "--group-by",
             "Value,Footprint",
             "-o",
@@ -2744,6 +2893,9 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
             str(sch_path),
         ]
     )
+
+    # 5b. Turnkey JLCPCB SMT BOM + CPL (matched 1:1 SMT designators with JLCPCB rotation offsets)
+    export_jlcpcb_assembly_files(board_dir / "build/board.net", board_dir / "lib", fab_dir)
 
     # 6. Multi-page PCB layers PDF
     run_cli(

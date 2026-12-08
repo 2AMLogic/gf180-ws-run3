@@ -154,8 +154,8 @@ class PadTableTest(unittest.TestCase):
             "a power pad with another net": lambda rows: edit_row(rows, "dvss_pads[0]", net="VSS"),
             "a power pad no longer marked fixed": lambda rows: edit_row(rows, "dvdd_pads[1]", note=""),
             "an unknown class": lambda rows: edit_row(rows, "bidir[14]", voltage_class="hv"),
-            "a pad without an owner": lambda rows: edit_row(rows, "bidir[9]", owner=""),
-            "a spare with a net": lambda rows: edit_row(rows, "bidir[9]", net="CLK"),
+            "a pad without an owner": lambda rows: edit_row(rows, "bidir[32]", owner=""),
+            "a spare with a net": lambda rows: edit_row(rows, "bidir[32]", owner="spare", net="CLK"),
             "a used pad without a net": lambda rows: edit_row(rows, "bidir[5]", net=""),
             "a missing pad": lambda rows: rows.pop(next(i for i, row in enumerate(rows) if row["instance"] == "analog[0]")),
         }

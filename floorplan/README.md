@@ -30,10 +30,10 @@ positions. Three shared subsystems bring the total to 28, leaving 28 spare.
    **cryo-char's selection is driven on die** (operator suggestion,
    2026-12-06). A small select register on the serial bus, with its own
    select pad `CS_N_SEL`, drives cryo-char's existing parallel inputs
-   (`ADDR[0:9]`, `MEAS_EN`, `RO_EN`) inside the die. cryo-char's selection
+   (`ADDR[0:9]`, `MEAS_EN`, `RO_EN`, `RO_READ`) inside the die. cryo-char's selection
    logic is unchanged; its 12 input pads become spare. The register is its
    own block rather than part of the antifuse controller, so a fault in the
-   antifuse logic cannot lock out cryo-char. Requirements: all 12 outputs
+   antifuse logic cannot lock out cryo-char. Requirements: all 13 outputs
    update together when the frame commits, the reset value is all zeros
    (code 0 opens every branch), and the register can be read back on `MISO`.
    `RO_OUT` and `READY` stay on pads.

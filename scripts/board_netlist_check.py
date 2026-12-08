@@ -88,7 +88,25 @@ PUMP_NET = "PUMP_OUT"
 PUMP_PROTECTED = "PUMP_PROT"
 VPP_PROTECTED = "VPP_PROT"
 
-ANTIFUSE_HEADER_NETS = ("VDDH_I", "VDDH_II", "VDDH_III", "VCLAMP", "IREF")
+ANTIFUSE_HEADER_NETS = (
+    "VDDH_I",
+    "VDDH_II",
+    "VDDH_III",
+    "VCLAMP",
+    "IREF",
+    "PLG_I",
+    "VSS_ANALOG",
+    "LEG_VDD",
+    "VDDL",
+    "BLG_I_MON",
+    "BLG_II",
+    "PLG_II",
+    "BLG_III",
+    "PLG_III",
+    "PUMP_PGOOD",
+    "ADC_VBIAS",
+    "ADC_IN",
+)
 CONTROL_COAX_LINES = ("CLK", "RO_OUT")
 ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
 SMA_FOOTPRINT_MARK = "SMA_"
@@ -105,8 +123,10 @@ CONTROL_LINES = (
     ("CS_N_SEL", True),
     ("RO_OUT", False),
     ("READY", False),
+    ("CS_N_RF", True),
+    ("BUSY_AF", False),
 )
-PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL")
+PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
 CTRL_PREFIX = "CTRL_"
 JUMPER_PREFIX = "T_"
@@ -131,6 +151,8 @@ CONTROLLER_TABLE = {
     "14": "CTRL_SPI_MISO",
     "11": "CTRL_RO_OUT",
     "9": "CTRL_READY",
+    "16": "T_CS_N_RF",
+    "17": "CTRL_BUSY_AF",
     "36": "VPP_MON",
     "37": "VPROG_MON",
     "38": "PUMP_MON",

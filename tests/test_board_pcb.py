@@ -295,37 +295,38 @@ class PcbGeneratorTest(unittest.TestCase):
         self.assertNotIn("Traceback", proc.stderr)
 
     def test_dynamic_a1_spare_reassignment_to_expanded_j11_routes_cleanly(self):
-        """Simulate moving 12 spare pins from J10 onto an expanded 2x17 J11 header."""
+        """Simulate moving 3 more spare signals from J10 onto an expanded 2x20 J11 header."""
         src = NETLIST_FILE.read_text(encoding="utf-8")
-        # J11 is the sole 2x05 header; expand it to 2x17, drop J10's (comp ...), and remap J10 pins onto J11 pins 11..34
-        self.assertIn("PinHeader_2x05_P2.54mm_Vertical", src)
+        # J11 is the sole 2x18 header (pins 1..34 populated, pin 35 unconnected);
+        # expand to 2x20 and remap J10 pins 1..6 onto J11 pins 35..40 (leaving J10 pin 7/8 as the sole J10 signal).
+        self.assertIn("PinHeader_2x18_P2.54mm_Vertical", src)
         mutated = src.replace(
-            "PinHeader_2x05_P2.54mm_Vertical", "PinHeader_2x17_P2.54mm_Vertical"
+            "PinHeader_2x18_P2.54mm_Vertical", "PinHeader_2x20_P2.54mm_Vertical"
         )
-        j10_start = mutated.index('(comp\n\t\t\t(ref "J10")')
-        j10_block = block(mutated, j10_start)
-        mutated = mutated[:j10_start] + mutated[j10_start + len(j10_block) :]
+        # Drop J11's old unconnected-(J11-Pin_35-Pad35) net so pin 35 is free
+        mutated = re.sub(
+            r'\t\t\(net\n\t\t\t\(code "\d+"\)\n\t\t\t\(name "unconnected-\(J11-Pin_35-Pad35\)"\).*?\n\t\t\)\n',
+            "",
+            mutated,
+            flags=re.DOTALL,
+        )
 
         def _remap_j10_node(match: re.Match[str]) -> str:
             old_pin = int(match.group(1))
-            new_pin = old_pin + 10
+            new_pin = old_pin + 34
             return f'(ref "J11") (pin "{new_pin}")'
 
         mutated, remapped_nodes = re.subn(
-            r'\(ref "J10"\)\s*\(pin "(\d+)"\)', _remap_j10_node, mutated
+            r'\(ref "J10"\)\s*\(pin "([1-6])"\)', _remap_j10_node, mutated
         )
-        self.assertEqual(remapped_nodes, 24)
+        self.assertEqual(remapped_nodes, 6)
         with tempfile.TemporaryDirectory() as tmp:
-            mut_net = Path(tmp) / "board_a1.net"
+            mut_net = Path(tmp) / "board_a2_mut.net"
             mut_net.write_text(mutated, encoding="utf-8")
             out = bp.generate(netlist_path=mut_net)
             self.assertTrue(
-                "PinHeader_2x17_P2.54mm_Vertical" in out["board.kicad_pcb"],
-                "expanded PinHeader_2x17_P2.54mm_Vertical missing from generated PCB",
-            )
-            self.assertFalse(
-                '(property "Reference" "J10"' in out["board.kicad_pcb"],
-                "removed J10 should not appear in generated PCB",
+                "PinHeader_2x20_P2.54mm_Vertical" in out["board.kicad_pcb"],
+                "expanded PinHeader_2x20_P2.54mm_Vertical missing from generated PCB",
             )
 
 
@@ -374,16 +375,42 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             set(self.pcb.netlist.components.keys()) | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 172)
+        self.assertEqual(len(self.pcb.footprints), 194)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
-        self.assertEqual(dnp_refs, {f"U{n}" for n in range(10, 21)})
+        self.assertEqual(dnp_refs, {f"U{n}" for n in range(10, 23)})
         for ref, fp in self.pcb.footprints.items():
             self.assertGreater(fp["x"], 2.0, ref)
             self.assertLess(fp["x"], 238.0, ref)
             self.assertGreater(fp["y"], 2.0, ref)
             self.assertLess(fp["y"], 178.0, ref)
+
+    def test_zero_smd_via_in_pad_and_mask_dam_clearance(self):
+        """Every via maintains >=0.15 mm solder-mask dam and >=0.25 mm drill clearance from every SMD pad (0 VIPPO)."""
+        smd_pads = [p for p in self.pcb.pads if p["ptype"] == "smd"]
+        self.assertGreater(len(smd_pads), 200)
+        self.assertGreater(len(self.pcb.vias), 300)
+        for v in self.pcb.vias:
+            vx, vy, vr, dr = v["x"], v["y"], v["size"] / 2.0, v["drill"] / 2.0
+            for p in smd_pads:
+                dx = max(0.0, abs(vx - p["wx"]) - p["w"] / 2.0)
+                dy = max(0.0, abs(vy - p["wy"]) - p["h"] / 2.0)
+                edge_dist = math.hypot(dx, dy)
+                cu_gap = edge_dist - vr
+                drill_gap = edge_dist - dr
+                self.assertGreaterEqual(
+                    cu_gap,
+                    0.15 - 1e-6,
+                    f"via at ({vx}, {vy}) breaches 0.15 mm mask dam on SMD pad {p['ref']}:{p['num']} "
+                    f"({p['wx']}, {p['wy']} {p['w']}x{p['h']}): cu_gap={cu_gap:.4f} mm",
+                )
+                self.assertGreaterEqual(
+                    drill_gap,
+                    0.25 - 1e-6,
+                    f"via at ({vx}, {vy}) breaches 0.25 mm drill clearance on SMD pad {p['ref']}:{p['num']}: "
+                    f"drill_gap={drill_gap:.4f} mm",
+                )
 
     def test_mezzanine_j1_has_70_unshorted_04mm_pitch_pads(self):
         j1 = self.pcb.footprints["J1"]
@@ -1037,14 +1064,17 @@ class FabricationOutputsTest(unittest.TestCase):
         bom_refs_text = ",".join(row["Refs"] for row in bom_rows)
         for must_have in ("J1", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
             self.assertRegex(bom_refs_text, rf"\b{must_have}\b")
-        for dnp_ref in (f"U{n}" for n in range(10, 21)):
+        for dnp_ref in (f"U{n}" for n in range(10, 23)):
             self.assertNotRegex(bom_refs_text, rf"\b{dnp_ref}\b")
+        j1_rows = [row for row in bom_rows if row["Refs"] == "J1"]
+        self.assertEqual(len(j1_rows), 1)
+        self.assertEqual(j1_rows[0]["LCSC"], "C19089292")
 
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 164 schematic - 11 DNP translators - 17 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 140
-        self.assertEqual(len(pos_refs), 140)
+        # 186 schematic - 13 DNP translators - 29 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 148
+        self.assertEqual(len(pos_refs), 148)
         for must_have in (
             "J1",
             "U1",
@@ -1060,7 +1090,7 @@ class FabricationOutputsTest(unittest.TestCase):
             "FID4",
         ):
             self.assertIn(must_have, pos_refs)
-        for excluded_ref in [*(f"U{n}" for n in range(10, 21)), "H1", "H2", "H3", "H4"]:
+        for excluded_ref in [*(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4"]:
             self.assertNotIn(excluded_ref, pos_refs)
 
         # Verify every CPL row's (PosX, -PosY, Side) matches committed board.kicad_pcb footprint geometry
@@ -1069,6 +1099,35 @@ class FabricationOutputsTest(unittest.TestCase):
             self.assertAlmostEqual(float(row["PosX"]), fp["x"], places=3, msg=row["Ref"])
             self.assertAlmostEqual(-float(row["PosY"]), fp["y"], places=3, msg=row["Ref"])
             self.assertEqual(row["Side"], "top" if fp["side"] == "F.Cu" else "bottom", row["Ref"])
+
+    def test_jlcpcb_turnkey_bom_and_cpl_exports(self):
+        jlc_bom_path = FAB_DIR / "board-jlcpcb-bom.csv"
+        jlc_cpl_path = FAB_DIR / "board-jlcpcb-cpl.csv"
+        self.assertTrue(jlc_bom_path.is_file())
+        self.assertTrue(jlc_cpl_path.is_file())
+
+        with jlc_bom_path.open(encoding="utf-8", newline="") as f:
+            jlc_bom = list(csv.DictReader(f))
+        with jlc_cpl_path.open(encoding="utf-8", newline="") as f:
+            jlc_cpl = list(csv.DictReader(f))
+
+        bom_refs: set[str] = set()
+        seen_pkg_lcsc: set[tuple[str, str]] = set()
+        for row in jlc_bom:
+            lcsc = row["LCSC Part #"]
+            self.assertRegex(lcsc, r"^C\d+$")
+            key = (row["Footprint"], lcsc)
+            self.assertNotIn(key, seen_pkg_lcsc, f"duplicate (Footprint, LCSC) row {key} would untick on JLCPCB")
+            seen_pkg_lcsc.add(key)
+            for r in row["Designator"].split(","):
+                self.assertNotIn(r, bom_refs)
+                bom_refs.add(r)
+
+        cpl_refs = {row["Designator"] for row in jlc_cpl}
+        self.assertEqual(bom_refs, cpl_refs)
+        self.assertIn("J1", bom_refs)
+        for hand_or_dnp in ("U1", "J20", "J28", "J30", "K1", "R56", *(f"U{n}" for n in range(10, 23))):
+            self.assertNotIn(hand_or_dnp, bom_refs)
 
 
 class MechanicalAndFiducialTest(unittest.TestCase):
