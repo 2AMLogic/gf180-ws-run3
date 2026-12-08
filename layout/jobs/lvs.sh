@@ -39,7 +39,7 @@ fi
 
 pnl=""
 def_file=""
-threads=8
+threads="$(nproc 2>/dev/null || echo 16)"
 break_pin=""
 require_vpp=1
 while [ $# -gt 0 ]; do

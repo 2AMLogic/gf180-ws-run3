@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Stage pinned P2b `gf180-rf-char` v2 (`rf_char_block` 1400 x 2200 um + `src/rf_sel_reg.sv`) views.
+"""Stage pinned P2b `gf180-rf-char` Slot B (`rf_char_block` 1500 x 2800 um + `src/rf_sel_reg.sv`) views.
 
 Source repository: https://github.com/2AMLogic/gf180-rf-char
-Pinned commit:     0e4ad0fe10452f06cb96d6364e525239324aea8d (PR #16 merged to main)
+Pinned commit:     8394c2bf25ab5226e4238239707cb3c78ea8cc51 (PR #34 merged to main)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 6 upstream `layout/rf_char_mvp/build/rf_char_block.*`
@@ -36,14 +36,14 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "7eb70fcb71285febb8de159864a03df49e49ae3b"
-UPSTREAM_PR = 32
+UPSTREAM_COMMIT = "8394c2bf25ab5226e4238239707cb3c78ea8cc51"
+UPSTREAM_PR = 34
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "dc7c3827dca31b0821673b82f9dede4816c4226650bcdc55f9bad13be2019b24",
-    "rf_char_block.lef": "2452a4aa80323a2bbba1af1298216f33d864e0851bdd2266ba6c3d832eb99b6e",
+    "rf_char_block.gds": "c868dc2dde93650bd39dd82d41608d738256f84c92a06285c1db76d6fe7b626b",
+    "rf_char_block.lef": "702cf556cab7dca73a0b20baab738a38f67b276599a3c47c9d63b256ddfec005",
     "rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
-    "rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
+    "rf_char_block.spice": "58f7457826d2feb33acc593d04075e6ab717785a40ad5bfacb88c340d2d85204",
     "rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
     "rf_char_block.socket.json": "1554fe21273af91baae13fba28f62e421f1478c043f98fc6767468850f452dd8",

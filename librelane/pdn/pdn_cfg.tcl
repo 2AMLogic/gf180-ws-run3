@@ -454,16 +454,16 @@ foreach _ws_net [[ord::get_db_block] getNets] {
             lassign $_ws_pad_m2_box bx0 by0 bx1 by1
             if { [expr {$bx1 - $bx0}] > [expr {$by1 - $by0}] } {
                 if { [expr {($bx0 + $bx1) / 2}] > $_ws_cx_mid } {
-                    set px0 [expr {$bx0 - $_ws_dbu}]; set px1 [expr {$bx0 + $_ws_dbu}]
+                    set px0 [expr {$bx0 - 4*$_ws_dbu}]; set px1 [expr {$bx0 - 2*$_ws_dbu}]
                 } else {
-                    set px0 [expr {$bx1 - $_ws_dbu}]; set px1 [expr {$bx1 + $_ws_dbu}]
+                    set px0 [expr {$bx1 + 2*$_ws_dbu}]; set px1 [expr {$bx1 + 4*$_ws_dbu}]
                 }
                 set py0 $by0; set py1 $by1
             } else {
                 if { [expr {($by0 + $by1) / 2}] > $_ws_cy_mid } {
-                    set py0 [expr {$by0 - $_ws_dbu}]; set py1 [expr {$by0 + $_ws_dbu}]
+                    set py0 [expr {$by0 - 4*$_ws_dbu}]; set py1 [expr {$by0 - 2*$_ws_dbu}]
                 } else {
-                    set py0 [expr {$by1 - $_ws_dbu}]; set py1 [expr {$by1 + $_ws_dbu}]
+                    set py0 [expr {$by1 + 2*$_ws_dbu}]; set py1 [expr {$by1 + 4*$_ws_dbu}]
                 }
                 set px0 $bx0; set px1 $bx1
             }
@@ -479,5 +479,75 @@ foreach _ws_net [[ord::get_db_block] getNets] {
                 puts "\[INFO\] Relocated BTerm [$_ws_bt getName] BPin to straddle pad inner Metal2 ($px0 $py0 $px1 $py1)"
             }
         }
+    }
+}
+
+# -----------------------------------------------------------------------------
+# V4.2b-Safe Wide-Wire + 16-Cut-Via Non-Default Routing (NDR) Hook for HV,
+# Analog Supply, Blow-Return, and 4-Wire Kelvin Pass-Through Nets
+# -----------------------------------------------------------------------------
+# Empirically verified on OpenROAD 26Q4 (`write_db`/`read_db`, `RepairDesign`,
+# `GlobalRouting`, `DetailedRouting` = 0 DRC, `OpenROAD.RCX` = 0 ODB-0391/0420)
+# and Foundry KLayout `gf180mcu.drc` (`V1..V4.2b = 0`, `V1..V4.3b = 0`,
+# `M2..M4.2a = 0`, `MT.2a = 0`):
+#   1. Uses built-in TechLEF `Via{1..4}_4X4H_{HV,VH,HH,VV}_DEFAULT` masters
+#      (16 parallel cuts at 0.360 um cut-to-cut spacing with 0.010/0.060 um
+#      4-side metal enclosure -> 0.28 ohm & 16 mA EM capacity per transition,
+#      avoiding both `VIARULE GENERATE` 0.26 um `V4.2b` errors AND TechLEF
+#      `Via{2,3}_2X2_0_60_10_60_*` 0.000 um-enclosure `V2.3b`/`V3.3b` errors).
+#   2. `Metal2 = 2.24 um` (< 2.54 um pad inner Metal2 finger & relocated BTerm
+#      BPin) + `2.0..4.0 um` core-facing BPin offset prevents both OpenRCX
+#      `ODB-0420` (`!recti.contains(rectb)`) and `ODB-0391` (wide wire end-cap
+#      touching BTerm and pad ITerm at a single wire point).
+#   3. `Metal3 = 2.24 um` (<= 2.56 um clear vertical window between 3.92 um
+#      row-pitch `M1->M4` stacked PDN via pillars).
+#   4. Spacing `{0.40 0.40 0.28 0.28 0.90}` guarantees Euclidean diagonal
+#      corner clearance (`M2.2a = 0`, `MT.2a = 0`) while clearing 0.28 um-spaced
+#      macro `Metal4` pin obstructions (`DRT = 0`).
+
+set _ws_ndr_vias_4x4h_all [list \
+    Via1_4X4H_HV_DEFAULT Via1_4X4H_VH_DEFAULT Via1_4X4H_HH_DEFAULT Via1_4X4H_VV_DEFAULT \
+    Via2_4X4H_VH_DEFAULT Via2_4X4H_HV_DEFAULT Via2_4X4H_HH_DEFAULT Via2_4X4H_VV_DEFAULT \
+    Via3_4X4H_HV_DEFAULT Via3_4X4H_VH_DEFAULT Via3_4X4H_HH_DEFAULT Via3_4X4H_VV_DEFAULT \
+    Via4_4X4H_VH_DEFAULT Via4_4X4H_HV_DEFAULT Via4_4X4H_HH_DEFAULT Via4_4X4H_VV_DEFAULT \
+]
+
+if { [[ord::get_db_block] findNonDefaultRule "WS_NDR_HV_POWER"] == "NULL" } {
+    create_ndr -name WS_NDR_HV_POWER \
+        -width   {Metal1 2.24 Metal2 2.24 Metal3 2.24 Metal4 3.36 Metal5 5.40} \
+        -spacing {Metal1 0.40 Metal2 0.40 Metal3 0.28 Metal4 0.28 Metal5 0.90} \
+        -via     $_ws_ndr_vias_4x4h_all
+}
+
+if { [[ord::get_db_block] findNonDefaultRule "WS_NDR_HV_ANALOG"] == "NULL" } {
+    create_ndr -name WS_NDR_HV_ANALOG \
+        -width   {Metal1 2.24 Metal2 2.24 Metal3 2.24 Metal4 2.24 Metal5 2.70} \
+        -spacing {Metal1 0.40 Metal2 0.40 Metal3 0.28 Metal4 0.28 Metal5 0.90} \
+        -via     $_ws_ndr_vias_4x4h_all
+}
+
+foreach _ws_net [[ord::get_db_block] getNets] {
+    set _ws_sigtype [$_ws_net getSigType]
+    if { $_ws_sigtype eq "POWER" || $_ws_sigtype eq "GROUND" } { continue }
+    if { ![ $_ws_net isDoNotTouch ] } { continue }
+
+    set _ws_ndr_target ""
+    foreach _ws_it [$_ws_net getITerms] {
+        set _ws_master [[[$_ws_it getInst] getMaster] getName]
+        set _ws_mterm  [[$_ws_it getMTerm] getName]
+        if { ($_ws_master eq "efuse_otp_array" && $_ws_mterm eq "VPROG") ||
+             ($_ws_master eq "charge_pump_5v_compact_macro" && $_ws_mterm eq "vout") ||
+             ($_ws_master eq "charge_pump_load_macro" && $_ws_mterm eq "PUMP_OUT") } {
+            set _ws_ndr_target "WS_NDR_HV_POWER"
+            break
+        } elseif { $_ws_master in {antifuse_macro cryo_char_block yield_mismatch_char_block} } {
+            if { $_ws_ndr_target eq "" } {
+                set _ws_ndr_target "WS_NDR_HV_ANALOG"
+            }
+        }
+    }
+    if { $_ws_ndr_target ne "" } {
+        assign_ndr -ndr $_ws_ndr_target -net [$_ws_net getName]
+        puts "\[INFO\] Assigned NDR $_ws_ndr_target to net [$_ws_net getName]"
     }
 }
