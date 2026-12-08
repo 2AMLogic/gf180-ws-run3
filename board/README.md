@@ -22,6 +22,7 @@ or the library files under `lib/`, and regenerate.
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
 | `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` Modular Faraday Bulkhead PCB (`220 × 90 mm` parameterized) transitioning 9 exterior `BJ78` 3-lug PTFE triaxials to 9 interior Guarded-Shell SMT PTFE Gold SMAs + 7 coax SMA pass-throughs + lid interlock |
+| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `14.0 × 16.0 mm` Surrogate Calibration COB ("Golden Qualification Coupon") with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`) and `F.Cu` precision fA/pA/4-wire-Kelvin, HV/supply, and digital-loopback networks |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
 | `control.kicad_sch` | The 11 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers, test points, and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
@@ -32,7 +33,7 @@ or the library files under `lib/`, and regenerate.
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
 | `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint (and `70DP` COB plug footprint) |
 | `lib/board.pretty/` | The Teensy 4.1 socket and `Triax_Bulkhead_BJ78` 3-lug triaxial bulkhead footprints |
-| `lib/kicad/` | Vendored copies of the 40 KiCad 10.0.8 + Samtec SMT PTFE SMA footprints used by the boards so generators run offline in CI without KiCad installed |
+| `lib/kicad/` | Vendored copies of the 42 KiCad 10.0.8 + Samtec SMT PTFE SMA footprints used by the boards so generators run offline in CI without KiCad installed |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -43,6 +44,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 | `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
+| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 14 SMD passives on top), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
 The schematic netlist has 164 electrical components (`153` fitted plus the `11`
 unpopulated `SN74LVC1T45` translators) on 160 nets; `board.kicad_pcb` adds 8
@@ -126,6 +128,8 @@ python3 scripts/board_pcb.py --write --fab          # also run kicad-cli DRC and
 python3 scripts/board_pcb.py                        # fail if the committed PCB or DRU file is stale
 python3 scripts/bulkhead_pcb.py --write --fab       # rewrite board/bulkhead.kicad_{pcb,dru,pro} and board/fab/bulkhead/*
 python3 scripts/bulkhead_pcb.py                     # fail if the committed bulkhead PCB files are stale
+python3 scripts/cal_cob_pcb.py --write --fab        # rewrite board/cal_cob.kicad_{pcb,dru,pro} and board/fab/cal_cob/*
+python3 scripts/cal_cob_pcb.py                      # fail if the committed calibration COB files are stale
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
@@ -769,3 +773,40 @@ release:
   As documented under "The mezzanine" above, wafer.space's upstream symbol
   defines a grounded `MP` pin that the physical HCTL `70DS` receptacle footprint
   does not have.
+
+## Surrogate Calibration COB (`cal_cob.kicad_pcb`, `14.0 × 16.0 mm`)
+
+`scripts/cal_cob_pcb.py` deterministically generates a 4-layer `1.6 mm` ENIG
+`14.0 × 16.0 mm` qualification coupon matching the wafer.space `1x1-cob`
+form factor so the entire mated bench chain (`SMU / Pulser / Counter` →
+`bulkhead.kicad_pcb` → `board.kicad_pcb` → `70DS/70DP` mezzanine) can be
+calibrated and verified before silicon arrives:
+
+- **Exact COB-side `70DP` mating plug (`71 − n` 3D alignment proof).** Mounts
+  `Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02` (LCSC
+  `C19089236`) on `B.Cu` at `(7.0, 8.0, 90°)`. `tests/test_cal_cob_pcb.py`
+  verifies under the pure 3D `SO(3)` horizontal mating rotation (`det = +1`,
+  zero reflection) against both `board.kicad_pcb` and KiCad's exported
+  `cal_cob.d356` / `board.d356` netlists that every COB pin `71 − n` aligns to
+  `< 1 µm` with motherboard `J1` pin `n` and matches its exact electrical net.
+- **Guarded fA / pA / 4-Wire Kelvin networks (`F1`–`F4`, `S1`–`S4`, `GUARD`):**
+  enclosed inside a 4-layer stitched bare-ENIG `GUARD` ring (`F.Mask` and
+  `B.Mask` opened, zero `In1.Cu` `GND` plane underneath):
+  - `F1`/`S1` (locally tied) → `R1` (`100 GΩ` 1206 Ohmite `HVC1206`) → `GND`
+    (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`).
+  - True 4-wire Kelvin bridge: `F2` → `R2` (`22 Ω` mux $R_{\text{on}}$
+    emulator) → `S2` sense tap → `R3` (`1.000 kΩ` `0.1%` thin-film reference) →
+    `S3` sense tap → `R4` (`22 Ω`) → `F3`.
+  - `F4` → `R5` (`1 GΩ` 0805 Ohmite `HVC0805`) → `GND` (`1.0 nA/V` programmed
+    antifuse signature).
+  - `S4` intentionally left **OPEN** inside the driven `GUARD` ring to verify
+    the `< 20 fA` open-circuit leakage floor of the complete mated system.
+- **HV & supply qualification loads (`VPP`, `VPROG`, `PUMP_OUT`, `DVDD`, `VDD`):**
+  `R6` (`100 kΩ` 0805 on `VPP → GND`, `160 µA @ 16 V`), `R7` (`220 Ω` 1206 on
+  `VPROG → GND`, `22.7 mA @ 5 V`), `R8` (`100 kΩ` 0603 pull-up from `DVDD` to
+  `PUMP_OUT`), `C1`/`C2` (`1 µF` 0603 decoupling on `DVDD`/`VDD`), and `R9`
+  (`3.3 kΩ` `0.1%` 0603 on `DVDD → GND`, `1.000 mA @ 3.300 V` `INA228`
+  quiescent signature).
+- **Digital spine loopbacks + asymmetric fiducials:** `R10` (`100 Ω` `CLK ↔
+  RO_OUT`), `R11` (`100 Ω` `SPI_MOSI ↔ SPI_MISO`), `R12` (`1 kΩ` `CS_N_AF ↔
+  READY`), plus asymmetric `F.Cu` optical fiducials `FID1` and `FID2`.
