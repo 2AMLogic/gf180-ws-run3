@@ -486,10 +486,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
-        self.assertEqual(prov["upstream_commit"], "3153deefbbc8ccbfdb2ff10ca4f3034c82854700")
+        self.assertEqual(prov["upstream_commit"], "8394c2bf25ab5226e4238239707cb3c78ea8cc51")
         self.assertEqual(
             prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
-            "264c959e46d608b34a3547f1d2ddba28f79cb30ba003b96f407b365f4c46b5b9",
+            "07153ac1178b92f6aeb3fe3736a4afdc76fe871d4990dcb490c68074c6734e37",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
@@ -644,7 +644,7 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
     def test_cryo_char_pinned_to_merged_main_and_all_ip_gds_have_top_pr_bndry(self):
         cryo_dir = REPO_ROOT / "ip" / "cryo_char_block"
         cryo_prov = json.loads((cryo_dir / "provenance.json").read_text(encoding="utf-8"))
-        self.assertEqual(cryo_prov["upstream_commit"], "f46d1150439aa7901298ecc50e91882f852ffc8e")
+        self.assertEqual(cryo_prov["upstream_commit"], "f3d0bee070de6f9f9bcf402341814cbbe6b83272")
         for rel_path, expected_sha in cryo_prov["generated_outputs_sha256"].items():
             actual = hashlib.sha256((cryo_dir / rel_path).read_bytes()).hexdigest()
             self.assertEqual(actual, expected_sha, f"Digest mismatch for cryo_char_block/{rel_path}")

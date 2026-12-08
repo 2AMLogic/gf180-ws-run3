@@ -3,7 +3,7 @@
 """Stage pinned P2a `gf180-cryo-char` (`cryo_char_block` v2, 3048 x 1700 um, 45/45 macros) views.
 
 Source repository: https://github.com/2AMLogic/gf180-cryo-char
-Pinned commit:     f46d1150439aa7901298ecc50e91882f852ffc8e (PR #431 merged to main: v2 45/45 macros, CUT_PATHS=0, 386 active codes)
+Pinned commit:     f3d0bee070de6f9f9bcf402341814cbbe6b83272 (PR #432 merged to main: sw_bank_26 MOScap routing + ADDR=511 4-wire Kelvin cal short)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 5 upstream `layout/block/v2/cryo_char_block.*` views.
@@ -29,7 +29,7 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
-UPSTREAM_COMMIT = "f46d1150439aa7901298ecc50e91882f852ffc8e"
+UPSTREAM_COMMIT = "f3d0bee070de6f9f9bcf402341814cbbe6b83272"
 MACRO_SIZE_UM = (3048.000, 1700.000)
 
 NORTH_KELVIN_PINS = {"F1", "S1", "F2", "S2", "F3", "S3", "F4", "S4", "GUARD"}
@@ -146,11 +146,11 @@ def extract_pin_antenna_lines(ly: db.Layout, top: db.Cell, raw_lef_body: str, ac
     return out
 
 UPSTREAM_SHA256 = {
-    "cryo_char_block.gds": "afe30c4a1c35e51cf21351b3e3311b4165178f4fbf90922c5487061a30f80ccd",
+    "cryo_char_block.gds": "9601b6db90c2c8dc896867b2029e8ad247b8854deeb2870ea178b0f9183d6ea9",
     "cryo_char_block.lef": "34ed578c4ca089970b64a0b02daadb88a01063bed98d0b0c64fbb210a8d9648c",
     "cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
     "cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",
-    "cryo_char_block.spice": "4c0dece9b2a5b1c496f6ba92c9778d6591b2931bc7ec0859acf6c55bbeded84f",
+    "cryo_char_block.spice": "abc1996c7e63162ef62fe5cb7a1ca4ef6efba46adbf274104c5304a37dddc045",
 }
 
 
@@ -268,7 +268,7 @@ def main() -> None:
         "cut_codes": [],
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": args.upstream_commit,
-        "upstream_pr": 431,
+        "upstream_pr": 432,
         "size_um": list(MACRO_SIZE_UM),
         "gds_subcell_prefix": "cryo_char_block__",
         "upstream_inputs": {

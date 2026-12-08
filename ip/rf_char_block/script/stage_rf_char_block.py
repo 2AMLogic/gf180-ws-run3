@@ -3,7 +3,7 @@
 """Stage pinned P2b `gf180-rf-char` v2 (`rf_char_block` 1400 x 2200 um + `src/rf_sel_reg.sv`) views.
 
 Source repository: https://github.com/2AMLogic/gf180-rf-char
-Pinned commit:     3153deefbbc8ccbfdb2ff10ca4f3034c82854700 (Foundry LVS MOScap fix + M3 antenna clamps)
+Pinned commit:     8394c2bf25ab5226e4238239707cb3c78ea8cc51 (PR #34: RF-CHAR-DIV2-TSPC-001 prescaler fix + Foundry LVS MOScap fix + M3 antenna clamps)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 6 upstream `layout/rf_char_mvp/build/rf_char_block.*`
@@ -36,13 +36,13 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "3153deefbbc8ccbfdb2ff10ca4f3034c82854700"
+UPSTREAM_COMMIT = "8394c2bf25ab5226e4238239707cb3c78ea8cc51"
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "264c959e46d608b34a3547f1d2ddba28f79cb30ba003b96f407b365f4c46b5b9",
-    "rf_char_block.lef": "2ed6c1906288edd61af4fed4101f294947079801278fdfee97aad7c80a995ac3",
+    "rf_char_block.gds": "07153ac1178b92f6aeb3fe3736a4afdc76fe871d4990dcb490c68074c6734e37",
+    "rf_char_block.lef": "4da5d6672bb338e9be8c7d7e476c221260ef1099a16f86112b44d3c62558eff2",
     "rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
-    "rf_char_block.spice": "47d5342839614244f87559f99be06b0ea7ee6afcb42198191bc17a62df5c9d7c",
+    "rf_char_block.spice": "20c9ef7fb498228ed78cf7c1f01066c26edeac14e904e9af2327e51b254816b1",
     "rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
     "rf_char_block.socket.json": "d1d986fc6199b8aca60a705ccffbcc62e9892aab810b3dae5a6b95f7f6ab030b",
@@ -532,7 +532,7 @@ endmodule
         "companion_rtl": "src/rf_sel_reg.sv",
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": args.upstream_commit,
-        "upstream_pr": 16,
+        "upstream_pr": 34,
         "upstream_inputs": {
             "layout/rf_char_mvp/build/rf_char_block.gds": UPSTREAM_SHA256["rf_char_block.gds"],
             "layout/rf_char_mvp/build/rf_char_block.lef": UPSTREAM_SHA256["rf_char_block.lef"],
