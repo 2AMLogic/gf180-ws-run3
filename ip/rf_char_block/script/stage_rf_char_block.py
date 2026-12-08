@@ -3,7 +3,7 @@
 """Stage pinned P2b `gf180-rf-char` v2 (`rf_char_block` 1400 x 2200 um + `src/rf_sel_reg.sv`) views.
 
 Source repository: https://github.com/2AMLogic/gf180-rf-char
-Pinned commit:     0e4ad0fe10452f06cb96d6364e525239324aea8d (PR #16 merged to main)
+Pinned commit:     3153deefbbc8ccbfdb2ff10ca4f3034c82854700 (Foundry LVS MOScap fix + M3 antenna clamps)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 6 upstream `layout/rf_char_mvp/build/rf_char_block.*`
@@ -36,16 +36,17 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "0e4ad0fe10452f06cb96d6364e525239324aea8d"
+UPSTREAM_COMMIT = "3153deefbbc8ccbfdb2ff10ca4f3034c82854700"
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
-    "rf_char_block.lef": "f0107369ba0a6469660f95c44cdfd98c758ceaa340a3feb72bc7903bccf3d19f",
+    "rf_char_block.gds": "264c959e46d608b34a3547f1d2ddba28f79cb30ba003b96f407b365f4c46b5b9",
+    "rf_char_block.lef": "2ed6c1906288edd61af4fed4101f294947079801278fdfee97aad7c80a995ac3",
     "rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
-    "rf_char_block.spice": "b9998653dc1b698a9f5d8c45b0b2dfbefe4a80ce0141709ec23151593a82db6a",
+    "rf_char_block.spice": "47d5342839614244f87559f99be06b0ea7ee6afcb42198191bc17a62df5c9d7c",
     "rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "rf_sel_reg.sv": "4eaaa9b0abe1cf5b1988111a5c3df99b69e5902cdc9fba2d2dc93ad6cf1c81f2",
+    "rf_char_block.socket.json": "d1d986fc6199b8aca60a705ccffbcc62e9892aab810b3dae5a6b95f7f6ab030b",
+    "rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421",
 }
 
 MACRO_SIZE_UM = (1400.000, 2200.000)
@@ -384,15 +385,17 @@ def main() -> None:
     lef_out = out_dir / "lef" / "rf_char_block.lef"
     lef_out.write_text("\n".join(lef_lines), encoding="utf-8")
 
-    # 3. Copy Liberty, blackbox Verilog, powered Verilog (`__pp.v`), and SPICE byte-for-byte
+    # 3. Copy Liberty, blackbox Verilog, powered Verilog (`__pp.v`), SPICE, and socket.json byte-for-byte
     lib_out = out_dir / "lib" / "rf_char_block.lib"
     vh_out = out_dir / "vh" / "rf_char_block.v"
     pp_out = out_dir / "vh" / "rf_char_block__pp.v"
     spice_out = out_dir / "spice" / "rf_char_block.spice"
+    socket_out = out_dir / "rf_char_block.socket.json"
     shutil.copy2(inputs["rf_char_block.lib"], lib_out)
     shutil.copy2(inputs["rf_char_block.v"], vh_out)
     shutil.copy2(inputs["rf_char_block.pnl.v"], pp_out)
     shutil.copy2(inputs["rf_char_block.spice"], spice_out)
+    shutil.copy2(inputs["rf_char_block.socket.json"], socket_out)
 
     # 4. Write behavioral RTL simulation model for cocotb (`ro3v3_out` = 50 MHz, `ro6v0_out` = 25 MHz,
     #    `rf_osc_out` = 62.5 MHz direct / 15.625 MHz `/4` when `meas_en && !dut_sel[7]`)
@@ -520,7 +523,7 @@ endmodule
 
     outputs = {
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
-        for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
+        for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out, socket_out)
     }
     outputs["../../src/rf_sel_reg.sv"] = sha256_bytes(rtl_dst.read_bytes())
 
@@ -537,6 +540,7 @@ endmodule
             "layout/rf_char_mvp/build/rf_char_block.spice": UPSTREAM_SHA256["rf_char_block.spice"],
             "layout/rf_char_mvp/build/rf_char_block.v": UPSTREAM_SHA256["rf_char_block.v"],
             "layout/rf_char_mvp/build/rf_char_block.pnl.v": UPSTREAM_SHA256["rf_char_block.pnl.v"],
+            "layout/rf_char_mvp/build/rf_char_block.socket.json": UPSTREAM_SHA256["rf_char_block.socket.json"],
             "rtl/rf_sel_reg.sv": UPSTREAM_SHA256["rf_sel_reg.sv"],
         },
         "size_um": list(MACRO_SIZE_UM),

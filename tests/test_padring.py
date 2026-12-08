@@ -485,10 +485,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
-        self.assertEqual(prov["upstream_commit"], "0e4ad0fe10452f06cb96d6364e525239324aea8d")
+        self.assertEqual(prov["upstream_commit"], "3153deefbbc8ccbfdb2ff10ca4f3034c82854700")
         self.assertEqual(
             prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
-            "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
+            "264c959e46d608b34a3547f1d2ddba28f79cb30ba003b96f407b365f4c46b5b9",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
