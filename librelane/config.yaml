@@ -59,6 +59,13 @@ VDD_NETS:
 GND_NETS:
 - VSS
 
+# Exclude multi-nanosecond delay lines (`dlya`..`dlyd`, up to 9.5 ns/cell) so
+# OpenROAD `repair_design` uses `buf_*`/`clkbuf_*` for high-fanout nets instead
+# of inserting 9.5 ns delay lines on 25 MHz data/reset trees.
+EXTRA_EXCLUDED_CELLS:
+- gf180mcu_fd_sc_mcu7t5v0__dly*
+MAX_TRANSITION_CONSTRAINT: 1.5
+
 # We need to add gf180mcu_fd_io__bi_24t
 # due to the unused Y output for output only pads
 IGNORE_DISCONNECTED_MODULES:
@@ -114,9 +121,12 @@ CLOCK_PORT: clk_PAD
 CLOCK_NET: clk_pad/Y
 CLOCK_PERIOD: 40 # 25 MHz
 
-# Overfix hold violations
+# Overfix hold violations and guardband setup against nom-LAYERS_RC -> max-RCX
+# 1.62x wire capacitance delta across the 3.05 x 4.24 mm core at ss_125C_4v50
 PL_RESIZER_HOLD_SLACK_MARGIN: 0.35
 GRT_RESIZER_HOLD_SLACK_MARGIN: 0.3
+PL_RESIZER_SETUP_SLACK_MARGIN: 9.5
+GRT_RESIZER_SETUP_SLACK_MARGIN: 9.5
 
 # Increase density for more 
 # logic on your die

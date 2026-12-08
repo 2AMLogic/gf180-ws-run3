@@ -194,11 +194,28 @@ module freq_counter #(
         end
     end
 
-    wire [3:0]  bin_curr = johnson8_to_bin(j_sync);
-    wire [3:0]  delta    = bin_curr - bin_prev_q;
-    wire [32:0] acc_sum  = {1'b0, acc_q} + {29'd0, delta};
-    wire        sum_ovf  = acc_ovf_q | acc_sum[32];
-    wire [31:0] sum_sat  = sum_ovf ? 32'hFFFF_FFFF : acc_sum[31:0];
+    wire [3:0]  bin_curr  = johnson8_to_bin(j_sync);
+    wire [3:0]  delta     = bin_curr - bin_prev_q;
+    // Byte-parallel carry-lookahead equivalent of `{1'b0, acc_q} + {29'd0, delta}`:
+    // upper 28 bits only increment by `c4`, so group propagate flags come directly
+    // from `acc_q` registers without waiting for `j_sync -> johnson8_to_bin -> delta`.
+    wire [4:0]  acc_lo5   = {1'b0, acc_q[3:0]} + {1'b0, delta};
+    wire        c4        = acc_lo5[4];
+    wire        all_11_4  = &acc_q[11:4];
+    wire        all_19_12 = &acc_q[19:12];
+    wire        all_27_20 = &acc_q[27:20];
+    wire        all_31_28 = &acc_q[31:28];
+    wire        c12       = c4  & all_11_4;
+    wire        c20       = c12 & all_19_12;
+    wire        c28       = c20 & all_27_20;
+    wire        c32       = c28 & all_31_28;
+    wire [7:0]  acc_b1    = acc_q[11:4]  + {7'd0, c4};
+    wire [7:0]  acc_b2    = acc_q[19:12] + {7'd0, c12};
+    wire [7:0]  acc_b3    = acc_q[27:20] + {7'd0, c20};
+    wire [3:0]  acc_b4    = acc_q[31:28] + {3'd0, c28};
+    wire [32:0] acc_sum   = {c32, acc_b4, acc_b3, acc_b2, acc_b1, acc_lo5[3:0]};
+    wire        sum_ovf   = acc_ovf_q | c32;
+    wire [31:0] sum_sat   = sum_ovf ? 32'hFFFF_FFFF : acc_sum[31:0];
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin

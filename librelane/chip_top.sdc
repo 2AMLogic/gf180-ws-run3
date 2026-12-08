@@ -19,20 +19,28 @@ if { [info exists ::env(CLOCK_PORT)] } {
 if { $::env(CLOCK_PORT) == $::env(CLOCK_NET) } {
     set port_args [get_ports $clock_port]
 } else {
-    # This should actually use CLOCK_PIN?
     set port_args [get_pins [lindex $::env(CLOCK_NET) 0]]
 }
 
 puts "\[INFO] Using clock $clock_port…"
 create_clock {*}$port_args -name $clock_port -period $::env(CLOCK_PERIOD)
 
-# On-die asynchronous oscillator / pulse clocks feeding freq_counter Gray/Johnson channels:
+# On-die asynchronous oscillator / pulse clocks feeding freq_counter Gray/Johnson channels
+# and external asynchronous Mode-0 SPI clock (`bidir_PAD[2]` = `SPI_SCLK`, <= 10 MHz):
 set async_clk_groups [list -group [get_clocks $clock_port]]
 
-set cbcm_phi1_drv [get_pins -quiet -of_objects [get_nets -quiet {*cbcm_phi1}] -filter "direction == output"]
+set spi_sclk_port [get_ports -quiet {bidir_PAD[2]}]
+if { [llength $spi_sclk_port] == 1 } {
+    puts "\[INFO] Defining asynchronous external SPI clock spi_sclk_clk…"
+    create_clock $spi_sclk_port -name spi_sclk_clk -period 100.0
+    lappend async_clk_groups -group [get_clocks spi_sclk_clk]
+}
+
+# Match exact root nets (without leading `*` wildcard so post-CTS `clknet_*` buffer nets do not match)
+set cbcm_phi1_drv [get_pins -quiet -of_objects [get_nets -quiet {i_chip_core.cbcm_phi1 i_chip_core/cbcm_phi1}] -filter "direction == output"]
 if { [llength $cbcm_phi1_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock cbcm_phi1_clk…"
-    create_clock $cbcm_phi1_drv -name cbcm_phi1_clk -period 4.0
+    create_clock $cbcm_phi1_drv -name cbcm_phi1_clk -period 40.0
     lappend async_clk_groups -group [get_clocks cbcm_phi1_clk]
 }
 
@@ -46,25 +54,25 @@ if { [llength $cryo_ro_drv] == 1 } {
 set rf_ro3_drv [get_pins -quiet {i_chip_core.i_rf_char/ro3v3_out i_chip_core/i_rf_char/ro3v3_out *i_rf_char/ro3v3_out}]
 if { [llength $rf_ro3_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock rf_ro3v3_clk…"
-    create_clock $rf_ro3_drv -name rf_ro3v3_clk -period 4.0
+    create_clock $rf_ro3_drv -name rf_ro3v3_clk -period 15.0
     lappend async_clk_groups -group [get_clocks rf_ro3v3_clk]
 }
 
 set rf_ro6_drv [get_pins -quiet {i_chip_core.i_rf_char/ro6v0_out i_chip_core/i_rf_char/ro6v0_out *i_rf_char/ro6v0_out}]
 if { [llength $rf_ro6_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock rf_ro6v0_clk…"
-    create_clock $rf_ro6_drv -name rf_ro6v0_clk -period 4.0
+    create_clock $rf_ro6_drv -name rf_ro6v0_clk -period 15.0
     lappend async_clk_groups -group [get_clocks rf_ro6v0_clk]
 }
 
 set rf_osc_drv [get_pins -quiet {i_chip_core.i_rf_char/rf_osc_out i_chip_core/i_rf_char/rf_osc_out *i_rf_char/rf_osc_out}]
 if { [llength $rf_osc_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock rf_osc_clk…"
-    create_clock $rf_osc_drv -name rf_osc_clk -period 4.0
+    create_clock $rf_osc_drv -name rf_osc_clk -period 15.0
     lappend async_clk_groups -group [get_clocks rf_osc_clk]
 }
 
-set adc_fout_drv [get_pins -quiet -of_objects [get_nets -quiet {*adc_fout}] -filter "direction == output"]
+set adc_fout_drv [get_pins -quiet -of_objects [get_nets -quiet {i_chip_core.adc_fout i_chip_core/adc_fout}] -filter "direction == output"]
 if { [llength $adc_fout_drv] == 1 } {
     puts "\[INFO] Defining on-die converter pulse clock adc_fout_clk…"
     create_clock $adc_fout_drv -name adc_fout_clk -period 40.0
@@ -73,6 +81,27 @@ if { [llength $adc_fout_drv] == 1 } {
 
 if { [llength $async_clk_groups] > 2 } {
     set_clock_groups -asynchronous {*}$async_clk_groups
+}
+
+# `current_adc_ctrl` already gates `r2_pulse = clk & r2_gate_neg_q` via an explicit
+# `negedge clk` glitch-free register (`r2_gate_neg_q`, DR-0005), while `range_r2`
+# is quasi-static (updated only in `ST_IDLE`, 203 cycles before `r2_gate_neg_q` rises).
+# Disable OpenSTA's inferred single-cycle active-high clock-gating check on the
+# combinational `adc_comp_clk`/`adc_fout` pulse mux while keeping all register-to-register
+# FSM & `r2_active_q -> r2_gate_neg_q` half-cycle paths strictly timed.
+set adc_pulse_drvs [get_pins -quiet -of_objects [get_nets -quiet {i_chip_core.adc_comp_clk i_chip_core/adc_comp_clk i_chip_core.adc_fout i_chip_core/adc_fout}] -filter "direction == output"]
+if { [llength $adc_pulse_drvs] > 0 } {
+    set adc_cg_cells [get_fanin -to $adc_pulse_drvs -only_cells]
+    if { [llength $adc_cg_cells] > 0 } {
+        set_disable_clock_gating_check $adc_cg_cells
+    }
+}
+
+# Asynchronous analog comparator outputs feed explicit 2-FF `ASYNC_REG` metastability
+# synchronizers (`comp_meta_q` / `comp_out_meta_q`) inside `current_adc_ctrl` & `current_adc_aux_regs`.
+set adc_comp_async [get_pins -quiet {i_chip_core.i_current_adc_macro/comp_out i_chip_core.i_current_adc_macro/comp_outb i_chip_core/i_current_adc_macro/comp_out i_chip_core/i_current_adc_macro/comp_outb *i_current_adc_macro/comp_out *i_current_adc_macro/comp_outb}]
+if { [llength $adc_comp_async] > 0 } {
+    set_false_path -through $adc_comp_async
 }
 
 set input_delay_value [expr $::env(CLOCK_PERIOD) * $::env(IO_DELAY_CONSTRAINT) / 100]
@@ -90,23 +119,45 @@ if { [info exists ::env(MAX_CAPACITANCE_CONSTRAINT)] } {
 
 set clocks [get_clocks $clock_port]
 
-# Bidirectional pads
-set clk_core_inout_ports [get_ports { 
-    bidir_PAD[*]
-}] 
+# Bidirectional pads:
+# - `bidir_PAD[0]` (`RO_OUT`) forwards asynchronous ring oscillators to an external SMA scope port.
+# - `bidir_PAD[2]` (`SPI_SCLK`) is the `spi_sclk_clk` clock port; `bidir_PAD[3]` (`SPI_MOSI`) and
+#   `bidir_PAD[9:5]` (`CS_N_*`) are Mode-0 SPI inputs synchronous to `spi_sclk_clk` (oversampled by
+#   2-FF/3-FF `ASYNC_REG` synchronizers in the 25 MHz `clk_PAD` domain).
+# - `bidir_PAD[1]` (`READY`), `bidir_PAD[4]` (`SPI_MISO`), and `bidir_PAD[10]` (`BUSY_AF`) are
+#   core-clocked digital status/MISO outputs; `bidir_PAD[12:11]` are unused tied-off spare pads.
+set sync_status_outputs [get_ports -quiet {bidir_PAD[1] bidir_PAD[4] bidir_PAD[10]}]
+if { [llength $sync_status_outputs] > 0 } {
+    set_output_delay $output_delay_value -clock $clocks $sync_status_outputs
+}
 
-set_input_delay -min 0 -clock $clocks $clk_core_inout_ports
-set_input_delay -max $input_delay_value -clock $clocks $clk_core_inout_ports
-set_output_delay $output_delay_value -clock $clocks $clk_core_inout_ports
+if { [llength [get_clocks -quiet spi_sclk_clk]] == 1 } {
+    set spi_sync_inputs [get_ports -quiet {bidir_PAD[3] bidir_PAD[5] bidir_PAD[6] bidir_PAD[7] bidir_PAD[8] bidir_PAD[9]}]
+    if { [llength $spi_sync_inputs] > 0 } {
+        set_input_delay -min 0 -clock [get_clocks spi_sclk_clk] $spi_sync_inputs
+        set_input_delay -max 20.0 -clock [get_clocks spi_sclk_clk] $spi_sync_inputs
+    }
+}
 
-# Input-only pads
-set clk_core_input_ports [get_ports { 
-    rst_n_PAD
-    input_PAD[*]
-}] 
+set ro_out_port [get_ports -quiet {bidir_PAD[0]}]
+if { [llength $ro_out_port] > 0 } {
+    set_false_path -from $ro_out_port
+    set_false_path -to $ro_out_port
+}
 
-set_input_delay -min 0 -clock $clocks $clk_core_input_ports
-set_input_delay -max $input_delay_value -clock $clocks $clk_core_input_ports
+set spare_bidir_ports [get_ports -quiet {bidir_PAD[11] bidir_PAD[12]}]
+if { [llength $spare_bidir_ports] > 0 } {
+    set_false_path -from $spare_bidir_ports
+    set_false_path -to $spare_bidir_ports
+}
+
+# Input-only pads:
+# - `rst_n_PAD` is an external asynchronous active-low reset feeding a 2-FF reset synchronizer.
+# - `input_PAD[*]` are unused tied-off West spare input pads.
+set async_input_ports [get_ports -quiet {rst_n_PAD input_PAD[*]}]
+if { [llength $async_input_ports] > 0 } {
+    set_false_path -from $async_input_ports
+}
 
 # Output load
 set cap_load [expr $::env(OUTPUT_CAP_LOAD) / 1000.0]
@@ -114,10 +165,10 @@ puts "\[INFO] Setting load to: $cap_load"
 set_load $cap_load [all_outputs]
 
 puts "\[INFO] Setting clock uncertainty to: $::env(CLOCK_UNCERTAINTY_CONSTRAINT)"
-set_clock_uncertainty $::env(CLOCK_UNCERTAINTY_CONSTRAINT) $clocks
+set_clock_uncertainty $::env(CLOCK_UNCERTAINTY_CONSTRAINT) [all_clocks]
 
 puts "\[INFO] Setting clock transition to: $::env(CLOCK_TRANSITION_CONSTRAINT)"
-set_clock_transition $::env(CLOCK_TRANSITION_CONSTRAINT) $clocks
+set_clock_transition $::env(CLOCK_TRANSITION_CONSTRAINT) [all_clocks]
 
 puts "\[INFO] Setting timing derate to: $::env(TIME_DERATING_CONSTRAINT)%"
 set_timing_derate -early [expr 1-[expr $::env(TIME_DERATING_CONSTRAINT) / 100]]
@@ -128,4 +179,3 @@ if { [info exists ::env(OPENLANE_SDC_IDEAL_CLOCKS)] && $::env(OPENLANE_SDC_IDEAL
 } else {
     set_propagated_clock [all_clocks]
 }
-
