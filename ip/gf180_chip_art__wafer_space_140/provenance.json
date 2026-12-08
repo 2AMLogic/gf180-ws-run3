@@ -1,7 +1,7 @@
 {
   "macro": "gf180_chip_art__wafer_space_140",
   "upstream_repo": "https://github.com/2AMLogic/gf180-chip-art",
-  "upstream_commit": "68dc54fda016d5df2c9bb84ce44fa2d1742e878a",
+  "upstream_commit": "0541af0a4a2f74369dcea33bfe0a99a037707883",
   "size_um": [
     140.0,
     140.0

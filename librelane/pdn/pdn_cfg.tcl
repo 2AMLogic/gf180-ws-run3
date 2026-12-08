@@ -197,7 +197,7 @@ set core_width [expr {[$core_area xMax] - [$core_area xMin]}]
 set custom_grid_macros [list "i_chip_core.i_efuse_array" "i_chip_core.i_antifuse" "i_chip_core.i_charge_pump"]
 set interior_core_macros [list]
 set default_interior_macros [list]
-set edge_fed_core_macros [list]
+set ::edge_fed_core_macros [list]
 
 foreach inst [[ord::get_db_block] getInsts] {
     if { [[$inst getMaster] getType] == "BLOCK" } {
@@ -206,7 +206,7 @@ foreach inst [[ord::get_db_block] getInsts] {
              [$box yMax] > [$core_area yMin] && [$box yMin] < [$core_area yMax] } {
             set iname [$inst getName]
             if { ([$box xMax] - [$box xMin]) >= ($core_width - 10 * $u) } {
-                lappend edge_fed_core_macros $iname
+                lappend ::edge_fed_core_macros $iname
             } else {
                 lappend interior_core_macros $iname
                 if { [lsearch -exact $custom_grid_macros $iname] < 0 } {
@@ -291,7 +291,7 @@ if { [llength $interior_core_macros] > 0 } {
 
 # Consolidate Yosys single-load tieh/tiel nets feeding any North spare bidir[26..32].pad
 # instances trapped above a full-width North-edge macro.
-proc consolidate_trapped_north_spare_pad_ties {} {
+proc ::consolidate_trapped_north_spare_pad_ties {} {
     set block [ord::get_db_block]
     set shared_tie [dict create gf180mcu_fd_sc_mcu7t5v0__tiel "NULL" gf180mcu_fd_sc_mcu7t5v0__tieh "NULL"]
     foreach pinst [$block getInsts] {
@@ -329,7 +329,7 @@ proc consolidate_trapped_north_spare_pad_ties {} {
 
 # Strap full-width edge-fed macros (e.g. cryo_char_block: West/East Metal4 VDD tabs + Metal5 VSS
 # ring segments) directly onto the West/East Metal4 Core Rings immediately after pdngen builds them.
-proc strap_edge_fed_macro_to_core_ring {macro_inst} {
+proc ::strap_edge_fed_macro_to_core_ring {macro_inst} {
     set block [ord::get_db_block]
     set tech [[$block getDataBase] getTech]
     set u [$block getDefUnits]
@@ -413,16 +413,16 @@ proc strap_edge_fed_macro_to_core_ring {macro_inst} {
     }
 }
 
-if { [llength $edge_fed_core_macros] > 0 } {
-    consolidate_trapped_north_spare_pad_ties
-    if { [info commands _librelane_orig_pdngen] eq "" } {
-        rename pdngen _librelane_orig_pdngen
-        proc pdngen {args} {
-            _librelane_orig_pdngen {*}$args
+if { [llength $::edge_fed_core_macros] > 0 } {
+    ::consolidate_trapped_north_spare_pad_ties
+    if { [info commands ::_librelane_orig_pdngen] eq "" } {
+        rename ::pdngen ::_librelane_orig_pdngen
+        proc ::pdngen {args} {
+            ::_librelane_orig_pdngen {*}$args
             foreach mname $::edge_fed_core_macros {
                 set minst [[ord::get_db_block] findInst $mname]
                 if { $minst != "NULL" } {
-                    strap_edge_fed_macro_to_core_ring $minst
+                    ::strap_edge_fed_macro_to_core_ring $minst
                 }
             }
         }

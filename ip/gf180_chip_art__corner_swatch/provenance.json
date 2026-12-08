@@ -1,7 +1,7 @@
 {
   "macro": "gf180_chip_art__corner_swatch",
   "upstream_repo": "https://github.com/2AMLogic/gf180-chip-art",
-  "upstream_commit": "d96d0b9ae2c875981d58c66b18f9e34d3f18e44e",
+  "upstream_commit": "0541af0a4a2f74369dcea33bfe0a99a037707883",
   "upstream_pr": 4,
   "license": "Apache-2.0",
   "size_um": [
