@@ -1626,16 +1626,15 @@ def build_macro(out_dir: Path, pdk_root: Path) -> dict[str, str]:
         pbox = p.box(L_M2, px - 280, 0, px + 280, 20_000)
         p.label(pname, px, 10_000, L_M2_LBL)
         signal_pins.append({"name": pname, "direction": pdir, "layer": "Metal2", "gds_layer": 36, "box": pbox})
-        if pdir == "INPUT":
-            ay = 24_200
-            p.route(L_M2, [(px, 18_000), (px, ay)], 560)
-            p.box(L_COMP, px - 1_000, ay - 1_000, px + 1_000, ay + 1_000)
-            p.box(L_NPLUS, px - 1_240, ay - 1_240, px + 1_240, ay + 1_240)
-            for ddx in (-450, 450):
-                for ddy in (-450, 450):
-                    p.square((33, 0), px + ddx, ay + ddy, 220)
-            p.box(L_M1, px - 900, ay - 900, px + 900, ay + 900)
-            p.via_stack(px, ay, 34, 36, pad=640)
+        ay = 24_200
+        p.route(L_M2, [(px, 18_000), (px, ay)], 560)
+        p.box(L_COMP, px - 1_000, ay - 1_000, px + 1_000, ay + 1_000)
+        p.box(L_NPLUS, px - 1_240, ay - 1_240, px + 1_240, ay + 1_240)
+        for ddx in (-450, 450):
+            for ddy in (-450, 450):
+                p.square((33, 0), px + ddx, ay + ddy, 220)
+        p.box(L_M1, px - 900, ay - 900, px + 900, ay + 900)
+        p.via_stack(px, ay, 34, 36, pad=640)
 
     # 4. Instantiate `ctrl_div` at `(840_000, 33_000)` and wire South Pins
     top.insert(db.CellInstArray(ctrl_cell.cell_index(), db.Trans(ctrl_ox, ctrl_oy)))
