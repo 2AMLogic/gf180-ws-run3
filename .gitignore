@@ -104,3 +104,6 @@ board/*-backups/
 
 # layout/: Spot-job scratch (staged tarballs, collected outputs, upstream clones)
 layout/_work/
+
+# formal/: Lean 4 Lake build outputs
+formal/lean/.lake/

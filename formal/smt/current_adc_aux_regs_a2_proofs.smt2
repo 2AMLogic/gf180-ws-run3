@@ -1,0 +1,117 @@
+; SPDX-License-Identifier: Apache-2.0
+; Register-bus, 2-FF status CDC, self-clearing START trigger, and busy write-lockout proofs for
+; finalized Release A.2 `formal/rtl_a2/current_adc_aux_regs.sv` (`CS_N_AUX` `0x30..0x34`).
+;
+; Lowered via:
+;   `read_verilog -sv formal/rtl_a2/current_adc_ctrl.sv formal/rtl_a2/current_adc_aux_regs.sv; prep -top current_adc_aux_regs -nordff; clk2fflogic; write_smt2 -wires`
+
+(declare-const s0 |current_adc_aux_regs_s|)
+(declare-const s1 |current_adc_aux_regs_s|)
+(declare-const s2 |current_adc_aux_regs_s|)
+(declare-const s3 |current_adc_aux_regs_s|)
+(declare-const s4 |current_adc_aux_regs_s|)
+(assert (|current_adc_aux_regs_h| s0))
+(assert (|current_adc_aux_regs_u| s0))
+(assert (|current_adc_aux_regs_h| s1))
+(assert (|current_adc_aux_regs_u| s1))
+(assert (|current_adc_aux_regs_h| s2))
+(assert (|current_adc_aux_regs_u| s2))
+(assert (|current_adc_aux_regs_h| s3))
+(assert (|current_adc_aux_regs_u| s3))
+(assert (|current_adc_aux_regs_h| s4))
+(assert (|current_adc_aux_regs_u| s4))
+(assert (|current_adc_aux_regs_t| s0 s1))
+(assert (|current_adc_aux_regs_t| s1 s2))
+(assert (|current_adc_aux_regs_t| s2 s3))
+(assert (|current_adc_aux_regs_t| s3 s4))
+
+; 1. Asynchronous `!rst_n` defaults: range_q=0, start_pulse_q=0, busy=0, rst_sw=1, f_out=0, STATUS=0x08.
+(push 1)
+(assert (not (|current_adc_aux_regs_n rst_n| s1)))
+(assert (not (and
+  (= (|current_adc_aux_regs_n range_q| s1) #b00)
+  (not (|current_adc_aux_regs_n start_pulse_q| s1))
+  (not (|current_adc_aux_regs_n busy| s1))
+  (not (|current_adc_aux_regs_n done| s1))
+  (not (|current_adc_aux_regs_n ovf| s1))
+  (= (|current_adc_aux_regs_n count| s1) #b000000000000000)
+  (|current_adc_aux_regs_n rst_sw| s1)
+  (not (|current_adc_aux_regs_n f_out| s1))
+  (=> (= ((_ extract 3 0) (|current_adc_aux_regs_n addr| s1)) #x1)
+      (= (|current_adc_aux_regs_n rdata| s1) #x08))
+)))
+(echo "CHECK:adc_aux_a2_async_reset_defaults")
+(check-sat)
+(pop 1)
+
+; 2. Register map (`0x00` CTRL bit 0 == 0, `0x01` STATUS using 2-FF synchronized `comp_out_sync_q` /
+;    `comp_outb_sync_q`, `0x02` COUNT_LO, `0x03` COUNT_HI, `0x04` ID == 0xC1, `0x05..0x0F` == 0x00).
+(push 1)
+(define-fun low_a () (_ BitVec 4) ((_ extract 3 0) (|current_adc_aux_regs_n addr| s1)))
+(define-fun rd () (_ BitVec 8) (|current_adc_aux_regs_n rdata| s1))
+(assert (not (and
+  (=> (= low_a #x0) (= rd (concat #b00000 (|current_adc_aux_regs_n range_q| s1) #b0)))
+  (=> (= low_a #x1) (= rd (concat #b0
+                                  (ite (|current_adc_aux_regs_n comp_outb_sync_q| s1) #b1 #b0)
+                                  (ite (|current_adc_aux_regs_n comp_out_sync_q| s1) #b1 #b0)
+                                  (ite (|current_adc_aux_regs_n range_r2| s1) #b1 #b0)
+                                  (ite (|current_adc_aux_regs_n rst_sw| s1) #b1 #b0)
+                                  (ite (|current_adc_aux_regs_n busy| s1) #b1 #b0)
+                                  (ite (|current_adc_aux_regs_n ovf| s1) #b1 #b0)
+                                  (ite (|current_adc_aux_regs_n done| s1) #b1 #b0))))
+  (=> (= low_a #x2) (= rd ((_ extract 7 0) (|current_adc_aux_regs_n count| s1))))
+  (=> (= low_a #x3) (= rd (concat (ite (|current_adc_aux_regs_n ovf| s1) #b1 #b0)
+                                  ((_ extract 14 8) (|current_adc_aux_regs_n count| s1)))))
+  (=> (= low_a #x4) (= rd #xc1))
+  (=> (bvuge low_a #x5) (= rd #x00))
+)))
+(echo "CHECK:adc_aux_a2_register_map_2ff_status_and_id_c1")
+(check-sat)
+(pop 1)
+
+; 3. Self-clearing START kick & atomic RANGE capture across two `posedge clk` edges (`s1->s2`, `s3->s4`).
+(push 1)
+(assert (|current_adc_aux_regs_n rst_n| s0))
+(assert (|current_adc_aux_regs_n rst_n| s1))
+(assert (|current_adc_aux_regs_n rst_n| s2))
+(assert (|current_adc_aux_regs_n rst_n| s3))
+(assert (|current_adc_aux_regs_n rst_n| s4))
+(assert (not (|current_adc_aux_regs_n clk| s1)))
+(assert (|current_adc_aux_regs_n clk| s2))
+(assert (not (|current_adc_aux_regs_n clk| s3)))
+(assert (|current_adc_aux_regs_n clk| s4))
+(assert (not (|current_adc_aux_regs_n start_pulse_q| s1)))
+(assert (not (|$paramod/current_adc_ctrl/RESET_CYCLES=32'00000000000000000000000000010000_n start_d| (|current_adc_aux_regs_h i_ctrl| s1))))
+(assert (not (|current_adc_aux_regs_n busy| s1)))
+(assert (|current_adc_aux_regs_n we| s1))
+(assert (= ((_ extract 3 0) (|current_adc_aux_regs_n addr| s1)) #x0))
+(assert (= ((_ extract 0 0) (|current_adc_aux_regs_n wdata| s1)) #b1))
+(assert (not (|current_adc_aux_regs_n we| s3)))
+(assert (not (and
+  (|current_adc_aux_regs_n start_pulse_q| s2)
+  (= (|current_adc_aux_regs_n range_q| s2) ((_ extract 2 1) (|current_adc_aux_regs_n wdata| s1)))
+  (not (|current_adc_aux_regs_n start_pulse_q| s4))
+  (|current_adc_aux_regs_n busy| s4)
+  (= (|current_adc_aux_regs_n range_r2| s4)
+     (not (= ((_ extract 2 1) (|current_adc_aux_regs_n wdata| s1)) #b00)))
+)))
+(echo "CHECK:adc_aux_a2_self_clearing_start_and_range_latch")
+(check-sat)
+(pop 1)
+
+; 4. Busy write-lockout: while `busy == 1`, any `CS_N_AUX` write to `CTRL` is ignored (`range_q`
+;    stays undisturbed and `start_pulse_q` clears to `0`).
+(push 1)
+(assert (|current_adc_aux_regs_n rst_n| s0))
+(assert (|current_adc_aux_regs_n rst_n| s1))
+(assert (|current_adc_aux_regs_n rst_n| s2))
+(assert (not (|current_adc_aux_regs_n clk| s1)))
+(assert (|current_adc_aux_regs_n clk| s2))
+(assert (|current_adc_aux_regs_n busy| s1))
+(assert (not (and
+  (= (|current_adc_aux_regs_n range_q| s2) (|current_adc_aux_regs_n range_q| s1))
+  (not (|current_adc_aux_regs_n start_pulse_q| s2))
+)))
+(echo "CHECK:adc_aux_a2_busy_write_lockout_protects_conversion")
+(check-sat)
+(pop 1)
