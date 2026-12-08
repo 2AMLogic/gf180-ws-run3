@@ -34,7 +34,7 @@ A region with no block is shared infrastructure or the reserve; its note says wh
 | `efuse-otp` | `efuse-otp` | 4 | 1748–2198 | 1400–2434 | 450 × 1034 | 0.47 | only if room remains | provisional | Returned to rf-char if not placed. The region governs: the eFuse is priority 4 and placed only if room remains, so it fits 0.47 mm² with a smaller demonstrator or is not placed; `ef-2x2` at 0.93 mm² does not fit as estimated. |
 | `sel-reg` | — | — | 1748–2398 | 2434–3238 | 650 × 804 | 0.52 | placed | provisional | Select register (#7): its own block, sized from `sel-reg` (0.50 mm²) with its routing channel. |
 | `shared-instruments` | — | — | 2398–3048 | 2434–3238 | 650 × 804 | 0.52 | placed | provisional | Shared instruments (#17): placeholder for the frequency counter, charge-based capacitance drive and current measurement; #17 sizes it. |
-| `reserve` | — | — | 0–1748 | 2100–3238 | 1748 × 1138 | 1.99 | unassigned | provisional | Left unassigned: the measurement bus, power straps and routing between blocks. Holds one 200 × 200 µm art macro (`owl_art`, core 56,2572 to 256,2772), cut first if a block needs the area. |
+| `reserve` | — | — | 0–1748 | 2100–3238 | 1748 × 1138 | 1.99 | unassigned | provisional | Left unassigned: the measurement bus, power straps and routing between blocks. Holds one 200 × 200 µm art macro (`owl_art`, core 56.4,2572.5 to 256.4,2772.5), cut first if a block needs the area. |
 
 The regions tile the core without overlapping: 10.93 mm² assigned and 1.99 mm² in reserve (15.4%).
 

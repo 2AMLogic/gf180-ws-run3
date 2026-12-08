@@ -80,8 +80,10 @@ MACROS:
 
   # Die mark (pinned from gf180-chip-art; see ip/gf180_chip_art__owl_200/README.md).
   # Floating Metal1/Metal2 art, no pins. Sits in the floorplan's reserve region
-  # (core 56..256, 2571.52..2771.52), on the standard-cell site grid. Art is
-  # cut before any measurement block gives up area.
+  # (core 56.4..256.4, 2572.48..2772.48). On the standard-cell site grid: the
+  # rows start at die (442.4, 442.96), so x is 100 sites (0.56 um) and y 656
+  # rows (3.92 um) from that origin. Art is cut before any measurement block
+  # gives up area.
   gf180_chip_art__owl_200:
     gds:
       - dir::../ip/gf180_chip_art__owl_200/gds/gf180_chip_art__owl_200.gds
@@ -94,5 +96,5 @@ MACROS:
         - dir::../ip/gf180_chip_art__owl_200/lib/gf180_chip_art__owl_200.lib
     instances:
       owl_art:
-        location: [498, 3013.52]
+        location: [498.4, 3014.48]
         orientation: N
