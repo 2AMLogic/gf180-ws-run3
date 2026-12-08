@@ -977,15 +977,22 @@ def check_beol_continuity_and_macros(
     raw_cl = {ld: l2n.make_layer(ly.layer(*ld), f"R{ld[0]}_{ld[1]}") for ld in beol_all}
     fusetop_reg = l2n.make_layer(ly.layer(75, 0), "L75_0_fusetop")
     res_mk_reg = l2n.make_layer(ly.layer(110, 5), "L110_5_res_mk")
+    metal_res_mk_by_layer = {
+        (34, 0): l2n.make_layer(ly.layer(110, 11), "L110_11_m1_res"),
+        (36, 0): l2n.make_layer(ly.layer(110, 12), "L110_12_m2_res"),
+        (42, 0): l2n.make_layer(ly.layer(110, 13), "L110_13_m3_res"),
+        (46, 0): l2n.make_layer(ly.layer(110, 14), "L110_14_m4_res"),
+        (81, 0): l2n.make_layer(ly.layer(110, 15), "L110_15_m5_res"),
+    }
     top_m5_lbl = l2n.make_text_layer(ly.layer(81, 10), "L81_10")
 
     # Match GF180D LVS extraction: Via4 over FuseTop (75/0) lands on Option-B MIM top plate
-    # (not Metal4 bottom plate), and RES_MK (110/5) splits metal resistor bodies.
+    # (not Metal4 bottom plate), and RES_MK (110/5) + METAL1..5_RES (110/11..15) split metal resistors.
     cl = dict(raw_cl)
     cl[(41, 0)] = raw_cl[(41, 0)] - fusetop_reg
     l2n.register(cl[(41, 0)], "L41_0")
     for m_ld in BEOL_METAL_LAYERS:
-        cl[m_ld] = raw_cl[m_ld] - res_mk_reg
+        cl[m_ld] = (raw_cl[m_ld] - res_mk_reg) - metal_res_mk_by_layer[m_ld]
         l2n.register(cl[m_ld], f"L{m_ld[0]}_{m_ld[1]}")
 
     for reg in cl.values():
