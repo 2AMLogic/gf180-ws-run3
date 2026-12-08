@@ -433,13 +433,13 @@ if { [llength $edge_fed_core_macros] > 0 } {
 # top-level BTerm BPin on the outer Metal5 bondpad (~384 um outside CORE_AREA). For 1-terminal
 # pass-through analog/HV pads (`asig_5p0/ASIG5V`, `bare_hv_pad/PAD`, `vpp_hv_pad_dw2ps/PAD`)
 # that connect into core macros, clear SPECIAL, mark DoNotTouch (so RepairDesign/Resizer never
-# insert CMOS buffers onto analog/16V HV nets), and relocate the BTerm BPin onto the pad's
-# core-facing inner Metal2 finger so GlobalRouting/MakeWireParasitics stay strictly on Metal2..5.
+# insert CMOS buffers onto analog/16V HV nets), and relocate the BTerm BPin to straddle the
+# core-facing edge of the pad's inner Metal2 finger (+/- 1 um) so GlobalRouting, DetailedRouting,
+# and OpenRCX WireNormalizer (`!recti.contains(rectb)`, avoiding ODB-0420) all succeed cleanly.
 set _ws_core [[ord::get_db_block] getCoreArea]
-set _ws_cx0 [$_ws_core xMin]
-set _ws_cy0 [$_ws_core yMin]
-set _ws_cx1 [$_ws_core xMax]
-set _ws_cy1 [$_ws_core yMax]
+set _ws_cx_mid [expr {([$_ws_core xMin] + [$_ws_core xMax]) / 2}]
+set _ws_cy_mid [expr {([$_ws_core yMin] + [$_ws_core yMax]) / 2}]
+set _ws_dbu [[ord::get_db_block] getDefUnits]
 set _ws_m2 [[ord::get_db_tech] findLayer "Metal2"]
 
 foreach _ws_net [[ord::get_db_block] getNets] {
@@ -464,18 +464,20 @@ foreach _ws_net [[ord::get_db_block] getNets] {
         }
         if { $_ws_pad_m2_box ne "" } {
             lassign $_ws_pad_m2_box bx0 by0 bx1 by1
-            if { $bx0 >= [expr {$_ws_cx1 - 2000}] } {
-                set px0 $bx0; set px1 [expr {$bx0 + 4000}]
-                set py0 [expr {($by0 + $by1)/2 - 2000}]; set py1 [expr {($by0 + $by1)/2 + 2000}]
-            } elseif { $by0 >= [expr {$_ws_cy1 - 2000}] } {
-                set py0 $by0; set py1 [expr {$by0 + 4000}]
-                set px0 [expr {($bx0 + $bx1)/2 - 2000}]; set px1 [expr {($bx0 + $bx1)/2 + 2000}]
-            } elseif { $bx1 <= [expr {$_ws_cx0 + 2000}] } {
-                set px0 [expr {$bx1 - 4000}]; set px1 $bx1
-                set py0 [expr {($by0 + $by1)/2 - 2000}]; set py1 [expr {($by0 + $by1)/2 + 2000}]
+            if { [expr {$bx1 - $bx0}] > [expr {$by1 - $by0}] } {
+                if { [expr {($bx0 + $bx1) / 2}] > $_ws_cx_mid } {
+                    set px0 [expr {$bx0 - $_ws_dbu}]; set px1 [expr {$bx0 + $_ws_dbu}]
+                } else {
+                    set px0 [expr {$bx1 - $_ws_dbu}]; set px1 [expr {$bx1 + $_ws_dbu}]
+                }
+                set py0 $by0; set py1 $by1
             } else {
-                set py0 [expr {$by1 - 4000}]; set py1 $by1
-                set px0 [expr {($bx0 + $bx1)/2 - 2000}]; set px1 [expr {($bx0 + $bx1)/2 + 2000}]
+                if { [expr {($by0 + $by1) / 2}] > $_ws_cy_mid } {
+                    set py0 [expr {$by0 - $_ws_dbu}]; set py1 [expr {$by0 + $_ws_dbu}]
+                } else {
+                    set py0 [expr {$by1 - $_ws_dbu}]; set py1 [expr {$by1 + $_ws_dbu}]
+                }
+                set px0 $bx0; set px1 $bx1
             }
             foreach _ws_bt [$_ws_net getBTerms] {
                 set _ws_pstat ""
@@ -486,7 +488,7 @@ foreach _ws_net [[ord::get_db_block] getNets] {
                 set _ws_nbp [odb::dbBPin_create $_ws_bt]
                 if { $_ws_pstat ne "" } { $_ws_nbp setPlacementStatus $_ws_pstat }
                 odb::dbBox_create $_ws_nbp $_ws_m2 $px0 $py0 $px1 $py1
-                puts "\[INFO\] Relocated BTerm [$_ws_bt getName] BPin to pad inner Metal2 ($px0 $py0 $px1 $py1)"
+                puts "\[INFO\] Relocated BTerm [$_ws_bt getName] BPin to straddle pad inner Metal2 ($px0 $py0 $px1 $py1)"
             }
         }
     }
