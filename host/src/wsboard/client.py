@@ -207,6 +207,15 @@ class Board:
     def clock_off(self) -> None:
         self.query("CLK", "OFF")
 
+    def set_clock(self, enabled: bool, khz: int | None = None) -> None:
+        """Enable or disable the die clock (``False`` parks ``CLK`` at ``0 Hz`` DC)."""
+        if khz is not None:
+            self.set_clock_khz(khz)
+        if enabled:
+            self.clock_on()
+        else:
+            self.clock_off()
+
     def set_clock_khz(self, khz: int) -> int:
         """Set the die clock; return the frequency the controller could generate, in kHz."""
         if not isinstance(khz, int) or khz <= 0:
