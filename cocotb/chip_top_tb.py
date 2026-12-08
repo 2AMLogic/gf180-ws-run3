@@ -180,7 +180,7 @@ async def test_release_a0_padring_and_digital_spine(dut):
     assert pad_bit_char(mon, PAD_SPI_MISO) == "z", f"Expected SPI_MISO high-Z at idle, got {pad_bit_char(mon, PAD_SPI_MISO)!r}"
     for cs_pad in (PAD_CS_N_AF, PAD_CS_N_EF, PAD_CS_N_AUX, PAD_CS_N_SEL, PAD_CS_N_RF):
         assert pad_bit_char(mon, cs_pad) == "1", f"Expected pull-up on bidir[{cs_pad}]"
-    for spare_pad in range(11, 15):
+    for spare_pad in range(11, 13):
         assert pad_bit_char(mon, spare_pad) == "0", f"Expected pull-down on spare bidir[{spare_pad}]"
 
     # Tie west spare `input_PAD` pins low from the board side (`in_c` behavioral model has `input PAD`)
@@ -211,6 +211,9 @@ async def test_release_a0_padring_and_digital_spine(dut):
     assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x01)) == 0x1D
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0xA5
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x21)) == 0x1D
+    # P2a `cryo_char_block` must assert `READY` (`bidir[1]`) and report `cryo_ready` on `AUX 0x26[0]`
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected cryo_char_block READY=='1'"
+    assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x01
 
     # 4. Exercise `cbcm_drive` (`0x10..0x13`) + `freq_counter` (`0x00..0x0A`) self-test loop:
     #    Default `cbcm_drive` reset config is `DIV = 2`, `DEAD = 1` -> `f_phi1 = f_CLK / (2 * 2) = f_CLK / 4`.
@@ -362,6 +365,28 @@ async def test_release_a0_padring_and_digital_spine(dut):
     cnt_ro6 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
     assert 98 <= cnt_ro6 <= 102, f"Expected ~100 ro6v0_out edges in 100 CLK cycles, got {cnt_ro6}"
 
+    # 9. Exercise P1b `current_adc_macro` + `current_adc_aux_regs` over `CS_N_AUX` (`0x30..0x34`)
+    #    and verify `f_out -> freq_counter.osc_in[3]` (`IN_SEL = 3`) pulse-to-count agreement:
+    adc_id = await spi_xfer(dut, target="aux", rw_write=False, addr=0x34)
+    assert adc_id == 0xC1, f"Expected current_adc ID 0xC1, got 0x{adc_id:02x}"
+
+    # Arm `freq_counter` on `IN_SEL = 3` (`adc_fout`) with a 200-CLK gate before kicking R2 conversion
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x03)  # IN_SEL = 3 (adc_fout)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=200)   # GATE_LEN = 200
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # freq_counter START
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x30, data=0x03)  # ADC CTRL: RANGE=2'b01 (R2), START=1
+    await ClockCycles(dut.clk_PAD, 210)
+
+    adc_stat = await spi_xfer(dut, target="aux", rw_write=False, addr=0x31)
+    assert (adc_stat & 0x07) == 0x01, f"Expected ADC DONE=1, OVF=0, BUSY=0, got STATUS=0x{adc_stat:02x}"
+    adc_cnt_lo = await spi_xfer(dut, target="aux", rw_write=False, addr=0x32)
+    adc_cnt_hi = await spi_xfer(dut, target="aux", rw_write=False, addr=0x33)
+    adc_cnt = adc_cnt_lo | ((adc_cnt_hi & 0x7F) << 8)
+    fc_adc_cnt = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert adc_cnt > 0 and fc_adc_cnt == adc_cnt, (
+        f"Expected freq_counter ch3 ({fc_adc_cnt}) == current_adc count ({adc_cnt})"
+    )
+
     # Verify MISO returns to pure high-Z after transactions finish
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
@@ -413,12 +438,15 @@ def chip_top_runner():
             proj_path / "../src/cbcm_drive.sv",
             proj_path / "../src/efuse_spi_bridge.sv",
             proj_path / "../src/rf_sel_reg.sv",
+            proj_path / "../src/current_adc_ctrl.sv",
+            proj_path / "../src/current_adc_aux_regs.sv",
             proj_path / "../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl_behav.v",
             proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
             proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
             proj_path / "../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro_behav.v",
             proj_path / "../ip/rf_char_block/vh/rf_char_block_behav.v",
             proj_path / "../ip/cryo_char_block/vh/cryo_char_block_behav.v",
+            proj_path / "../ip/current_adc_macro/vh/current_adc_macro_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]

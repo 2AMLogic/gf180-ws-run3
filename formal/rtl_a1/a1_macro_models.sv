@@ -162,4 +162,17 @@ module cryo_char_block (
     assign READY  = RST_N & (MEAS_EN | RO_EN | RO_READ) & (ADDR != 10'd0);
 endmodule
 
+module current_adc_macro (
+    input  wire i_in,
+    input  wire vbias,
+    input  wire rst_sw,
+    input  wire range_r2,
+    input  wire comp_clk,
+    output wire comp_out,
+    output wire comp_outb
+);
+    assign comp_out  = ~rst_sw & comp_clk & range_r2;
+    assign comp_outb = ~comp_out;
+endmodule
+
 `default_nettype wire

@@ -237,19 +237,17 @@ module chip_top #(
     `INST_BIDIR_PAD(\bidir[3].pad ,  3)
     `INST_BIDIR_PAD(\bidir[4].pad ,  4)
     `INST_BIDIR_PAD(\bidir[5].pad ,  5)
-    // South: south 10..17 (CS_N_EF, CS_N_AUX, CS_N_SEL, CS_N_RF, BUSY_AF, 3 spares)
+    // South: south 10..15 (CS_N_EF, CS_N_AUX, CS_N_SEL, CS_N_RF, BUSY_AF, 1 spare)
     `INST_BIDIR_PAD(\bidir[6].pad ,  6)
     `INST_BIDIR_PAD(\bidir[7].pad ,  7)
     `INST_BIDIR_PAD(\bidir[8].pad ,  8)
     `INST_BIDIR_PAD(\bidir[9].pad ,  9)
     `INST_BIDIR_PAD(\bidir[10].pad , 10)
     `INST_BIDIR_PAD(\bidir[11].pad , 11)
-    `INST_BIDIR_PAD(\bidir[12].pad , 12)
-    `INST_BIDIR_PAD(\bidir[13].pad , 13)
     // North: north 11 (1 spare)
-    `INST_BIDIR_PAD(\bidir[32].pad , 14)
+    `INST_BIDIR_PAD(\bidir[32].pad , 12)
 
-    // 18 analog & guarded measurement-bus pads (0..3.3 V safe on gf180mcu_fd_io__asig_5p0)
+    // 20 analog & guarded measurement-bus pads (0..3.3 V safe on gf180mcu_fd_io__asig_5p0)
     // North template analog positions: north 2 (F1), north 1 (S1)
     `INST_ANALOG_PAD(\analog[0].pad , 0)
     `INST_ANALOG_PAD(\analog[1].pad , 1)
@@ -275,6 +273,10 @@ module chip_top #(
     `INST_ANALOG_PAD(\bidir[31].pad , 15)
     `INST_ANALOG_PAD(\bidir[29].pad , 16)
     `INST_ANALOG_PAD(\bidir[27].pad , 17)
+    // South-East 0..3.3 V current-ADC bias & current input:
+    // south 16 (ADC_VBIAS), south 17 (ADC_IN)
+    `INST_ANALOG_PAD(\bidir[12].pad , 18)
+    `INST_ANALOG_PAD(\bidir[13].pad , 19)
 
     // 9 above-3.3 V pads (no D3 clamp to 3.3 V DVDD):
     // - east 3 (VPP): gf180mcu_ws_ip__vpp_hv_pad_dw2ps (bare HV pad + diode_dw2ps_06v0

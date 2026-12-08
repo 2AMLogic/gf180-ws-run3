@@ -88,6 +88,8 @@ ANTIFUSE_HEADER_NETS = (
     "BLG_III",
     "PLG_III",
     "PUMP_PGOOD",
+    "ADC_VBIAS",
+    "ADC_IN",
 )
 
 CONTROL_LINES = (
@@ -861,16 +863,16 @@ def build(rows, grounds):
         )
         start += count
     headers.heading(
-        "J11: antifuse and charge-pump bias, rail and monitor pads: bench-supplied, a ground pin opposite, a test point each."
+        "J11: antifuse, charge-pump and current-ADC bias, rail and monitor pads: bench-supplied, a ground pin opposite, a test point each."
     )
     header_connector(
         headers,
         "J11",
         "Antifuse_header",
-        "board:Conn_02x16_Odd_Even",
-        FP["hdr_2x16"],
-        list(ANTIFUSE_HEADER_NETS) + [None] * (16 - len(ANTIFUSE_HEADER_NETS)),
-        "Antifuse and charge-pump bias, rail and monitor pads, bench-supplied, ground opposite each",
+        "board:Conn_02x18_Odd_Even",
+        FP["hdr_2x18"],
+        list(ANTIFUSE_HEADER_NETS) + [None] * (18 - len(ANTIFUSE_HEADER_NETS)),
+        "Antifuse, charge-pump and current-ADC bias, rail and monitor pads, bench-supplied, ground opposite each",
     )
     for net in ANTIFUSE_HEADER_NETS:
         headers.test_point(net)

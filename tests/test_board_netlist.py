@@ -153,7 +153,7 @@ class MezzanineTest(unittest.TestCase):
 
     def test_spares_are_labelled_by_mezzanine_pin_number(self):
         spares = [row for row in self.rows if not row["net"].strip()]
-        self.assertEqual(len(spares), 16)
+        self.assertEqual(len(spares), 14)
         for row in spares:
             self.assertEqual(
                 self.netlist.net_of(

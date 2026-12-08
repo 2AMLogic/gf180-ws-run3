@@ -17,23 +17,23 @@ module aux_spine_sim_tb;
 
   wire [11:0] input_pu;
   wire [11:0] input_pd;
-  wire [14:0] bidir_in;
-  wire [14:0] bidir_out;
-  wire [14:0] bidir_oe;
-  wire [14:0] bidir_cs;
-  wire [14:0] bidir_sl;
-  wire [14:0] bidir_ie;
-  wire [14:0] bidir_pu;
-  wire [14:0] bidir_pd;
-  wire [17:0] analog_bus;
+  wire [12:0] bidir_in;
+  wire [12:0] bidir_out;
+  wire [12:0] bidir_oe;
+  wire [12:0] bidir_cs;
+  wire [12:0] bidir_sl;
+  wire [12:0] bidir_ie;
+  wire [12:0] bidir_pu;
+  wire [12:0] bidir_pd;
+  wire [19:0] analog_bus;
   wire [8:0]  hv_bus;
 
-  assign bidir_in = {5'b00000, 1'b1, cs_n_sel, cs_n_aux, 2'b11, 1'b0, spi_mosi, spi_sclk, 2'b00};
+  assign bidir_in = {3'b000, 1'b1, cs_n_sel, cs_n_aux, 2'b11, 1'b0, spi_mosi, spi_sclk, 2'b00};
 
   chip_core #(
     .NUM_INPUT_PADS(12),
-    .NUM_BIDIR_PADS(15),
-    .NUM_ANALOG_PADS(18),
+    .NUM_BIDIR_PADS(13),
+    .NUM_ANALOG_PADS(20),
     .NUM_HV_PADS(9)
   ) dut (
     .clk(clk),

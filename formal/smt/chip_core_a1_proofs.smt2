@@ -22,18 +22,18 @@
 (assert (|chip_core_t| s2 s3))
 (assert (|chip_core_t| s3 s4))
 
-; 1. 15-bidir & 12-input pad pull/driver IDDQ safety (`!(pu & pd)` and `!(oe & (pu | pd))`).
+; 1. 13-bidir & 12-input pad pull/driver IDDQ safety (`!(pu & pd)` and `!(oe & (pu | pd))`).
 (push 1)
 (assert (not (and
-  (= (bvand (|chip_core_n bidir_pu| s1) (|chip_core_n bidir_pd| s1)) #b000000000000000)
+  (= (bvand (|chip_core_n bidir_pu| s1) (|chip_core_n bidir_pd| s1)) #b0000000000000)
   (= (bvand (|chip_core_n input_pu| s1) (|chip_core_n input_pd| s1)) #b000000000000)
-  (= (bvand (|chip_core_n bidir_oe| s1) (bvor (|chip_core_n bidir_pu| s1) (|chip_core_n bidir_pd| s1))) #b000000000000000)
+  (= (bvand (|chip_core_n bidir_oe| s1) (bvor (|chip_core_n bidir_pu| s1) (|chip_core_n bidir_pd| s1))) #b0000000000000)
   (= (|chip_core_n bidir_ie| s1) (bvnot (|chip_core_n bidir_oe| s1)))
   (= ((_ extract 1 0) (|chip_core_n bidir_oe| s1)) #b11)
   (= ((_ extract 3 2) (|chip_core_n bidir_oe| s1)) #b00)
   (= ((_ extract 9 5) (|chip_core_n bidir_oe| s1)) #b00000)
   (= ((_ extract 10 10) (|chip_core_n bidir_oe| s1)) #b1)
-  (= ((_ extract 14 11) (|chip_core_n bidir_oe| s1)) #b0000)
+  (= ((_ extract 12 11) (|chip_core_n bidir_oe| s1)) #b00)
   (= ((_ extract 9 5) (|chip_core_n bidir_pu| s1)) #b11111)
 )))
 (echo "CHECK:a1_core_pad_controls_iddq_safe")
@@ -147,6 +147,7 @@
   (=> (= (|chip_core_n aux_addr| s1) #b0100011) (= (|chip_core_n aux_rdata| s1) #xa0))
   (=> (= (|chip_core_n aux_addr| s1) #b0100100) (= (|chip_core_n aux_rdata| s1) (concat #x0 (|chip_core_n obs_rf0| s1))))
   (=> (= (|chip_core_n aux_addr| s1) #b0100101) (= (|chip_core_n aux_rdata| s1) (|chip_core_n obs_rf1| s1)))
+  (=> (= (|chip_core_n aux_addr| s1) #b0110100) (= (|chip_core_n aux_rdata| s1) #xc1))
   (=> (= (|chip_core_n aux_addr| s1) #b1000000) (= (|chip_core_n aux_rdata| s1) (|chip_core_n pump_ctrl| s1)))
   (=> (= (|chip_core_n aux_addr| s1) #b1000001) (= (|chip_core_n aux_rdata| s1) (concat #b000000 (|chip_core_n pump_stat| s1))))
 )))

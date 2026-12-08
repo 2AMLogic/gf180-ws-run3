@@ -29,6 +29,8 @@ AUX_SPINE_SOURCES: tuple[Path, ...] = (
     REPO_ROOT / "src" / "cbcm_drive.sv",
     REPO_ROOT / "src" / "efuse_spi_bridge.sv",
     REPO_ROOT / "src" / "rf_sel_reg.sv",
+    REPO_ROOT / "src" / "current_adc_ctrl.sv",
+    REPO_ROOT / "src" / "current_adc_aux_regs.sv",
     REPO_ROOT / "formal" / "rtl_a1" / "a1_macro_models.sv",
     REPO_ROOT / "src" / "chip_core.sv",
 )

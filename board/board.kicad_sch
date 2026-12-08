@@ -1767,7 +1767,7 @@
 		)
 		(uuid "c282b7f0-5c40-5e97-8f25-50c733b676b9")
 	)
-	(global_label "SPARE_P7"
+	(global_label "ADC_VBIAS"
 		(shape bidirectional)
 		(at 157.48 73.66 180)
 		(fields_autoplaced yes)
@@ -1798,7 +1798,7 @@
 		)
 		(uuid "4aea8ae2-a0f1-54e5-a264-74a2feb13d7c")
 	)
-	(global_label "SPARE_P8"
+	(global_label "ADC_IN"
 		(shape bidirectional)
 		(at 157.48 76.2 180)
 		(fields_autoplaced yes)

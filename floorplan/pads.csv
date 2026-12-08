@@ -10,12 +10,12 @@ south,8,bidir[5],bidir,antifuse,CS_N_AF,digital,antifuse controller select
 south,9,dvss_pads[0],power,template,DVSS,ground,fixed by the template
 south,10,bidir[6],bidir,efuse-otp,CS_N_EF,digital,eFuse controller select (if placed)
 south,11,bidir[7],bidir,charge-pump / current-adc,CS_N_AUX,digital,pump enable and converter control (if placed)
-south,12,bidir[8],bidir,shared,CS_N_SEL,digital,"select register that drives cryo-char ADDR[0:9], MEAS_EN, RO_EN on die"
+south,12,bidir[8],bidir,shared,CS_N_SEL,digital,"select register that drives cryo-char ADDR[0:9], MEAS_EN, RO_EN, RO_READ on die"
 south,13,bidir[9],bidir,rf-char,CS_N_RF,digital,RF characterization controller select
 south,14,bidir[10],bidir,antifuse,BUSY_AF,digital,antifuse sequencer busy status
 south,15,bidir[11],bidir,spare,,digital,unassigned
-south,16,bidir[12],bidir,spare,,digital,unassigned
-south,17,bidir[13],bidir,spare,,digital,unassigned
+south,16,bidir[12],bidir,current-adc,ADC_VBIAS,analog,"current-ADC integrator virtual-ground reference bias (0.9–1.1 V, nominal 1.0 V); retyped to analog"
+south,17,bidir[13],bidir,current-adc,ADC_IN,analog,"current-ADC current input (100 pA–1 uA R1/R2); retyped to analog"
 east,1,dvdd_pads[0],power,template,DVDD,supply,fixed by the template
 east,2,dvss_pads[1],power,template,DVSS,ground,fixed by the template
 east,3,bidir[14],bidir,antifuse,VPP,high_voltage,program supply; bare HV pad at the template position (operator 2026-12-06)

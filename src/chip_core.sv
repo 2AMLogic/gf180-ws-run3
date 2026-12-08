@@ -23,8 +23,8 @@
 
 module chip_core #(
     parameter integer NUM_INPUT_PADS  = 12,
-    parameter integer NUM_BIDIR_PADS  = 15,
-    parameter integer NUM_ANALOG_PADS = 18,
+    parameter integer NUM_BIDIR_PADS  = 13,
+    parameter integer NUM_ANALOG_PADS = 20,
     parameter integer NUM_HV_PADS     = 9
 ) (
     `ifdef USE_POWER_PINS
@@ -78,6 +78,8 @@ module chip_core #(
     localparam integer ANA_F3    = 8;   // north 5:  \bidir[37].pad (retyped analog)
     localparam integer ANA_S2    = 9;   // north 4:  \bidir[38].pad (retyped analog)
     localparam integer ANA_F2    = 10;  // north 3:  \bidir[39].pad (retyped analog)
+    localparam integer ANA_ADC_VBIAS = 18; // south 16: \bidir[12].pad (retyped analog)
+    localparam integer ANA_ADC_IN    = 19; // south 17: \bidir[13].pad (retyped analog)
 
     // Two-flop reset synchronizer (async assert, sync release in 25 MHz CLK domain)
     (* ASYNC_REG = "TRUE" *) logic rst_n_meta, rst_n_sync;
@@ -148,6 +150,7 @@ module chip_core #(
     wire       freq_sel  = (aux_addr[6:4] == 3'b000);
     wire       cbcm_sel  = (aux_addr[6:4] == 3'b001);
     wire       obs_sel   = (aux_addr[6:4] == 3'b010);
+    wire       adc_sel   = (aux_addr[6:4] == 3'b011);
     wire       pump_sel  = (aux_addr[6:4] == 3'b100);
 
     // 3. Shared CBCM non-overlapping two-phase clock generator (`0x10..0x13`)
@@ -195,11 +198,13 @@ module chip_core #(
     );
 
     // 4. Shared 250 MHz gated frequency counter (`0x00..0x0A`)
-    // Ch 0: `cbcm_phi1`; Ch 1..2: `rf_char_block` `ro3v3_out` & `ro6v0_out`; Ch 4: `cryo_ro_out`.
+    // Ch 0: `cbcm_phi1`; Ch 1..2: `rf_char_block` `ro3v3_out` & `ro6v0_out`;
+    // Ch 3: `current_adc` `adc_fout`; Ch 4: `cryo_char_block` `cryo_ro_out`.
     wire [7:0] freq_rdata;
     wire       freq_done;
     wire       rf_ro3v3_out;
     wire       rf_ro6v0_out;
+    wire       adc_fout;
 
     freq_counter #(
         .N_IN (8)
@@ -210,7 +215,7 @@ module chip_core #(
         .wdata  (aux_wdata),
         .we     (aux_we & freq_sel),
         .rdata  (freq_rdata),
-        .osc_in ({3'b000, cryo_ro_out, 1'b0, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
+        .osc_in ({3'b000, cryo_ro_out, adc_fout, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
         .done   (freq_done)
     );
 
@@ -475,14 +480,70 @@ module chip_core #(
         .GUARD_SENSE ()
     );
 
+    // 9. P1b current-to-digital converter (`CS_N_AUX` `0x30..0x34`, `south 16` `ADC_VBIAS`, `south 17` `ADC_IN`)
+    wire [7:0]  adc_rdata;
+    wire        adc_busy;
+    wire        adc_done;
+    wire        adc_ovf;
+    wire [14:0] adc_count;
+    wire        adc_rst_sw;
+    wire        adc_range_r2;
+    wire        adc_comp_clk;
+    wire        adc_comp_out;
+    wire        adc_comp_outb;
+
+    current_adc_aux_regs i_current_adc_aux_regs (
+        .clk       (clk),
+        .rst_n     (rst_n_sync),
+        .addr      (sub_addr),
+        .wdata     (aux_wdata),
+        .we        (aux_we & adc_sel),
+        .rdata     (adc_rdata),
+        .f_out     (adc_fout),
+        .busy      (adc_busy),
+        .done      (adc_done),
+        .ovf       (adc_ovf),
+        .count     (adc_count),
+        .rst_sw    (adc_rst_sw),
+        .range_r2  (adc_range_r2),
+        .comp_clk  (adc_comp_clk),
+        .comp_out  (adc_comp_out),
+        .comp_outb (adc_comp_outb)
+    );
+
+    `ifndef SLOT_1X1
+    wire adc_vbias_unconn;
+    wire adc_iin_unconn;
+    `endif
+
+    current_adc_macro i_current_adc_macro (
+        `ifdef USE_POWER_PINS
+        .VDD       (VDD),
+        .VSS       (VSS),
+        `endif
+        `ifdef SLOT_1X1
+        .i_in      (analog[ANA_ADC_IN]),
+        .vbias     (analog[ANA_ADC_VBIAS]),
+        `else
+        .i_in      (adc_iin_unconn),
+        .vbias     (adc_vbias_unconn),
+        `endif
+        .rst_sw    (adc_rst_sw),
+        .range_r2  (adc_range_r2),
+        .comp_clk  (adc_comp_clk),
+        .comp_out  (adc_comp_out),
+        .comp_outb (adc_comp_outb)
+    );
+
     // Auxiliary readback mux (`0x00..0x0F` freq_counter, `0x10..0x1F` cbcm_drive,
-    // `0x20..0x25` spine observation & die signature, `0x40..0x41` P3 charge pump)
+    // `0x20..0x26` spine observation & die signature, `0x30..0x34` P1b current_adc,
+    // `0x40..0x41` P3 charge pump)
     wire [7:0] obs_sel0  = sel_addr[7:0];
     wire [7:0] obs_sel1  = {3'b000, sel_ro_read, sel_ro_en, sel_meas_en, sel_addr[9:8]};
     wire [7:0] obs_stat  = {pump_en, pump_pgood_sync, af_busy, ef_ctrl_busy, ef_ctrl_dout, cbcm_phi2, cbcm_phi1, freq_done};
     wire [7:0] obs_rf0   = {4'b0000, rf_cal_en, rf_ro6v0_en, rf_ro3v3_en, rf_meas_en};
     wire [7:0] obs_rf1   = rf_dut_sel;
-    wire [7:0] obs_a2    = {7'b000_0000, cryo_ready};
+    wire [7:0] obs_a2    = {4'b0000, adc_busy, adc_ovf, adc_done, cryo_ready};
     wire [7:0] pump_ctrl = {7'b000_0000, pump_en};
     wire [7:0] pump_stat = {6'b00_0000, pump_en, pump_pgood_sync};
 
@@ -490,6 +551,7 @@ module chip_core #(
         input logic       is_freq,
         input logic       is_cbcm,
         input logic       is_obs,
+        input logic       is_adc,
         input logic       is_pump,
         input logic [3:0] low_addr,
         input logic [7:0] r_freq,
@@ -500,6 +562,7 @@ module chip_core #(
         input logic [7:0] r_rf0,
         input logic [7:0] r_rf1,
         input logic [7:0] r_a2,
+        input logic [7:0] r_adc,
         input logic [7:0] r_pctrl,
         input logic [7:0] r_pstat
     );
@@ -518,6 +581,8 @@ module chip_core #(
                 4'h6:    mux_aux_rdata = r_a2;
                 default: mux_aux_rdata = 8'h00;
             endcase
+        end else if (is_adc) begin
+            mux_aux_rdata = r_adc;
         end else if (is_pump) begin
             case (low_addr)
                 4'h0:    mux_aux_rdata = r_pctrl;
@@ -533,6 +598,7 @@ module chip_core #(
         freq_sel,
         cbcm_sel,
         obs_sel,
+        adc_sel,
         pump_sel,
         aux_addr[3:0],
         freq_rdata,
@@ -543,6 +609,7 @@ module chip_core #(
         obs_rf0,
         obs_rf1,
         obs_a2,
+        adc_rdata,
         pump_ctrl,
         pump_stat
     );
@@ -577,6 +644,7 @@ module chip_core #(
     // Tie unused spare/output pad receivers cleanly for lint
     wire _unused = &{
         1'b0,
+        adc_count,
         input_in,
         bidir_in[NUM_BIDIR_PADS-1:11],
         bidir_in[PAD_BUSY_AF],

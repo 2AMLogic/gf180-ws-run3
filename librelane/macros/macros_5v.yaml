@@ -200,6 +200,24 @@ MACROS:
         location: [442.40, 3680.48]
         orientation: N
 
+  # P1b current-to-digital converter hard macro (`floorplan/regions.csv` SE converter slot: die [2223.20..2447.20, 521.36..717.36])
+  current_adc_macro:
+    gds:
+      - dir::../ip/current_adc_macro/gds/current_adc_macro.gds
+    lef:
+      - dir::../ip/current_adc_macro/lef/current_adc_macro.lef
+    vh:
+      - dir::../ip/current_adc_macro/vh/current_adc_macro.v
+    pnl:
+      - dir::../ip/current_adc_macro/vh/current_adc_macro__pp.v
+    lib:
+      "*":
+        - dir::../ip/current_adc_macro/lib/current_adc_macro.lib
+    instances:
+      i_chip_core.i_current_adc_macro:
+        location: [2223.20, 521.36]
+        orientation: N
+
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
 - "i_chip_core.i_efuse_array VDD VSS vdd33 vss"
@@ -207,3 +225,4 @@ PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_charge_pump VDD VSS vdd vss"
 - "i_chip_core.i_rf_char VDD VSS VDD VSS"
 - "i_chip_core.i_cryo_char VDD VSS VDD VSS"
+- "i_chip_core.i_current_adc_macro VDD VSS VDD VSS"

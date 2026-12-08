@@ -1,0 +1,28 @@
+{
+  "macro": "current_adc_macro",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-current-adc",
+  "upstream_commit": "594bd0c488f0a97d957ca88b9db4f1ea7266afab",
+  "upstream_pr": 19,
+  "size_um": [
+    224.0,
+    196.0
+  ],
+  "gds_subcell_prefix": "current_adc_macro__",
+  "upstream_inputs": {
+    "layout/build/current_adc_macro.gds": "c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+    "layout/build/current_adc_macro.lef": "88b3225d9fdc5b6df14302de15e08228457f1ae1aa9136f4d479f961ba6ab75e",
+    "layout/build/current_adc_macro.lib": "923a6eb449d370fbcf38a42b80c89328a0191091fb67d1af1e78b3813a5021f1",
+    "layout/build/current_adc_macro.v": "de1f7c475c1c2225e3c2c0d517c8e06bf370643fceb45940498a241a875b6063",
+    "layout/build/current_adc_macro.spice": "994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41",
+    "rtl/current_adc_ctrl.sv": "9190a7b34bfea7705658ee678d6682087614399a2950ff5620a65891543197c7"
+  },
+  "generated_outputs_sha256": {
+    "gds/current_adc_macro.gds": "c7b5199bd94098502a81e1a6684e611d9450be94d4396c53261d3cafd529b38a",
+    "lef/current_adc_macro.lef": "ec060cd12b66a2d2fc9591fb4f0195a51aa8d46d17334c2d6c03237a215f9dc1",
+    "lib/current_adc_macro.lib": "923a6eb449d370fbcf38a42b80c89328a0191091fb67d1af1e78b3813a5021f1",
+    "vh/current_adc_macro.v": "de1f7c475c1c2225e3c2c0d517c8e06bf370643fceb45940498a241a875b6063",
+    "vh/current_adc_macro__pp.v": "aba0b2e3991d3f0371351b2d5d4fc79c98631cbd3689425abc21baf1e1140c4f",
+    "vh/current_adc_macro_behav.v": "ffa7d9b13e6c27c7ff925aba4e997a50cbe23018f544a2ccbe80dce79ff2ce5e",
+    "spice/current_adc_macro.spice": "994b841c148f82538261ee8c15813c927cca634f38685f7ca865021728db0d41"
+  }
+}

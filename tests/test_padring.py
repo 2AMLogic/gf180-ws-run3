@@ -84,8 +84,8 @@ class PadringRtlAndTableTest(unittest.TestCase):
                 "NUM_VDD_PADS": 2,
                 "NUM_VSS_PADS": 2,
                 "NUM_INPUT_PADS": 12,
-                "NUM_BIDIR_PADS": 15,
-                "NUM_ANALOG_PADS": 18,
+                "NUM_BIDIR_PADS": 13,
+                "NUM_ANALOG_PADS": 20,
                 "NUM_HV_PADS": 9,
             },
         )
@@ -171,7 +171,7 @@ class PadringRtlAndTableTest(unittest.TestCase):
             row = self.by_instance[inst]
             self.assertIn(row["voltage_class"], {"high_voltage", "analog"}, inst)
 
-        # Cross-check all 18 0..3.3 V asig_5p0 pads
+        # Cross-check all 20 0..3.3 V asig_5p0 pads
         self.assertEqual(
             {self.by_instance[inst]["net"] for inst, _ in analog_insts},
             {
@@ -193,6 +193,8 @@ class PadringRtlAndTableTest(unittest.TestCase):
                 "VDDL",
                 "PLG_II",
                 "PLG_III",
+                "ADC_VBIAS",
+                "ADC_IN",
             },
         )
         for inst, _ in analog_insts:

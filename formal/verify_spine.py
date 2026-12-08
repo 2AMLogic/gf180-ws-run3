@@ -286,6 +286,8 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "freq_counter.sv",
             "efuse_spi_bridge.sv",
             "rf_sel_reg.sv",
+            "current_adc_ctrl.sv",
+            "current_adc_aux_regs.sv",
             "../formal/rtl_a1/a1_macro_models.sv",
             "chip_core.sv",
         ),
