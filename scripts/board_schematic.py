@@ -593,6 +593,10 @@ def claim(ref):
 
 
 SPARE_HEADER_SIZES = (16, 12, 5)
+# J9 and J10 carry the first two spare banks; J11 (antifuse bias), J12 (Teensy
+# spare GPIOs), and J13 (guard shield strap block) are fixed, so any overflow
+# spare headers use J14..J17 without colliding with J11-J13 or J20+.
+SPARE_HEADER_REFS = ("J9", "J10", "J14", "J15", "J16", "J17")
 
 
 def split_header_positions(count, sizes):
@@ -860,7 +864,7 @@ def build(rows, grounds):
     for index, (size, count) in enumerate(
         split_header_positions(len(spare_nets), SPARE_HEADER_SIZES)
     ):
-        spare_ref = f"J{9 + index}" if index < 2 else f"J{12 + index}"
+        spare_ref = SPARE_HEADER_REFS[index]
         header_connector(
             headers,
             spare_ref,

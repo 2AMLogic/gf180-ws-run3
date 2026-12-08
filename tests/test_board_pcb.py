@@ -11,6 +11,7 @@ tests in CI.
 
 from __future__ import annotations
 
+import collections
 import csv
 import importlib.util
 import math
@@ -158,6 +159,7 @@ class ParsedPcb:
             self.footprints[ref] = {
                 "ref": ref,
                 "fp_id": fp_id,
+                "side": value(fp, "layer"),
                 "x": fx,
                 "y": fy,
                 "rot": frot,
@@ -900,13 +902,55 @@ class HighVoltageLayoutTest(unittest.TestCase):
 class FabricationOutputsTest(unittest.TestCase):
     """Verify committed DRC report, Gerbers, Excellon drills, BOM, CPL, and PDFs."""
 
+    @classmethod
+    def setUpClass(cls):
+        cls.pcb = get_pcb()
+
     def test_committed_drc_report_has_zero_violations_and_zero_unconnected(self):
         rpt = (FAB_DIR / "board-drc.rpt").read_text(encoding="utf-8")
         self.assertIn("** Found 0 DRC violations **", rpt)
         self.assertIn("** Found 0 unconnected pads **", rpt)
         self.assertIn("** Found 0 Footprint errors **", rpt)
 
-    def test_gerbers_and_drill_files_exist_and_are_non_empty(self):
+    @staticmethod
+    def _parse_excellon_holes(drl_path: Path) -> collections.Counter:
+        tools: dict[str, int] = {}
+        active_diam_um: int | None = None
+        holes: collections.Counter = collections.Counter()
+        tool_def = re.compile(r"^(T\d+)C([\d.]+)$")
+        hit_re = re.compile(r"^X([+-]?[\d.]+)Y([+-]?[\d.]+)$")
+        for raw in drl_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            tm = tool_def.match(line)
+            if tm:
+                tools[tm.group(1)] = round(float(tm.group(2)) * 1000)
+                continue
+            if line in tools:
+                active_diam_um = tools[line]
+                continue
+            hm = hit_re.match(line)
+            if hm and active_diam_um is not None:
+                # KiCad Excellon uses bottom-left Y sign convention (Y_pcb = -Y_drl); compare at 1 um
+                holes[(round(float(hm.group(1)) * 1000), round(-float(hm.group(2)) * 1000), active_diam_um)] += 1
+        return holes
+
+    @staticmethod
+    def _parse_gerber_xy_points_um(gbr_path: Path) -> set[tuple[int, int]]:
+        pts: set[tuple[int, int]] = set()
+        coord_re = re.compile(r"^(?:X(-?\d+))?(?:Y(-?\d+))?D0[123]\*$")
+        cur_x, cur_y = 0, 0
+        for raw in gbr_path.read_text(encoding="utf-8").splitlines():
+            m = coord_re.match(raw.strip())
+            if m and (m.group(1) is not None or m.group(2) is not None):
+                if m.group(1) is not None:
+                    cur_x = int(m.group(1))
+                if m.group(2) is not None:
+                    cur_y = int(m.group(2))
+                # FSLAX46Y46 stores integer nanometres (1000 nm = 1 um)
+                pts.add((round(cur_x / 1000), round(-cur_y / 1000)))
+        return pts
+
+    def test_gerbers_and_drill_files_exist_and_match_committed_pcb_geometry(self):
         expected_gerbers = (
             "board-F_Cu.gtl",
             "board-In1_Cu.g1",
@@ -926,10 +970,56 @@ class FabricationOutputsTest(unittest.TestCase):
             self.assertTrue(path.is_file(), f"missing Gerber {name}")
             self.assertGreater(path.stat().st_size, 200, f"empty Gerber {name}")
 
-        for drl in ("board-PTH.drl", "board-NPTH.drl"):
-            path = FAB_DIR / drl
-            self.assertTrue(path.is_file(), f"missing drill file {drl}")
-            self.assertIn("M48", path.read_text(encoding="utf-8"))
+        # 1. Exact 1-um Excellon drill hole parity against board.kicad_pcb (catches forgotten --fab)
+        expected_pth: collections.Counter = collections.Counter()
+        expected_npth: collections.Counter = collections.Counter()
+        for v in self.pcb.vias:
+            expected_pth[(round(v["x"] * 1000), round(v["y"] * 1000), round(v["drill"] * 1000))] += 1
+        for p in self.pcb.pads:
+            if p["ptype"] == "thru_hole" and p["drill"] > 0:
+                expected_pth[(round(p["wx"] * 1000), round(p["wy"] * 1000), round(p["drill"] * 1000))] += 1
+            elif p["ptype"] == "np_thru_hole" and p["drill"] > 0:
+                expected_npth[(round(p["wx"] * 1000), round(p["wy"] * 1000), round(p["drill"] * 1000))] += 1
+
+        self.assertEqual(
+            self._parse_excellon_holes(FAB_DIR / "board-PTH.drl"),
+            expected_pth,
+            "board-PTH.drl is stale relative to board/board.kicad_pcb; rerun --write --fab",
+        )
+        self.assertEqual(
+            self._parse_excellon_holes(FAB_DIR / "board-NPTH.drl"),
+            expected_npth,
+            "board-NPTH.drl is stale relative to board/board.kicad_pcb; rerun --write --fab",
+        )
+
+        # 2. 1-um Gerber Edge.Cuts outline & F.Cu / B.Cu pad-flash, track-endpoint, and via parity
+        edge_pts = self._parse_gerber_xy_points_um(FAB_DIR / "gerbers" / "board-Edge_Cuts.gm1")
+        self.assertEqual(
+            edge_pts,
+            {(0, 0), (240000, 0), (240000, 180000), (0, 180000)},
+            "board-Edge_Cuts.gm1 outline does not match 240 x 180 mm Edge.Cuts",
+        )
+
+        fcu_pts = self._parse_gerber_xy_points_um(FAB_DIR / "gerbers" / "board-F_Cu.gtl")
+        bcu_pts = self._parse_gerber_xy_points_um(FAB_DIR / "gerbers" / "board-B_Cu.gbl")
+        for v in self.pcb.vias:
+            vpt = (round(v["x"] * 1000), round(v["y"] * 1000))
+            self.assertIn(vpt, fcu_pts, f"via {vpt} um missing from board-F_Cu.gtl")
+            self.assertIn(vpt, bcu_pts, f"via {vpt} um missing from board-B_Cu.gbl")
+        for p in self.pcb.pads:
+            if p["ptype"] == "np_thru_hole":
+                continue
+            ppt = (round(p["wx"] * 1000), round(p["wy"] * 1000))
+            if "F.Cu" in p["cu_layers"]:
+                self.assertIn(ppt, fcu_pts, f"pad {p['ref']}:{p['num']} at {ppt} um missing from board-F_Cu.gtl")
+            if "B.Cu" in p["cu_layers"]:
+                self.assertIn(ppt, bcu_pts, f"pad {p['ref']}:{p['num']} at {ppt} um missing from board-B_Cu.gbl")
+        for s in self.pcb.segments:
+            for ep in ((round(s["x1"] * 1000), round(s["y1"] * 1000)), (round(s["x2"] * 1000), round(s["y2"] * 1000))):
+                if s["layer"] == "F.Cu":
+                    self.assertIn(ep, fcu_pts, f"F.Cu segment endpoint {ep} um missing from board-F_Cu.gtl")
+                elif s["layer"] == "B.Cu":
+                    self.assertIn(ep, bcu_pts, f"B.Cu segment endpoint {ep} um missing from board-B_Cu.gbl")
 
         for pdf in (
             FAB_DIR / "board-PTH-drl_map.pdf",
@@ -972,6 +1062,13 @@ class FabricationOutputsTest(unittest.TestCase):
             self.assertIn(must_have, pos_refs)
         for excluded_ref in [*(f"U{n}" for n in range(10, 21)), "H1", "H2", "H3", "H4"]:
             self.assertNotIn(excluded_ref, pos_refs)
+
+        # Verify every CPL row's (PosX, -PosY, Side) matches committed board.kicad_pcb footprint geometry
+        for row in pos_rows:
+            fp = self.pcb.footprints[row["Ref"]]
+            self.assertAlmostEqual(float(row["PosX"]), fp["x"], places=3, msg=row["Ref"])
+            self.assertAlmostEqual(-float(row["PosY"]), fp["y"], places=3, msg=row["Ref"])
+            self.assertEqual(row["Side"], "top" if fp["side"] == "F.Cu" else "bottom", row["Ref"])
 
 
 class MechanicalAndFiducialTest(unittest.TestCase):

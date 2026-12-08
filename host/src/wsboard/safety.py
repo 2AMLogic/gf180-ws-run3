@@ -19,6 +19,18 @@ Addresses two critical wafer.space GF180MCU Run 1 / Run 2 COB bring-up hazards:
    power-up and power-down ordering so ``DVDD`` is always energized before any
    controller GPIO or SMU is released, and every HV / analog SMU and digital IO
    is zeroed and parked before ``VDD`` / ``DVDD`` ramp down to ``0 V``.
+
+Verification scope (``SimulatedCalCobBench`` vs. live hardware):
+   Offline unit tests against :class:`SimulatedCalCobBench` validate the
+   sequencer's state-machine ordering, threshold arithmetic (``20 mV`` probe,
+   ``1.0 mA`` compliance, ``0.9 mA`` abort below compliance saturation,
+   ``500 ohm`` minimum shunt), and SCPI/TSP command formatting — they are
+   evidence about the software model, not physical instrument settling,
+   range-change transients, or cable/triaxial leakage. Before applying power to
+   a real silicon COB, run ``wsboard cold-check`` and ``wsboard qualify-fixture``
+   against the live bench instruments (``Keysight E36312A`` + ``Keithley
+   2602B/2636B``) mated to the passive ``board/cal_cob.kicad_pcb`` coupon to
+   verify physical instrument behavior end-to-end.
 """
 
 from __future__ import annotations
