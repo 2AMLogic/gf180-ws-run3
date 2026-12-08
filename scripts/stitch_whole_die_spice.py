@@ -1,0 +1,2429 @@
+#!/usr/bin/env python3
+"""Stitch a collision-free, Foundry-KLayout-gf180mcu.lvs-compatible whole-die SPICE netlist.
+
+Builds the Stage-2 transistor-level whole-die reference SPICE netlist (`chip_top.spice`)
+from either:
+  1. OpenROAD's powered gate-level Verilog netlist (`--pnl final/pnl/chip_top.pnl.v`), OR
+  2. OpenROAD's routed DEF (`--def chip_top.routed.def`, optionally emitting `--pnl-out`),
+
+combined with:
+  - Authoritative PDK standard-cell CDL (`gf180mcu_fd_sc_mcu7t5v0.cdl`),
+  - Authoritative PDK I/O padring CDL (`gf180mcu_fd_io.cdl`), and
+  - Every integrated IP block's transistor/gate SPICE netlist (`ip/*/spice/*.spice`).
+
+Handles the four GF180MCU whole-die SPICE stitching hazards cleanly and deterministically:
+  (a) Deduplicates stdcell/IO `.SUBCKT` definitions embedded inside macro `.spice` files
+      (e.g. `antifuse_macro.spice`'s 67 embedded `gf180mcu_fd_sc_mcu7t5v0__*` cells)
+      against the authoritative PDK CDL definitions after verifying exact pin-order parity.
+  (b) Namespaces block-local helper `.SUBCKT`s (`<helper>` -> `<macro>__<helper>`) so two
+      macros defining local helpers (`inv_1`, `ls_hv06`, `ro21_*`, `efuse_ls`, ...) never
+      collide and KLayout `align` flattens block-internal helpers cleanly into each macro.
+  (c) Translates xschem/Calibre/curated-deck device cards (`XM*`, `XR*`, `XC*`, `XXf ... efuse`,
+      `$[ppolyf_u] $SUB=... $W=... $L=...`, `$[cap_nmos_06v0]`, `cap_mim_2f0_m4m5_noshield`,
+      `AREA=/PJ=`) into the exact native SPICE primitive cards (`M`, `R`, `C`, `D`, `Q`)
+      expected by Foundry KLayout `gf180mcu.lvs` (`SubcircuitModelsReader`).
+  (d) Prunes 0-device physical-only filler/tap/artwork instances (`fill_1..64`, `endcap`,
+      `filltie`, `gf180mcu_fd_io__fill1`, `fillnc`, `brk2`, `brk5`, `bare_hv_pad`,
+      `qrcode_id`, `shuttle_id`, `project_id`, `logo`, `marker`) while keeping decap-bearing
+      and active cells (`fillcap_*`, `gf180mcu_fd_io__fill5`, `fill10`, `cor`, `tieh`, `tiel`,
+      `vpp_hv_pad_dw2ps`), pairing `DVDD -> VDD` / `DVSS -> VSS`, and matching `chip_top`'s
+      top-level port list to `--gds` labels when supplied.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+TOP_MODULE_DEFAULT = "chip_top"
+SCL_DEFAULT = "gf180mcu_fd_sc_mcu7t5v0"
+PAD_DEFAULT = "gf180mcu_fd_io"
+
+# Foundry shuttle padring supply pairing (src/chip_top.sv: assign VDD = DVDD; assign VSS = DVSS)
+SUPPLY_PAIRS: dict[str, str] = {
+    "DVDD": "VDD",
+    "VNW": "VDD",
+    "DVSS": "VSS",
+    "VPW": "VSS",
+}
+
+# Conductive pin-label layers read by gf180mcu.lvs (`layers_definitions.lvs`)
+GDS_LABEL_LAYERS: tuple[tuple[int, int], ...] = (
+    (30, 10),  # poly2_label
+    (34, 10),  # metal1_label
+    (36, 10),  # metal2_label
+    (42, 10),  # metal3_label
+    (46, 10),  # metal4_label
+    (81, 10),  # metal5_label
+)
+
+# 0-pin physical artwork macros (floating metal + NDMY/PMNDMY only, 0 FEOL layers)
+ARTWORK_ONLY_MASTERS: frozenset[str] = frozenset(
+    {
+        "gf180mcu_ws_ip__logo",
+        "gf180mcu_ws_ip__marker",
+        "gf180mcu_ws_ip__project_id",
+        "gf180mcu_ws_ip__qrcode_id",
+        "gf180mcu_ws_ip__shuttle_id",
+    }
+)
+
+# GF180D primitive device models recognized by Foundry KLayout `gf180mcu.lvs`
+MOS_MODELS: frozenset[str] = frozenset(
+    {
+        "nfet_03v3",
+        "pfet_03v3",
+        "nfet_03v3_dn",
+        "pfet_03v3_dn",
+        "nfet_05v0",
+        "pfet_05v0",
+        "nfet_05v0_dn",
+        "pfet_05v0_dn",
+        "nfet_06v0",
+        "pfet_06v0",
+        "nfet_06v0_dn",
+        "pfet_06v0_dn",
+        "nfet_06v0_nvt",
+        "nfet_06v0_dss",
+        "pfet_06v0_dss",
+        "nfet_03v3_dss",
+        "pfet_03v3_dss",
+        "nfet_05v0_dss",
+        "pfet_05v0_dss",
+        "nfet_10v0_asym",
+        "pfet_10v0_asym",
+    }
+)
+
+RES_3TERM_MODELS: frozenset[str] = frozenset(
+    {
+        "nplus_u",
+        "nplus_u_dw",
+        "pplus_u",
+        "pplus_u_dw",
+        "nplus_s",
+        "nplus_s_dw",
+        "pplus_s",
+        "pplus_s_dw",
+        "nwell",
+        "pwell",
+        "npolyf_u",
+        "npolyf_u_dw",
+        "ppolyf_u",
+        "ppolyf_u_dw",
+        "npolyf_s",
+        "npolyf_s_dw",
+        "ppolyf_s",
+        "ppolyf_s_dw",
+        "ppolyf_u_1k",
+        "ppolyf_u_1k_dw",
+        "ppolyf_u_1k_6p0",
+        "ppolyf_u_1k_6p0_dw",
+        "ppolyf_u_2k",
+        "ppolyf_u_2k_dw",
+        "ppolyf_u_2k_6p0",
+        "ppolyf_u_2k_6p0_dw",
+        "ppolyf_u_3k",
+        "ppolyf_u_3k_dw",
+        "ppolyf_u_3k_6p0",
+        "ppolyf_u_3k_6p0_dw",
+    }
+)
+
+RES_2TERM_MODELS: frozenset[str] = frozenset(
+    {
+        "rm1",
+        "rm2",
+        "rm3",
+        "rm4",
+        "rm5",
+        "tm6k",
+        "tm9k",
+        "tm11k",
+        "tm30k",
+        "efuse",
+    }
+)
+
+# Map curated-deck MIM model aliases to Foundry gf180mcu.lvs `mimcap_extraction.lvs` names
+CAP_MODEL_ALIASES: dict[str, str] = {
+    "cap_mim_2f0fF": "cap_mim_2f0fF",
+    "cap_mim_2f0ff": "cap_mim_2f0fF",
+    "cap_mim_2f0_m4m5_noshield": "cap_mim_2f0fF",
+    "cap_mim_2f0_m2m3_noshield": "cap_mim_2f0fF",
+    "cap_mim_1f5fF": "cap_mim_1f5fF",
+    "cap_mim_1f5ff": "cap_mim_1f5fF",
+    "cap_mim_1f5_m4m5_noshield": "cap_mim_1f5fF",
+    "cap_mim_1f5_m2m3_noshield": "cap_mim_1f5fF",
+    "cap_mim_1f0fF": "cap_mim_1f0fF",
+    "cap_mim_1f0ff": "cap_mim_1f0fF",
+    "cap_mim_1f0_m4m5_noshield": "cap_mim_1f0fF",
+    "cap_mim_1f0_m2m3_noshield": "cap_mim_1f0fF",
+    "cap_nmos_03v3": "cap_nmos_03v3",
+    "cap_nmos_03v3_dn": "cap_nmos_03v3_dn",
+    "cap_pmos_03v3": "cap_pmos_03v3",
+    "cap_pmos_03v3_dn": "cap_pmos_03v3_dn",
+    "cap_nmos_06v0": "cap_nmos_06v0",
+    "cap_nmos_06v0_dn": "cap_nmos_06v0_dn",
+    "cap_pmos_06v0": "cap_pmos_06v0",
+    "cap_pmos_06v0_dn": "cap_pmos_06v0_dn",
+    "cap_nmos_03v3_b": "cap_nmos_03v3_b",
+    "cap_pmos_03v3_b": "cap_pmos_03v3_b",
+    "cap_nmos_06v0_b": "cap_nmos_06v0_b",
+    "cap_pmos_06v0_b": "cap_pmos_06v0_b",
+}
+
+DIODE_MODELS: frozenset[str] = frozenset(
+    {
+        "diode_nd2ps_03v3",
+        "diode_nd2ps_03v3_dn",
+        "diode_nd2ps_06v0",
+        "diode_nd2ps_06v0_dn",
+        "diode_pd2nw_03v3",
+        "diode_pd2nw_03v3_dn",
+        "diode_pd2nw_06v0",
+        "diode_pd2nw_06v0_dn",
+        "diode_nw2ps_03v3",
+        "diode_nw2ps_06v0",
+        "diode_pw2dw_03v3",
+        "diode_pw2dw_06v0",
+        "diode_dw2ps_03v3",
+        "diode_dw2ps_06v0",
+        "sc_diode",
+    }
+)
+
+BJT_3TERM_MODELS: frozenset[str] = frozenset(
+    {
+        "pnp_10p00x10p00",
+        "pnp_05p00x05p00",
+        "pnp_10p00x00p42",
+        "pnp_05p00x00p42",
+    }
+)
+
+BJT_4TERM_MODELS: frozenset[str] = frozenset(
+    {
+        "npn_10p00x10p00",
+        "npn_05p00x05p00",
+        "npn_00p54x16p00",
+        "npn_00p54x08p00",
+        "npn_00p54x04p00",
+        "npn_00p54x02p00",
+    }
+)
+
+_MODEL_CANONICAL: dict[str, tuple[str, str]] = {}
+for _m in MOS_MODELS:
+    _MODEL_CANONICAL[_m.lower()] = ("M", _m)
+for _m in RES_3TERM_MODELS:
+    _MODEL_CANONICAL[_m.lower()] = ("R3", _m)
+for _m in RES_2TERM_MODELS:
+    _MODEL_CANONICAL[_m.lower()] = ("R2", _m)
+for _k, _v in CAP_MODEL_ALIASES.items():
+    _MODEL_CANONICAL[_k.lower()] = ("C", _v)
+for _m in DIODE_MODELS:
+    _MODEL_CANONICAL[_m.lower()] = ("D", _m)
+for _m in BJT_3TERM_MODELS:
+    _MODEL_CANONICAL[_m.lower()] = ("Q3", _m)
+for _m in BJT_4TERM_MODELS:
+    _MODEL_CANONICAL[_m.lower()] = ("Q4", _m)
+
+
+class StitchError(RuntimeError):
+    """Raised when SPICE/Verilog/DEF stitching encounters an inconsistent netlist."""
+
+
+_SI_SUFFIXES: dict[str, float] = {
+    "f": 1e-15,
+    "p": 1e-12,
+    "n": 1e-9,
+    "u": 1e-6,
+    "m": 1e-3,
+    "k": 1e3,
+    "meg": 1e6,
+    "g": 1e9,
+    "t": 1e12,
+}
+
+_NUM_RE = re.compile(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)([a-zA-Z]*)$")
+
+
+def parse_spice_float(raw: str) -> float:
+    """Parse a SPICE numeric literal (`10u`, `40e-12`, `0.55U`, `29.999e3`)."""
+    s = raw.strip().strip("'\"")
+    m = _NUM_RE.match(s)
+    if not m:
+        raise StitchError(f"Cannot parse SPICE number {raw!r}")
+    val = float(m.group(1))
+    suf = m.group(2).lower()
+    if not suf:
+        return val
+    if suf in _SI_SUFFIXES:
+        return val * _SI_SUFFIXES[suf]
+    for key in ("meg", "f", "p", "n", "u", "m", "k", "g", "t"):
+        if suf.startswith(key):
+            return val * _SI_SUFFIXES[key]
+    raise StitchError(f"Unknown SPICE unit suffix in {raw!r}")
+
+
+def format_spice_num(val: float) -> str:
+    return f"{val:.12g}"
+
+
+@dataclasses.dataclass
+class SubcktDef:
+    name: str
+    ports: list[str]
+    body_lines: list[str]  # Normalized SPICE body lines (primitives & X-calls)
+    source: str
+    subckt_calls: list[tuple[str, list[str], str]] = dataclasses.field(default_factory=list)
+    primitive_count: int = 0
+
+
+_QUOTED_PARAM_RE = re.compile(r"([A-Za-z_]\w*)\s*=\s*'[^']*'")
+_BARE_EQ_SPACE_RE = re.compile(r"([A-Za-z_$][\w$]*)\s*=\s*([^\s]+)")
+
+
+def flatten_spice_continuations(text: str) -> list[str]:
+    """Join `+` continuation lines while stripping pure comment / blank lines."""
+    logical: list[str] = []
+    for raw in text.splitlines():
+        s = raw.strip()
+        if not s:
+            continue
+        if s.startswith("*"):
+            continue
+        if s.startswith("+"):
+            payload = s[1:].strip()
+            if logical:
+                logical[-1] = f"{logical[-1]} {payload}"
+            elif payload:
+                logical.append(payload)
+        else:
+            logical.append(s)
+    return logical
+
+
+def _tokenize_card(line: str) -> tuple[list[str], dict[str, str], dict[str, str]]:
+    """Split a single flattened SPICE card into positional tokens, normal params, and `$` params.
+
+    Single-quoted ngspice expressions (e.g. `ad='int((nf+1)/2) * W/nf * 0.18u'`)
+    are stripped before whitespace splitting because KLayout's LVS reader only
+    compares geometric W/L/A/P parameters.
+    """
+    cleaned = _QUOTED_PARAM_RE.sub("", line)
+    # Collapse `foo = bar` around `=`
+    cleaned = _BARE_EQ_SPACE_RE.sub(r"\1=\2", cleaned)
+    positional: list[str] = []
+    params: dict[str, str] = {}
+    dollar_params: dict[str, str] = {}
+    for tok in cleaned.split():
+        if tok == "$":
+            continue
+        if tok.startswith("$[") and tok.endswith("]"):
+            dollar_params["MODEL"] = tok[2:-1]
+            continue
+        if "=" in tok:
+            k, v = tok.split("=", 1)
+            if k.startswith("$"):
+                dollar_params[k[1:].upper()] = v
+            else:
+                params[k.upper()] = v
+        else:
+            positional.append(tok)
+    return positional, params, dollar_params
+
+
+def pdk_has_io_nd2ps_lvpwell_quirk(pdk_variant_dir: Path | None) -> bool:
+    """Detect upstream open_pdks `diode_extraction.lvs` `'P' => lvpwell_con` quirk on `diode_nd2ps_06v0`.
+
+    In open_pdks gf180mcuD (`90e033b` / `f6eeac7`), `diode_extraction.lvs` extracts
+    `diode_nd2ps_06v0` (outside DNWELL) with `'P' => lvpwell_con` (drawn layer 204/0),
+    whereas foundry `gf180mcu_fd_io.gds` draws `diode_nd2ps_06v0` directly in bare
+    p-substrate without layer 204/0 (`with_lvpwell = 0.00 um^2`).
+    """
+    if pdk_variant_dir is None:
+        return False
+    deck = pdk_variant_dir / "libs.tech" / "klayout" / "tech" / "lvs" / "rule_decks" / "diode_extraction.lvs"
+    if not deck.is_file():
+        return False
+    text = deck.read_text(encoding="utf-8", errors="replace")
+    return bool(
+        re.search(
+            r"diode\(\s*['\"]diode_nd2ps_06v0['\"]\s*\)\s*,\s*\{[^}]*['\"]P['\"]\s*=>\s*lvpwell_con\b",
+            text,
+        )
+    )
+
+
+def _safe_inst_suffix(raw_name: str, prefix_char: str) -> str:
+    """Return `<prefix_char><suffix>` without losing uniqueness."""
+    if raw_name and raw_name[0].upper() == prefix_char.upper():
+        return prefix_char + raw_name[1:]
+    return f"{prefix_char}_{raw_name}"
+
+
+def normalize_device_or_call(
+    line: str,
+    *,
+    in_foundry_io_cdl: bool = False,
+    workaround_io_nd2ps: bool = False,
+    stats: dict[str, int] | None = None,
+) -> tuple[str | None, tuple[str, list[str], str] | None, bool]:
+    """Normalize one SPICE body line for Foundry KLayout `gf180mcu.lvs`.
+
+    Returns `(emitted_line_or_none, subckt_call_tuple_or_none, is_primitive)`.
+    `subckt_call_tuple` is `(inst_token, net_tokens, target_subckt)` when the line
+    is a hierarchical `X` subcircuit instantiation (not a primitive device model).
+    """
+    pos, params, dparams = _tokenize_card(line)
+    if not pos:
+        return None, None, False
+
+    head = pos[0]
+    lead = head[0].upper()
+
+    # Check if an `X` card is actually a primitive device call (xschem / RF generator / .spice)
+    if lead == "X":
+        if len(pos) < 3:
+            raise StitchError(f"Malformed X card: {line!r}")
+        cand_model = pos[-1]
+        canon = _MODEL_CANONICAL.get(cand_model.lower())
+        if canon is None:
+            # Genuine hierarchical subcircuit call!
+            return None, (head, pos[1:-1], cand_model), False
+
+        kind, model = canon
+        nodes = pos[1:-1]
+        if stats is not None:
+            stats["x_primitive_cards_converted"] = stats.get("x_primitive_cards_converted", 0) + 1
+        return _emit_primitive(
+            kind=kind,
+            raw_name=head,
+            nodes=nodes,
+            model=model,
+            params=params,
+            dparams=dparams,
+            line=line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        ), None, True
+
+    if lead == "M":
+        if len(pos) < 6:
+            raise StitchError(f"Malformed M card: {line!r}")
+        nodes = pos[1:5]
+        raw_model = pos[5]
+        _, model = _MODEL_CANONICAL.get(raw_model.lower(), ("M", raw_model))
+        return _emit_primitive(
+            kind="M",
+            raw_name=head,
+            nodes=nodes,
+            model=model,
+            params=params,
+            dparams=dparams,
+            line=line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        ), None, True
+
+    if lead == "R":
+        # Calibre CDL form: `R0 n1 n2 $SUB=VDD $[ppolyf_u] $W=... $L=... r=...`
+        # or native 3-term: `R0 n1 n2 vss ppolyf_u_1k L=10u W=1u R=10000`
+        # or native 2-term: `Rlead_p fp sp rm2 l=2u w=0.4u`
+        raw_model = dparams.get("MODEL")
+        sub_node = dparams.get("SUB")
+        rest = pos[1:]
+        if raw_model is not None:
+            # Remove optional numeric value if present after 2 nodes
+            nodes = list(rest[:2])
+            if len(rest) >= 3 and "R" not in params:
+                try:
+                    parse_spice_float(rest[2])
+                    params.setdefault("R", rest[2])
+                except StitchError:
+                    nodes = list(rest[:3])
+            if sub_node and len(nodes) == 2:
+                nodes.append(sub_node)
+        else:
+            # Find model token among `rest`
+            model_idx = None
+            for idx in range(len(rest) - 1, 1, -1):
+                if rest[idx].lower() in _MODEL_CANONICAL or re.match(r"^[A-Za-z_]", rest[idx]):
+                    model_idx = idx
+                    break
+            if model_idx is None:
+                raise StitchError(f"Cannot identify resistor model in {line!r}")
+            raw_model = rest[model_idx]
+            before = rest[:model_idx]
+            # Handle extracted-style `R1 nA nB nW 98 ppolyf_u` where numeric R precedes model
+            if len(before) in (3, 4):
+                try:
+                    parse_spice_float(before[-1])
+                    params.setdefault("R", before[-1])
+                    before = before[:-1]
+                except StitchError:
+                    pass
+            nodes = list(before)
+
+        canon_kind, model = _MODEL_CANONICAL.get(
+            raw_model.lower(),
+            ("R3" if len(nodes) == 3 else "R2", raw_model),
+        )
+        return _emit_primitive(
+            kind=canon_kind,
+            raw_name=head,
+            nodes=nodes,
+            model=model,
+            params=params,
+            dparams=dparams,
+            line=line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        ), None, True
+
+    if lead == "C":
+        raw_model = dparams.get("MODEL")
+        rest = pos[1:]
+        if raw_model is not None:
+            nodes = list(rest[:2])
+            if len(rest) >= 3 and "C" not in params:
+                try:
+                    parse_spice_float(rest[2])
+                    params.setdefault("C", rest[2])
+                except StitchError:
+                    pass
+        else:
+            if len(rest) < 3:
+                raise StitchError(f"Malformed C card: {line!r}")
+            raw_model = rest[-1]
+            before = rest[:-1]
+            if len(before) == 3:
+                params.setdefault("C", before[2])
+                before = before[:2]
+            nodes = list(before)
+        _, model = _MODEL_CANONICAL.get(raw_model.lower(), ("C", raw_model))
+        return _emit_primitive(
+            kind="C",
+            raw_name=head,
+            nodes=nodes,
+            model=model,
+            params=params,
+            dparams=dparams,
+            line=line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        ), None, True
+
+    if lead == "D":
+        if len(pos) < 4:
+            raise StitchError(f"Malformed D card: {line!r}")
+        nodes = pos[1:3]
+        raw_model = pos[3]
+        _, model = _MODEL_CANONICAL.get(raw_model.lower(), ("D", raw_model))
+        return _emit_primitive(
+            kind="D",
+            raw_name=head,
+            nodes=nodes,
+            model=model,
+            params=params,
+            dparams=dparams,
+            line=line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        ), None, True
+
+    if lead == "Q":
+        if len(pos) < 5:
+            raise StitchError(f"Malformed Q card: {line!r}")
+        raw_model = pos[-1]
+        nodes = pos[1:-1]
+        canon_kind, model = _MODEL_CANONICAL.get(
+            raw_model.lower(),
+            ("Q4" if len(nodes) == 4 else "Q3", raw_model),
+        )
+        return _emit_primitive(
+            kind=canon_kind,
+            raw_name=head,
+            nodes=nodes,
+            model=model,
+            params=params,
+            dparams=dparams,
+            line=line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        ), None, True
+
+    raise StitchError(f"Unsupported SPICE card {line!r}")
+
+
+def _emit_primitive(
+    *,
+    kind: str,
+    raw_name: str,
+    nodes: list[str],
+    model: str,
+    params: dict[str, str],
+    dparams: dict[str, str],
+    line: str,
+    in_foundry_io_cdl: bool,
+    workaround_io_nd2ps: bool,
+    stats: dict[str, int] | None,
+) -> str | None:
+    if kind == "M":
+        if len(nodes) != 4:
+            raise StitchError(f"MOSFET card expects 4 nodes (D G S B), got {nodes} in {line!r}")
+        w = params.get("W") or dparams.get("W")
+        l = params.get("L") or dparams.get("L")
+        if not w or not l:
+            raise StitchError(f"MOSFET card missing W/L in {line!r}")
+        out = [f"{_safe_inst_suffix(raw_name, 'M')}", *nodes, model, f"W={w}", f"L={l}"]
+        m_raw = params.get("M")
+        if m_raw is not None and parse_spice_float(m_raw) != 1.0:
+            out.append(f"M={m_raw}")
+        return " ".join(out)
+
+    if kind in ("R2", "R3"):
+        expected = 3 if kind == "R3" else 2
+        if len(nodes) != expected:
+            raise StitchError(
+                f"Resistor {model} expects {expected} nodes, got {nodes} in {line!r}"
+            )
+        name = _safe_inst_suffix(raw_name, "R")
+        if model == "efuse":
+            if stats is not None:
+                stats["efuse_devices_converted"] = stats.get("efuse_devices_converted", 0) + 1
+            return f"{name} {nodes[0]} {nodes[1]} efuse R=28.5714"
+        w = params.get("W") or params.get("R_WIDTH") or dparams.get("W")
+        l = params.get("L") or params.get("R_LENGTH") or dparams.get("L")
+        if not w or not l:
+            raise StitchError(f"Resistor {model} missing W/L in {line!r}")
+        par_val = parse_spice_float(params.get("PAR", "1"))
+        m_val = parse_spice_float(params.get("M", "1"))
+        eff_par = par_val * m_val if ("PAR" not in params and m_val != 1.0) else par_val
+        s_val = parse_spice_float(params.get("S", "1"))
+        out = [name, *nodes, model, f"W={w}", f"L={l}"]
+        if "R" in params:
+            out.append(f"R={params['R']}")
+        if eff_par != 1.0:
+            out.append(f"PAR={format_spice_num(eff_par)}")
+        if s_val != 1.0:
+            out.append(f"S={format_spice_num(s_val)}")
+        return " ".join(out)
+
+    if kind == "C":
+        if len(nodes) != 2:
+            raise StitchError(f"Capacitor {model} expects 2 nodes, got {nodes} in {line!r}")
+        name = _safe_inst_suffix(raw_name, "C")
+        w = params.get("W") or params.get("C_WIDTH") or dparams.get("W")
+        l = params.get("L") or params.get("C_LENGTH") or dparams.get("L")
+        if not w or not l:
+            raise StitchError(f"Capacitor {model} missing W/L in {line!r}")
+        out = [name, *nodes, model, f"W={w}", f"L={l}"]
+        if "M" in params and parse_spice_float(params["M"]) != 1.0:
+            out.append(f"M={params['M']}")
+        if "C" in params:
+            out.append(f"C={params['C']}")
+        return " ".join(out)
+
+    if kind == "D":
+        if len(nodes) != 2:
+            raise StitchError(f"Diode {model} expects 2 nodes, got {nodes} in {line!r}")
+        if in_foundry_io_cdl and workaround_io_nd2ps and model == "diode_nd2ps_06v0":
+            if stats is not None:
+                stats["foundry_io_nd2ps_omitted_for_open_pdks_quirk"] = (
+                    stats.get("foundry_io_nd2ps_omitted_for_open_pdks_quirk", 0) + 1
+                )
+            return None
+        name = _safe_inst_suffix(raw_name, "D")
+        m_val = parse_spice_float(params.get("M", "1"))
+        a_raw = params.get("A") or params.get("AREA")
+        p_raw = params.get("P") or params.get("PJ") or params.get("PERIM")
+        out = [name, *nodes, model]
+        if a_raw is not None:
+            out.append(f"A={format_spice_num(parse_spice_float(a_raw) * m_val)}")
+        if p_raw is not None:
+            out.append(f"P={format_spice_num(parse_spice_float(p_raw) * m_val)}")
+        return " ".join(out)
+
+    if kind in ("Q3", "Q4"):
+        expected = 4 if kind == "Q4" else 3
+        if len(nodes) != expected:
+            raise StitchError(f"BJT {model} expects {expected} nodes, got {nodes} in {line!r}")
+        name = _safe_inst_suffix(raw_name, "Q")
+        out = [name, *nodes, model]
+        ne = params.get("NE") or params.get("M")
+        if ne is not None and parse_spice_float(ne) != 1.0:
+            out.append(f"NE={ne}")
+        return " ".join(out)
+
+    raise StitchError(f"Internal error: unhandled primitive kind {kind!r}")
+
+
+def parse_spice_subckts(
+    text: str,
+    *,
+    source: str,
+    in_foundry_io_cdl: bool = False,
+    workaround_io_nd2ps: bool = False,
+    stats: dict[str, int] | None = None,
+) -> dict[str, SubcktDef]:
+    """Parse all `.SUBCKT ... .ENDS` blocks in `text` into normalized `SubcktDef`s."""
+    lines = flatten_spice_continuations(text)
+    subckts: dict[str, SubcktDef] = {}
+    cur_name: str | None = None
+    cur_ports: list[str] = []
+    cur_body: list[str] = []
+    cur_calls: list[tuple[str, list[str], str]] = []
+    cur_prims = 0
+
+    for line in lines:
+        low = line.lower()
+        if low.startswith(".subckt "):
+            if cur_name is not None:
+                raise StitchError(f"Nested .SUBCKT inside {cur_name} in {source}")
+            toks = line.split()
+            if len(toks) < 2:
+                raise StitchError(f"Malformed .SUBCKT header {line!r} in {source}")
+            cur_name = toks[1]
+            cur_ports = [t for t in toks[2:] if "=" not in t]
+            cur_body = []
+            cur_calls = []
+            cur_prims = 0
+            continue
+        if low.startswith(".ends"):
+            if cur_name is None:
+                raise StitchError(f"Orphan .ENDS in {source}")
+            if cur_name in subckts:
+                raise StitchError(f"Duplicate .SUBCKT {cur_name} within single file {source}")
+            subckts[cur_name] = SubcktDef(
+                name=cur_name,
+                ports=cur_ports,
+                body_lines=cur_body,
+                source=source,
+                subckt_calls=cur_calls,
+                primitive_count=cur_prims,
+            )
+            cur_name = None
+            continue
+        if low.startswith("."):
+            # Ignore `.end`, `.global`, `.param`, `.option`, etc. outside/inside
+            continue
+        if cur_name is None:
+            raise StitchError(
+                f"Top-level SPICE statement outside .SUBCKT in {source}: {line!r}"
+            )
+        prim_line, call_tup, is_prim = normalize_device_or_call(
+            line,
+            in_foundry_io_cdl=in_foundry_io_cdl,
+            workaround_io_nd2ps=workaround_io_nd2ps,
+            stats=stats,
+        )
+        if is_prim:
+            if prim_line is not None:
+                cur_body.append(prim_line)
+                cur_prims += 1
+        elif call_tup is not None:
+            cur_calls.append(call_tup)
+            inst_tok, nets, target = call_tup
+            cur_body.append(f"{_safe_inst_suffix(inst_tok, 'X')} {' '.join(nets)} {target}")
+
+    if cur_name is not None:
+        raise StitchError(f"Unterminated .SUBCKT {cur_name} in {source}")
+    return subckts
+
+
+def load_macro_spice_with_namespacing(
+    spice_path: Path,
+    *,
+    root_macro: str | None,
+    pdk_subckts: dict[str, SubcktDef],
+    stats: dict[str, int],
+) -> dict[str, SubcktDef]:
+    """Load one macro `.spice` file, deduplicating PDK cells and prefixing local helpers.
+
+    - Any `.SUBCKT` already in `pdk_subckts` (e.g. embedded `gf180mcu_fd_sc_mcu7t5v0__*`)
+      is checked for exact port-order parity against `pdk_subckts` and dropped.
+    - Any local helper `.SUBCKT <h>` (`<h> != <root_macro>`) is renamed to
+      `<root_macro>__<h>` and all internal `X` calls targeting `<h>` are rewritten.
+    """
+    raw_subckts = parse_spice_subckts(
+        spice_path.read_text(encoding="utf-8"),
+        source=str(spice_path),
+        in_foundry_io_cdl=False,
+        workaround_io_nd2ps=False,
+        stats=stats,
+    )
+    if not raw_subckts:
+        raise StitchError(f"No .SUBCKT definitions found in {spice_path}")
+
+    macro_name = root_macro or spice_path.stem
+    if macro_name not in raw_subckts:
+        if len(raw_subckts) == 1:
+            macro_name = next(iter(raw_subckts))
+        else:
+            raise StitchError(
+                f"Expected root .SUBCKT {macro_name!r} in {spice_path}, found {sorted(raw_subckts)}"
+            )
+
+    kept: dict[str, SubcktDef] = {}
+    local_rename: dict[str, str] = {}
+    for name, sdef in raw_subckts.items():
+        if name in pdk_subckts:
+            if sdef.ports != pdk_subckts[name].ports:
+                raise StitchError(
+                    f"Embedded PDK subckt {name} in {spice_path} has ports {sdef.ports}, "
+                    f"differing from authoritative PDK CDL ports {pdk_subckts[name].ports}"
+                )
+            stats["deduplicated_embedded_pdk_subckts"] = (
+                stats.get("deduplicated_embedded_pdk_subckts", 0) + 1
+            )
+            continue
+        if name != macro_name:
+            prefixed = (
+                name if name.startswith(f"{macro_name}__") else f"{macro_name}__{name}"
+            )
+            local_rename[name] = prefixed
+            if prefixed != name:
+                stats["namespaced_helper_subckts"] = (
+                    stats.get("namespaced_helper_subckts", 0) + 1
+                )
+
+    for name, sdef in raw_subckts.items():
+        if name in pdk_subckts:
+            continue
+        new_name = local_rename.get(name, name)
+        new_calls: list[tuple[str, list[str], str]] = []
+        new_body: list[str] = []
+        prim_idx = 0
+        # Rebuild body preserving primitive lines and rewriting renamed helper calls
+        for bline in sdef.body_lines:
+            if bline[0].upper() == "X":
+                toks = bline.split()
+                target = toks[-1]
+                new_target = local_rename.get(target, target)
+                new_calls.append((toks[0], toks[1:-1], new_target))
+                new_body.append(f"{toks[0]} {' '.join(toks[1:-1])} {new_target}")
+            else:
+                new_body.append(bline)
+                prim_idx += 1
+        kept[new_name] = SubcktDef(
+            name=new_name,
+            ports=list(sdef.ports),
+            body_lines=new_body,
+            source=sdef.source,
+            subckt_calls=new_calls,
+            primitive_count=sdef.primitive_count,
+        )
+    return kept
+
+
+def compute_non_empty_subckts(all_subckts: dict[str, SubcktDef]) -> set[str]:
+    """Return the set of subcircuit names that transitively contain >= 1 primitive device."""
+    memo: dict[str, bool] = {}
+
+    def has_devices(name: str, stack: frozenset[str]) -> bool:
+        if name in memo:
+            return memo[name]
+        if name in stack:
+            raise StitchError(f"Recursive .SUBCKT cycle involving {name}")
+        sdef = all_subckts.get(name)
+        if sdef is None:
+            return False
+        if sdef.primitive_count > 0:
+            memo[name] = True
+            return True
+        nxt = stack | {name}
+        res = any(has_devices(target, nxt) for _, _, target in sdef.subckt_calls)
+        memo[name] = res
+        return res
+
+    return {name for name in all_subckts if has_devices(name, frozenset())}
+
+
+# ---------------------------------------------------------------------------
+# LEF Pin Parser & Fast Streaming Routed-DEF -> Powered Gate-Level Verilog
+# ---------------------------------------------------------------------------
+
+_LEF_MACRO_RE = re.compile(r"^\s*MACRO\s+(\S+)\s*$")
+_LEF_PIN_RE = re.compile(r"^\s*PIN\s+(\S+)\s*$")
+
+
+def parse_lef_macro_pins(lef_path: Path) -> dict[str, list[str]]:
+    """Parse `MACRO <name> -> [PIN <p>, ...]` from a LEF file."""
+    macros: dict[str, list[str]] = {}
+    cur_macro: str | None = None
+    cur_pins: list[str] = []
+    for raw in lef_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = raw.strip()
+        m_mac = _LEF_MACRO_RE.match(s)
+        if m_mac:
+            cur_macro = m_mac.group(1)
+            cur_pins = []
+            continue
+        if cur_macro is not None:
+            if s == f"END {cur_macro}":
+                macros[cur_macro] = cur_pins
+                cur_macro = None
+                continue
+            m_pin = _LEF_PIN_RE.match(s)
+            if m_pin:
+                p = m_pin.group(1)
+                if p not in cur_pins:
+                    cur_pins.append(p)
+    return macros
+
+
+def collect_all_lef_pins(pdk_variant_dir: Path, repo_root: Path) -> dict[str, list[str]]:
+    """Load pin lists for all PDK stdcells, PDK IO cells, and `ip/*/lef/*.lef` macros."""
+    pins: dict[str, list[str]] = {}
+    candidates = [
+        pdk_variant_dir / "libs.ref" / SCL_DEFAULT / "lef" / f"{SCL_DEFAULT}.lef",
+        *sorted((pdk_variant_dir / "libs.ref" / PAD_DEFAULT / "lef").glob("*.lef")),
+        *sorted((repo_root / "ip").glob("*/lef/*.lef")),
+    ]
+    for path in candidates:
+        if path.is_file():
+            pins.update(parse_lef_macro_pins(path))
+    return pins
+
+
+_DEF_COMP_RE = re.compile(r"^\s*-\s+(\S+)\s+(\S+)\b")
+_DEF_PIN_CONN_RE = re.compile(r"\(\s*(\S+)\s+(\S+)\s*\)")
+
+
+def _unescape_def_token(tok: str) -> str:
+    """Convert DEF escaped identifier `bidir\\[14\\].pad` -> `bidir[14].pad`."""
+    return tok.replace(r"\[", "[").replace(r"\]", "]").replace(r"\/", "/")
+
+
+def _verilog_id(name: str) -> str:
+    if re.match(r"^[A-Za-z_][A-Za-z0-9_$]*$", name):
+        return name
+    return f"\\{name} "
+
+
+def _verilog_net_expr(name: str) -> str:
+    """Format a net identifier for gate-level Verilog (keeping scalar/escaped nets clean)."""
+    return _verilog_id(name)
+
+
+def read_routed_def_streaming(def_path: Path) -> dict[str, Any]:
+    """Stream-parse `PINS`, `COMPONENTS`, `SPECIALNETS`, and `NETS` from an OpenROAD DEF.
+
+    Handles 700k+ component DEFs (~87 MB) in ~2 seconds with minimal memory by
+    ignoring physical wire-segment coordinates (`+ ROUTED ...`, `+ FIXED ...`).
+    """
+    components: dict[str, str] = {}
+    top_pins: list[str] = []
+    nets: dict[str, list[tuple[str, str]]] = {}
+    wildcards: dict[str, list[str]] = {}
+
+    state = "HEADER"
+    cur_net: str | None = None
+    in_routing_geom = False
+
+    with open(def_path, "r", encoding="utf-8", errors="replace") as fh:
+        for raw in fh:
+            s = raw.strip()
+            if not s:
+                continue
+            if state == "HEADER":
+                if s.startswith("COMPONENTS "):
+                    state = "COMPONENTS"
+                elif s.startswith("PINS "):
+                    state = "PINS"
+                elif s.startswith("SPECIALNETS "):
+                    state = "SPECIALNETS"
+                    cur_net = None
+                elif s.startswith("NETS "):
+                    state = "NETS"
+                    cur_net = None
+                continue
+
+            if state == "COMPONENTS":
+                if s.startswith("END COMPONENTS"):
+                    state = "HEADER"
+                    continue
+                if s.startswith("- "):
+                    toks = s.split()
+                    inst = _unescape_def_token(toks[1])
+                    master = toks[2]
+                    components[inst] = master
+                continue
+
+            if state == "PINS":
+                if s.startswith("END PINS"):
+                    state = "HEADER"
+                    continue
+                if s.startswith("- "):
+                    toks = s.split()
+                    top_pins.append(_unescape_def_token(toks[1]))
+                continue
+
+            if state in ("SPECIALNETS", "NETS"):
+                if s.startswith(f"END {state}"):
+                    state = "HEADER"
+                    cur_net = None
+                    in_routing_geom = False
+                    continue
+                if s.startswith("- "):
+                    toks = s.split()
+                    cur_net = _unescape_def_token(toks[1])
+                    nets.setdefault(cur_net, [])
+                    in_routing_geom = False
+                    # Parse any `( inst pin )` pairs on the `- netname ...` header line itself
+                    head_part = s.split(" + ", 1)[0]
+                    for inst_raw, pin_raw in _DEF_PIN_CONN_RE.findall(head_part):
+                        inst = _unescape_def_token(inst_raw)
+                        pin = _unescape_def_token(pin_raw)
+                        if inst == "PIN":
+                            continue
+                        if inst == "*":
+                            wildcards.setdefault(cur_net, []).append(pin)
+                        else:
+                            nets[cur_net].append((inst, pin))
+                    if " + ROUTED" in s or " + FIXED" in s or " + COVER" in s or " + SHIELD" in s:
+                        in_routing_geom = True
+                    if s.endswith(";"):
+                        cur_net = None
+                        in_routing_geom = False
+                    continue
+
+                if cur_net is not None:
+                    if s.startswith("+ "):
+                        kw = s.split(None, 2)[1] if len(s.split()) >= 2 else ""
+                        if kw in ("ROUTED", "FIXED", "COVER", "NOSHIELD", "SHIELD", "RECT", "POLYGON", "VIA"):
+                            in_routing_geom = True
+                    elif not in_routing_geom and s.startswith("("):
+                        head_part = s.split(" + ", 1)[0]
+                        for inst_raw, pin_raw in _DEF_PIN_CONN_RE.findall(head_part):
+                            inst = _unescape_def_token(inst_raw)
+                            pin = _unescape_def_token(pin_raw)
+                            if inst == "PIN":
+                                continue
+                            if inst == "*":
+                                wildcards.setdefault(cur_net, []).append(pin)
+                            else:
+                                nets[cur_net].append((inst, pin))
+                    if s.endswith(";"):
+                        cur_net = None
+                        in_routing_geom = False
+
+    if not components:
+        raise StitchError(f"DEF {def_path} contains 0 COMPONENTS")
+    return {
+        "components": components,
+        "top_pins": top_pins,
+        "nets": nets,
+        "wildcards": wildcards,
+    }
+
+
+def def_to_powered_verilog(
+    defn: dict[str, Any],
+    master_pins: dict[str, list[str]],
+    *,
+    top_module: str = TOP_MODULE_DEFAULT,
+    skip_masters: set[str] | None = None,
+) -> str:
+    """Convert parsed routed DEF into OpenROAD-equivalent powered gate-level Verilog (`pnl.v`)."""
+    components: dict[str, str] = defn["components"]
+    skip = skip_masters or set()
+
+    # Build per-instance pin map for active/kept components only
+    kept_insts = {
+        inst: master for inst, master in components.items() if master not in skip
+    }
+
+    conn: dict[tuple[str, str], str] = {}
+    for net_name, pairs in defn["nets"].items():
+        for inst, pin in pairs:
+            if inst not in kept_insts:
+                continue
+            prev = conn.setdefault((inst, pin), net_name)
+            if prev != net_name:
+                raise StitchError(
+                    f"DEF assigns {inst}.{pin} to both {prev!r} and {net_name!r}"
+                )
+
+    # Expand `( * PIN )` SPECIALNETS wildcards across kept instances whose master exposes `PIN`
+    by_pin_masters: dict[str, set[str]] = {}
+    for master in set(kept_insts.values()):
+        for p in master_pins.get(master, ()):
+            by_pin_masters.setdefault(p, set()).add(master)
+
+    for net_name, wpins in defn["wildcards"].items():
+        for wpin in wpins:
+            eligible_masters = by_pin_masters.get(wpin, set())
+            if not eligible_masters:
+                continue
+            for inst, master in kept_insts.items():
+                if master in eligible_masters:
+                    conn.setdefault((inst, wpin), net_name)
+
+    # Apply padring/stdcell implicit supply pairings (`DVDD -> VDD`, `DVSS -> VSS`, `VNW -> VDD`, `VPW -> VSS`)
+    for paired_pin, supply_net in SUPPLY_PAIRS.items():
+        eligible_masters = by_pin_masters.get(paired_pin, set())
+        if not eligible_masters:
+            continue
+        for inst, master in kept_insts.items():
+            if master in eligible_masters:
+                conn.setdefault((inst, paired_pin), supply_net)
+
+    ports: list[str] = []
+    for p in ["VDD", "VSS", *sorted(defn["top_pins"])]:
+        if p not in ports:
+            ports.append(p)
+
+    lines: list[str] = [
+        f"module {_verilog_id(top_module)} ({', '.join(_verilog_net_expr(p) for p in ports)});",
+    ]
+    for p in ports:
+        lines.append(f" inout {_verilog_net_expr(p)};")
+
+    for inst in sorted(kept_insts):
+        master = kept_insts[inst]
+        mpins = master_pins.get(master)
+        if mpins is None:
+            if master in ARTWORK_ONLY_MASTERS:
+                continue
+            raise StitchError(
+                f"Placed master {master!r} (instance {inst!r}) has no known CDL/LEF pin list"
+            )
+        bind_parts: list[str] = []
+        for p in mpins:
+            net = conn.get((inst, p))
+            if net is not None:
+                bind_parts.append(f".{_verilog_id(p)}({_verilog_net_expr(net)})")
+        lines.append(
+            f" {_verilog_id(master)} {_verilog_id(inst)} ({', '.join(bind_parts)});"
+        )
+
+    lines.append("endmodule")
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Powered Gate-Level Verilog (`chip_top.pnl.v`) Parser
+# ---------------------------------------------------------------------------
+
+_V_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
+_V_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
+_V_ATTR_RE = re.compile(r"\(\*.*?\*\)", re.S)
+
+_V_TOKEN_RE = re.compile(
+    r"""
+    \\[^\s]+(?=\s|$)             | # Escaped identifier (up to whitespace)
+    \d+'[bBhHdDoO][0-9a-fA-FxXzZ_]+ | # Sized literal
+    [A-Za-z_$][A-Za-z0-9_$.]*    | # Simple identifier
+    \[\d+\s*:\s*\d+\]            | # Bus range [msb:lsb]
+    \[\d+\]                      | # Single bit index [idx]
+    [{},();=.]                     # Punctuation
+    """,
+    re.X,
+)
+
+
+def _clean_v_id(tok: str) -> str:
+    return tok[1:] if tok.startswith("\\") else tok
+
+
+@dataclasses.dataclass
+class PnlInstance:
+    master: str
+    name: str
+    conns: dict[str, list[str]]  # port_name -> list of scalar net tokens (MSB..LSB)
+
+
+@dataclasses.dataclass
+class PnlModule:
+    name: str
+    ports: list[str]
+    instances: list[PnlInstance]
+    assigns: list[tuple[str, str]]
+
+
+def parse_powered_verilog(text: str, *, top_module: str = TOP_MODULE_DEFAULT) -> PnlModule:
+    """Parse OpenROAD's powered gate-level Verilog (`chip_top.pnl.v`) into `PnlModule`."""
+    cleaned = _V_BLOCK_COMMENT_RE.sub(" ", text)
+    cleaned = _V_LINE_COMMENT_RE.sub(" ", cleaned)
+    cleaned = _V_ATTR_RE.sub(" ", cleaned)
+    tokens = _V_TOKEN_RE.findall(cleaned)
+
+    n = len(tokens)
+    i = 0
+    modules: dict[str, PnlModule] = {}
+
+    def parse_expr_nets(idx: int, bus_widths: dict[str, tuple[int, int]]) -> tuple[list[str], int]:
+        if idx >= n or tokens[idx] == ")":
+            return [], idx
+        if tokens[idx] == "{":
+            idx += 1
+            out: list[str] = []
+            while idx < n and tokens[idx] != "}":
+                if tokens[idx] == ",":
+                    idx += 1
+                    continue
+                sub, idx = parse_expr_nets(idx, bus_widths)
+                out.extend(sub)
+            if idx < n and tokens[idx] == "}":
+                idx += 1
+            return out, idx
+
+        base_raw = tokens[idx]
+        was_escaped = base_raw.startswith("\\")
+        base = _clean_v_id(base_raw)
+        idx += 1
+        # Only attach `[idx]` or `[msb:lsb]` to non-escaped identifiers
+        # (escaped `\bidir_PAD[0]` already carries its `[0]` inside `base`)
+        if not was_escaped and idx < n and tokens[idx].startswith("["):
+            br = tokens[idx][1:-1].replace(" ", "")
+            idx += 1
+            if ":" in br:
+                msb_s, lsb_s = br.split(":", 1)
+                msb, lsb = int(msb_s), int(lsb_s)
+                step = -1 if msb >= lsb else 1
+                return [f"{base}[{b}]" for b in range(msb, lsb + step, step)], idx
+            return [f"{base}[{int(br)}]"], idx
+
+        if not was_escaped and base in bus_widths:
+            msb, lsb = bus_widths[base]
+            step = -1 if msb >= lsb else 1
+            return [f"{base}[{b}]" for b in range(msb, lsb + step, step)], idx
+        return [base], idx
+
+    while i < n:
+        if tokens[i] != "module":
+            i += 1
+            continue
+        i += 1
+        mod_name = _clean_v_id(tokens[i])
+        i += 1
+        raw_header_ports: list[str] = []
+        if i < n and tokens[i] == "(":
+            i += 1
+            while i < n and tokens[i] != ")":
+                tok = tokens[i]
+                if tok in (",", "input", "output", "inout", "wire"):
+                    i += 1
+                    continue
+                if tok.startswith("["):
+                    i += 1
+                    continue
+                raw_header_ports.append(_clean_v_id(tok))
+                i += 1
+            if i < n and tokens[i] == ")":
+                i += 1
+        if i < n and tokens[i] == ";":
+            i += 1
+
+        bus_widths: dict[str, tuple[int, int]] = {}
+        port_buses: dict[str, tuple[int, int]] = {}
+        instances: list[PnlInstance] = []
+        assigns: list[tuple[str, str]] = []
+
+        while i < n and tokens[i] != "endmodule":
+            kw = tokens[i]
+            if kw in ("input", "output", "inout", "wire", "tri", "supply0", "supply1"):
+                is_port_decl = kw in ("input", "output", "inout")
+                i += 1
+                rng: tuple[int, int] | None = None
+                if i < n and tokens[i].startswith("["):
+                    br = tokens[i][1:-1].replace(" ", "")
+                    if ":" in br:
+                        a_s, b_s = br.split(":", 1)
+                        rng = (int(a_s), int(b_s))
+                    i += 1
+                while i < n and tokens[i] != ";":
+                    if tokens[i] != ",":
+                        net_id = _clean_v_id(tokens[i])
+                        if rng is not None:
+                            bus_widths[net_id] = rng
+                            if is_port_decl:
+                                port_buses[net_id] = rng
+                    i += 1
+                i += 1
+                continue
+
+            if kw == "assign":
+                i += 1
+                lhs, i = parse_expr_nets(i, bus_widths)
+                if i < n and tokens[i] == "=":
+                    i += 1
+                rhs, i = parse_expr_nets(i, bus_widths)
+                while i < n and tokens[i] != ";":
+                    i += 1
+                i += 1
+                for l_net, r_net in zip(lhs, rhs):
+                    assigns.append((l_net, r_net))
+                continue
+
+            # Instance statement: `<master> <inst> ( .<port>(<expr>), ... );`
+            master = _clean_v_id(tokens[i])
+            i += 1
+            if i >= n:
+                break
+            inst_name = _clean_v_id(tokens[i])
+            i += 1
+            conns: dict[str, list[str]] = {}
+            if i < n and tokens[i] == "(":
+                i += 1
+                while i < n and tokens[i] != ")":
+                    if tokens[i] == ",":
+                        i += 1
+                        continue
+                    if tokens[i] == ".":
+                        i += 1
+                        pname = _clean_v_id(tokens[i])
+                        i += 1
+                        expr_nets: list[str] = []
+                        if i < n and tokens[i] == "(":
+                            i += 1
+                            expr_nets, i = parse_expr_nets(i, bus_widths)
+                            if i < n and tokens[i] == ")":
+                                i += 1
+                        conns[pname] = expr_nets
+                    else:
+                        i += 1
+                if i < n and tokens[i] == ")":
+                    i += 1
+            while i < n and tokens[i] != ";":
+                i += 1
+            i += 1
+            instances.append(PnlInstance(master=master, name=inst_name, conns=conns))
+
+        if i < n and tokens[i] == "endmodule":
+            i += 1
+
+        expanded_ports: list[str] = []
+        for p in raw_header_ports:
+            if p in port_buses:
+                msb, lsb = port_buses[p]
+                step = -1 if msb >= lsb else 1
+                for b in range(msb, lsb + step, step):
+                    expanded_ports.append(f"{p}[{b}]")
+            else:
+                expanded_ports.append(p)
+
+        modules[mod_name] = PnlModule(
+            name=mod_name,
+            ports=expanded_ports,
+            instances=instances,
+            assigns=assigns,
+        )
+
+    if top_module not in modules:
+        raise StitchError(
+            f"Top module {top_module!r} not found in Verilog (found {sorted(modules)})"
+        )
+    return _flatten_verilog_modules(modules, top_module)
+
+
+def _flatten_verilog_modules(modules: dict[str, PnlModule], top_module: str) -> PnlModule:
+    """Inline any non-top structural Verilog sub-modules (e.g. `chip_core`) into `top_module`."""
+    top = modules[top_module]
+    if len(modules) <= 1 or not any(inst.master in modules for inst in top.instances):
+        return top
+
+    flat_instances: list[PnlInstance] = []
+    flat_assigns: list[tuple[str, str]] = list(top.assigns)
+
+    def expand_mod(mod: PnlModule, prefix: str, net_map: dict[str, str], stack: frozenset[str]) -> None:
+        if mod.name in stack:
+            raise StitchError(f"Recursive Verilog module instantiation involving {mod.name!r}")
+
+        def map_net(n_tok: str) -> str:
+            if n_tok in ("1'b0", "1'h0", "0", "1'b1", "1'h1", "1"):
+                return n_tok
+            if n_tok in net_map:
+                return net_map[n_tok]
+            return f"{prefix}.{n_tok}" if prefix else n_tok
+
+        for lhs, rhs in mod.assigns:
+            if prefix:
+                flat_assigns.append((map_net(lhs), map_net(rhs)))
+
+        for inst in mod.instances:
+            inst_full = f"{prefix}.{inst.name}" if prefix else inst.name
+            mapped_conns = {
+                pname: [map_net(en) for en in expr_nets]
+                for pname, expr_nets in inst.conns.items()
+            }
+            child = modules.get(inst.master)
+            if child is not None:
+                child_bus = _group_subckt_ports_by_bus(child.ports)
+                child_map: dict[str, str] = {}
+                for pname, expr_nets in mapped_conns.items():
+                    if pname in child.ports and len(expr_nets) == 1:
+                        child_map[pname] = expr_nets[0]
+                    elif pname in child_bus:
+                        bports = child_bus[pname]
+                        if len(expr_nets) != len(bports):
+                            raise StitchError(
+                                f"Verilog submodule port {child.name}.{pname} on {inst_full} "
+                                f"expects {len(bports)} bits, got {len(expr_nets)}"
+                            )
+                        for bp, en in zip(bports, expr_nets):
+                            child_map[bp] = en
+                expand_mod(child, inst_full, child_map, stack | {mod.name})
+            else:
+                flat_instances.append(
+                    PnlInstance(master=inst.master, name=inst_full, conns=mapped_conns)
+                )
+
+    expand_mod(top, "", {p: p for p in top.ports}, frozenset())
+    return PnlModule(
+        name=top.name,
+        ports=list(top.ports),
+        instances=flat_instances,
+        assigns=flat_assigns,
+    )
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _run_klayout_pya_json(script_body: str, rd_vars: dict[str, str], klayout_bin: str | None = None) -> Any:
+    """Execute a small `import pya` helper inside `klayout -zz -b -r` when host Python lacks `klayout.db`."""
+    kl_exe = klayout_bin or shutil.which("klayout")
+    if not kl_exe:
+        raise StitchError(
+            "Neither Python module 'klayout.db' nor standalone 'klayout' binary is available"
+        )
+    with tempfile.TemporaryDirectory(prefix="klayout_pya_") as tmp:
+        tdir = Path(tmp)
+        script_path = tdir / "helper.py"
+        out_json = tdir / "out.json"
+        script_path.write_text(script_body, encoding="utf-8")
+        cmd = [kl_exe, "-zz", "-b", "-r", str(script_path), "-rd", f"out_json={out_json}"]
+        for k, v in rd_vars.items():
+            cmd.extend(["-rd", f"{k}={v}"])
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0 or not out_json.is_file():
+            raise StitchError(
+                f"klayout batch helper failed (rc={proc.returncode}): "
+                f"{(proc.stderr or proc.stdout).strip()[-400:]}"
+            )
+        return json.loads(out_json.read_text(encoding="utf-8"))
+
+
+def read_gds_top_labels(gds_path: Path, top_cell: str, *, klayout_bin: str | None = None) -> list[str]:
+    """Read unique top-level conductive pin-label strings on `top_cell` from `gds_path`."""
+    try:
+        import klayout.db as db
+    except ImportError:
+        helper = textwrap.dedent(
+            """\
+            import json
+            import pya as db
+
+            layers = [(30, 10), (34, 10), (36, 10), (42, 10), (46, 10), (81, 10)]
+            ly = db.Layout()
+            ly.read(gds_in)
+            top = ly.cell(top_cell)
+            if top is None:
+                raise RuntimeError(f"Cell {top_cell!r} not found in {gds_in}")
+            names = set()
+            for ld in layers:
+                li = ly.find_layer(*ld)
+                if li is not None and li >= 0:
+                    for s in top.shapes(li).each():
+                        if s.is_text():
+                            names.add(s.text.string)
+            with open(out_json, "w", encoding="utf-8") as fh:
+                json.dump(sorted(names), fh)
+            """
+        )
+        return list(
+            _run_klayout_pya_json(
+                helper,
+                {"gds_in": str(gds_path.resolve()), "top_cell": top_cell},
+                klayout_bin=klayout_bin,
+            )
+        )
+
+    ly = db.Layout()
+    ly.read(str(gds_path))
+    top = ly.cell(top_cell)
+    if top is None:
+        raise StitchError(f"Cell {top_cell!r} not found in {gds_path}")
+    names: set[str] = set()
+    for ld in GDS_LABEL_LAYERS:
+        li = ly.find_layer(*ld)
+        if li is None or li < 0:
+            continue
+        for s in top.shapes(li).each():
+            if s.is_text():
+                names.add(s.text.string)
+    return sorted(names)
+
+
+# ---------------------------------------------------------------------------
+# Staged Foundry KLayout `gf180mcu.lvs` Runset Preparation & `.lvsdb` Parser
+# ---------------------------------------------------------------------------
+
+_OPEN_PDKS_GEN_CONN_OLD = """\
+case METAL_LEVEL
+when '3LM'
+  connect(metal2_con, topmin1_metal)
+  connect(metal3_con, top_metal_cap)
+when '4LM'
+  connect(metal3_con, topmin1_metal)
+  connect(metal4_con, top_metal_cap)
+when '5LM'
+  connect(metal4_con, topmin1_metal)
+  connect(metal5_con, top_metal_cap)
+when '6LM'
+  connect(metal5_con, topmin1_metal)
+  connect(metaltop_con, top_metal_cap)
+else"""
+
+_OPEN_PDKS_GEN_CONN_NEW = """\
+case METAL_LEVEL
+when '3LM'
+  connect(metal2_con, topmin1_metal)
+  connect(metal3_con, top_metal_cap)
+  connect(metal3_con, top_metal_con)
+when '4LM'
+  connect(metal3_con, topmin1_metal)
+  connect(metal4_con, top_metal_cap)
+  connect(metal4_con, top_metal_con)
+when '5LM'
+  connect(metal4_con, topmin1_metal)
+  connect(metal5_con, top_metal_cap)
+  connect(metal5_con, top_metal_con)
+when '6LM'
+  connect(metal5_con, topmin1_metal)
+  connect(metaltop_con, top_metal_cap)
+  connect(metaltop_con, top_metal_con)
+else"""
+
+_OPEN_PDKS_GEN_DERIV_OLD = """\
+case METAL_LEVEL
+when '3LM', '4LM', '5LM', '6LM'
+  metal3_con = metal3.not(metal3_res)
+  via2_n_cap = via2.not(fusetop)
+  via2_cap = via2.and(fusetop)
+end
+case METAL_LEVEL
+when '4LM', '5LM', '6LM'
+  metal4_con = metal4.not(metal4_res)
+  via3_n_cap = via3.not(fusetop)
+  via3_cap = via3.and(fusetop)
+end
+case METAL_LEVEL
+when '5LM', '6LM'
+  metal5_con = metal5.not(metal5_res)
+  via4_n_cap = via4.not(fusetop)
+  via4_cap = via4.and(fusetop)
+end
+case METAL_LEVEL
+when '6LM'
+  metaltop_con = metaltop.not(metal6_res)
+  via5_n_cap = via5.not(fusetop)
+  via5_cap = via5.and(fusetop)
+end"""
+
+_OPEN_PDKS_GEN_DERIV_NEW = """\
+case METAL_LEVEL
+when '3LM', '4LM', '5LM', '6LM'
+  metal3_con = metal3.not(metal3_res)
+  if (MIM_OPTION == 'A') || (MIM_OPTION == 'B' && METAL_LEVEL == '3LM')
+    via2_n_cap = via2.not(fusetop)
+    via2_cap = via2.and(fusetop)
+  else
+    via2_n_cap = via2
+    via2_cap = via2 - via2
+  end
+end
+case METAL_LEVEL
+when '4LM', '5LM', '6LM'
+  metal4_con = metal4.not(metal4_res)
+  if MIM_OPTION == 'B' && METAL_LEVEL == '4LM'
+    via3_n_cap = via3.not(fusetop)
+    via3_cap = via3.and(fusetop)
+  else
+    via3_n_cap = via3
+    via3_cap = via3 - via3
+  end
+end
+case METAL_LEVEL
+when '5LM', '6LM'
+  metal5_con = metal5.not(metal5_res)
+  if MIM_OPTION == 'B' && METAL_LEVEL == '5LM'
+    via4_n_cap = via4.not(fusetop)
+    via4_cap = via4.and(fusetop)
+  else
+    via4_n_cap = via4
+    via4_cap = via4 - via4
+  end
+end
+case METAL_LEVEL
+when '6LM'
+  metaltop_con = metaltop.not(metal6_res)
+  if MIM_OPTION == 'B' && METAL_LEVEL == '6LM'
+    via5_n_cap = via5.not(fusetop)
+    via5_cap = via5.and(fusetop)
+  else
+    via5_n_cap = via5
+    via5_cap = via5 - via5
+  end
+end"""
+
+
+def prepare_klayout_lvs_runset(
+    pdk_variant_dir: Path,
+    dest_dir: Path,
+    *,
+    apply_open_pdks_fixes: bool = True,
+) -> dict[str, Any]:
+    """Stage `gf180mcuD/libs.tech/klayout/tech/lvs` to `dest_dir` with sha256-audited BEOL fixes.
+
+    Fixes two verified upstream `open_pdks` (`90e033b`) KLayout LVS rule-deck bugs:
+      1. `general_connections.lvs`: `top_metal_con` (`tm11k` terminal layer) was connected only to
+         isolated `top_via`, never to `metal5_con` (leaving all `tm11k` resistors floating).
+      2. `general_derivations.lvs`: `via2_n_cap` and `via3_n_cap` unconditionally subtracted
+         `fusetop` (`75/0`) even under `MIM_OPTION == 'B'` (`5LM`, where `FuseTop` sits between
+         `Metal4` and `Metal5`), severing legal `Via2`/`Via3` routing underneath MIM-B plates.
+    """
+    src_lvs = pdk_variant_dir / "libs.tech" / "klayout" / "tech" / "lvs"
+    if not (src_lvs / "gf180mcu.lvs").is_file():
+        raise StitchError(f"GF180MCU KLayout LVS directory not found at {src_lvs}")
+
+    if dest_dir.exists():
+        shutil.rmtree(dest_dir)
+    dest_dir.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src_lvs, dest_dir)
+
+    sources_file = pdk_variant_dir / "SOURCES"
+    pdk_sources = (
+        sources_file.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+        if sources_file.is_file()
+        else []
+    )
+
+    patches_applied: list[dict[str, Any]] = []
+    if apply_open_pdks_fixes:
+        gc_path = dest_dir / "rule_decks" / "general_connections.lvs"
+        if gc_path.is_file():
+            gc_orig = gc_path.read_bytes()
+            gc_text = gc_orig.decode("utf-8")
+            if _OPEN_PDKS_GEN_CONN_OLD in gc_text:
+                gc_patched = gc_text.replace(_OPEN_PDKS_GEN_CONN_OLD, _OPEN_PDKS_GEN_CONN_NEW, 1).encode("utf-8")
+                gc_path.write_bytes(gc_patched)
+                patches_applied.append(
+                    {
+                        "file": "rule_decks/general_connections.lvs",
+                        "fix": "connect_top_metal_con_to_metal_con",
+                        "reason": "Connect top_metal_con (tm11k terminal) to metal5_con in open_pdks gf180mcu.lvs",
+                        "source_sha256": _sha256_bytes(gc_orig),
+                        "patched_sha256": _sha256_bytes(gc_patched),
+                    }
+                )
+
+        gd_path = dest_dir / "rule_decks" / "general_derivations.lvs"
+        if gd_path.is_file():
+            gd_orig = gd_path.read_bytes()
+            gd_text = gd_orig.decode("utf-8")
+            if _OPEN_PDKS_GEN_DERIV_OLD in gd_text:
+                gd_patched = gd_text.replace(_OPEN_PDKS_GEN_DERIV_OLD, _OPEN_PDKS_GEN_DERIV_NEW, 1).encode("utf-8")
+                gd_path.write_bytes(gd_patched)
+                patches_applied.append(
+                    {
+                        "file": "rule_decks/general_derivations.lvs",
+                        "fix": "scope_fusetop_via_cutout_to_mim_contact_via_only",
+                        "reason": "Preserve legal Via2/Via3 routing under MIM-B (Metal4/FuseTop) capacitor plates",
+                        "source_sha256": _sha256_bytes(gd_orig),
+                        "patched_sha256": _sha256_bytes(gd_patched),
+                    }
+                )
+
+    return {
+        "source_lvs_dir": str(src_lvs),
+        "staged_lvs_deck": str((dest_dir / "gf180mcu.lvs").resolve()),
+        "gf180mcu_lvs_sha256": _sha256_file(dest_dir / "gf180mcu.lvs"),
+        "pdk_sources": pdk_sources,
+        "apply_open_pdks_fixes": apply_open_pdks_fixes,
+        "patches_applied": patches_applied,
+    }
+
+
+def _summarize_lvsdb_with_db_module(db: Any, lvsdb_path: Path, max_items_per_circuit: int = 30) -> dict[str, Any]:
+    lvs = db.LayoutVsSchematic()
+    lvs.read(str(lvsdb_path))
+    xref = lvs.xref()
+    if xref is None:
+        raise StitchError(f"LVS database {lvsdb_path} contains no cross-reference data")
+
+    def count_tree_devices(cir: Any) -> dict[str, int]:
+        memo: dict[str, dict[str, int]] = {}
+
+        def rec(c: Any) -> dict[str, int]:
+            if c.name in memo:
+                return memo[c.name]
+            totals: dict[str, int] = {}
+            for d in c.each_device():
+                k = d.device_class().name.lower()
+                totals[k] = totals.get(k, 0) + 1
+            for sub in c.each_subcircuit():
+                child_counts = rec(sub.circuit_ref())
+                for k, v in child_counts.items():
+                    totals[k] = totals.get(k, 0) + v
+            memo[c.name] = totals
+            return totals
+
+        return dict(sorted(rec(cir).items()))
+
+    def describe_device(dev: Any) -> dict[str, Any] | None:
+        if dev is None:
+            return None
+        dc = dev.device_class()
+        params = {
+            pd.name: round(float(dev.parameter(pd.name)), 6)
+            for pd in dc.parameter_definitions()
+        }
+        terms = {
+            td.name: (
+                dev.net_for_terminal(td.name).expanded_name()
+                if dev.net_for_terminal(td.name) is not None
+                else None
+            )
+            for td in dc.terminal_definitions()
+        }
+        return {"model": dc.name, "params": params, "terminals": terms}
+
+    circuit_summaries: list[dict[str, Any]] = []
+    mismatched_circuits: list[dict[str, Any]] = []
+    matched_count = 0
+    warning_count = 0
+    failed_count = 0
+    top_ext_tree: dict[str, int] = {}
+    top_ref_tree: dict[str, int] = {}
+
+    for cp in xref.each_circuit_pair():
+        c1 = cp.first()
+        c2 = cp.second()
+        st = str(cp.status())
+        c1_name = c1.name if c1 is not None else None
+        c2_name = c2.name if c2 is not None else None
+        if st == "Match":
+            matched_count += 1
+        elif st == "MatchWithWarning":
+            warning_count += 1
+        else:
+            failed_count += 1
+
+        if c1 is not None and c1.name.lower() == "chip_top":
+            top_ext_tree = count_tree_devices(c1)
+        if c2 is not None and c2.name.lower() == "chip_top":
+            top_ref_tree = count_tree_devices(c2)
+
+        ext_local: dict[str, int] = {}
+        if c1 is not None:
+            for d in c1.each_device():
+                k = d.device_class().name.lower()
+                ext_local[k] = ext_local.get(k, 0) + 1
+        ref_local: dict[str, int] = {}
+        if c2 is not None:
+            for d in c2.each_device():
+                k = d.device_class().name.lower()
+                ref_local[k] = ref_local.get(k, 0) + 1
+
+        entry: dict[str, Any] = {
+            "layout_circuit": c1_name,
+            "schematic_circuit": c2_name,
+            "status": st,
+            "local_layout_devices": dict(sorted(ext_local.items())),
+            "local_schematic_devices": dict(sorted(ref_local.items())),
+        }
+        circuit_summaries.append(entry)
+
+        if st != "Match":
+            bad_devs: list[dict[str, Any]] = []
+            bad_dev_total = 0
+            if c1 is not None and c2 is not None:
+                for dp in xref.each_device_pair(cp):
+                    dst = str(dp.status())
+                    if dst != "Match":
+                        bad_dev_total += 1
+                        if len(bad_devs) < max_items_per_circuit:
+                            bad_devs.append(
+                                {
+                                    "status": dst,
+                                    "layout": describe_device(dp.first()),
+                                    "schematic": describe_device(dp.second()),
+                                }
+                            )
+            bad_nets: list[dict[str, Any]] = []
+            bad_net_total = 0
+            if c1 is not None and c2 is not None:
+                for np in xref.each_net_pair(cp):
+                    nst = str(np.status())
+                    if nst != "Match":
+                        bad_net_total += 1
+                        if len(bad_nets) < max_items_per_circuit:
+                            bad_nets.append(
+                                {
+                                    "status": nst,
+                                    "layout_net": np.first().expanded_name() if np.first() is not None else None,
+                                    "schematic_net": np.second().expanded_name() if np.second() is not None else None,
+                                }
+                            )
+            bad_pins: list[dict[str, Any]] = []
+            bad_pin_total = 0
+            if c1 is not None and c2 is not None:
+                for pp in xref.each_pin_pair(cp):
+                    pst = str(pp.status())
+                    if pst != "Match":
+                        bad_pin_total += 1
+                        if len(bad_pins) < max_items_per_circuit:
+                            bad_pins.append(
+                                {
+                                    "status": pst,
+                                    "layout_pin": pp.first().expanded_name() if pp.first() is not None else None,
+                                    "schematic_pin": pp.second().expanded_name() if pp.second() is not None else None,
+                                }
+                            )
+            mismatched_circuits.append(
+                {
+                    **entry,
+                    "mismatched_device_pair_count": bad_dev_total,
+                    "mismatched_device_pairs": bad_devs,
+                    "mismatched_net_pair_count": bad_net_total,
+                    "mismatched_net_pairs": bad_nets,
+                    "mismatched_pin_pair_count": bad_pin_total,
+                    "mismatched_pin_pairs": bad_pins,
+                }
+            )
+
+    # If top cell wasn't named chip_top, capture first top-level circuit pair tree counts
+    if not top_ext_tree and lvs.netlist() is not None:
+        for tc in lvs.netlist().each_circuit_top_down():
+            top_ext_tree = count_tree_devices(tc)
+            break
+    ref_nl = lvs.reference() if callable(lvs.reference) else lvs.reference
+    if not top_ref_tree and ref_nl is not None:
+        for tc in ref_nl.each_circuit_top_down():
+            top_ref_tree = count_tree_devices(tc)
+            break
+
+    total_pairs = len(circuit_summaries)
+    if total_pairs > 0 and failed_count == 0 and warning_count == 0:
+        overall_status = "Match"
+    elif total_pairs > 0 and failed_count == 0 and warning_count > 0:
+        overall_status = "MatchWithWarning"
+    else:
+        overall_status = "NoMatch"
+
+    return {
+        "lvsdb_path": str(lvsdb_path),
+        "lvsdb_sha256": _sha256_file(lvsdb_path),
+        "overall_xref_status": overall_status,
+        "matched": bool(total_pairs > 0 and failed_count == 0 and warning_count == 0),
+        "circuit_pair_counts": {
+            "total": len(circuit_summaries),
+            "matched": matched_count,
+            "match_with_warning": warning_count,
+            "non_matching": failed_count,
+        },
+        "top_tree_device_counts": {
+            "layout": top_ext_tree,
+            "schematic": top_ref_tree,
+            "layout_total": sum(top_ext_tree.values()),
+            "schematic_total": sum(top_ref_tree.values()),
+        },
+        "non_matching_circuits": mismatched_circuits,
+    }
+
+
+def summarize_klayout_lvsdb(
+    lvsdb_path: Path,
+    *,
+    max_items_per_circuit: int = 30,
+    klayout_bin: str | None = None,
+) -> dict[str, Any]:
+    """Parse a KLayout `.lvsdb` report into a structured diagnostic dictionary."""
+    if not lvsdb_path.is_file():
+        raise StitchError(f"LVS database not found: {lvsdb_path}")
+    try:
+        import klayout.db as db
+    except ImportError:
+        helper = textwrap.dedent(
+            f"""\
+            import json, sys
+            from pathlib import Path
+            sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+            import pya as db
+            import stitch_whole_die_spice as swds
+
+            res = swds._summarize_lvsdb_with_db_module(
+                db,
+                Path(lvsdb_in),
+                max_items_per_circuit=int(max_items),
+            )
+            with open(out_json, "w", encoding="utf-8") as fh:
+                json.dump(res, fh)
+            """
+        )
+        return dict(
+            _run_klayout_pya_json(
+                helper,
+                {
+                    "lvsdb_in": str(lvsdb_path.resolve()),
+                    "max_items": str(max_items_per_circuit),
+                },
+                klayout_bin=klayout_bin,
+            )
+        )
+    return _summarize_lvsdb_with_db_module(db, lvsdb_path, max_items_per_circuit=max_items_per_circuit)
+
+
+def format_lvs_findings_text(summary: dict[str, Any]) -> str:
+    """Render a human-readable engineering report from `summarize_klayout_lvsdb`."""
+    counts = summary["circuit_pair_counts"]
+    devs = summary["top_tree_device_counts"]
+    verdict = "MATCH" if summary["matched"] else "MISMATCH"
+    lines = [
+        f"Whole-Die Foundry KLayout gf180mcu.lvs Verdict: {verdict}",
+        f"Overall XRef Status : {summary['overall_xref_status']}",
+        f"LVSDB SHA256        : {summary['lvsdb_sha256']}",
+        (
+            f"Circuit Pairs       : total={counts['total']} matched={counts['matched']} "
+            f"warnings={counts['match_with_warning']} non_matching={counts['non_matching']}"
+        ),
+        (
+            f"Tree Device Totals  : layout={devs['layout_total']} "
+            f"schematic={devs['schematic_total']}"
+        ),
+        "",
+        "Top-Level Extracted vs Schematic Device Inventory (Post-Combine):",
+    ]
+    all_models = sorted(set(devs["layout"]) | set(devs["schematic"]))
+    for m in all_models:
+        l_cnt = devs["layout"].get(m, 0)
+        s_cnt = devs["schematic"].get(m, 0)
+        flag = "OK" if l_cnt == s_cnt else f"DELTA ({l_cnt - s_cnt:+d})"
+        lines.append(f"  {m:<24s} layout={l_cnt:<8d} schematic={s_cnt:<8d} [{flag}]")
+
+    non_matching = summary.get("non_matching_circuits", [])
+    if not non_matching:
+        lines.append("")
+        lines.append("0 non-matching circuits.")
+    else:
+        lines.append("")
+        lines.append(f"Non-Matching / Warning Circuits ({len(non_matching)}):")
+        for item in non_matching:
+            lines.append(
+                f"  * {item['layout_circuit'] or '-'} <-> {item['schematic_circuit'] or '-'}: "
+                f"status={item['status']}"
+            )
+            lines.append(f"      local layout devices   : {item['local_layout_devices']}")
+            lines.append(f"      local schematic devices: {item['local_schematic_devices']}")
+            lines.append(
+                f"      mismatched counts      : devices={item['mismatched_device_pair_count']} "
+                f"nets={item['mismatched_net_pair_count']} pins={item['mismatched_pin_pair_count']}"
+            )
+            for dp in item["mismatched_device_pairs"][:10]:
+                lines.append(
+                    f"        DEV [{dp['status']}]: layout={dp['layout']} <-> schematic={dp['schematic']}"
+                )
+            for np in item["mismatched_net_pairs"][:10]:
+                lines.append(
+                    f"        NET [{np['status']}]: layout={np['layout_net']} <-> schematic={np['schematic_net']}"
+                )
+            for pp in item["mismatched_pin_pairs"][:10]:
+                lines.append(
+                    f"        PIN [{pp['status']}]: layout={pp['layout_pin']} <-> schematic={pp['schematic_pin']}"
+                )
+    lines.append("")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Whole-Die Stitcher Entrypoint
+# ---------------------------------------------------------------------------
+
+
+def resolve_pdk_variant_dir(pdk_root: Path | None, pdk_name: str = "gf180mcuD") -> Path:
+    """Resolve `<pdk_root>/gf180mcuD` across direct roots and `~/.ciel` installs."""
+    candidates: list[Path] = []
+    if pdk_root is not None:
+        candidates.append(pdk_root / pdk_name)
+        candidates.append(pdk_root)
+    env_root = os.environ.get("PDK_ROOT")
+    if env_root:
+        candidates.append(Path(env_root) / pdk_name)
+        candidates.append(Path(env_root))
+    home = Path.home()
+    candidates.append(home / ".ciel" / pdk_name)
+    candidates.extend(
+        sorted((home / ".ciel" / "ciel" / "gf180mcu" / "versions").glob(f"*/{pdk_name}"))
+    )
+    for c in candidates:
+        if (c / "libs.ref" / SCL_DEFAULT / "cdl" / f"{SCL_DEFAULT}.cdl").is_file():
+            return c.resolve()
+    raise StitchError(
+        f"Could not locate {pdk_name} CDL libraries; pass --pdk-root explicitly"
+    )
+
+
+def _group_subckt_ports_by_bus(ports: list[str]) -> dict[str, list[str]]:
+    """Map bus base name (e.g. `row_sel`) -> ordered scalar ports in subckt declaration order."""
+    grouped: dict[str, list[str]] = {}
+    for p in ports:
+        m = re.match(r"^([^\[\]]+)\[\d+\]$", p)
+        if m:
+            grouped.setdefault(m.group(1), []).append(p)
+    return grouped
+
+
+def stitch_whole_die_spice(
+    *,
+    pdk_variant_dir: Path,
+    pnl_path: Path | None = None,
+    def_path: Path | None = None,
+    pnl_out_path: Path | None = None,
+    ip_spice_paths: list[Path] | None = None,
+    gds_path: Path | None = None,
+    top_ports_override: list[str] | None = None,
+    top_module: str = TOP_MODULE_DEFAULT,
+    keep_empty_fillers: bool = False,
+    keep_io_nd2ps: bool = False,
+    break_pin: tuple[str, str] | None = None,
+    short_nets: tuple[str, str] | None = None,
+) -> tuple[str, dict[str, Any]]:
+    """Stitch the complete whole-die KLayout-LVS reference SPICE netlist and summary manifest."""
+    if (pnl_path is None) == (def_path is None):
+        raise StitchError("Provide exactly one of --pnl or --def")
+
+    stats: dict[str, int] = {
+        "x_primitive_cards_converted": 0,
+        "efuse_devices_converted": 0,
+        "deduplicated_embedded_pdk_subckts": 0,
+        "namespaced_helper_subckts": 0,
+        "foundry_io_nd2ps_omitted_for_open_pdks_quirk": 0,
+        "pruned_empty_filler_instances": 0,
+        "pruned_artwork_instances": 0,
+        "kept_top_instances": 0,
+    }
+
+    scl_cdl = pdk_variant_dir / "libs.ref" / SCL_DEFAULT / "cdl" / f"{SCL_DEFAULT}.cdl"
+    pad_cdl = pdk_variant_dir / "libs.ref" / PAD_DEFAULT / "cdl" / f"{PAD_DEFAULT}.cdl"
+    if not scl_cdl.is_file():
+        raise StitchError(f"Missing stdcell CDL: {scl_cdl}")
+    if not pad_cdl.is_file():
+        raise StitchError(f"Missing IO pad CDL: {pad_cdl}")
+
+    io_nd2ps_quirk = (not keep_io_nd2ps) and pdk_has_io_nd2ps_lvpwell_quirk(pdk_variant_dir)
+
+    pdk_subckts: dict[str, SubcktDef] = {}
+    pdk_subckts.update(
+        parse_spice_subckts(
+            scl_cdl.read_text(encoding="utf-8"),
+            source=str(scl_cdl),
+            in_foundry_io_cdl=False,
+            workaround_io_nd2ps=False,
+            stats=stats,
+        )
+    )
+    pdk_subckts.update(
+        parse_spice_subckts(
+            pad_cdl.read_text(encoding="utf-8"),
+            source=str(pad_cdl),
+            in_foundry_io_cdl=True,
+            workaround_io_nd2ps=io_nd2ps_quirk,
+            stats=stats,
+        )
+    )
+
+    spice_files = (
+        list(ip_spice_paths)
+        if ip_spice_paths is not None
+        else [Path(p) for p in sorted(glob.glob(str(REPO_ROOT / "ip" / "*" / "spice" / "*.spice")))]
+    )
+
+    macro_subckts: dict[str, SubcktDef] = {}
+    for sp in spice_files:
+        loaded = load_macro_spice_with_namespacing(
+            sp,
+            root_macro=sp.stem,
+            pdk_subckts=pdk_subckts,
+            stats=stats,
+        )
+        for name, sdef in loaded.items():
+            if name in macro_subckts or name in pdk_subckts:
+                prev = (macro_subckts.get(name) or pdk_subckts[name]).source
+                raise StitchError(
+                    f"Subcircuit collision on {name!r} between {sp} and {prev}"
+                )
+            macro_subckts[name] = sdef
+
+    all_subckts: dict[str, SubcktDef] = {**pdk_subckts, **macro_subckts}
+    non_empty_subckts = compute_non_empty_subckts(all_subckts)
+
+    # Convert `--def` -> powered gate-level Verilog if requested
+    if def_path is not None:
+        lef_pins = collect_all_lef_pins(pdk_variant_dir, REPO_ROOT)
+        for name, sdef in all_subckts.items():
+            lef_pins.setdefault(name, list(sdef.ports))
+        defn = read_routed_def_streaming(def_path)
+        skip_in_def: set[str] = set(ARTWORK_ONLY_MASTERS)
+        if not keep_empty_fillers:
+            for m_name in set(defn["components"].values()):
+                if m_name in all_subckts and m_name not in non_empty_subckts:
+                    skip_in_def.add(m_name)
+                    stats["pruned_empty_filler_instances"] += sum(
+                        1 for v in defn["components"].values() if v == m_name
+                    )
+        stats["pruned_artwork_instances"] += sum(
+            1 for v in defn["components"].values() if v in ARTWORK_ONLY_MASTERS
+        )
+        pnl_text = def_to_powered_verilog(
+            defn,
+            lef_pins,
+            top_module=top_module,
+            skip_masters=skip_in_def,
+        )
+        if pnl_out_path is not None:
+            pnl_out_path.parent.mkdir(parents=True, exist_ok=True)
+            pnl_out_path.write_text(pnl_text, encoding="utf-8")
+    else:
+        assert pnl_path is not None
+        pnl_text = pnl_path.read_text(encoding="utf-8")
+
+    pnl_mod = parse_powered_verilog(pnl_text, top_module=top_module)
+
+    # Resolve net aliases from `assign a = b;` (plus constant 1'b0 / 1'b1 ties if any)
+    alias_parent: dict[str, str] = {}
+
+    def find_net(n_name: str) -> str:
+        if n_name in ("1'b0", "1'h0", "0"):
+            return "VSS"
+        if n_name in ("1'b1", "1'h1", "1"):
+            return "VDD"
+        cur = n_name
+        while cur in alias_parent and alias_parent[cur] != cur:
+            cur = alias_parent[cur]
+        return cur
+
+    # Ensure VDD/VSS win as canonical roots over DVDD/DVSS
+    for lhs, rhs in pnl_mod.assigns:
+        rl, rr = find_net(lhs), find_net(rhs)
+        if rl == rr:
+            continue
+        if rr in ("VDD", "VSS"):
+            alias_parent[rl] = rr
+        else:
+            alias_parent[rr] = rl
+
+    if short_nets is not None:
+        sa, sb = find_net(short_nets[0]), find_net(short_nets[1])
+        if sa == sb:
+            raise StitchError(f"--short-nets {short_nets} already resolve to same net {sa!r}")
+        if sb in ("VDD", "VSS") and sa not in ("VDD", "VSS"):
+            alias_parent[sa] = sb
+        else:
+            alias_parent[sb] = sa
+
+    # Determine top-level ports of `.SUBCKT chip_top`
+    if top_ports_override is not None:
+        top_ports = list(top_ports_override)
+    elif gds_path is not None:
+        top_ports = read_gds_top_labels(gds_path, top_module)
+    else:
+        seen_p: list[str] = []
+        for p in pnl_mod.ports:
+            rp = find_net(p)
+            if rp not in seen_p:
+                seen_p.append(rp)
+        top_ports = seen_p
+
+    # Build top-level X calls and track reachable subcircuits
+    top_x_lines: list[str] = []
+    used_direct_subckts: set[str] = set()
+    floating_counter = 0
+    break_hit = False
+
+    for idx, inst in enumerate(pnl_mod.instances):
+        master = inst.master
+        if master in ARTWORK_ONLY_MASTERS:
+            stats["pruned_artwork_instances"] += 1
+            continue
+        sdef = all_subckts.get(master)
+        if sdef is None:
+            raise StitchError(
+                f"Top module {top_module} instantiates unknown master {master!r} (instance {inst.name!r})"
+            )
+        if not keep_empty_fillers and master not in non_empty_subckts:
+            stats["pruned_empty_filler_instances"] += 1
+            continue
+
+        used_direct_subckts.add(master)
+        stats["kept_top_instances"] += 1
+
+        # Resolve instance port connections (supporting both scalar `.row_sel[1](n)` and bus `.row_sel({n1, n0})`)
+        scalar_bind: dict[str, str] = {}
+        bus_groups = _group_subckt_ports_by_bus(sdef.ports)
+        for pname, expr_nets in inst.conns.items():
+            if pname in sdef.ports:
+                if len(expr_nets) > 1:
+                    raise StitchError(
+                        f"Scalar port {master}.{pname} on {inst.name} given {len(expr_nets)} nets"
+                    )
+                if len(expr_nets) == 1:
+                    scalar_bind[pname] = find_net(expr_nets[0])
+            elif pname in bus_groups:
+                bports = bus_groups[pname]
+                if len(expr_nets) != len(bports):
+                    raise StitchError(
+                        f"Bus port {master}.{pname} on {inst.name} expects {len(bports)} bits, got {len(expr_nets)}"
+                    )
+                for bp, en in zip(bports, expr_nets):
+                    scalar_bind[bp] = find_net(en)
+            elif not expr_nets:
+                continue
+            else:
+                raise StitchError(
+                    f"Instance {inst.name} ({master}) connects unknown port {pname!r} (subckt ports: {sdef.ports})"
+                )
+
+        # Apply implicit supply pairing (`DVDD -> VDD`, `DVSS -> VSS`, `VNW -> VDD`, `VPW -> VSS`)
+        # when OpenROAD omitted implicit rail ports on filler/pad instances
+        for sp_pin, sp_net in SUPPLY_PAIRS.items():
+            if sp_pin in sdef.ports and sp_pin not in scalar_bind:
+                scalar_bind[sp_pin] = find_net(sp_net)
+        if "VDD" in sdef.ports and "VDD" not in scalar_bind:
+            scalar_bind["VDD"] = find_net("VDD")
+        if "VSS" in sdef.ports and "VSS" not in scalar_bind:
+            scalar_bind["VSS"] = find_net("VSS")
+
+        ordered_nets: list[str] = []
+        for p in sdef.ports:
+            if break_pin is not None and (inst.name, p) == break_pin:
+                break_hit = True
+                safe_inst = re.sub(r"[^A-Za-z0-9_]", "_", inst.name)
+                safe_pin = re.sub(r"[^A-Za-z0-9_]", "_", p)
+                ordered_nets.append(f"__OPEN_{safe_inst}_{safe_pin}")
+                continue
+            net = scalar_bind.get(p)
+            if net is None:
+                floating_counter += 1
+                net = f"__nc_{idx}_{floating_counter}"
+            ordered_nets.append(net)
+
+        safe_xname = re.sub(r"\s+", "_", inst.name)
+        top_x_lines.append(f"X{safe_xname} {' '.join(ordered_nets)} {master}")
+
+    if break_pin is not None and not break_hit:
+        raise StitchError(
+            f"--break-pin {break_pin[0]}.{break_pin[1]} matched no kept instance/pin in {top_module}"
+        )
+
+    # Compute transitive closure of reachable subcircuit definitions so we emit only needed `.SUBCKT`s
+    reachable: list[str] = []
+    visited: set[str] = set()
+
+    def visit(sname: str) -> None:
+        if sname in visited:
+            return
+        visited.add(sname)
+        sdef = all_subckts.get(sname)
+        if sdef is None:
+            raise StitchError(f"Referenced subcircuit {sname!r} has no .SUBCKT definition")
+        for _, _, child in sdef.subckt_calls:
+            visit(child)
+        reachable.append(sname)
+
+    for sname in sorted(used_direct_subckts):
+        visit(sname)
+
+    out_lines: list[str] = [
+        f"* Whole-die KLayout gf180mcu.lvs reference SPICE netlist for {top_module}",
+        "* Generated deterministically by scripts/stitch_whole_die_spice.py -- do not hand-edit.",
+        f"* PDK variant dir: {pdk_variant_dir.name} | io_nd2ps_lvpwell_quirk={io_nd2ps_quirk}",
+        f"* Reachable subckts: {len(reachable)} | Kept top instances: {stats['kept_top_instances']} | Top ports: {len(top_ports)}",
+        "",
+    ]
+
+    for sname in reachable:
+        sdef = all_subckts[sname]
+        out_lines.append(f".SUBCKT {sdef.name} {' '.join(sdef.ports)}")
+        out_lines.extend(sdef.body_lines)
+        out_lines.append(f".ENDS {sdef.name}")
+        out_lines.append("")
+
+    out_lines.append(f".SUBCKT {top_module} {' '.join(top_ports)}")
+    out_lines.extend(top_x_lines)
+    out_lines.append(f".ENDS {top_module}")
+    out_lines.append(".END")
+    out_lines.append("")
+
+    manifest = {
+        "top_module": top_module,
+        "top_ports": top_ports,
+        "top_port_count": len(top_ports),
+        "reachable_subckt_count": len(reachable),
+        "io_nd2ps_lvpwell_quirk": io_nd2ps_quirk,
+        "ip_spice_files": [str(p) for p in spice_files],
+        "stats": stats,
+    }
+    return "\n".join(out_lines), manifest
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    src = p.add_mutually_exclusive_group(required=False)
+    src.add_argument("--pnl", type=Path, help="OpenROAD powered gate-level Verilog (`chip_top.pnl.v`)")
+    src.add_argument("--def", dest="def_path", type=Path, help="OpenROAD routed DEF (`chip_top.routed.def`)")
+    p.add_argument("--pnl-out", type=Path, default=None, help="With --def: also write reconstructed powered Verilog here")
+    p.add_argument("--out", type=Path, default=None, help="Output stitched SPICE path (`chip_top.spice`)")
+    p.add_argument("--manifest-out", type=Path, default=None, help="Optional JSON summary manifest path")
+    p.add_argument("--pdk-root", type=Path, default=None, help="PDK root directory containing gf180mcuD/")
+    p.add_argument("--pdk", default="gf180mcuD", help="PDK variant name (default: gf180mcuD)")
+    p.add_argument("--gds", type=Path, default=None, help="Optional chip_top.gds to match exact top-level label ports")
+    p.add_argument(
+        "--ip-spice",
+        type=Path,
+        action="append",
+        default=None,
+        help="Explicit macro/IP SPICE file(s) (default: all ip/*/spice/*.spice)",
+    )
+    p.add_argument("--top", default=TOP_MODULE_DEFAULT, help="Top module/subcircuit name (default: chip_top)")
+    p.add_argument("--keep-empty-fillers", action="store_true", help="Keep 0-device filler/tap cells in top netlist")
+    p.add_argument("--keep-io-nd2ps", action="store_true", help="Do not omit foundry IO bare-substrate diode_nd2ps_06v0")
+    p.add_argument("--break-pin", default="", metavar="INST.PIN", help="Fault-injection negative control: open INST.PIN")
+    p.add_argument("--short-nets", default="", metavar="NETA,NETB", help="Fault-injection negative control: short NETA,NETB")
+    p.add_argument("--prepare-runset", type=Path, default=None, help="Stage patched Foundry KLayout LVS runset to DIR")
+    p.add_argument("--no-open-pdks-fixes", action="store_true", help="With --prepare-runset: stage unmodified open_pdks runset")
+    p.add_argument("--runset-manifest-out", type=Path, default=None, help="Optional JSON manifest for --prepare-runset")
+    p.add_argument("--summarize-lvsdb", type=Path, default=None, help="Parse a KLayout .lvsdb report into JSON/text summaries")
+    p.add_argument("--summary-json", type=Path, default=None, help="Output JSON path for --summarize-lvsdb")
+    p.add_argument("--findings-txt", type=Path, default=None, help="Output human-readable findings text for --summarize-lvsdb")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    try:
+        did_action = False
+
+        if args.prepare_runset is not None:
+            pdk_dir = resolve_pdk_variant_dir(args.pdk_root, args.pdk)
+            rm = prepare_klayout_lvs_runset(
+                pdk_dir,
+                args.prepare_runset,
+                apply_open_pdks_fixes=not args.no_open_pdks_fixes,
+            )
+            if args.runset_manifest_out is not None:
+                args.runset_manifest_out.parent.mkdir(parents=True, exist_ok=True)
+                args.runset_manifest_out.write_text(
+                    json.dumps(rm, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            print(
+                f"[stitch_whole_die_spice] staged LVS runset at {rm['staged_lvs_deck']} "
+                f"(patches={len(rm['patches_applied'])})"
+            )
+            did_action = True
+
+        if args.pnl is not None or args.def_path is not None:
+            if args.out is None:
+                raise StitchError("--out is required when --pnl or --def is supplied")
+            pdk_dir = resolve_pdk_variant_dir(args.pdk_root, args.pdk)
+            bp: tuple[str, str] | None = None
+            if args.break_pin:
+                if "." not in args.break_pin:
+                    raise StitchError(f"--break-pin expects INST.PIN, got {args.break_pin!r}")
+                bp = tuple(args.break_pin.rsplit(".", 1))  # type: ignore[assignment]
+            sn: tuple[str, str] | None = None
+            if args.short_nets:
+                parts = [x.strip() for x in args.short_nets.split(",") if x.strip()]
+                if len(parts) != 2:
+                    raise StitchError(f"--short-nets expects NETA,NETB, got {args.short_nets!r}")
+                sn = (parts[0], parts[1])
+
+            spice_text, manifest = stitch_whole_die_spice(
+                pdk_variant_dir=pdk_dir,
+                pnl_path=args.pnl,
+                def_path=args.def_path,
+                pnl_out_path=args.pnl_out,
+                ip_spice_paths=args.ip_spice,
+                gds_path=args.gds,
+                top_module=args.top,
+                keep_empty_fillers=args.keep_empty_fillers,
+                keep_io_nd2ps=args.keep_io_nd2ps,
+                break_pin=bp,
+                short_nets=sn,
+            )
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(spice_text, encoding="utf-8")
+            if args.manifest_out is not None:
+                args.manifest_out.parent.mkdir(parents=True, exist_ok=True)
+                args.manifest_out.write_text(
+                    json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            print(
+                f"[stitch_whole_die_spice] wrote {args.out} "
+                f"(subckts={manifest['reachable_subckt_count']}, "
+                f"top_insts={manifest['stats']['kept_top_instances']}, "
+                f"top_ports={manifest['top_port_count']})"
+            )
+            did_action = True
+
+        if args.summarize_lvsdb is not None:
+            summary = summarize_klayout_lvsdb(args.summarize_lvsdb)
+            txt = format_lvs_findings_text(summary)
+            if args.summary_json is not None:
+                args.summary_json.parent.mkdir(parents=True, exist_ok=True)
+                args.summary_json.write_text(
+                    json.dumps(summary, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            if args.findings_txt is not None:
+                args.findings_txt.parent.mkdir(parents=True, exist_ok=True)
+                args.findings_txt.write_text(txt, encoding="utf-8")
+            print(txt, end="")
+            did_action = True
+
+        if not did_action:
+            raise StitchError("Specify (--pnl or --def with --out), --prepare-runset, and/or --summarize-lvsdb")
+        return 0
+    except StitchError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -11,7 +11,8 @@
   ],
   "kinds": {
     "comments": "the source repository's name prefixed to its issue references, and nothing else",
-    "edited": "comment text reworded and code removed; code added after the copy only where change says so"
+    "edited": "comment text reworded and code removed; code added after the copy only where change says so",
+    "added": "written in this repository after the copy; no source file in source_repo"
   },
   "files": [
     {
@@ -90,9 +91,25 @@
       "path": "layout/spot.py",
       "source_path": "layout/spot.py",
       "kind": "edited",
-      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes. Removed after the copy (2026-12-07, #35): the build stage's submit no longer takes --probe. The copy had kept the flag but not the source's expression that forwarded it to the build's shard arguments, so it staged a full build; the flag is removed, not wired. Added after the copy (2026-12-07, #13): a precheck submit runs the COB checks by default (--cob is the default and --no-cob the opt-out), because the die ships chip-on-board; the shard's argument list carries --cob unless the run is marked as never the die's. Changed after the copy (2026-12-07, #2): STAGES['build'] sets paths and clean to BUILD_PATHS (Makefile, flake.lock, flake.nix, ip, layout, librelane, shell.nix, src), upstream to None and default label to die, cmd_submit skips vendoring when upstream is None, and stage_tarball skips tarfile append mode when vendors and extra are both empty",
+      "change": "the build and precheck stages only: the die-check, fill and re-route stages, the pad-plan variant and their constants and arguments are removed; repository slug, issue and group prefix are this repository's. Added after the copy (2026-12-06, #2): the build stage also takes is-die, the DIE_STAGES lines in the argument parser, so a build recorded without --as-die names the die once its precheck passes; no job script or check changes. Added after the copy (2026-12-06, #29): submit takes --image-profile heavy or heavylong (heavy by default) and forwards it to the submitter, so an integration precheck can ask for heavylong's cap, and refuses heavylong with --on-demand before the pins are checked or anything is staged; no job script or check changes. Removed after the copy (2026-12-07, #35): the build stage's submit no longer takes --probe. The copy had kept the flag but not the source's expression that forwarded it to the build's shard arguments, so it staged a full build; the flag is removed, not wired. Added after the copy (2026-12-07, #13): a precheck submit runs the COB checks by default (--cob is the default and --no-cob the opt-out), because the die ships chip-on-board; the shard's argument list carries --cob unless the run is marked as never the die's. Changed after the copy (2026-12-07, #2): STAGES['build'] sets paths and clean to BUILD_PATHS (Makefile, flake.lock, flake.nix, ip, layout, librelane, shell.nix, src), upstream to None and default label to die, cmd_submit skips vendoring when upstream is None, and stage_tarball skips tarfile append mode when vendors and extra are both empty. Added after the copy (2026-12-08): STAGES['lvs'] stages LVS_PATHS plus upstream precheck and the input GDS + PNL/DEF under layout/lvs/in/ to run Stage-2 whole-die physical & Foundry KLayout gf180mcu.lvs on EC2 via layout/jobs/lvs.sh",
       "source_sha256": "e71fc1ef1848b52a1894f43908fe005e802f1ebef9f0b86e6d0de006e23455f9",
-      "sha256": "1f9ac1a09b4c9fd6762e07440f95dfe836a25a2522f7af64365ccfcc366eed32"
+      "sha256": "09738e7114f53143c946aaa50f96db719ce8ef2bc823596423c512db8ca0da2b"
+    },
+    {
+      "path": "layout/lvs.sh",
+      "source_path": null,
+      "kind": "added",
+      "change": "EC2 launcher wrapper (`python3 -m layout.spot lvs`) for Stage-2 whole-die physical & Foundry KLayout gf180mcu.lvs signoff",
+      "source_sha256": null,
+      "sha256": "49be3a6632d16538bfe644a6896e16aa677d4e14e588fa39ff01f12fa86d0e49"
+    },
+    {
+      "path": "layout/jobs/lvs.sh",
+      "source_path": null,
+      "kind": "added",
+      "change": "EC2 job script running scripts/verify_whole_die.py, scripts/stitch_whole_die_spice.py, and Foundry KLayout gf180mcu.lvs inside the pinned flake dev shell",
+      "source_sha256": null,
+      "sha256": "029de63e556b4f2f5e4b7c733fb3640eec73fc0fe53cf03d0b6e779d5f0afa7a"
     },
     {
       "path": "layout/spot_record.py",

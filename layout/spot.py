@@ -79,6 +79,13 @@ BUILD_PATHS = (
     "shell.nix",
     "src",
 )
+LVS_PATHS = (
+    "floorplan",
+    "ip",
+    "layout",
+    "scripts",
+    "src",
+)
 STAGES = {
     "build": {
         "script": "layout/jobs/build.sh",
@@ -113,6 +120,26 @@ STAGES = {
             "flow-files.txt",
         ),
         "die": "is_die",
+    },
+    "lvs": {
+        "script": "layout/jobs/lvs.sh",
+        "output": "lvs/out",
+        "records": None,
+        "schema": None,
+        "upstream": "precheck",
+        "paths": LVS_PATHS,
+        "clean": LVS_PATHS,
+        "evidence": (
+            "console.log",
+            "tools.json",
+            "phases.txt",
+            "whole_die_physical.json",
+            "stitch_manifest.json",
+            "runset_manifest.json",
+            "lvs_summary.json",
+            "lvs_findings.txt",
+        ),
+        "die": None,
     },
 }
 
@@ -275,6 +302,79 @@ def precheck_job_args(gds, outdir, chip_id, cob, threads, workers) -> list[str]:
     return args
 
 
+def _stage_lvs(args, extra: dict, staged: dict) -> list[str]:
+    gds = Path(args.gds).resolve()
+    if not gds.is_file():
+        raise DriverError(f"no GDS at {gds}")
+    gds_arc = f"layout/lvs/in/{args.label}{gds.suffix}"
+    extra[gds_arc] = gds
+
+    pnl_arc = ""
+    def_arc = ""
+    if getattr(args, "pnl", ""):
+        pnl = Path(args.pnl).resolve()
+        if not pnl.is_file():
+            raise DriverError(f"no PNL Verilog at {pnl}")
+        pnl_arc = f"layout/lvs/in/{args.label}.pnl.v"
+        extra[pnl_arc] = pnl
+        net_info = {
+            "kind": "pnl",
+            "sha256": records.sha256_file(pnl),
+            "bytes": pnl.stat().st_size,
+        }
+    else:
+        def_path = Path(args.def_file).resolve()
+        if not def_path.is_file():
+            raise DriverError(f"no DEF at {def_path}")
+        def_arc = f"layout/lvs/in/{args.label}.def"
+        extra[def_arc] = def_path
+        net_info = {
+            "kind": "def",
+            "sha256": records.sha256_file(def_path),
+            "bytes": def_path.stat().st_size,
+        }
+
+    staged["input"] = {
+        "label": args.label,
+        "sha256": records.sha256_file(gds),
+        "bytes": gds.stat().st_size,
+        "netlist": net_info,
+    }
+    return lvs_job_args(
+        gds_arc,
+        STAGES["lvs"]["output"],
+        pnl=pnl_arc,
+        def_file=def_arc,
+        threads=args.threads,
+        break_pin=args.break_pin,
+        require_vpp_dw2ps=args.require_vpp_dw2ps,
+    )
+
+
+def lvs_job_args(
+    gds: str,
+    outdir: str,
+    *,
+    pnl: str = "",
+    def_file: str = "",
+    threads: str = "",
+    break_pin: str = "",
+    require_vpp_dw2ps: bool = True,
+) -> list[str]:
+    """The argument list of layout/jobs/lvs.sh: GDS and OUTDIR come first."""
+    args = [gds, outdir]
+    if pnl:
+        args += ["--pnl", pnl]
+    elif def_file:
+        args += ["--def", def_file]
+    if not require_vpp_dw2ps:
+        args.append("--no-require-vpp-dw2ps")
+    for flag, value in (("threads", threads), ("break-pin", break_pin)):
+        if value:
+            args += [f"--{flag}", value]
+    return args
+
+
 def check_image_profile(profile: str, on_demand: bool) -> None:
     """Refuse, before the tarball is staged, the one profile and capacity
     combination the submitter refuses later: ``heavylong`` has no
@@ -303,6 +403,8 @@ def cmd_submit(stage: str, args: argparse.Namespace) -> int:
     }
     if stage == "precheck":
         job_args = _stage_precheck(args, extra, staged)
+    elif stage == "lvs":
+        job_args = _stage_lvs(args, extra, staged)
     vendors = (
         {f"{VENDOR}/{spec['upstream']}": upstream(spec["upstream"], pins)}
         if spec.get("upstream")
@@ -464,22 +566,37 @@ def build_parser() -> argparse.ArgumentParser:
             submit_p.add_argument("--id", default="FFFFFFFF")
             submit_p.add_argument("--threads", default="")
             submit_p.add_argument("--workers", default="")
+        elif stage == "lvs":
+            submit_p.add_argument("--gds", required=True)
+            net_src = submit_p.add_mutually_exclusive_group(required=True)
+            net_src.add_argument("--pnl", default="", help="powered gate-level Verilog (.pnl.v)")
+            net_src.add_argument("--def", dest="def_file", default="", help="OpenROAD routed DEF (.def)")
+            submit_p.add_argument("--label", required=True)
+            submit_p.add_argument("--threads", default="")
+            submit_p.add_argument("--break-pin", default="", help="optional open-pin negative control INST.PIN")
+            submit_p.add_argument(
+                "--require-vpp-dw2ps",
+                action=argparse.BooleanOptionalAction,
+                default=True,
+                help="require east 3 (VPP) to use gf180mcu_ws_ip__vpp_hv_pad_dw2ps (default: true)",
+            )
         collect_p = stage_sub.add_parser(
             "collect", help="wait for the group and collect it"
         )
         collect_p.add_argument("group")
         collect_p.add_argument("--wait", type=int, default=540)
-        record_p = stage_sub.add_parser(
-            "record", help="verify a collected shard, write one record"
-        )
-        record_p.add_argument("shard")
-        record_p.add_argument("--group", default="")
-        if stage == "build":
-            record_p.add_argument("--label", help="defaults to die")
-            record_p.add_argument("--no-artifact", action="store_true")
-            record_p.add_argument("--as-die", action="store_true")
-        elif stage in IS_DIE_STAGES:
-            record_p.add_argument("--is-die", action="store_true")
+        if STAGES[stage].get("records") is not None:
+            record_p = stage_sub.add_parser(
+                "record", help="verify a collected shard, write one record"
+            )
+            record_p.add_argument("shard")
+            record_p.add_argument("--group", default="")
+            if stage == "build":
+                record_p.add_argument("--label", help="defaults to die")
+                record_p.add_argument("--no-artifact", action="store_true")
+                record_p.add_argument("--as-die", action="store_true")
+            elif stage in IS_DIE_STAGES:
+                record_p.add_argument("--is-die", action="store_true")
         if stage in DIE_STAGES:
             is_die_p = stage_sub.add_parser(
                 "is-die",
