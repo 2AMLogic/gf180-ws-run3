@@ -79,6 +79,20 @@ if { [llength $adc_fout_drv] == 1 } {
     lappend async_clk_groups -group [get_clocks adc_fout_clk]
 }
 
+set trng_r1_drv [get_pins -quiet *i_trng_entropy_macro/ring1_osc_o]
+if { [llength $trng_r1_drv] == 1 } {
+    puts "\[INFO] Defining on-die oscillator clock trng_ring1_clk…"
+    create_clock $trng_r1_drv -name trng_ring1_clk -period 6.0
+    lappend async_clk_groups -group [get_clocks trng_ring1_clk]
+}
+
+set trng_r2_drv [get_pins -quiet *i_trng_entropy_macro/ring2_osc_o]
+if { [llength $trng_r2_drv] == 1 } {
+    puts "\[INFO] Defining on-die oscillator clock trng_ring2_clk…"
+    create_clock $trng_r2_drv -name trng_ring2_clk -period 10.0
+    lappend async_clk_groups -group [get_clocks trng_ring2_clk]
+}
+
 if { [llength $async_clk_groups] > 2 } {
     set_clock_groups -asynchronous {*}$async_clk_groups
 }
@@ -102,6 +116,16 @@ if { [llength $adc_pulse_drvs] > 0 } {
 set adc_comp_async [get_pins -quiet {i_chip_core.i_current_adc_macro/comp_out i_chip_core.i_current_adc_macro/comp_outb i_chip_core/i_current_adc_macro/comp_out i_chip_core/i_current_adc_macro/comp_outb *i_current_adc_macro/comp_out *i_current_adc_macro/comp_outb}]
 if { [llength $adc_comp_async] > 0 } {
     set_false_path -through $adc_comp_async
+}
+
+# `trng_entropy_macro` contains an internal 2-FF `sample_clk` (`DR-0014`) synchronizer,
+# and `trng_nist_ctrl` asserts `sample_clk` rising edge >= 1 full 25 MHz `clk` cycle
+# ahead of `sample_en` sampling `raw_bit`. Constrain `sample_clk` as a /2 generated
+# clock from `clk_PAD` so `sample_clk -> raw_bit -> trng_nist_ctrl` is strictly timed!
+set trng_sclk_pins [get_pins -quiet *i_trng_entropy_macro/sample_clk]
+if { [llength $trng_sclk_pins] == 1 } {
+    puts "\[INFO] Defining generated sampler clock trng_sample_clk…"
+    create_generated_clock -name trng_sample_clk -source [lindex $port_args 0] -divide_by 2 $trng_sclk_pins
 }
 
 set input_delay_value [expr $::env(CLOCK_PERIOD) * $::env(IO_DELAY_CONSTRAINT) / 100]

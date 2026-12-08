@@ -233,6 +233,24 @@ MACROS:
         location: [1953.28, 1599.36]
         orientation: N
 
+  # P5 5.0V `06v0` `DUALGATE` dual-RO entropy hard macro (die [1953.28..2199.68, 1850.24..2046.24])
+  trng_entropy_macro:
+    gds:
+      - dir::../ip/trng_entropy_macro/gds/trng_entropy_macro.gds
+    lef:
+      - dir::../ip/trng_entropy_macro/lef/trng_entropy_macro.lef
+    vh:
+      - dir::../ip/trng_entropy_macro/vh/trng_entropy_macro.v
+    pnl:
+      - dir::../ip/trng_entropy_macro/vh/trng_entropy_macro__pp.v
+    lib:
+      "*":
+        - dir::../ip/trng_entropy_macro/lib/trng_entropy_macro.lib
+    instances:
+      i_chip_core.i_trng_entropy_macro:
+        location: [1953.28, 1850.24]
+        orientation: N
+
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
 - "i_chip_core.i_efuse_array VDD VSS VDD VSS"
@@ -241,3 +259,4 @@ PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_rf_char VDD VSS VDD VSS"
 - "i_chip_core.i_cryo_char VDD VSS VDD VSS"
 - "i_chip_core.i_current_adc_macro VDD VSS VDD VSS"
+- "i_chip_core.i_trng_entropy_macro VDD VSS VDD VSS"

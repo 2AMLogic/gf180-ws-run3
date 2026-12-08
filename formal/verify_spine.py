@@ -352,6 +352,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "rf_sel_reg.sv",
             "current_adc_ctrl.sv",
             "current_adc_aux_regs.sv",
+            "trng_nist_ctrl.sv",
             "../formal/rtl_a1/a1_macro_models.sv",
             "chip_core.sv",
         ),
@@ -365,7 +366,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "a1_core_patched_rf_sel_reg_clean_miso",
             "a1_core_aux_pump_rf_observation_and_cbcm_gate",
         ),
-        verilog_defines=("SLOT_1X1",),
+        verilog_defines=("SLOT_1X1", "FORMAL_SPINE_FAST_SHA"),
     ),
     SmtSuite(
         name="current_adc_ctrl_dr0005",
@@ -456,7 +457,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "a2_core_ro_out_mux_and_ready_busy_af_isolation",
             "a2_core_reset_safety_all_6_blocks",
         ),
-        verilog_defines=("SLOT_1X1",),
+        verilog_defines=("SLOT_1X1", "FORMAL_SPINE_FAST_SHA"),
     ),
     SmtSuite(
         name="trng_nist_ctrl",

@@ -417,6 +417,51 @@ async def test_release_a0_padring_and_digital_spine(dut):
         f"Expected freq_counter ch3 ({fc_adc_cnt}) == current_adc count ({adc_cnt})"
     )
 
+    # 10. Exercise P5 `trng_entropy_macro` + `trng_nist_ctrl` over `CS_N_AUX` (`0x70..0x7F`)
+    #     and count `trng_ring1_osc` (`IN_SEL=6`) & `trng_ring2_osc` (`IN_SEL=7`) via `freq_counter`:
+    trng_id = await spi_xfer(dut, target="aux", rw_write=False, addr=0x7F)
+    assert trng_id == 0x90, f"Expected TRNG_ID 0x90, got 0x{trng_id:02x}"
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x70)) == 0x31
+
+    # Speed up `TRNG_DIV` to `1` (2 CLK cycles/sample = 12.5 MS/s) for fast full-chip startup + SHA-256 check
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x72, data=0x01)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x73, data=0x00)
+
+    # Count `trng_ring1_osc` (`IN_SEL = 6`) and `trng_ring2_osc` (`IN_SEL = 7`) over 100 CLK cycles
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x06)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=100)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)
+    await ClockCycles(dut.clk_PAD, 120)
+    cnt_trng_r1 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert cnt_trng_r1 >= 80, f"Expected live trng_ring1_osc edges on freq_counter ch6, got {cnt_trng_r1}"
+
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x07)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)
+    await ClockCycles(dut.clk_PAD, 120)
+    cnt_trng_r2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert cnt_trng_r2 >= 50 and cnt_trng_r1 != cnt_trng_r2, (
+        f"Expected distinct live trng_ring2_osc edges on freq_counter ch7, got r1={cnt_trng_r1}, r2={cnt_trng_r2}"
+    )
+
+    # Wait past 1,024-sample startup + 512-sample SHA-256 block + 128 SHA rounds (~3,400 CLK cycles at DIV=1)
+    await ClockCycles(dut.clk_PAD, 3500)
+    trng_st = await spi_xfer(dut, target="aux", rw_write=False, addr=0x71)
+    assert (trng_st & 0x1D) == 0x05, (
+        f"Expected TRNG startup_pass=1, word_valid=1, ht_fail=0, got STATUS=0x{trng_st:02x}"
+    )
+
+    # Pop two consecutive 32-bit conditioned random words via `0x74..0x77` (`reg_re` pops on `0x77`)
+    words_32: list[int] = []
+    for _ in range(2):
+        b0 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x74)
+        b1 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x75)
+        b2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x76)
+        b3 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x77)
+        words_32.append(b0 | (b1 << 8) | (b2 << 16) | (b3 << 24))
+    assert words_32[0] != 0 and words_32[1] != 0 and words_32[0] != words_32[1], (
+        f"Expected two non-zero distinct 32-bit SHA-256 conditioned words, got {[hex(w) for w in words_32]}"
+    )
+
     # Verify MISO returns to pure high-Z after transactions finish
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
@@ -471,6 +516,7 @@ def chip_top_runner():
             proj_path / "../src/rf_sel_reg.sv",
             proj_path / "../src/current_adc_ctrl.sv",
             proj_path / "../src/current_adc_aux_regs.sv",
+            proj_path / "../src/trng_nist_ctrl.sv",
             proj_path / "../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl_behav.v",
             proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
             proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
@@ -478,6 +524,7 @@ def chip_top_runner():
             proj_path / "../ip/rf_char_block/vh/rf_char_block_behav.v",
             proj_path / "../ip/cryo_char_block/vh/cryo_char_block_behav.v",
             proj_path / "../ip/current_adc_macro/vh/current_adc_macro_behav.v",
+            proj_path / "../ip/trng_entropy_macro/vh/trng_entropy_macro_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]

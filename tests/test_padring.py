@@ -666,6 +666,44 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
             self.assertAlmostEqual(bbox[2], ew, places=3, msg=gds_path.stem)
             self.assertAlmostEqual(bbox[3], eh, places=3, msg=gds_path.stem)
 
+    def test_trng_entropy_macro_views_5v_06v0_lef_obs_and_antenna_gate_areas(self):
+        mdir = REPO_ROOT / "ip" / "trng_entropy_macro"
+        prov = json.loads((mdir / "provenance.json").read_text(encoding="utf-8"))
+        self.assertEqual(prov["macro"], "trng_entropy_macro")
+        self.assertLess(prov["area_mm2"], 0.05)
+        for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+            actual = hashlib.sha256((mdir / rel_path).read_bytes()).hexdigest()
+            self.assertEqual(actual, expected_sha, f"Digest mismatch for trng_entropy_macro/{rel_path}")
+
+        gds_structs = parse_gds_struct_names((mdir / "gds" / "trng_entropy_macro.gds").read_bytes())
+        self.assertIn("trng_entropy_macro", gds_structs)
+        for sname in gds_structs:
+            if sname != "trng_entropy_macro":
+                self.assertTrue(
+                    sname.startswith("trng_entropy_macro__"),
+                    f"Unprefixed subcell {sname!r} in trng_entropy_macro.gds risks stream-out collision",
+                )
+
+        lef_text = (mdir / "lef" / "trng_entropy_macro.lef").read_text(encoding="utf-8")
+        self.assertIn("SIZE 246.400 BY 196.000 ;", lef_text)
+        for in_pin in ("rst_n", "ring1_en", "ring2_en", "sample_clk"):
+            m_pin = re.search(rf"PIN {in_pin}\b(.*?)END {in_pin}", lef_text, flags=re.S)
+            self.assertIsNotNone(m_pin, f"Missing PIN {in_pin} in trng_entropy_macro.lef")
+            self.assertIn("ANTENNAGATEAREA", m_pin.group(1), f"Missing ANTENNAGATEAREA on INPUT {in_pin}")
+
+        sp_text = (mdir / "spice" / "trng_entropy_macro.spice").read_text(encoding="utf-8")
+        self.assertNotIn("nfet_03v3", sp_text)
+        self.assertNotIn("pfet_03v3", sp_text)
+        self.assertIn("nfet_06v0", sp_text)
+        self.assertIn("pfet_06v0", sp_text)
+
+        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
+        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
+        self.assertEqual(m5v, m3v3)
+        self.assertIn("i_chip_core.i_trng_entropy_macro:", m5v)
+        self.assertIn("i_chip_core.i_trng_entropy_macro VDD VSS VDD VSS", m5v)
+        self.assertTrue((REPO_ROOT / "src" / "trng_nist_ctrl.sv").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

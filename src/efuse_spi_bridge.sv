@@ -63,6 +63,7 @@ module efuse_spi_bridge (
         .reg_addr  (reg_addr),
         .reg_wdata (reg_wdata),
         .reg_we    (reg_we),
+        .reg_re    (),
         .reg_rdata (reg_rdata)
     );
 

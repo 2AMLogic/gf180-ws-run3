@@ -185,4 +185,18 @@ module current_adc_macro (
     assign comp_outb = ~comp_out;
 endmodule
 
+module trng_entropy_macro (
+    input  wire rst_n,
+    input  wire ring1_en,
+    input  wire ring2_en,
+    input  wire sample_clk,
+    output wire raw_bit,
+    output wire ring1_osc_o,
+    output wire ring2_osc_o
+);
+    assign ring1_osc_o = rst_n & ring1_en & sample_clk;
+    assign ring2_osc_o = rst_n & ring2_en & ~sample_clk;
+    assign raw_bit     = rst_n & (ring1_en ^ ring2_en) & sample_clk;
+endmodule
+
 `default_nettype wire

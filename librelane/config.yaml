@@ -40,6 +40,7 @@ VERILOG_FILES:
 - dir::../src/rf_sel_reg.sv
 - dir::../src/current_adc_ctrl.sv
 - dir::../src/current_adc_aux_regs.sv
+- dir::../src/trng_nist_ctrl.sv
 
 # Enable plugin for better SystemVerilog support
 # USE_SLANG: True
@@ -86,6 +87,7 @@ IGNORE_DISCONNECTED_MODULES:
 - rf_char_block
 - cryo_char_block
 - current_adc_macro
+- trng_entropy_macro
 
 # Above-3.3 V bond pads: VPP on east 3 uses vpp_hv_pad_dw2ps (#14);
 # east 4..6 (VDDH_I..III) and east 11..12 (VPROG, PUMP_OUT) use bare_hv_pad

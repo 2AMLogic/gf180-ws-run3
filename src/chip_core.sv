@@ -130,6 +130,7 @@ module chip_core #(
     wire [6:0] aux_addr;
     wire [7:0] aux_wdata;
     wire       aux_we;
+    wire       aux_re;
     wire [7:0] aux_rdata;
 
     spi_reg_bridge i_spi_reg_bridge (
@@ -143,6 +144,7 @@ module chip_core #(
         .reg_addr  (aux_addr),
         .reg_wdata (aux_wdata),
         .reg_we    (aux_we),
+        .reg_re    (aux_re),
         .reg_rdata (aux_rdata)
     );
 
@@ -152,6 +154,7 @@ module chip_core #(
     wire       obs_sel   = (aux_addr[6:4] == 3'b010);
     wire       adc_sel   = (aux_addr[6:4] == 3'b011);
     wire       pump_sel  = (aux_addr[6:4] == 3'b100);
+    wire       trng_sel  = (aux_addr[6:4] == 3'b111);
 
     // 3. Shared CBCM non-overlapping two-phase clock generator (`0x10..0x13`)
     wire [7:0] cbcm_rdata;
@@ -200,13 +203,16 @@ module chip_core #(
     // 4. Shared 250 MHz gated frequency counter (`0x00..0x0A`)
     // Ch 0: `cbcm_phi1`; Ch 1..2: `rf_char_block` `ro3v3_out` & `ro6v0_out`;
     // Ch 3: `current_adc` `adc_fout`; Ch 4: `cryo_char_block` `cryo_ro_out`;
-    // Ch 5: `rf_char_block` v2 `rf_osc_out` (post-divider 32:1 RF oscillator mux).
+    // Ch 5: `rf_char_block` v2 `rf_osc_out` (post-divider 32:1 RF oscillator mux);
+    // Ch 6..7: `trng_entropy_macro` `trng_ring1_osc` & `trng_ring2_osc`.
     wire [7:0] freq_rdata;
     wire       freq_done;
     wire       rf_ro3v3_out;
     wire       rf_ro6v0_out;
     wire       rf_osc_out;
     wire       adc_fout;
+    wire       trng_ring1_osc;
+    wire       trng_ring2_osc;
 
     freq_counter #(
         .N_IN (8)
@@ -217,7 +223,7 @@ module chip_core #(
         .wdata  (aux_wdata),
         .we     (aux_we & freq_sel),
         .rdata  (freq_rdata),
-        .osc_in ({2'b00, rf_osc_out, cryo_ro_out, adc_fout, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
+        .osc_in ({trng_ring2_osc, trng_ring1_osc, rf_osc_out, cryo_ro_out, adc_fout, rf_ro6v0_out, rf_ro3v3_out, cbcm_phi1}),
         .done   (freq_done)
     );
 
@@ -559,6 +565,43 @@ module chip_core #(
         .comp_outb (adc_comp_outb)
     );
 
+    // 10. P5 True Random Number Generator (`CS_N_AUX` `0x70..0x7F`, NIST SP 800-90B + SHA-256)
+    wire [7:0] trng_rdata;
+    wire       trng_macro_rst_n;
+    wire       trng_ring1_en;
+    wire       trng_ring2_en;
+    wire       trng_sample_clk;
+    wire       trng_raw_bit;
+
+    trng_nist_ctrl i_trng_nist_ctrl (
+        .clk         (clk),
+        .rst_n       (rst_n_sync),
+        .addr        (sub_addr),
+        .wdata       (aux_wdata),
+        .we          (aux_we & trng_sel),
+        .re          (aux_re & trng_sel),
+        .rdata       (trng_rdata),
+        .macro_rst_n (trng_macro_rst_n),
+        .ring1_en    (trng_ring1_en),
+        .ring2_en    (trng_ring2_en),
+        .sample_clk  (trng_sample_clk),
+        .raw_bit     (trng_raw_bit)
+    );
+
+    trng_entropy_macro i_trng_entropy_macro (
+        `ifdef USE_POWER_PINS
+        .VDD         (VDD),
+        .VSS         (VSS),
+        `endif
+        .rst_n       (trng_macro_rst_n),
+        .ring1_en    (trng_ring1_en),
+        .ring2_en    (trng_ring2_en),
+        .sample_clk  (trng_sample_clk),
+        .raw_bit     (trng_raw_bit),
+        .ring1_osc_o (trng_ring1_osc),
+        .ring2_osc_o (trng_ring2_osc)
+    );
+
     // Spine oscillator scope monitor mux on `PAD_RO_OUT` (`CS_N_AUX` `0x27`):
     //   - Default (`ro_mon_en == 0`) AND whenever `cryo-char` RO is active (`sel_ro_en == 1`):
     //     `PAD_RO_OUT` (`bidir[0]`) forwards `cryo_ro_out` directly.
@@ -584,6 +627,8 @@ module chip_core #(
             3'd2:    spine_ro_mon = rf_ro6v0_out;
             3'd3:    spine_ro_mon = adc_fout;
             3'd4:    spine_ro_mon = rf_osc_out;
+            3'd5:    spine_ro_mon = trng_ring1_osc;
+            3'd6:    spine_ro_mon = trng_ring2_osc;
             default: spine_ro_mon = cryo_ro_out;
         endcase
     end
@@ -608,6 +653,7 @@ module chip_core #(
         input logic       is_obs,
         input logic       is_adc,
         input logic       is_pump,
+        input logic       is_trng,
         input logic [3:0] low_addr,
         input logic [7:0] r_freq,
         input logic [7:0] r_cbcm,
@@ -620,7 +666,8 @@ module chip_core #(
         input logic [7:0] r_romon,
         input logic [7:0] r_adc,
         input logic [7:0] r_pctrl,
-        input logic [7:0] r_pstat
+        input logic [7:0] r_pstat,
+        input logic [7:0] r_trng
     );
         if (is_freq) begin
             mux_aux_rdata = r_freq;
@@ -646,6 +693,8 @@ module chip_core #(
                 4'h1:    mux_aux_rdata = r_pstat;
                 default: mux_aux_rdata = 8'h00;
             endcase
+        end else if (is_trng) begin
+            mux_aux_rdata = r_trng;
         end else begin
             mux_aux_rdata = 8'h00;
         end
@@ -657,6 +706,7 @@ module chip_core #(
         obs_sel,
         adc_sel,
         pump_sel,
+        trng_sel,
         aux_addr[3:0],
         freq_rdata,
         cbcm_rdata,
@@ -669,7 +719,8 @@ module chip_core #(
         obs_romon,
         adc_rdata,
         pump_ctrl,
-        pump_stat
+        pump_stat,
+        trng_rdata
     );
 
     // Pad controls:
