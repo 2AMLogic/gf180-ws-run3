@@ -74,11 +74,12 @@ def test_one_select_low_at_a_time_and_the_clock_limits_sclk(board, link):
         for select in SELECTS:
             board.transfer(select, b"\x00\x00")
     frames = link.die.frames[POWER_UP_FRAMES:]
-    assert [f.sclk_hz for f in frames[:4]] == [1_000_000] * 4
+    n = len(SELECTS)
+    assert [f.sclk_hz for f in frames[:n]] == [1_000_000] * n
     # 8000 kHz quantises to 150 MHz / 19 = 7_894_736 Hz -> CLK/8 = 986_842 Hz.
-    assert [f.sclk_hz for f in frames[4:8]] == [986_842] * 4
-    assert [f.sclk_hz for f in frames[8:12]] == [125_000] * 4
-    assert [f.sclk_hz for f in frames[-4:]] == [12_500] * 4
+    assert [f.sclk_hz for f in frames[n : 2 * n]] == [986_842] * n
+    assert [f.sclk_hz for f in frames[2 * n : 3 * n]] == [125_000] * n
+    assert [f.sclk_hz for f in frames[-n:]] == [12_500] * n
     assert [event[2] for event in shifts(link)[POWER_UP_FRAMES:]] == list(SELECTS) * 4
     assert link.die.errors == [] and link.hardware.errors == []
 

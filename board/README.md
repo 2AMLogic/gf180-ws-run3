@@ -4,7 +4,9 @@ The chip-on-board (COB) test board for the wafer.space GF180MCU Run 3 shuttle.
 This directory holds the schematic, the 4-layer PCB layout, the project
 libraries, and the DRC and fabrication outputs. The pin map in
 `docs/board/pinmap.csv` and the requirements in `docs/board/requirements.md`
-are its inputs.
+are its inputs. For JLCPCB 4-layer `1.6 mm` ENIG ordering settings (`0` via-in-pad /
+standard tented vias — no VIPPO needed), turnkey SMT assembly uploads, and live LCSC vs.
+external distributor procurement tables, see **[`docs/board/jlcpcb-ordering.md`](../docs/board/jlcpcb-ordering.md)**.
 
 **Both the schematic and the PCB layout are generated; do not edit the
 `.kicad_sch`, `.kicad_pcb` or `.kicad_dru` files by hand.**
@@ -23,7 +25,7 @@ or the library files under `lib/`, and regenerate.
 | :---: | :---: | :---: |
 | [![Motherboard Top Render (F.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) | [![Bulkhead Exterior Render (BJ78 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) | [![Calibration COB Top Render (F.Cu Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) |
 | [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
-| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
+| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
 
 ## Contents
 
@@ -34,7 +36,7 @@ or the library files under `lib/`, and regenerate.
 | `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` Modular Faraday Bulkhead PCB (`220 × 90 mm` parameterized) transitioning 9 exterior `BJ78` 3-lug PTFE triaxials to 9 interior Guarded-Shell SMT PTFE Gold SMAs + 7 coax SMA pass-throughs + lid interlock |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `14.0 × 16.0 mm` Surrogate Calibration COB ("Golden Qualification Coupon") with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`) and `F.Cu` precision fA/pA/4-wire-Kelvin, HV/supply, and digital-loopback networks |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
-| `control.kicad_sch` | The 11 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
+| `control.kicad_sch` | The 13 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers, test points, and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
 | `power.kicad_sch` | Board input, die supply, enable switch, current monitor, supply links |
 | `program.kicad_sch` | The three high-voltage program paths, parallel 50 Ω SMA jacks, and monitors |
@@ -50,17 +52,21 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-drc.rpt` | The PCB DRC report (`0` violations, `0` warnings, `0` unconnected items, `0` footprint errors) |
 | `fab/gerbers/` | 11 Gerber layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`, paste, silk, mask, `Edge.Cuts`) and `board-job.gbrjob` |
 | `fab/board-PTH.drl`, `fab/board-NPTH.drl` | Excellon plated and non-plated drill files plus `*-drl_map.pdf` drill maps |
-| `fab/board-bom.csv`, `fab/board-pos.csv` | Grouped BOM and pick-and-place component position (CPL) CSVs (`--exclude-dnp`) |
+| `fab/board-bom.csv`, `fab/board-pos.csv` | Grouped BOM (with verified `LCSC` column) and pick-and-place component position (CPL) CSVs (`--exclude-dnp`) |
+| `fab/board-jlcpcb-bom.csv`, `fab/board-jlcpcb-cpl.csv` | Turnkey JLCPCB SMT PCBA upload BOM (`33` unique `(Footprint, LCSC)` lines) and 1:1 matched CPL (`98` top-side SMT placements with JLCPCB rotation offsets) |
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 | `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
 | `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 14 SMD passives on top), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
-The schematic netlist has 164 electrical components (`153` fitted plus the `11`
-unpopulated `SN74LVC1T45` translators) on 160 nets; `board.kicad_pcb` adds 8
+The schematic netlist has 186 electrical components (`173` fitted plus the `13`
+unpopulated `SN74LVC1T45` translators `U10`–`U22`) on 178 nets; `board.kicad_pcb` adds 8
 board-only mechanical/assembly footprints (`H1`–`H4` corner M3 mounting holes
 centered inside `16.4 mm` bottom Subble silicone-foot landing zones, plus
-`FID1`–`FID4` corner global SMT optical fiducials) for 172 total footprints. It
+`FID1`–`FID4` corner global SMT optical fiducials) for 194 total footprints. Every via
+on `board.kicad_pcb` is dogboned outside SMD pad copper (`>= 0.175 mm` solder-mask dam,
+`>= 0.325 mm` drill-to-pad clearance, `0` via-in-pad), so standard tented vias are used
+with zero VIPPO surcharge. It
 is a label-per-pin schematic:
 every symbol pin carries a short wire to one global label, and nets join by
 label name across sheets. That is deliberate. It makes the generated result
@@ -72,7 +78,7 @@ exactly checkable against the pin map, which a hand-drawn schematic is not.
 |---|---|---|
 | wafer.space COB repository, `run-1/motherboards/motherboards.kicad_sch` | `8572b309f1fe` | The board-side symbol `70pin_ws_default_mezzanine_motherboard`; the six shared `GND` pins. The verbatim copy is `docs/board/upstream/motherboards.kicad_sch` |
 | Same repository, `run-1/motherboards/motherboards.kicad_pcb` | `8572b309f1fe` | The `70DS` receptacle footprint, embedded in that board file |
-| HCTL data sheet for the receptacle family, `HC-PBB40C-NDS-0.4V-XX-02` (LCSC C19089262) | read 2026-12-06 | The recommended PCB layout, as a cross-check on the footprint |
+| HCTL data sheet for the receptacle family, `HC-PBB40C-NDS-0.4V-XX-02` (3.0 mm variant `HC-PBB40C-70DS-0.4V-3.0-02`, LCSC C19089292) | read 2026-12-08 | The recommended PCB layout and 3.0 mm stack height verification |
 | KiCad standard symbol and footprint libraries | 10.0.8 | The resistor, capacitor, diode, connector, coaxial SMA, jumper, regulator, relay, transistor and monitor symbols and footprints the board uses |
 | Teensy 4.1 pinout cards and the FreqCount library page, PJRC | read 2026-12-06 | Board pad numbering, the pads with a specific function, the frequency-count input pad |
 | INA228 data sheet, Texas Instruments | read 2026-12-06 | The VSSOP-10 pinout |
@@ -117,13 +123,10 @@ The three block records are proposals or simulations. They were re-read on
   HCTL data sheet's recommended layout carries no pin-1 mark, and the upstream
   symbol gives the numbering but not its physical corner relative to the COB.
   Check it against the plug footprint on the COB board before ordering boards.
-- **Stack height, pending.** `requirements.md` cites LCSC C19089262 with the
-  part name `HC-PBB40C-70DS-0.4V-3.0-02`. The LCSC listing for C19089262 (read
-  2026-12-06) names `HC-PBB40C-70DS-0.4V-2.0-02`, the 2.0 mm variant; the
-  footprint wafer.space ships is named for the 3.0 mm one. Both share the land
-  pattern, so the schematic and layout do not depend on it, but the gap between
-  the COB board and this board does. Confirm which variant mates with the COB's
-  plug before ordering.
+- **Stack height (`3.0 mm`, LCSC `C19089292`).** `C19089292` is the exact `3.0 mm`
+  `HC-PBB40C-70DS-0.4V-3.0-02` HCTL receptacle (`1,616` in stock on LCSC; `C19089262`
+  was the `2.0 mm` `HC-PBB40C-70DS-0.4V-2.0-02` height variant on the same 70-pad land
+  pattern) and mates with the universal COB plug (`C19089236` / `C55084521`).
 
 ## Regenerate and check
 
@@ -257,7 +260,7 @@ of the records are proposals or simulations and may change.
 
 | Part | Choice | Where the value comes from |
 |---|---|---|
-| Mezzanine `J1` | `70DS` receptacle, LCSC C19089262 | upstream footprint; see "Stack height" above |
+| Mezzanine `J1` | `3.0 mm` `70DS` receptacle (`HC-PBB40C-70DS-0.4V-3.0-02`, LCSC `C19089292`) | upstream footprint; verified 3.0 mm height variant |
 | Controller `U1` | Teensy 4.1, socketed, 2 × 24 socket at 0.1" | `requirements.md` "Host interface" |
 | Level translators `U10`–`U20` | `SN74LVC1T45` footprint, SOT-23-6, **not fitted** | rated to 5.5 V on both ports; at 3.3 V a 0 Ω 0603 bridge across it is fitted instead; `DIR` is on `3V3` (`VCCA`) for the eight controller-driven lines and on ground for the three die-driven ones |
 | Bench-drive jumpers `JP1`–`JP8` | 2-way 0.1" header and shunt | one per controller-driven line |

@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 POWER_UP_FRAMES = 4
-SELECTS = ("AF", "EF", "AUX", "SEL")
+SELECTS = ("AF", "EF", "AUX", "SEL", "RF")
 
 
 def test_the_rtl_shows_the_shadow_and_the_commit(rtl_link, rtl_board):

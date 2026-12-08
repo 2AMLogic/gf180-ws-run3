@@ -68,6 +68,8 @@ SIGNALS = (
     Signal("CS_N_SEL", OUT, True),
     Signal("RO_OUT", IN, True),
     Signal("READY", IN, True),
+    Signal("CS_N_RF", OUT, True),
+    Signal("BUSY_AF", IN, True),
     Signal("VPP_MON", ADC),
     Signal("VPROG_MON", ADC),
     Signal("PUMP_MON", ADC),

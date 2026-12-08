@@ -7,9 +7,9 @@
 
 namespace ws {
 
-constexpr uint8_t kSelectCount = 4;
+constexpr uint8_t kSelectCount = 5;
 
-enum class Select : uint8_t { AF = 0, EF = 1, AUX = 2, SEL = 3 };
+enum class Select : uint8_t { AF = 0, EF = 1, AUX = 2, SEL = 3, RF = 4 };
 
 class BoardIO {
 public:
@@ -68,7 +68,7 @@ private:
   bool hvVprogArmed_ = false;
   bool pumpMeasuring_ = false;
   bool selZero_ = false;
-  bool selectHigh_[kSelectCount] = {true, true, true, true};
+  bool selectHigh_[kSelectCount] = {true, true, true, true, true};
   uint32_t clockKhz_ = kDefaultClockKhz;
   uint32_t clockHz_ = kDefaultClockKhz * 1000U;
 };

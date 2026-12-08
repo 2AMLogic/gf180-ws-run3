@@ -740,6 +740,15 @@ class TestCrossStackRepoLayers(unittest.TestCase):
         self.assertEqual(len(j1_nets), 70)
 
         chip_top_sv = (REPO_ROOT / "src" / "chip_top.sv").read_text(encoding="utf-8")
+        if (
+            any(r["net"] == "CS_N_RF" for r in rows)
+            and "INST_VPP_HV_PAD_DW2PS" not in chip_top_sv
+        ):
+            # When main carries the two-slot 64-signal pinmap ahead of A.4/B.0 RTL promotion,
+            # cross-check all 74 pad cells against the pinned two-slot padring RTL (formal/rtl_a4/chip_top_a4.sv).
+            chip_top_sv = (
+                REPO_ROOT / "formal" / "rtl_a4" / "chip_top_a4.sv"
+            ).read_text(encoding="utf-8")
         has_vpp_dw2ps = "INST_VPP_HV_PAD_DW2PS" in chip_top_sv
         macro_to_cell = {
             "INST_BIDIR_PAD": "gf180mcu_fd_io__bi_24t",

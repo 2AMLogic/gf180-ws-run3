@@ -607,8 +607,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "f15227bb-c4a6-5144-953f-51d6a500d7a9")
-		(property "Reference" "R52"
+		(uuid "7a83cdc5-3986-5b69-bdbc-1c04b025acbd")
+		(property "Reference" "R57"
 			(at 172.72 29.21 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -672,16 +672,27 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C23162"
+			(at 172.72 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
-			(uuid "953724b9-15d3-51c4-ae4b-0aeb2006a9bb")
+			(uuid "c735b7d5-0396-5ca5-9a81-262e3a75baa5")
 		)
 		(pin "2"
-			(uuid "cb783201-57ac-5351-9aca-c505135e9972")
+			(uuid "7dc65ea9-6c94-55e0-8520-6a954d9b43a6")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/0308567f-dc3d-5b93-9249-d3cd1979a9db"
-					(reference "R52")
+					(reference "R57")
 					(unit 1)
 				)
 			)
@@ -758,8 +769,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "cd852b8b-9751-533c-b297-28f43da19871")
-		(property "Reference" "R53"
+		(uuid "12695cb3-4d19-5d5c-80eb-68615769ff3e")
+		(property "Reference" "R58"
 			(at 78.74 35.56 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -823,16 +834,27 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C23162"
+			(at 78.74 45.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
-			(uuid "19ed2889-fdb9-5388-b26f-bf5a51a95aac")
+			(uuid "a8cfcccb-2bbd-51c9-bb70-a2c2cda8ea00")
 		)
 		(pin "2"
-			(uuid "b3f495d2-84ac-5cc2-9cc3-81e7cb43edaf")
+			(uuid "2536f036-857b-5ab1-8689-fb081f5f8c15")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/0308567f-dc3d-5b93-9249-d3cd1979a9db"
-					(reference "R53")
+					(reference "R58")
 					(unit 1)
 				)
 			)
@@ -1144,6 +1166,17 @@
 			)
 		)		(property "Function" "Temperature sensor position next to the COB connector, I2C address 0x48"
 			(at 172.72 57.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C34565"
+			(at 172.72 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)

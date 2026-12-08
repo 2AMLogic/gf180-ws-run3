@@ -44,6 +44,8 @@ EXPECTED_PINS = {
     "CS_N_SEL": 22,
     "RO_OUT": 9,
     "READY": 7,
+    "CS_N_RF": 24,
+    "BUSY_AF": 25,
     "VPP_MON": 14,
     "VPROG_MON": 15,
     "PUMP_MON": 16,
@@ -68,6 +70,8 @@ EXPECTED_MEZZANINE = {
     "CS_N_EF": 1,
     "CS_N_AUX": 2,
     "CS_N_SEL": 3,
+    "CS_N_RF": 4,
+    "BUSY_AF": 5,
 }
 
 
@@ -292,8 +296,8 @@ class GeneratorTest(unittest.TestCase):
             )
         )
         self.assertIn("enum class Sig : uint8_t {\n    CLK,", text)
-        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Out"), 12)
-        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::In"), 4)
+        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Out"), 13)
+        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::In"), 5)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Adc"), 4)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::I2c"), 2)
 

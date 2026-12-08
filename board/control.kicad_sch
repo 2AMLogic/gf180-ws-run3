@@ -863,6 +863,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C32713261"
+			(at 266.7 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "86d01ab3-bdd3-5ff1-b685-6331a7d8d71e")
 		)
@@ -1138,6 +1149,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 172.72 50.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "213c40c9-ba82-5acb-b885-9eedeaa7cae9")
 		)
@@ -1301,6 +1323,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 78.74 48.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "76a4750b-7b67-5ec2-ab17-bb5d6f8cc3dd")
 		)
@@ -1452,6 +1485,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 266.7 48.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "ddb4bbcc-d30b-5d59-b0a3-7119fed985e5")
 		)
@@ -1594,6 +1638,17 @@
 			)
 		)		(property "Function" "ESD protection CLK where the line leaves the board"
 			(at 78.74 54.61 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 78.74 55.88 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1767,6 +1822,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper RST_N"
 			(at 266.7 60.96 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 266.7 62.23 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2051,6 +2117,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 78.74 68.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "6b5c6c7f-8252-58e9-bbd8-c92288766efe")
 		)
@@ -2214,6 +2291,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 172.72 64.77 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "de451aca-dd5b-5081-8cdc-dcad392019cf")
 		)
@@ -2356,6 +2444,17 @@
 			)
 		)		(property "Function" "Safe-default pull-down RST_N"
 			(at 266.7 68.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 266.7 69.85 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2516,6 +2615,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 172.72 72.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "4408af2f-2f86-51eb-96a8-b69cee7fcb56")
 		)
@@ -2658,6 +2768,17 @@
 			)
 		)		(property "Function" "ESD protection RST_N where the line leaves the board"
 			(at 266.7 77.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 266.7 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2831,6 +2952,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper SPI_SCLK"
 			(at 78.74 81.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 78.74 82.55 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3115,6 +3247,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 266.7 91.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "5fb23b66-72e4-5763-a9bd-b4c93924c4ce")
 		)
@@ -3278,6 +3421,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 172.72 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "4266dbc6-df7b-5775-a15a-35153e5873a8")
 		)
@@ -3429,6 +3583,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 78.74 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "a4edc975-ef97-595c-a212-bc39952ef434")
 		)
@@ -3571,6 +3736,17 @@
 			)
 		)		(property "Function" "ESD protection SPI_SCLK where the line leaves the board"
 			(at 172.72 93.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 172.72 95.25 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3744,6 +3920,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper SPI_MOSI"
 			(at 172.72 101.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 172.72 102.87 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -4028,6 +4215,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 78.74 110.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "bd923fc3-6bd3-5378-8f99-ab4884e81d3e")
 		)
@@ -4191,6 +4389,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 266.7 105.41 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "c601caa1-7569-5cb4-9bab-822455443b5b")
 		)
@@ -4342,6 +4551,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 172.72 111.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "610de800-deb1-5238-9153-11cb6d96634f")
 		)
@@ -4484,6 +4704,17 @@
 			)
 		)		(property "Function" "ESD protection SPI_MOSI where the line leaves the board"
 			(at 266.7 111.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 266.7 113.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -4779,6 +5010,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 266.7 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "672a311f-5311-581f-a8ff-2949e617402f")
 		)
@@ -4942,6 +5184,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 78.74 123.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "3363a52a-e42a-5d53-bb71-6f8836d97327")
 		)
@@ -5093,6 +5346,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 172.72 124.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "3c821671-ff2d-5fdd-b544-e6312807b26b")
 		)
@@ -5235,6 +5499,17 @@
 			)
 		)		(property "Function" "ESD protection SPI_MISO where the line leaves the board"
 			(at 78.74 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 78.74 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5408,6 +5683,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper CS_N_AF"
 			(at 78.74 138.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 78.74 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -5692,6 +5978,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 172.72 144.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "53a340d1-ff85-582b-a1f7-dcea9ef8542d")
 		)
@@ -5855,6 +6152,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 266.7 139.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "919a523a-24a1-5ba2-9226-132bdcb1ab52")
 		)
@@ -5997,6 +6305,17 @@
 			)
 		)		(property "Function" "Safe-default pull-up CS_N_AF"
 			(at 78.74 146.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 78.74 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6157,6 +6476,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 266.7 147.32 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "fb92a945-031a-5ea2-9fae-61f51a9830ca")
 		)
@@ -6299,6 +6629,17 @@
 			)
 		)		(property "Function" "ESD protection CS_N_AF where the line leaves the board"
 			(at 78.74 153.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 78.74 154.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6472,6 +6813,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper CS_N_EF"
 			(at 172.72 156.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 172.72 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -6756,6 +7108,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 266.7 167.64 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "7e5f3494-0341-547c-8363-ee33f6402c47")
 		)
@@ -6919,6 +7282,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 78.74 163.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "0b6451cd-9108-5f3e-8b6f-cbd84e93c165")
 		)
@@ -7061,6 +7435,17 @@
 			)
 		)		(property "Function" "Safe-default pull-up CS_N_EF"
 			(at 172.72 163.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 172.72 165.1 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -7221,6 +7606,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 78.74 171.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "4c8cd066-78fb-5730-9192-224474f7e5fd")
 		)
@@ -7363,6 +7759,17 @@
 			)
 		)		(property "Function" "ESD protection CS_N_EF where the line leaves the board"
 			(at 172.72 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 172.72 173.99 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -7536,6 +7943,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper CS_N_AUX"
 			(at 266.7 179.07 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 266.7 180.34 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -7820,6 +8238,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 172.72 186.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "cbfa6441-9c8d-5d99-98f0-9985203bf45d")
 		)
@@ -7983,6 +8412,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 78.74 186.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "0ed44755-f706-5101-9d9e-c0d775b65dd2")
 		)
@@ -8125,6 +8565,17 @@
 			)
 		)		(property "Function" "Safe-default pull-up CS_N_AUX"
 			(at 266.7 186.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 266.7 187.96 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8285,6 +8736,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 78.74 194.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "f7a64eb8-b8cb-5aef-a6fe-8d6c1d2ad43f")
 		)
@@ -8427,6 +8889,17 @@
 			)
 		)		(property "Function" "ESD protection CS_N_AUX where the line leaves the board"
 			(at 266.7 195.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 266.7 196.85 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8600,6 +9073,17 @@
 			)
 		)		(property "Function" "Bench-drive jumper CS_N_SEL"
 			(at 78.74 200.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 78.74 201.93 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8884,6 +9368,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 266.7 209.55 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "2cbc2c23-80f3-5224-84bd-e14ab649ffd2")
 		)
@@ -9047,6 +9542,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 172.72 207.01 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "1ccf62d7-a939-58b8-a2e9-5172df64b58d")
 		)
@@ -9189,6 +9695,17 @@
 			)
 		)		(property "Function" "Safe-default pull-up CS_N_SEL"
 			(at 78.74 209.55 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 78.74 210.82 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9349,6 +9866,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 172.72 214.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "deaecab0-72cd-5768-ad15-69b80cc25617")
 		)
@@ -9491,6 +10019,17 @@
 			)
 		)		(property "Function" "ESD protection CS_N_SEL where the line leaves the board"
 			(at 78.74 217.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 78.74 218.44 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9786,6 +10325,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 266.7 227.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "d565d8c9-418b-5f98-a1fe-4112f8ae72a0")
 		)
@@ -9949,6 +10499,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 78.74 226.06 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "7c47e47d-f8eb-5b62-812c-4067a53715cc")
 		)
@@ -10100,6 +10661,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C22775"
+			(at 172.72 227.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "3c118657-5f9c-5607-8df7-96f360d86421")
 		)
@@ -10242,6 +10814,17 @@
 			)
 		)		(property "Function" "ESD protection RO_OUT where the line leaves the board"
 			(at 78.74 233.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 78.74 234.95 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10537,6 +11120,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C7843"
+			(at 172.72 246.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "ce6b8e71-433c-500c-9136-f5f73c43f73c")
 		)
@@ -10700,6 +11294,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C21189"
+			(at 266.7 241.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "8658d5e0-6f9a-5627-8e1e-4a441800bce0")
 		)
@@ -10842,6 +11447,17 @@
 			)
 		)		(property "Function" "Series resistor READY to header"
 			(at 78.74 241.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C22775"
+			(at 78.74 242.57 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -11002,6 +11618,17 @@
 				)
 				(justify left)
 			)
+		)		(property "LCSC" "C19224"
+			(at 266.7 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
 		)		(pin "1"
 			(uuid "d1ca0a5a-fe2d-5d63-8ff6-dbfe10b3f2a6")
 		)
@@ -11012,6 +11639,1931 @@
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
 					(reference "D11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "CS_N_RF: controller drives the die. JP opens the controller so the bench can drive"
+		(exclude_from_sim no)
+		(at 38.1 241.3 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "519ecf24-9664-5395-9e68-c98c31cb5763")
+	)
+	(text "the header pin."
+		(exclude_from_sim no)
+		(at 38.1 243.84 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "6361df83-4ef3-5f54-96f1-941191d8fa5a")
+	)
+	(wire
+		(pts
+			(xy 259.08 248.92) (xy 256.54 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b599dd79-7b04-5f13-8290-239f29f03dc2")
+	)
+	(global_label "T_CS_N_RF"
+		(shape bidirectional)
+		(at 256.54 248.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "5b6183b0-62f9-528d-bc1f-1f735d04e6c7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 269.24 248.92) (xy 271.78 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "30343c51-98ed-5653-97b6-3b5a74ec4106")
+	)
+	(global_label "CTRL_CS_N_RF"
+		(shape bidirectional)
+		(at 271.78 248.92 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "14289637-0121-547b-b3dd-b9ad1df9453d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:Jumper_2_Open")
+		(at 264.16 248.92 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "ef9f0c9f-0521-5920-a0e9-5873bf8e1fba")
+		(property "Reference" "JP9"
+			(at 266.7 246.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "Jumper_2.54mm"
+			(at 266.7 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 266.7 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Bench-drive jumper CS_N_RF"
+			(at 266.7 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 266.7 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "235a5533-926b-5226-be43-4d222f18f385")
+		)
+		(pin "2"
+			(uuid "1ed364fd-59af-566a-94c8-242cf5d1ac60")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "JP9")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 68.58 250.19) (xy 66.04 250.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9a877130-5aaa-57e0-ae03-7c2a8c6018b0")
+	)
+	(global_label "3V3"
+		(shape bidirectional)
+		(at 66.04 250.19 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ad01ed45-7a53-537f-b30c-8f8b503d0684")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 68.58 255.27) (xy 66.04 255.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6fafb133-a36d-5d19-9a7a-51847cf4a813")
+	)
+	(global_label "CTRL_CS_N_RF"
+		(shape bidirectional)
+		(at 66.04 255.27 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "19c924e2-4e24-52af-9e2c-3469a7823eb5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 68.58 260.35) (xy 66.04 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d35869c3-52d0-52c9-8bee-101d1611563a")
+	)
+	(global_label "3V3"
+		(shape bidirectional)
+		(at 66.04 260.35 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "daf9168b-619e-5bfa-bacb-af0f63904552")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 83.82 250.19) (xy 86.36 250.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d412f3c7-41ff-5710-841a-20f9248befbc")
+	)
+	(global_label "DVDD"
+		(shape bidirectional)
+		(at 86.36 250.19 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d623bdc5-2a16-540f-8a72-90dd3437cb85")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 83.82 255.27) (xy 86.36 255.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "31231453-ca84-5c77-a3a0-afb96360020a")
+	)
+	(global_label "CS_N_RF"
+		(shape bidirectional)
+		(at 86.36 255.27 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7dfa2af5-8df7-5536-ae16-3429da26cbe9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 83.82 260.35) (xy 86.36 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9be922e0-42dc-595f-8e4f-d6afb9254c1f")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 86.36 260.35 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a284a8da-2715-59ea-a792-ca518da9bbda")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:SN74LVC1T45")
+		(at 76.2 255.27 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp yes)
+		(fields_autoplaced yes)
+		(uuid "01c52765-fa73-5157-b0e9-5cf1f92b8cd9")
+		(property "Reference" "U21"
+			(at 78.74 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "SN74LVC1T45"
+			(at 78.74 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+			(at 78.74 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf"
+			(at 78.74 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V"
+			(at 78.74 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "CS_N_RF level-translator footprint, not fitted while the die I/O supply is 3.3 V"
+			(at 78.74 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C7843"
+			(at 78.74 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "692ceff7-db03-5593-bf3c-2242d95a0e66")
+		)
+		(pin "3"
+			(uuid "152ebf91-dc63-524c-a9d1-7d6c4d3f24d7")
+		)
+		(pin "5"
+			(uuid "6e847c8d-d1b6-52ca-a6a9-3e4dcd240c92")
+		)
+		(pin "6"
+			(uuid "272412ca-539e-5f1a-b651-f58b35fbbf77")
+		)
+		(pin "4"
+			(uuid "da8d1cc8-d72e-5266-a9d6-031f93c23e68")
+		)
+		(pin "2"
+			(uuid "5d25f59e-1b60-54ac-92ca-4fcf234ce9a7")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "U21")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 251.46) (xy 163.83 251.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ddae5773-3b01-5379-af46-988a2a0354e7")
+	)
+	(global_label "CTRL_CS_N_RF"
+		(shape bidirectional)
+		(at 163.83 251.46 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ffb2dfcd-2d9f-59c1-844f-9402c67174a0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 251.46) (xy 176.53 251.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6a4207be-aa8b-5536-8547-37b3cf79cce4")
+	)
+	(global_label "CS_N_RF"
+		(shape bidirectional)
+		(at 176.53 251.46 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "41798b20-0cb8-5f8b-b7b6-8b7d7392e9cb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 170.18 251.46 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dc19f13c-1d35-57b5-8104-221b452e5215")
+		(property "Reference" "R28"
+			(at 172.72 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "0R"
+			(at 172.72 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 172.72 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3.3 V bridge across the CS_N_RF translator footprint"
+			(at 172.72 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C21189"
+			(at 172.72 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "11a7f321-24e5-5acc-9168-f01ed20b0bac")
+		)
+		(pin "2"
+			(uuid "d3493199-aa93-58d6-8367-1ee117470d70")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "R28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 257.81) (xy 257.81 257.81)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "babf9446-6b78-516f-b438-0d5f8f60992b")
+	)
+	(global_label "CS_N_RF"
+		(shape bidirectional)
+		(at 257.81 257.81 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "92ebb888-7546-5acb-ba16-ffef59cb9919")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 257.81) (xy 270.51 257.81)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "01563cc4-c124-5412-b6f3-c47e37e10b93")
+	)
+	(global_label "DVDD"
+		(shape bidirectional)
+		(at 270.51 257.81 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "502c5c61-529d-5016-8883-602c854d2377")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 257.81 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "58332150-1594-502a-99d9-175ae6b7d65a")
+		(property "Reference" "R29"
+			(at 266.7 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "10k"
+			(at 266.7 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Safe-default pull-up CS_N_RF"
+			(at 266.7 264.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 266.7 265.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "2b64ab54-aea0-5d3e-88b0-c969f7d33db3")
+		)
+		(pin "2"
+			(uuid "eef007b3-c9fe-52fa-aed4-b5a4d3af8be5")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "R29")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 259.08) (xy 163.83 259.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0634214f-c8b9-588d-a543-e75614942bff")
+	)
+	(global_label "CS_N_RF"
+		(shape bidirectional)
+		(at 163.83 259.08 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "15a7cbb7-8ed2-59f1-b5a7-94627378d621")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 259.08) (xy 176.53 259.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "30584037-48cf-5862-bbc4-3202f694df00")
+	)
+	(global_label "CS_N_RF_H"
+		(shape bidirectional)
+		(at 176.53 259.08 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "b0f3cb59-59a6-59c0-8162-e81040134ecd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 170.18 259.08 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1214eb07-1a42-53c5-8ef4-f911f96081e5")
+		(property "Reference" "R30"
+			(at 172.72 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "100R"
+			(at 172.72 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 172.72 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 264.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Series resistor CS_N_RF to header"
+			(at 172.72 265.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C22775"
+			(at 172.72 266.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "701a24fc-b028-5432-8aa5-f14c86bb0d99")
+		)
+		(pin "2"
+			(uuid "d35d7c55-83b2-5e69-937b-00790aada946")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "R30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 265.43) (xy 257.81 265.43)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "52bc09ee-59b5-590a-8bb0-c26846a60375")
+	)
+	(global_label "CS_N_RF_H"
+		(shape bidirectional)
+		(at 257.81 265.43 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a06393d6-e2a5-5b5e-bdbc-08be9cd5fd37")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 265.43) (xy 270.51 265.43)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2ceafdd5-95fc-58b1-9124-479e8e783631")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 270.51 265.43 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "f4d73410-d68a-5249-98c5-9ca7a3ac2f35")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_TVS")
+		(at 264.16 265.43 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "750949d7-0126-59c8-ba2d-89393356c123")
+		(property "Reference" "D12"
+			(at 266.7 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "PESD5V0S1BA"
+			(at 266.7 265.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+			(at 266.7 267.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 269.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "Bidirectional low-capacitance ESD protection diode"
+			(at 266.7 270.51 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "ESD protection CS_N_RF where the line leaves the board"
+			(at 266.7 271.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 266.7 273.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "c50e5999-d23a-5f0c-8f5e-ea3a0d19e870")
+		)
+		(pin "2"
+			(uuid "f23ee68b-e0a5-5cd8-9c8c-7dafad6787a6")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "D12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "BUSY_AF: die drives the controller."
+		(exclude_from_sim no)
+		(at 132.08 266.7 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "2c6dc0c8-9647-53c6-9be7-6f0371238738")
+	)
+	(wire
+		(pts
+			(xy 68.58 267.97) (xy 66.04 267.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cea6bef0-e98e-5cef-9681-010fdd1d8f73")
+	)
+	(global_label "3V3"
+		(shape bidirectional)
+		(at 66.04 267.97 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "29eded40-c394-5ee6-9e1f-7a7c3064d1b1")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 68.58 273.05) (xy 66.04 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d17d0414-9ec0-5f65-a8a1-d1a34a7cfe8c")
+	)
+	(global_label "CTRL_BUSY_AF"
+		(shape bidirectional)
+		(at 66.04 273.05 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a77cf14f-5ad4-52ae-9265-8853efd1db19")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 68.58 278.13) (xy 66.04 278.13)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ce7dfb3f-559f-5829-af93-d2e7ca9c04ec")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 66.04 278.13 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "96e756bc-a0ba-5f21-b336-056c6544c4d4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 83.82 267.97) (xy 86.36 267.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "db32fc57-bd59-549e-bbd5-0229f1774933")
+	)
+	(global_label "DVDD"
+		(shape bidirectional)
+		(at 86.36 267.97 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ef42af53-86d5-56a8-b746-44fb7cef866f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 83.82 273.05) (xy 86.36 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "002fdc91-7cc1-59f4-8551-7653a039082f")
+	)
+	(global_label "BUSY_AF"
+		(shape bidirectional)
+		(at 86.36 273.05 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d2dcd078-1c50-5b79-9547-7991ce0ce684")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 83.82 278.13) (xy 86.36 278.13)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a1f43510-5c19-553d-abfa-4a7fe047cd2a")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 86.36 278.13 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "356fa18f-c561-53b9-8b8c-6d3906e35a4d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:SN74LVC1T45")
+		(at 76.2 273.05 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp yes)
+		(fields_autoplaced yes)
+		(uuid "8c0d2978-f467-5e0d-9cf6-f6c76147afc6")
+		(property "Reference" "U22"
+			(at 78.74 270.51 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "SN74LVC1T45"
+			(at 78.74 273.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+			(at 78.74 275.59 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf"
+			(at 78.74 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V"
+			(at 78.74 278.13 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "BUSY_AF level-translator footprint, not fitted while the die I/O supply is 3.3 V"
+			(at 78.74 279.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C7843"
+			(at 78.74 280.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "f73a6f41-0cf1-5e8d-906f-26f6d19adca8")
+		)
+		(pin "3"
+			(uuid "823060c1-d85e-53d0-bd4b-95a0f441e262")
+		)
+		(pin "5"
+			(uuid "18fb6c4c-8a58-58a8-ae84-6311a9c6327f")
+		)
+		(pin "6"
+			(uuid "4d8db860-e94e-5ce2-abce-74460ed527bc")
+		)
+		(pin "4"
+			(uuid "f39286d6-5c6e-5686-9358-5d5bd1cc3cb6")
+		)
+		(pin "2"
+			(uuid "c9f1c33d-ba2a-534e-aad9-c0ccfb69b2e9")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "U22")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 273.05) (xy 163.83 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "17bb7db8-83d5-5ee7-afdd-148dc1ff3562")
+	)
+	(global_label "CTRL_BUSY_AF"
+		(shape bidirectional)
+		(at 163.83 273.05 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "18d66daf-ab63-5c28-ab56-fde4384eb9a7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 273.05) (xy 176.53 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "de38150c-fcb8-5fa9-9310-f140b3429e14")
+	)
+	(global_label "BUSY_AF"
+		(shape bidirectional)
+		(at 176.53 273.05 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "84832960-74c9-5af4-9187-76e2e1d7b0ff")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 170.18 273.05 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "3c8a2277-b292-5025-b180-c390287a0f8c")
+		(property "Reference" "R31"
+			(at 172.72 270.51 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "0R"
+			(at 172.72 273.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 172.72 275.59 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 278.13 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3.3 V bridge across the BUSY_AF translator footprint"
+			(at 172.72 279.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C21189"
+			(at 172.72 280.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "351e225e-3463-571e-8a6a-8ba07909ed94")
+		)
+		(pin "2"
+			(uuid "56b52fec-5f4d-5bb1-ae7c-adf27a2b508a")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "R31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 274.32) (xy 257.81 274.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0df12a6c-2ef0-5708-8276-905e679236d8")
+	)
+	(global_label "BUSY_AF"
+		(shape bidirectional)
+		(at 257.81 274.32 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "33afe138-d064-5b2d-b625-89e47513f1dd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 274.32) (xy 270.51 274.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f923d433-c928-5505-96b5-cd7bb7fbe11b")
+	)
+	(global_label "BUSY_AF_H"
+		(shape bidirectional)
+		(at 270.51 274.32 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "f2ea7be3-bef5-511d-8809-4ddb9f00560b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 274.32 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "da32d6fc-6ff5-5fdf-bb91-8568b1d8121f")
+		(property "Reference" "R32"
+			(at 266.7 271.78 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "100R"
+			(at 266.7 274.32 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 276.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 278.13 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 279.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Series resistor BUSY_AF to header"
+			(at 266.7 280.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C22775"
+			(at 266.7 281.94 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "3122c6f2-e2fd-50f8-995d-9c23ecb3193e")
+		)
+		(pin "2"
+			(uuid "374a3046-e000-55b4-b109-c692b2c9f61c")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "R32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 280.67) (xy 163.83 280.67)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b428d7d-d752-5c8b-9e0c-0b90354db3c0")
+	)
+	(global_label "BUSY_AF_H"
+		(shape bidirectional)
+		(at 163.83 280.67 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bf811695-c0a4-5536-b030-af3a9d1abb36")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 280.67) (xy 176.53 280.67)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ed91c968-687f-5405-a7b1-c36c45650ef3")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 176.53 280.67 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "6113cdc3-4cea-53fa-9611-9cf064575312")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_TVS")
+		(at 170.18 280.67 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "a2947f21-cc13-5e73-a485-50d7b99de7f2")
+		(property "Reference" "D13"
+			(at 172.72 278.13 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "PESD5V0S1BA"
+			(at 172.72 280.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+			(at 172.72 283.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 284.48 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "Bidirectional low-capacitance ESD protection diode"
+			(at 172.72 285.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "ESD protection BUSY_AF where the line leaves the board"
+			(at 172.72 287.02 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 172.72 288.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "9f5f3973-4fcd-5327-9cc4-25d12332f5f0")
+		)
+		(pin "2"
+			(uuid "01d6e107-4899-5905-865f-d576a3f7b935")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/87be8710-dea7-5173-be4c-6042ba326140"
+					(reference "D13")
 					(unit 1)
 				)
 			)

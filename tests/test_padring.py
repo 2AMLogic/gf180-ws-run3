@@ -150,9 +150,25 @@ class PadringRtlAndTableTest(unittest.TestCase):
             row = self.by_instance[inst]
             self.assertIn(row["voltage_class"], {"analog", "low_current_sense"}, inst)
 
+        # Twelve A.0 spare bidir slots are retyped to analog in the shared two-slot 64-signal pad table (A.4 / B.0)
+        two_slot_analog_nets = {
+            "ADC_VBIAS",
+            "ADC_IN",
+            "PUMP_PGOOD",
+            "LEG_VDD",
+            "VDDL",
+            "VSS_ANALOG",
+            "BLG_III",
+            "PLG_III",
+            "BLG_II",
+            "PLG_II",
+            "BLG_I_MON",
+            "PLG_I",
+        }
         for inst, _ in bidir_insts:
             row = self.by_instance[inst]
-            self.assertEqual(row["voltage_class"], "digital", inst)
+            expected_cls = "analog" if row["net"] in two_slot_analog_nets else "digital"
+            self.assertEqual(row["voltage_class"], expected_cls, inst)
 
     def test_chip_core_wires_a0_digital_spine_without_template_srams(self):
         core_text = CHIP_CORE.read_text(encoding="utf-8")
