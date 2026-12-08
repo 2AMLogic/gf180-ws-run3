@@ -21,6 +21,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -30,6 +31,119 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
 UPSTREAM_COMMIT = "f922db2b06949c8dde3056275f583c9ae49aa8c7"
 MACRO_SIZE_UM = (3048.000, 1000.000)
+
+NORTH_KELVIN_PINS = {"F1", "S1", "F2", "S2", "F3", "S3", "F4", "S4", "GUARD"}
+SOUTH_DIGITAL_PINS = {
+    *(f"ADDR[{i}]" for i in range(10)),
+    "CLK",
+    "RST_N",
+    "MEAS_EN",
+    "RO_EN",
+    "RO_READ",
+    "RO_OUT",
+    "READY",
+}
+
+
+def extract_pin_antenna_lines(ly: db.Layout, top: db.Cell, raw_lef_body: str, active_pins: set[str]) -> dict[str, list[str]]:
+    """Extract foundry-rule-exact per-layer LEF 5.7 antenna attributes from GDS for digital pins."""
+    dbu = ly.dbu
+
+    def reg(layer: int, dt: int) -> db.Region:
+        li = ly.find_layer(layer, dt)
+        return db.Region() if (li is None or li < 0) else db.Region(top.begin_shapes_rec(li)).merged()
+
+    comp, nwell = reg(22, 0), reg(21, 0)
+    poly2, nplus, pplus, res_mk, contact = reg(30, 0), reg(32, 0), reg(31, 0), reg(110, 5), reg(33, 0)
+    metals = {1: reg(34, 0), 2: reg(36, 0), 3: reg(42, 0), 4: reg(46, 0), 5: reg(81, 0)}
+    vias = {1: reg(35, 0), 2: reg(38, 0), 3: reg(40, 0), 4: reg(41, 0)}
+
+    tgate = (poly2 & comp) - res_mk
+    n_diode = ((comp & nplus) - poly2) - nwell
+    p_diode = ((comp & pplus) - poly2) & nwell
+
+    def trace_level(seed_reg: db.Region, seed_lvl: int, max_lvl: int) -> tuple[float, float, float, float]:
+        cur_m = {lvl: db.Region() for lvl in range(1, 6)}
+        cur_v = {lvl: db.Region() for lvl in range(1, 5)}
+        cur_con = db.Region()
+        cur_poly = db.Region()
+        cur_m[seed_lvl] = metals[seed_lvl].interacting(seed_reg)
+        changed = True
+        while changed:
+            changed = False
+            for lo in range(1, max_lvl):
+                hi = lo + 1
+                if not cur_m[lo].is_empty():
+                    vh = vias[lo].interacting(cur_m[lo])
+                    if vh.count() > cur_v[lo].count():
+                        cur_v[lo] = vh
+                        changed = True
+                    mh = metals[hi].interacting(cur_v[lo])
+                    if mh.count() > cur_m[hi].count():
+                        cur_m[hi] = (cur_m[hi] + mh).merged()
+                        changed = True
+                if not cur_m[hi].is_empty():
+                    vh = vias[lo].interacting(cur_m[hi])
+                    if vh.count() > cur_v[lo].count():
+                        cur_v[lo] = vh
+                        changed = True
+                    ml = metals[lo].interacting(cur_v[lo])
+                    if ml.count() > cur_m[lo].count():
+                        cur_m[lo] = (cur_m[lo] + ml).merged()
+                        changed = True
+            if not cur_m[1].is_empty():
+                ch = contact.interacting(cur_m[1])
+                if ch.count() > cur_con.count():
+                    cur_con = ch
+                    changed = True
+                ph = poly2.interacting(cur_con)
+                if ph.count() > cur_poly.count():
+                    cur_poly = (cur_poly + ph).merged()
+                    changed = True
+                ch2 = contact.interacting(cur_poly)
+                if ch2.count() > cur_con.count():
+                    cur_con = ch2
+                    m1h = metals[1].interacting(cur_con)
+                    if m1h.count() > cur_m[1].count():
+                        cur_m[1] = (cur_m[1] + m1h).merged()
+                    changed = True
+        g_area = tgate.interacting(cur_poly).area() * (dbu ** 2)
+        d_area = (n_diode.interacting(cur_con).area() + p_diode.interacting(cur_con).area()) * (dbu ** 2)
+        thick = 1.19 if max_lvl == 5 else 0.54
+        m_side = sum(p.perimeter() for p in cur_m[max_lvl].each()) * dbu * thick
+        v_cut = (vias[max_lvl].interacting(cur_m[max_lvl]).area() * (dbu ** 2)) if max_lvl in vias else 0.0
+        return g_area, d_area, m_side, v_cut
+
+    out: dict[str, list[str]] = {}
+    for m in re.finditer(r"  PIN (\S+)\n(.*?)  END \1\n", raw_lef_body, flags=re.DOTALL):
+        pname, body = m.group(1), m.group(2)
+        if pname not in active_pins:
+            continue
+        lm = re.search(r"LAYER\s+Metal(\d)", body)
+        rm = re.search(r"RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)", body)
+        if not lm or not rm:
+            raise RuntimeError(f"Could not parse Metal layer/RECT for pin {pname}")
+        p_lvl = int(lm.group(1))
+        x0, y0, x1, y1 = (round(float(v) / dbu) for v in rm.groups())
+        seed = db.Region(db.Box(x0, y0, x1, y1))
+
+        lines: list[str] = []
+        prev_g = 0.0
+        prev_d = 0.0
+        for lvl in range(p_lvl, 6):
+            ga, da, m_side, v_cut = trace_level(seed, p_lvl, lvl)
+            if m_side > 1e-6:
+                lines.append(f"    ANTENNAPARTIALMETALSIDEAREA {m_side:.6f} LAYER Metal{lvl} ;")
+            if v_cut > 1e-6:
+                lines.append(f"    ANTENNAPARTIALCUTAREA {v_cut:.6f} LAYER Via{lvl} ;")
+            if ga > 1e-6 and abs(ga - prev_g) > 1e-6:
+                lines.append(f"    ANTENNAGATEAREA {ga:.6f} LAYER Metal{lvl} ;")
+                prev_g = ga
+            if da > 1e-6 and abs(da - prev_d) > 1e-6:
+                lines.append(f"    ANTENNADIFFAREA {da:.6f} LAYER Metal{lvl} ;")
+                prev_d = da
+        out[pname] = lines
+    return out
 
 UPSTREAM_SHA256 = {
     "cryo_char_block.gds": "f1709825e65f17763143af12c5466fc277c29f416ef2626bbf073dbb9820043a",
@@ -100,9 +214,35 @@ def main() -> None:
 
     raw_lef_text = raw_bytes["cryo_char_block.lef"].decode("utf-8")
     idx = raw_lef_text.index("MACRO cryo_char_block")
+    lef_body = raw_lef_text[idx:]
+    ant_by_pin = extract_pin_antenna_lines(ly, top, lef_body, SOUTH_DIGITAL_PINS)
+    if set(ant_by_pin.keys()) != SOUTH_DIGITAL_PINS:
+        raise RuntimeError(f"Expected antenna extraction for 17 South digital pins, got {sorted(ant_by_pin.keys())}")
+
+    def inject_antenna(match: re.Match[str]) -> str:
+        pname, pbody = match.group(1), match.group(2)
+        if pname in NORTH_KELVIN_PINS:
+            if "ANTENNA" in pbody:
+                raise RuntimeError(f"Forbidden ANTENNA attribute on North Kelvin pin {pname}")
+            return match.group(0)
+        if pname not in ant_by_pin:
+            return match.group(0)
+        plines = [l for l in pbody.splitlines() if "ANTENNA" not in l]
+        use_idx = next((i for i, l in enumerate(plines) if "USE SIGNAL" in l), 0)
+        for offset, aline in enumerate(ant_by_pin[pname], 1):
+            plines.insert(use_idx + offset, aline)
+        return f"  PIN {pname}\n" + "\n".join(plines) + f"\n  END {pname}\n"
+
+    patched_lef_body = re.sub(r"  PIN (\S+)\n(.*?)  END \1\n", inject_antenna, lef_body, flags=re.DOTALL)
+    # Final safety guard: verify zero ANTENNA lines on the 9 North Kelvin fA measurement pins
+    for kpin in NORTH_KELVIN_PINS:
+        km = re.search(rf"  PIN {re.escape(kpin)}\n(.*?)  END {re.escape(kpin)}\n", patched_lef_body, flags=re.DOTALL)
+        if km and "ANTENNA" in km.group(1):
+            raise RuntimeError(f"Safety check failed: ANTENNA found on North Kelvin pin {kpin}")
+
     lef_header = 'VERSION 5.7 ;\n  NOWIREEXTENSIONATPIN ON ;\n  DIVIDERCHAR "/" ;\n  BUSBITCHARS "[]" ;\n'
     lef_out = out_dir / "lef" / "cryo_char_block.lef"
-    lef_out.write_text(lef_header + raw_lef_text[idx:], encoding="utf-8")
+    lef_out.write_text(lef_header + patched_lef_body, encoding="utf-8")
 
     lib_out = out_dir / "lib" / "cryo_char_block.lib"
     vh_out = out_dir / "vh" / "cryo_char_block.v"

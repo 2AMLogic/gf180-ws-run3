@@ -2,7 +2,7 @@
   "macro": "rf_char_block",
   "companion_rtl": "src/rf_sel_reg.sv",
   "upstream_repo": "https://github.com/2AMLogic/gf180-rf-char",
-  "upstream_commit": "8e2a93c4c7eab7ff29853cd190544c00a7ca9f1a",
+  "upstream_commit": "0e4ad0fe10452f06cb96d6364e525239324aea8d",
   "upstream_pr": 16,
   "upstream_inputs": {
     "layout/rf_char_mvp/build/rf_char_block.gds": "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
@@ -24,11 +24,11 @@
   "gds_subcell_prefix": "rf_char_block__",
   "generated_outputs_sha256": {
     "gds/rf_char_block.gds": "539d0ca67d77708ab9efb69e4b2e5cbdc68d10669057afdbd329b35e2fcb28ab",
-    "lef/rf_char_block.lef": "bf729503a4101fe86bcd9ede51cebfe173fb8a931f6f4dc40d6f43b7f31571fb",
+    "lef/rf_char_block.lef": "4085c41f3f3c15f1a7b7ee31f5498b52136c34b10944fe6f3e3ab30ed6aeed88",
     "lib/rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
     "vh/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "vh/rf_char_block__pp.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "vh/rf_char_block_behav.v": "3cb810fef76d28b5531ebfa3f351284bfc7bb520705d32fc06762a802b836197",
+    "vh/rf_char_block_behav.v": "f2e850461aca7028b1c1b3772efe70d82225f28d06cc4f4f7844bce2a149e63f",
     "spice/rf_char_block.spice": "b9998653dc1b698a9f5d8c45b0b2dfbefe4a80ce0141709ec23151593a82db6a",
     "../../src/rf_sel_reg.sv": "4eaaa9b0abe1cf5b1988111a5c3df99b69e5902cdc9fba2d2dc93ad6cf1c81f2"
   }
