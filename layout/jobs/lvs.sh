@@ -77,8 +77,8 @@ if [ -n "$def_file" ] && [ ! -s "$def_file" ]; then
 	exit 2
 fi
 
-precheck=layout/vendor/precheck
-pdk_root="$PWD/$precheck/gf180mcu"
+precheck="$PWD/layout/vendor/precheck"
+pdk_root="$precheck/gf180mcu"
 pdk_name="$(ws_pin wafer_space.pdk.name)"
 top="$(ws_pin die.top)"
 slot="$(ws_pin die.slot)"
