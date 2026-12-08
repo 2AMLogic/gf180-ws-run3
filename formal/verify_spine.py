@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Dual-layer formal verification runner for Release A.0 & A.1 digital spine RTL.
+"""Dual-layer formal verification runner for Release A.0, A.1 & A.2 digital spine RTL.
 
 Layer A — Direct SystemVerilog RTL verification via Yosys + Z3 (`formal/smt/`):
-  Synthesizes Release A.0 (`src/cbcm_drive.sv`, `src/sel_reg.sv`,
-  `src/spi_reg_bridge.sv`, `src/freq_counter.sv`, `src/chip_core.sv`) and
-  Release A.1 (`formal/rtl_a1/current_adc_ctrl.sv`,
-  `formal/rtl_a1/current_adc_aux_regs.sv`, `formal/rtl_a1/rf_sel_reg.sv`) into
-  SMT-LIB2 transition systems and proves 48 unbounded k-induction, CDC,
-  pulse-to-count, ranking-function liveness, shadow non-interference, and
-  RTL-to-Lean symbolic equivalence properties with Z3.
+  Synthesizes Release A.0, Release A.1, and full 6-block Release A.2 RTL
+  (`src/*.sv`, `formal/rtl_a0/*.sv`, `formal/rtl_a1/*.sv`, `formal/rtl_a2/*.sv`)
+  into SMT-LIB2 transition systems and proves 89 unbounded k-induction, dual-edge
+  glitch-free gating, 1,024-address / 306-cut-path mutual exclusion, 256-code
+  RF DUT/oscillator one-hot gating, 5-select SPI_MISO non-interference, 5-region
+  CS_N_AUX register orthogonality, and RTL-to-Lean symbolic equivalence properties.
 
 Layer B — Machine-checked unbounded Lean 4 proofs (`formal/SpineProofs.lean`):
-  Verifies 57 machine-checked theorems in Lean 4 with zero `sorry` or custom
-  axioms across all 5 hardware subsystems, and cross-checks runtime execution
-  vectors emitted by Lean's compiled transition functions.
+  Verifies 80 machine-checked theorems in Lean 4 with zero `sorry` or custom
+  axioms across all 10 hardware verification namespaces, and cross-checks runtime
+  execution vectors emitted by Lean's compiled transition functions.
 
 A.1 Defect Audit & Patch Closure + Negative Controls:
-  1. Confirms Z3 `sat` counterexamples on unpatched A.1 RTL hazards (unsynchronized
-     comparator multi-fanout split in `current_adc_ctrl.sv`, and write-frame MISO
-     leak + CS-fall stale-MISO glitch in `rf_sel_reg.sv`), then verifies in-memory
+  1. Confirms Z3 `sat` counterexamples on unpatched A.1 RTL hazards, then verifies
      minimal RTL patches close all counterexamples to `unsat`.
-  2. Injects 8 classes of deliberate hardware bugs into temporary RTL copies and
+  2. Injects 14 classes of deliberate hardware bugs into temporary RTL copies and
      verifies Z3 catches each (`sat`) and `--inject-fault` exits non-zero.
 """
 
@@ -43,6 +40,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "src"
 FORMAL_DIR = REPO_ROOT / "formal"
 RTL_A1_DIR = FORMAL_DIR / "rtl_a1"
+RTL_A2_DIR = FORMAL_DIR / "rtl_a2"
 SMT_DIR = FORMAL_DIR / "smt"
 LEAN_FILE = FORMAL_DIR / "SpineProofs.lean"
 
@@ -108,6 +106,31 @@ EXPECTED_LEAN_THEOREMS: tuple[str, ...] = (
     # Section 6: eFuse SPI bridge unlock interlock & A.1 5-way MISO arbitration
     "efuse_prog_unlock_interlock_and_mutex",
     "chipCoreA1_5way_miso_arbitration_safe",
+    # Section 7: Release A.2 Current-ADC DR-0005 (mid-conversion restart, R2_HEADSTART=3, negedge gate)
+    "adcDr0005_reset_inv",
+    "adcDr0005_step_preserves_inv",
+    "adcDr0005_reachable_inv",
+    "adcDr0005_busy_exact_and_reset_closes_rst_sw",
+    "adcDr0005_mid_conversion_start_rise_clean_restart",
+    "adcDr0005_r2_headstart_3_latency_compensation",
+    "adcDr0005_pulse_to_count_and_32768_saturation_after_restarts",
+    "adcDr0005_ranking_strictly_decreases_no_deadlock",
+    # Section 8: Release A.2 cryo_char_ctrl (1,024-addr mutual exclusion, 306 CUT_PATHS, RO_READ)
+    "cryo_reset_inv",
+    "cryo_step_preserves_inv",
+    "cryo_reachable_inv",
+    "cryo_1024_addr_onehot_mutual_exclusion",
+    "cryo_306_cut_and_unpopulated_codes_zero_ready_and_switches",
+    "cryo_addr_change_forces_break_before_make_blank_cycle",
+    "cryo_decision_0005_ro_read_and_ring_enable_gating",
+    # Section 9: Release A.2 rf_char_block v2 256-code DUT & 32-oscillator one-hot gating
+    "rfV2_256code_dut_pairwise_mutex_and_cal_isolation",
+    "rfV2_256code_osc32_onehot_and_enable_gating",
+    "rfV2_osc_mux32_channel_non_interference",
+    # Section 10: Full 6-block Release A.2 spine composition (5-CS MISO, 5-region AUX, RO_OUT/READY)
+    "a2ChipCore_5way_miso_noninterference_and_tristate",
+    "a2Aux_5region_decode_and_write_orthogonality",
+    "a2ChipCore_ro_out_mux_and_ready_busy_af_isolation",
 )
 
 
@@ -301,6 +324,97 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
         ),
         verilog_defines=("SLOT_1X1",),
     ),
+    SmtSuite(
+        name="current_adc_ctrl_dr0005",
+        top="current_adc_ctrl",
+        base_dir=RTL_A2_DIR,
+        sources=("current_adc_ctrl.sv",),
+        lowering="clk2fflogic",
+        proof_file="current_adc_ctrl_dr0005_proofs.smt2",
+        expected_checks=(
+            "adc_dr0005_async_reset_forces_rst_sw_and_silence",
+            "adc_dr0005_busy_exact_and_dual_edge_inductive",
+            "adc_dr0005_mid_conversion_start_rise_clean_restart",
+            "adc_dr0005_r2_headstart_3_and_negedge_glitch_free_fout",
+            "adc_dr0005_exact_pulse_to_count_and_32768_saturation",
+            "adc_dr0005_2ff_comp_sync_zero_metastability_fanout",
+            "adc_dr0005_strict_ranking_and_rtl_lean_equiv",
+        ),
+    ),
+    SmtSuite(
+        name="current_adc_aux_regs_a2",
+        top="current_adc_aux_regs",
+        base_dir=RTL_A2_DIR,
+        sources=("current_adc_ctrl.sv", "current_adc_aux_regs.sv"),
+        lowering="clk2fflogic",
+        proof_file="current_adc_aux_regs_a2_proofs.smt2",
+        expected_checks=(
+            "adc_aux_a2_async_reset_defaults",
+            "adc_aux_a2_register_map_2ff_status_and_id_c1",
+            "adc_aux_a2_self_clearing_start_and_range_latch",
+            "adc_aux_a2_busy_write_lockout_protects_conversion",
+        ),
+    ),
+    SmtSuite(
+        name="cryo_char_ctrl",
+        top="cryo_char_ctrl",
+        base_dir=RTL_A2_DIR,
+        sources=("cryo_char_ctrl.sv",),
+        lowering="clk2fflogic",
+        proof_file="cryo_char_ctrl_proofs.smt2",
+        expected_checks=(
+            "cryo_async_clear_and_complementary_tgates",
+            "cryo_1024_addr_mutual_exclusion_and_blank_before_make",
+            "cryo_306_cut_and_unpopulated_codes_zero_ready_and_switches",
+            "cryo_decision_0005_ro_read_and_ring_enable_gating",
+            "cryo_rtl_matches_lean_spec",
+        ),
+    ),
+    SmtSuite(
+        name="rf_dut_osc_decoder_v2",
+        top="rf_sel_decoder_v2_top",
+        base_dir=RTL_A2_DIR,
+        sources=("../../src/rf_sel_reg.sv", "rf_dut_osc_decoder_v2.sv"),
+        lowering="clk2fflogic",
+        proof_file="rf_dut_osc_decoder_v2_proofs.smt2",
+        expected_checks=(
+            "rf_v2_256code_dut_onehot_and_cal_mutex",
+            "rf_v2_256code_osc32_onehot_and_enable_gating",
+            "rf_v2_osc_mux32_forwards_only_enabled_channel",
+            "rf_v2_integrated_spi_to_256code_decoder_safety",
+        ),
+    ),
+    SmtSuite(
+        name="chip_core_a2",
+        top="chip_core",
+        base_dir=RTL_A2_DIR,
+        sources=(
+            "../../src/sel_reg.sv",
+            "../../src/spi_reg_bridge.sv",
+            "../../src/cbcm_drive.sv",
+            "../../src/freq_counter.sv",
+            "../../src/efuse_spi_bridge.sv",
+            "../../src/rf_sel_reg.sv",
+            "current_adc_ctrl.sv",
+            "current_adc_aux_regs.sv",
+            "cryo_char_ctrl.sv",
+            "a2_macro_models.sv",
+            "chip_core_a2.sv",
+        ),
+        lowering="clk2fflogic",
+        proof_file="chip_core_a2_proofs.smt2",
+        expected_checks=(
+            "a2_core_pad_controls_iddq_safe",
+            "a2_core_5way_miso_arbitration_and_all_high_tristate",
+            "a2_core_5select_simultaneous_spi_non_interference",
+            "a2_core_aux_5region_decode_partition_and_readback",
+            "a2_core_aux_5region_write_orthogonality",
+            "a2_core_freq_counter_all_active_osc_channels_wired",
+            "a2_core_ro_out_mux_and_ready_busy_af_isolation",
+            "a2_core_reset_safety_all_6_blocks",
+        ),
+        verilog_defines=("SLOT_1X1",),
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SmtSuite] = {s.name: s for s in SMT_SUITES}
@@ -408,6 +522,56 @@ FAULT_SPECS: dict[str, FaultSpec] = {
         mutated="&& !ctrl_busy && !soft_rst_q;",
         expected_failing_check="efuse_no_spurious_prog_en_interlock",
         description="Bypass CTRL.ARM gate allowing unarmed CMD write to pulse ctrl_prog_en",
+    ),
+    "adc_dr0005_mid_restart_broken": FaultSpec(
+        name="adc_dr0005_mid_restart_broken",
+        suite="current_adc_ctrl_dr0005",
+        base_dir=RTL_A2_DIR,
+        target_file="current_adc_ctrl.sv",
+        original="if (start_rise) begin",
+        mutated="if (start_rise && (state == ST_IDLE)) begin",
+        expected_failing_check="adc_dr0005_mid_conversion_start_rise_clean_restart",
+        description="Ignore mid-conversion start_rise while busy == 1 (violates DR-0005 restart)",
+    ),
+    "adc_dr0005_headstart_leak": FaultSpec(
+        name="adc_dr0005_headstart_leak",
+        suite="current_adc_ctrl_dr0005",
+        base_dir=RTL_A2_DIR,
+        target_file="current_adc_ctrl.sv",
+        original="r2_active_q    <= 1'b0;  // R2 pulses start after R2_HEADSTART cycles",
+        mutated="r2_active_q    <= range_r2;",
+        expected_failing_check="adc_dr0005_r2_headstart_3_and_negedge_glitch_free_fout",
+        description="Skip R2_HEADSTART = 3 integrator latency-cancellation window on R2",
+    ),
+    "cryo_cut_path_bypass": FaultSpec(
+        name="cryo_cut_path_bypass",
+        suite="cryo_char_ctrl",
+        base_dir=RTL_A2_DIR,
+        target_file="cryo_char_ctrl.sv",
+        original="wire       supported   = primary && (!replica || has_replica) && !CUT_PATHS[pending_addr];",
+        mutated="wire       supported   = primary && (!replica || has_replica);",
+        expected_failing_check="cryo_306_cut_and_unpopulated_codes_zero_ready_and_switches",
+        description="Bypass 306-code CUT_PATHS freeze mask so unpopulated paths assert READY & bank_enable",
+    ),
+    "rf_v2_cal_dut_short": FaultSpec(
+        name="rf_v2_cal_dut_short",
+        suite="rf_dut_osc_decoder_v2",
+        base_dir=RTL_A2_DIR,
+        target_file="rf_dut_osc_decoder_v2.sv",
+        original="wire dut_gate    = rst_n && meas_en && !cal_en;",
+        mutated="wire dut_gate    = rst_n && meas_en;",
+        expected_failing_check="rf_v2_256code_dut_onehot_and_cal_mutex",
+        description="Drive 256-code DUT switch simultaneously with cal_sw_en reference switch",
+    ),
+    "a2_aux_region_crosstalk": FaultSpec(
+        name="a2_aux_region_crosstalk",
+        suite="chip_core_a2",
+        base_dir=RTL_A2_DIR,
+        target_file="chip_core_a2.sv",
+        original=".we        (aux_we & adc_sel),",
+        mutated=".we        (aux_we),",
+        expected_failing_check="a2_core_aux_5region_write_orthogonality",
+        description="Omit adc_sel write-decode gate so non-0x30 CS_N_AUX writes corrupt current_adc_aux_regs",
     ),
 }
 
@@ -867,6 +1031,8 @@ def expected_reference_vectors() -> dict[str, str]:
         "SELREG": f"{0xA5}:0,{0xA5}:0,{0xA5}:{(0x1D << 8) | 0xA5}",
         "ADC": "0:1:0:5:5",
         "RFSEL": f"7:0,7:0,7:{0xA5}",
+        "ADC_DR0005": "2:0:0:1:4:4",
+        "CRYO": "0:1:1:0:0",
     }
 
 
@@ -999,7 +1165,7 @@ def verify_all(
         failed_checks.extend(bad)
         if not quiet:
             print(
-                f"[LAYER A | Yosys+Z3] {suite.name:20s}: "
+                f"[LAYER A | Yosys+Z3] {suite.name:24s}: "
                 f"{len(verdicts):2d}/{len(suite.expected_checks):2d} unbounded proofs UNSAT ({dt:.3f}s)"
             )
 
@@ -1009,9 +1175,9 @@ def verify_all(
 
     if not quiet:
         print(
-            f"[LAYER B | Lean 4  ] SpineProofs.lean    : "
+            f"[LAYER B | Lean 4  ] SpineProofs.lean        : "
             f"{len(theorems)} theorems checked (0 sorry, 0 custom axioms) + "
-            f"5-block vector cross-check OK ({lean_dt:.3f}s)"
+            f"7-block vector cross-check OK ({lean_dt:.3f}s)"
         )
         print(
             f"[A.1 FIX | PatchChk] {closed_hazards}/{closed_hazards} A.1 silicon hazards "
