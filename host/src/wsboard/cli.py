@@ -24,6 +24,11 @@ from .safety import (
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
 )
+from .sweeps import (
+    DutDescriptor,
+    GuardedDutSweepRunner,
+    default_silicon_dut_models,
+)
 from .transport import SerialTransport, TransportError
 
 
@@ -179,6 +184,124 @@ def build_parser() -> argparse.ArgumentParser:
         "--tsp-smu",
         metavar="HOST[:PORT]",
         help="Keithley 2602B/2636B TSP raw-socket address (default port 5025)",
+    )
+
+    sweep_list = commands.add_parser(
+        "sweep-list",
+        help="run hardware-timed 1D Kelvin or 2D MOSFET SMU list sweep with break-before-make safety",
+    )
+    sweep_list.add_argument(
+        "--simulate",
+        action="store_true",
+        help="run offline against deterministic simulated silicon / cal_cob models",
+    )
+    sweep_list.add_argument(
+        "--sim-slot",
+        choices=("slot_a", "slot_b", "cal_cob"),
+        default="slot_a",
+        help="simulated CS_N_AUX 0x23 slot signature in --simulate mode (default: slot_a)",
+    )
+    sweep_list.add_argument(
+        "--supply-addr",
+        "--scpi-supply",
+        dest="supply_addr",
+        metavar="HOST[:PORT]",
+        help="Keysight E36312A SCPI raw-socket address (default port 5025)",
+    )
+    sweep_list.add_argument(
+        "--smu-addr",
+        "--tsp-smu",
+        dest="smu_addr",
+        metavar="HOST[:PORT]",
+        help="Keithley 2602B/2636B or SCPI SMU raw-socket address (default port 5025)",
+    )
+    sweep_list.add_argument(
+        "--smu-dialect",
+        choices=("tsp", "scpi"),
+        default="tsp",
+        help="SMU wire dialect for live sweeps: 'tsp' (Keithley 2600B) or 'scpi' (SOUR:LIST:VOLT)",
+    )
+    sweep_list.add_argument("--dut-name", default="dut", help="DUT identifier in output metadata")
+    sweep_list.add_argument(
+        "--mux-addr",
+        type=_number,
+        default=1,
+        help="10-bit CS_N_SEL DUT mux address (0..1023, default: 1)",
+    )
+    sweep_list.add_argument(
+        "--voltage-domain",
+        choices=("03v3", "06v0", "hv"),
+        default="03v3",
+        help="DUT oxide voltage domain limit (03v3 <= 3.60 V, 06v0 <= 5.50 V)",
+    )
+    sweep_list.add_argument(
+        "--channel",
+        default="F1",
+        help="guarded sweep/force SMU channel (F1..F4, S1..S4; default: F1)",
+    )
+    sweep_list.add_argument(
+        "--gate-channel",
+        help="guarded gate step channel for 2D MOSFET sweeps (e.g. F3)",
+    )
+    sweep_list.add_argument(
+        "--return-channel",
+        help="optional guarded 0 V return channel (e.g. F3 for 4-wire Kelvin)",
+    )
+    sweep_list.add_argument(
+        "--four-wire",
+        action="store_true",
+        help="enable 4-wire remote Kelvin sense on the sweep channel",
+    )
+    sweep_list.add_argument(
+        "--voltages",
+        help="comma-separated sweep voltages in V (overrides --v-start/--v-stop/--v-points)",
+    )
+    sweep_list.add_argument("--v-start", type=float, default=0.0, help="linear sweep start V")
+    sweep_list.add_argument("--v-stop", type=float, default=1.0, help="linear sweep stop V")
+    sweep_list.add_argument("--v-points", type=int, default=11, help="linear sweep point count")
+    sweep_list.add_argument(
+        "--gate-voltages",
+        help="comma-separated gate step voltages in V for 2D MOSFET sweeps",
+    )
+    sweep_list.add_argument(
+        "--current-limit-ma",
+        type=float,
+        default=5.0,
+        help="sweep channel current compliance in mA (default: 5.0)",
+    )
+    sweep_list.add_argument(
+        "--gate-limit-ua",
+        type=float,
+        default=100.0,
+        help="gate step channel current compliance in uA for 2D sweeps (default: 100.0)",
+    )
+    sweep_list.add_argument("--nplc", type=float, default=1.0, help="aperture integration NPLC")
+    sweep_list.add_argument(
+        "--settling-ms",
+        type=float,
+        default=1.0,
+        help="per-step hardware settling delay in ms (default: 1.0)",
+    )
+    sweep_list.add_argument(
+        "--deembed",
+        action="store_true",
+        help="capture code 510 (Open + F95) and code 511 (Short) before sweeping DUT",
+    )
+    sweep_list.add_argument(
+        "--no-quiet-digital",
+        action="store_true",
+        help="leave die CLK running during sweep instead of quiet-substrate 0 Hz freeze",
+    )
+    sweep_list.add_argument(
+        "--format",
+        choices=("json", "csv"),
+        default="json",
+        help="dataset output format (default: json)",
+    )
+    sweep_list.add_argument(
+        "--output",
+        type=Path,
+        help="optional file path to write the JSON/CSV sweep dataset",
     )
     return parser
 
@@ -394,6 +517,164 @@ def _qualify_fixture(board: Board, args: argparse.Namespace) -> str:
     return rendered
 
 
+def _parse_voltage_list(
+    csv_text: str | None, *, start: float = 0.0, stop: float = 1.0, points: int = 11
+) -> list[float]:
+    if csv_text is not None:
+        vals = [float(tok.strip()) for tok in csv_text.split(",") if tok.strip()]
+        if not vals:
+            raise ValueError("voltage list cannot be empty")
+        return vals
+    if points <= 0:
+        raise ValueError(f"--v-points must be >= 1, got {points}")
+    if points == 1:
+        return [float(start)]
+    step = (stop - start) / (points - 1)
+    return [round(start + i * step, 9) for i in range(points)]
+
+
+def _sweep_list(board: Board, args: argparse.Namespace) -> str:
+    supply_addr = getattr(args, "supply_addr", None)
+    smu_addr = getattr(args, "smu_addr", None)
+    if args.simulate and (supply_addr or smu_addr):
+        raise ValueError("do not combine --simulate with live --supply-addr / --smu-addr")
+    if bool(supply_addr) != bool(smu_addr):
+        raise ValueError(
+            "give both --supply-addr and --smu-addr for live instruments, or --simulate for offline mode"
+        )
+
+    if supply_addr and smu_addr:
+        bench: BenchInstrumentSuite = ScpiTspBenchAdapter.from_addresses(
+            supply_addr,
+            smu_addr,
+            smu_dialect=args.smu_dialect,
+            timeout=getattr(args, "timeout", 5.0),
+            current_monitor=lambda _rail: board.supplies().current_nanoamps * 1e-9,
+        )
+        if isinstance(board.transport, FirmwareSimTransport):
+            board.transport.hardware.inputs.setdefault("READY", True)
+        verify_readback = True
+    else:
+        slot_map = {"slot_a": 0xA0, "slot_b": 0xB0, "cal_cob": None}
+        sim_slot_id = slot_map[args.sim_slot]
+        sim_duts = default_silicon_dut_models() if sim_slot_id is not None else None
+        sim_bench = SimulatedCalCobBench(
+            silicon_slot_id=sim_slot_id,
+            dut_models=sim_duts,
+        )
+        if isinstance(board.transport, FirmwareSimTransport):
+            if sim_slot_id is not None:
+                sim_bench.attach_silicon_transport(
+                    board.transport, slot_id=sim_slot_id, dut_models=sim_duts
+                )
+            else:
+                sim_bench.attach_firmware_transport(board.transport)
+        bench = sim_bench
+        verify_readback = sim_slot_id is not None
+
+    voltages = _parse_voltage_list(
+        args.voltages, start=args.v_start, stop=args.v_stop, points=args.v_points
+    )
+    gate_voltages = (
+        _parse_voltage_list(args.gate_voltages)
+        if args.gate_voltages is not None
+        else None
+    )
+    if (args.gate_channel is not None) != (gate_voltages is not None):
+        raise ValueError("give both --gate-channel and --gate-voltages for a 2D MOSFET sweep")
+
+    dut = DutDescriptor(
+        name=args.dut_name,
+        mux_addr=args.mux_addr,
+        voltage_domain=args.voltage_domain,
+        force_channel=args.channel,
+        gate_channel=args.gate_channel,
+        return_channel=args.return_channel,
+        four_wire_sense=args.four_wire,
+    )
+
+    auto_powered = False
+    sequencer = ColdCobSafetySequencer(bench)
+    try:
+        if not board.power_on():
+            sequencer.safe_power_up(board)
+            auto_powered = True
+        else:
+            dvdd_v, _ = bench.read_supply_rail("DVDD")
+            if isinstance(bench, SimulatedCalCobBench) and dvdd_v < 2.7:
+                bench.set_supply_rail("DVDD", 3.3, 0.05, True)
+                bench.set_supply_rail("VDD", 3.3, 0.05, True)
+
+        runner = GuardedDutSweepRunner(
+            board,
+            bench,
+            quiet_digital=not args.no_quiet_digital,
+            verify_mux_readback=verify_readback,
+        )
+        ilim_a = args.current_limit_ma / 1000.0
+        ig_lim_a = args.gate_limit_ua * 1e-6
+        settle_s = args.settling_ms / 1000.0
+
+        open_cal = None
+        short_cal = None
+        if args.deembed:
+            open_cal = runner.capture_open_calibration(
+                voltages,
+                channel=dut.force_channel,
+                gate_channel=dut.gate_channel,
+                step_voltages_v=gate_voltages,
+                current_limit_a=min(ilim_a, 1.0e-3),
+                nplc=args.nplc,
+                settling_delay_s=settle_s,
+                four_wire_sense=dut.four_wire_sense,
+                return_channel=dut.return_channel,
+                voltage_domain=dut.voltage_domain,
+            )
+            short_cal = runner.capture_short_calibration(
+                channel=dut.force_channel,
+                current_limit_a=max(ilim_a, 2.0e-3),
+                nplc=args.nplc,
+                settling_delay_s=settle_s,
+                four_wire_sense=dut.four_wire_sense,
+                return_channel=dut.return_channel,
+            )
+
+        if gate_voltages is not None:
+            result = runner.sweep_2d(
+                dut,
+                step_voltages_v=gate_voltages,
+                sweep_voltages_v=voltages,
+                step_current_limit_a=ig_lim_a,
+                sweep_current_limit_a=ilim_a,
+                nplc=args.nplc,
+                settling_delay_s=settle_s,
+                open_cal=open_cal,
+                short_cal=short_cal,
+            )
+        else:
+            result = runner.sweep_1d(
+                dut,
+                voltages,
+                current_limit_a=ilim_a,
+                nplc=args.nplc,
+                settling_delay_s=settle_s,
+                open_cal=open_cal,
+                short_cal=short_cal,
+            )
+    finally:
+        try:
+            if auto_powered:
+                sequencer.safe_power_down(board)
+        finally:
+            _close_bench(bench)
+
+    rendered = result.to_csv().rstrip("\n") if args.format == "csv" else result.to_json()
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n", encoding="utf-8")
+    return rendered
+
+
 _RUN: dict[str, Callable[[Board, argparse.Namespace], str]] = {
     "identify": _identify,
     "status": _status,
@@ -413,6 +694,7 @@ _RUN: dict[str, Callable[[Board, argparse.Namespace], str]] = {
     "reg-read": _reg_read,
     "cold-check": _cold_check,
     "qualify-fixture": _qualify_fixture,
+    "sweep-list": _sweep_list,
 }
 
 

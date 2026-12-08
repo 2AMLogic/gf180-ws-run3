@@ -39,11 +39,16 @@ import json
 import math
 import socket
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
-from .die_model import DieInterface
+from .die_model import (
+    DieInterface,
+    DieInterfaceModel,
+    SelectRegisterModel,
+    SerialBusBlock,
+)
 from .firmware_sim import FirmwareSimTransport, Ina228Model
 from .hooks import InstrumentHooks
 from .protocol import HV_PATHS, SELECTS
@@ -121,6 +126,8 @@ CAL_COB_S4_BASELINE_LEAKAGE_A: float = 3.5e-15  # 3.5 fA Virgin-PTFE / bare-ENIG
 class SafetyError(RuntimeError):
     """Base exception raised when a COB or bench safety invariant fails."""
 
+    propagate_across_transport: bool = True
+
 
 class ColdShortError(SafetyError):
     """Raised when Step-0 cold impedance screening detects a low-impedance short."""
@@ -136,6 +143,14 @@ class BackPoweringError(SafetyError):
 
 class QuiescentCurrentError(SafetyError):
     """Raised when post-ramp quiescent I_DD exceeds the configured safety limit."""
+
+
+class HotSwitchError(SafetyError):
+    """Raised when a mux selection transitions while a guarded SMU channel is active."""
+
+
+class OxideOverstressError(SafetyError):
+    """Raised when a requested voltage list exceeds the DUT's gate/drain oxide rating."""
 
 
 @dataclass(frozen=True)
@@ -248,6 +263,44 @@ class GuardedSmuSample:
 
 
 @dataclass(frozen=True)
+class TwoChannelSmuSample:
+    """One point from a nested 2-channel ``(step_channel x sweep_channel)`` list sweep."""
+
+    step_channel: str
+    step_forced_v: float
+    step_sensed_v: float
+    step_current_a: float
+    sweep_channel: str
+    sweep_forced_v: float
+    sweep_sensed_v: float
+    sweep_current_a: float
+    guard_enabled: bool
+    four_wire_sense: bool
+
+
+@dataclass(frozen=True)
+class MuxTransitionEvent:
+    """Snapshot of bench SMU and clock state at the instant ``CS_N_SEL`` commits."""
+
+    prev_addr: int
+    prev_meas_en: bool
+    new_addr: int
+    new_meas_en: bool
+    active_smus: tuple[tuple[str, float, bool], ...]
+    clock_hz: int
+
+
+@dataclass(frozen=True)
+class HotSwitchEvent:
+    """Recorded violation when ``CS_N_SEL`` transitions with an active guarded SMU."""
+
+    prev_addr: int
+    new_addr: int
+    active_smus: tuple[tuple[str, float, bool], ...]
+    detail: str
+
+
+@dataclass(frozen=True)
 class PowerSequenceEvent:
     """Ordered audit-trail entry recorded during safe power-up and power-down."""
 
@@ -320,6 +373,61 @@ class BenchInstrumentSuite(ABC):
     def park_all_outputs(self) -> None:
         """Emergency-zero and disable every bench SMU and power supply output."""
 
+    def park_guarded_smus(self) -> None:
+        """Zero (``0.000 V``) and disable (``OUTPUT_OFF``) all guarded SMU channels."""
+        for ch in GUARDED_CHANNELS:
+            self.set_guarded_smu(ch, 0.0, 1.0e-3, False)
+
+    def active_guarded_smus(self) -> dict[str, tuple[float, bool]]:
+        """Return ``{channel: (voltage_v, enabled)}`` for any guarded SMU not parked at 0 V / OFF."""
+        return {}
+
+    def verify_guarded_smus_parked(self) -> None:
+        """Raise :class:`HotSwitchError` if any guarded SMU channel is still enabled or non-zero."""
+        active = self.active_guarded_smus()
+        if active:
+            summary = ", ".join(
+                f"{ch}({v:.4f} V, enabled={en})" for ch, (v, en) in sorted(active.items())
+            )
+            raise HotSwitchError(
+                f"Break-before-make interlock refused mux transition while guarded SMU(s) active: {summary}"
+            )
+
+    @abstractmethod
+    def list_sweep_guarded_smu(
+        self,
+        channel: str,
+        voltages_v: Sequence[float],
+        *,
+        current_limit_a: float = 1.0e-3,
+        nplc: float = 1.0,
+        settling_delay_s: float = 0.001,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+        return_channel: str | None = None,
+        sense_hi_channel: str | None = None,
+        sense_lo_channel: str | None = None,
+    ) -> tuple[GuardedSmuSample, ...]:
+        """Execute a hardware-timed 1D voltage-list sweep on ``channel`` and park at ``0 V / OFF``."""
+
+    @abstractmethod
+    def list_sweep_2d_guarded_smu(
+        self,
+        step_channel: str,
+        step_voltages_v: Sequence[float],
+        sweep_channel: str,
+        sweep_voltages_v: Sequence[float],
+        *,
+        step_current_limit_a: float = 1.0e-4,
+        sweep_current_limit_a: float = 5.0e-3,
+        nplc: float = 1.0,
+        settling_delay_s: float = 0.001,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+        return_channel: str | None = None,
+    ) -> tuple[TwoChannelSmuSample, ...]:
+        """Execute a hardware-timed nested 2D ``(step_channel x sweep_channel)`` list sweep."""
+
 
 def parse_host_port(endpoint: str, default_port: int = 5025) -> tuple[str, int]:
     """Parse ``HOST`` or ``HOST:PORT`` for raw-socket SCPI/TSP instruments (`:5025`)."""
@@ -379,13 +487,287 @@ class RawSocketEndpoint:
         self.close()
 
 
+class ScpiListSmuEndpoint:
+    """Standard SCPI ``SOUR:LIST:VOLT`` SMU driver (Keysight B2902B / Keithley 2450 SCPI mode).
+
+    Wraps any endpoint exposing ``write(cmd)`` and ``query(cmd)`` (such as
+    :class:`RawSocketEndpoint`) and executes 1D and synchronized 2D list sweeps with
+    a single bulk ``:FETCh:ARR:...`` query per sweep and guaranteed ``0 V / OUTP OFF``
+    hardware park on completion or unwind.
+    """
+
+    CHANNEL_INDEX: Mapping[str, int] = {"smua": 1, "ch1": 1, "1": 1, "smub": 2, "ch2": 2, "2": 2}
+
+    def __init__(self, endpoint: RawSocketEndpoint | object) -> None:
+        self.endpoint = endpoint
+
+    def write(self, command: str) -> None:
+        self.endpoint.write(command)
+
+    def query(self, command: str) -> str:
+        return self.endpoint.query(command)
+
+    def close(self) -> None:
+        closer = getattr(self.endpoint, "close", None)
+        if callable(closer):
+            closer()
+
+    @classmethod
+    def _ch_num(cls, smu: str) -> int:
+        return cls.CHANNEL_INDEX.get(smu.lower(), 1)
+
+    @staticmethod
+    def _parse_float_csv(text: str) -> list[float]:
+        return [float(tok.strip()) for tok in text.replace("\t", ",").split(",") if tok.strip()]
+
+    def cold_probe(
+        self, smu: str, rail: str, voltage_v: float, compliance_a: float
+    ) -> tuple[float, float, bool]:
+        ch = self._ch_num(smu)
+        tag = "" if ch == 1 else str(ch)
+        try:
+            self.write(f":OUTP{tag} OFF")
+            self.write(f":SOUR{tag}:FUNC VOLT")
+            self.write(f":SOUR{tag}:VOLT:MODE FIX")
+            self.write(f":SENS{tag}:REM OFF")
+            self.write(f":SENS{tag}:CURR:PROT {compliance_a:.6e}")
+            self.write(f":SOUR{tag}:VOLT {voltage_v:.6f}")
+            self.write(f":OUTP{tag} ON")
+            reply = self.query(f":MEAS:VOLT? (@{ch}); :MEAS:CURR? (@{ch}); :SENS{tag}:CURR:PROT:TRIP?")
+            parts = [p.strip() for p in reply.replace(";", ",").split(",") if p.strip()]
+            if len(parts) < 3:
+                raise ValueError(f"expected 'V;I;TRIP' from SCPI cold_probe on {rail}, got {reply!r}")
+            meas_v = float(parts[0])
+            meas_i = float(parts[1])
+            tripped = parts[2].lower() in ("1", "true", "on")
+            return meas_v, meas_i, tripped
+        finally:
+            self.write(f":SOUR{tag}:VOLT 0; :OUTP{tag} OFF")
+
+    def set_channel(
+        self,
+        smu: str,
+        voltage_v: float,
+        current_limit_a: float,
+        enabled: bool,
+        *,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+    ) -> None:
+        ch = self._ch_num(smu)
+        tag = "" if ch == 1 else str(ch)
+        self.write(f":SOUR{tag}:FUNC VOLT")
+        self.write(f":SOUR{tag}:VOLT:MODE FIX")
+        self.write(f":SENS{tag}:REM {'ON' if four_wire_sense else 'OFF'}")
+        self.write(f":OUTP{tag}:OFF:MODE {'HIMP' if guard_enabled else 'NORM'}")
+        self.write(f":SENS{tag}:CURR:PROT {current_limit_a:.6e}")
+        self.write(f":SOUR{tag}:VOLT {voltage_v:.6f}")
+        self.write(f":OUTP{tag} {'ON' if enabled else 'OFF'}")
+
+    def measure_channel(self, smu: str, *, four_wire_sense: bool = False) -> tuple[float, float]:
+        ch = self._ch_num(smu)
+        tag = "" if ch == 1 else str(ch)
+        self.write(f":SENS{tag}:REM {'ON' if four_wire_sense else 'OFF'}")
+        reply = self.query(f":MEAS:VOLT? (@{ch}); :MEAS:CURR? (@{ch})")
+        parts = [p.strip() for p in reply.replace(";", ",").split(",") if p.strip()]
+        if len(parts) < 2:
+            raise ValueError(f"expected 'V;I' from SCPI measure, got {reply!r}")
+        return float(parts[0]), float(parts[1])
+
+    def park_all(self) -> None:
+        self.write(":SOUR:VOLT:MODE FIX")
+        self.write(":SOUR:VOLT 0; :OUTP OFF")
+        self.write(":SOUR2:VOLT:MODE FIX")
+        self.write(":SOUR2:VOLT 0; :OUTP2 OFF")
+
+    def list_sweep_1d(
+        self,
+        *,
+        channel_label: str,
+        smu: str,
+        voltages_v: Sequence[float],
+        current_limit_a: float,
+        nplc: float,
+        settling_delay_s: float,
+        guard_enabled: bool,
+        four_wire_sense: bool,
+        return_smu: str | None = None,
+    ) -> tuple[GuardedSmuSample, ...]:
+        n_pts = len(voltages_v)
+        if n_pts == 0:
+            raise ValueError("voltages_v must contain at least one sweep point")
+        ch = self._ch_num(smu)
+        ret_ch = self._ch_num(return_smu) if return_smu is not None else None
+        csv_volts = ",".join(f"{float(v):.6f}" for v in voltages_v)
+        try:
+            if ch != 1:
+                self.write(f":INST:NSEL {ch}")
+            if ret_ch is not None and ret_ch != ch:
+                rtag = "" if ret_ch == 1 else str(ret_ch)
+                self.write(f":SOUR{rtag}:FUNC VOLT")
+                self.write(f":SOUR{rtag}:VOLT:MODE FIX")
+                self.write(f":SENS{rtag}:CURR:PROT {current_limit_a:.6e}")
+                self.write(f":SOUR{rtag}:VOLT 0.000000")
+                self.write(f":OUTP{rtag} ON")
+            self.write(":SOUR:FUNC VOLT")
+            self.write(":SOUR:VOLT:MODE LIST")
+            self.write(f":SOUR:LIST:VOLT {csv_volts}")
+            self.write(f":SENS:REM {'ON' if four_wire_sense else 'OFF'}")
+            self.write(f":OUTP:OFF:MODE {'HIMP' if guard_enabled else 'NORM'}")
+            self.write(f":SENS:CURR:PROT {current_limit_a:.6e}")
+            self.write(f":SENS:CURR:NPLC {nplc:.4f}")
+            self.write(f":TRIG:DEL {settling_delay_s:.6f}")
+            self.write(f":TRIG:COUN {n_pts}")
+            self.write(":OUTP ON")
+            self.write(":INIT")
+            raw = self.query(":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?")
+        finally:
+            try:
+                self.write(":SOUR:VOLT:MODE FIX")
+                self.write(":SOUR:VOLT 0; :OUTP OFF")
+            finally:
+                if ret_ch is not None and ret_ch != ch:
+                    rtag = "" if ret_ch == 1 else str(ret_ch)
+                    self.write(f":SOUR{rtag}:VOLT 0; :OUTP{rtag} OFF")
+
+        if ";" in raw:
+            segments = [seg.strip() for seg in raw.split(";") if seg.strip()]
+            if len(segments) != 2:
+                raise ValueError(f"expected 2 arrays 'VOLT;CURR' from SCPI fetch, got {raw!r}")
+            sensed_vs = self._parse_float_csv(segments[0])
+            currents = self._parse_float_csv(segments[1])
+        else:
+            vals = self._parse_float_csv(raw)
+            if len(vals) == 2 * n_pts:
+                sensed_vs = vals[:n_pts]
+                currents = vals[n_pts:]
+            elif len(vals) == n_pts:
+                sensed_vs = [float(v) for v in voltages_v]
+                currents = vals
+            else:
+                raise ValueError(
+                    f"expected {2 * n_pts} (or {n_pts}) values from SCPI list sweep, got {len(vals)}"
+                )
+
+        if len(sensed_vs) != n_pts or len(currents) != n_pts:
+            raise ValueError(
+                f"SCPI array length mismatch: expected {n_pts} points, got V={len(sensed_vs)}, I={len(currents)}"
+            )
+        return tuple(
+            GuardedSmuSample(
+                channel=channel_label,
+                forced_v=float(voltages_v[i]),
+                sensed_v=sensed_vs[i],
+                current_a=currents[i],
+                guard_enabled=guard_enabled,
+                four_wire_sense=four_wire_sense,
+            )
+            for i in range(n_pts)
+        )
+
+    def list_sweep_2d(
+        self,
+        *,
+        step_label: str,
+        step_smu: str,
+        step_voltages_v: Sequence[float],
+        sweep_label: str,
+        sweep_smu: str,
+        sweep_voltages_v: Sequence[float],
+        step_current_limit_a: float,
+        sweep_current_limit_a: float,
+        nplc: float,
+        settling_delay_s: float,
+        guard_enabled: bool,
+        four_wire_sense: bool,
+    ) -> tuple[TwoChannelSmuSample, ...]:
+        if not step_voltages_v or not sweep_voltages_v:
+            raise ValueError("step_voltages_v and sweep_voltages_v must both be non-empty")
+        sweep_ch = self._ch_num(sweep_smu)
+        step_ch = self._ch_num(step_smu)
+        if sweep_ch == step_ch:
+            raise ValueError(
+                f"2D SCPI list sweep requires distinct SMU channels, got {step_smu!r} and {sweep_smu!r}"
+            )
+        expanded_step: list[float] = []
+        expanded_sweep: list[float] = []
+        for vg in step_voltages_v:
+            f_vg = float(vg)
+            for vd in sweep_voltages_v:
+                expanded_step.append(f_vg)
+                expanded_sweep.append(float(vd))
+        n_total = len(expanded_sweep)
+        sweep_csv = ",".join(f"{v:.6f}" for v in expanded_sweep)
+        step_csv = ",".join(f"{v:.6f}" for v in expanded_step)
+
+        try:
+            for ch_idx, csv_vals, ilim, rem in (
+                (sweep_ch, sweep_csv, sweep_current_limit_a, four_wire_sense),
+                (step_ch, step_csv, step_current_limit_a, False),
+            ):
+                self.write(f":SOUR{ch_idx}:FUNC VOLT")
+                self.write(f":SOUR{ch_idx}:VOLT:MODE LIST")
+                self.write(f":SOUR{ch_idx}:LIST:VOLT {csv_vals}")
+                self.write(f":SENS{ch_idx}:REM {'ON' if rem else 'OFF'}")
+                self.write(f":OUTP{ch_idx}:OFF:MODE {'HIMP' if guard_enabled else 'NORM'}")
+                self.write(f":SENS{ch_idx}:CURR:PROT {ilim:.6e}")
+                self.write(f":SENS{ch_idx}:CURR:NPLC {nplc:.4f}")
+                self.write(f":TRIG{ch_idx}:DEL {settling_delay_s:.6f}")
+                self.write(f":TRIG{ch_idx}:COUN {n_total}")
+                self.write(f":OUTP{ch_idx} ON")
+            self.write(f":INIT (@{sweep_ch},{step_ch})")
+            raw = self.query(
+                f":FETCh:ARR:VOLT? (@{sweep_ch}); :FETCh:ARR:CURR? (@{sweep_ch}); "
+                f":FETCh:ARR:VOLT? (@{step_ch}); :FETCh:ARR:CURR? (@{step_ch})"
+            )
+        finally:
+            self.write(f":SOUR{sweep_ch}:VOLT:MODE FIX; :SOUR{step_ch}:VOLT:MODE FIX")
+            self.write(
+                f":SOUR{sweep_ch}:VOLT 0; :OUTP{sweep_ch} OFF; "
+                f":SOUR{step_ch}:VOLT 0; :OUTP{step_ch} OFF"
+            )
+
+        if ";" in raw:
+            segs = [s.strip() for s in raw.split(";") if s.strip()]
+            if len(segs) != 4:
+                raise ValueError(f"expected 4 arrays 'Vd;Id;Vg;Ig' from 2D SCPI fetch, got {raw!r}")
+            vd_s, id_s, vg_s, ig_s = (self._parse_float_csv(seg) for seg in segs)
+        else:
+            vals = self._parse_float_csv(raw)
+            if len(vals) != 4 * n_total:
+                raise ValueError(f"expected {4 * n_total} values from 2D SCPI fetch, got {len(vals)}")
+            vd_s = vals[0:n_total]
+            id_s = vals[n_total : 2 * n_total]
+            vg_s = vals[2 * n_total : 3 * n_total]
+            ig_s = vals[3 * n_total : 4 * n_total]
+
+        if not (len(vd_s) == len(id_s) == len(vg_s) == len(ig_s) == n_total):
+            raise ValueError(f"2D SCPI array length mismatch for {n_total} total points")
+        return tuple(
+            TwoChannelSmuSample(
+                step_channel=step_label,
+                step_forced_v=expanded_step[i],
+                step_sensed_v=vg_s[i],
+                step_current_a=ig_s[i],
+                sweep_channel=sweep_label,
+                sweep_forced_v=expanded_sweep[i],
+                sweep_sensed_v=vd_s[i],
+                sweep_current_a=id_s[i],
+                guard_enabled=guard_enabled,
+                four_wire_sense=four_wire_sense,
+            )
+            for i in range(n_total)
+        )
+
+
 class ScpiTspBenchAdapter(BenchInstrumentSuite):
-    """SCPI / Keithley TSP `:5025` raw-socket adapter for E36312A + 2602B/2636B + INA228/JS220.
+    """SCPI / Keithley TSP `:5025` raw-socket adapter for E36312A + 2602B/2636B/B2902B + INA228.
 
     ``scpi_supply`` speaks SCPI to a Keysight ``E36312A`` 3-channel supply (Ch 1 = ``DVDD``,
-    Ch 2 = ``VDD``, Ch 3 = ``VDDH_I..III``). ``tsp_smu`` speaks Keithley TSP to a ``2602B``
-    or ``2636B`` dual-channel System SourceMeter (`smua`, `smub`). Both accept either a
-    :class:`RawSocketEndpoint` or any object implementing ``write(cmd)`` and ``query(cmd)``.
+    Ch 2 = ``VDD``, Ch 3 = ``VDDH_I..III``). ``tsp_smu`` speaks either Keithley TSP
+    (``smu_dialect="tsp"``, default, for ``2602B`` / ``2636B``) or standard SCPI
+    ``SOUR:LIST:VOLT`` (``smu_dialect="scpi"``, for ``B2902B`` / ``2450``). Both accept either
+    a :class:`RawSocketEndpoint` or any object implementing ``write(cmd)`` and ``query(cmd)``.
     """
 
     SUPPLY_CHANNELS: Mapping[str, int] = {
@@ -399,14 +781,29 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
     def __init__(
         self,
         scpi_supply: RawSocketEndpoint | object,
-        tsp_smu: RawSocketEndpoint | object,
+        tsp_smu: RawSocketEndpoint | ScpiListSmuEndpoint | object,
         *,
+        smu_dialect: Literal["tsp", "scpi"] | None = None,
         current_monitor: Callable[[str], float] | None = None,
         hv_smu_channels: Mapping[str, str] | None = None,
         guarded_smu_channels: Mapping[str, str] | None = None,
     ) -> None:
+        if smu_dialect is None:
+            resolved_dialect: Literal["tsp", "scpi"] = (
+                "scpi" if isinstance(tsp_smu, ScpiListSmuEndpoint) else "tsp"
+            )
+        else:
+            if smu_dialect not in ("tsp", "scpi"):
+                raise ValueError(f"smu_dialect must be 'tsp' or 'scpi', got {smu_dialect!r}")
+            resolved_dialect = smu_dialect
+        self.smu_dialect: Literal["tsp", "scpi"] = resolved_dialect
         self.scpi = scpi_supply
         self.tsp = tsp_smu
+        self._scpi_smu: ScpiListSmuEndpoint | None = (
+            tsp_smu
+            if isinstance(tsp_smu, ScpiListSmuEndpoint)
+            else (ScpiListSmuEndpoint(tsp_smu) if resolved_dialect == "scpi" else None)
+        )
         self.current_monitor = current_monitor
         self.hv_smu_channels = dict(
             hv_smu_channels or {"VPP": "smua", "VPROG": "smub", "PUMP_OUT": "smua"}
@@ -427,6 +824,7 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         )
         self._last_forced_v: dict[str, float] = {}
         self._last_guard_on: dict[str, bool] = {}
+        self._active_guarded: dict[str, tuple[float, bool]] = {}
 
     @classmethod
     def from_addresses(
@@ -434,14 +832,20 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         scpi_supply_addr: str,
         tsp_smu_addr: str,
         *,
+        smu_dialect: Literal["tsp", "scpi"] = "tsp",
         timeout: float = 5.0,
         current_monitor: Callable[[str], float] | None = None,
     ) -> ScpiTspBenchAdapter:
         s_host, s_port = parse_host_port(scpi_supply_addr, 5025)
         t_host, t_port = parse_host_port(tsp_smu_addr, 5025)
+        raw_smu = RawSocketEndpoint(t_host, t_port, timeout=timeout)
+        smu_ep: RawSocketEndpoint | ScpiListSmuEndpoint = (
+            ScpiListSmuEndpoint(raw_smu) if smu_dialect == "scpi" else raw_smu
+        )
         return cls(
             RawSocketEndpoint(s_host, s_port, timeout=timeout),
-            RawSocketEndpoint(t_host, t_port, timeout=timeout),
+            smu_ep,
+            smu_dialect=smu_dialect,
             current_monitor=current_monitor,
         )
 
@@ -452,10 +856,16 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
             raise ValueError(f"expected 'I, V' from TSP measure.iv(), got {reply!r}")
         return float(parts[0]), float(parts[1])
 
+    @staticmethod
+    def _parse_float_list(reply: str) -> list[float]:
+        return [float(p.strip()) for p in reply.replace("\t", ",").split(",") if p.strip()]
+
     def cold_probe_rail(
         self, rail: str, voltage_v: float, compliance_a: float
     ) -> tuple[float, float, bool]:
         smu = self.hv_smu_channels.get(rail, "smua")
+        if self._scpi_smu is not None:
+            return self._scpi_smu.cold_probe(smu, rail, voltage_v, compliance_a)
         try:
             self.tsp.write(f"-- cold_probe {rail}")
             self.tsp.write(f"{smu}.source.output = {smu}.OUTPUT_OFF")
@@ -498,6 +908,9 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
             self.set_supply_rail(rail, voltage_v, current_limit_a, enabled)
             return
         smu = self.hv_smu_channels.get(rail, "smua")
+        if self._scpi_smu is not None:
+            self._scpi_smu.set_channel(smu, voltage_v, current_limit_a, enabled)
+            return
         self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
         self.tsp.write(f"{smu}.sense = {smu}.SENSE_LOCAL")
         self.tsp.write(f"{smu}.source.limiti = {current_limit_a:.6e}")
@@ -508,6 +921,8 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         if rail in self.SUPPLY_CHANNELS and rail not in ("VPP", "VPROG", "PUMP_OUT"):
             return self.read_supply_rail(rail)
         smu = self.hv_smu_channels.get(rail, "smua")
+        if self._scpi_smu is not None:
+            return self._scpi_smu.measure_channel(smu)
         meas_i, meas_v = self._parse_iv(self.tsp.query(f"print({smu}.measure.iv())"))
         return meas_v, meas_i
 
@@ -523,26 +938,52 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         return_channel: str | None = None,
     ) -> None:
         smu = self.guarded_smu_channels.get(channel, "smua")
-        sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
-        self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
-        self.tsp.write(f"{smu}.sense = {sense_mode}")
-        self.tsp.write(
-            f"{smu}.source.offmode = {smu}.{'OUTPUT_HIGH_Z' if guard_enabled else 'OUTPUT_NORMAL'}"
-        )
-        self.tsp.write(f"{smu}.source.limiti = {current_limit_a:.6e}")
-        self.tsp.write(f"{smu}.source.levelv = {voltage_v:.6f}")
-        self.tsp.write(f"{smu}.source.output = {smu}.{'OUTPUT_ON' if enabled else 'OUTPUT_OFF'}")
-        if return_channel is not None:
-            ret_smu = self.guarded_smu_channels.get(return_channel, "smub")
-            if ret_smu != smu:
-                self.tsp.write(f"{ret_smu}.source.func = {ret_smu}.OUTPUT_DCVOLTS")
-                self.tsp.write(f"{ret_smu}.source.limiti = {current_limit_a:.6e}")
-                self.tsp.write(f"{ret_smu}.source.levelv = 0.000000")
-                self.tsp.write(
-                    f"{ret_smu}.source.output = {ret_smu}.{'OUTPUT_ON' if enabled else 'OUTPUT_OFF'}"
-                )
-        self._last_forced_v[channel] = voltage_v if enabled else 0.0
+        if self._scpi_smu is not None:
+            self._scpi_smu.set_channel(
+                smu,
+                voltage_v,
+                current_limit_a,
+                enabled,
+                guard_enabled=guard_enabled,
+                four_wire_sense=four_wire_sense,
+            )
+            if return_channel is not None:
+                ret_smu = self.guarded_smu_channels.get(return_channel, "smub")
+                if ret_smu != smu:
+                    self._scpi_smu.set_channel(
+                        ret_smu, 0.0, current_limit_a, enabled, guard_enabled=guard_enabled
+                    )
+        else:
+            sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
+            self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
+            self.tsp.write(f"{smu}.sense = {sense_mode}")
+            self.tsp.write(
+                f"{smu}.source.offmode = {smu}.{'OUTPUT_HIGH_Z' if guard_enabled else 'OUTPUT_NORMAL'}"
+            )
+            self.tsp.write(f"{smu}.source.limiti = {current_limit_a:.6e}")
+            self.tsp.write(f"{smu}.source.levelv = {voltage_v:.6f}")
+            self.tsp.write(f"{smu}.source.output = {smu}.{'OUTPUT_ON' if enabled else 'OUTPUT_OFF'}")
+            if return_channel is not None:
+                ret_smu = self.guarded_smu_channels.get(return_channel, "smub")
+                if ret_smu != smu:
+                    self.tsp.write(f"{ret_smu}.source.func = {ret_smu}.OUTPUT_DCVOLTS")
+                    self.tsp.write(f"{ret_smu}.source.limiti = {current_limit_a:.6e}")
+                    self.tsp.write(f"{ret_smu}.source.levelv = 0.000000")
+                    self.tsp.write(
+                        f"{ret_smu}.source.output = {ret_smu}.{'OUTPUT_ON' if enabled else 'OUTPUT_OFF'}"
+                    )
+        eff_v = float(voltage_v) if enabled else 0.0
+        self._last_forced_v[channel] = eff_v
         self._last_guard_on[channel] = guard_enabled
+        if enabled or abs(eff_v) > 0.0:
+            self._active_guarded[channel] = (eff_v, bool(enabled))
+        else:
+            self._active_guarded.pop(channel, None)
+        if return_channel is not None:
+            if enabled:
+                self._active_guarded[return_channel] = (0.0, True)
+            else:
+                self._active_guarded.pop(return_channel, None)
 
     def measure_guarded_smu(
         self,
@@ -553,9 +994,12 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         sense_lo_channel: str | None = None,
     ) -> GuardedSmuSample:
         smu = self.guarded_smu_channels.get(channel, "smua")
-        sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
-        self.tsp.write(f"{smu}.sense = {sense_mode}")
-        meas_i, meas_v = self._parse_iv(self.tsp.query(f"print({smu}.measure.iv())"))
+        if self._scpi_smu is not None:
+            meas_v, meas_i = self._scpi_smu.measure_channel(smu, four_wire_sense=four_wire_sense)
+        else:
+            sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
+            self.tsp.write(f"{smu}.sense = {sense_mode}")
+            meas_i, meas_v = self._parse_iv(self.tsp.query(f"print({smu}.measure.iv())"))
         return GuardedSmuSample(
             channel=channel,
             forced_v=self._last_forced_v.get(channel, meas_v),
@@ -565,14 +1009,281 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
             four_wire_sense=four_wire_sense,
         )
 
+    def active_guarded_smus(self) -> dict[str, tuple[float, bool]]:
+        return dict(self._active_guarded)
+
+    def park_guarded_smus(self) -> None:
+        if self._scpi_smu is not None:
+            self._scpi_smu.park_all()
+        else:
+            for smu in ("smua", "smub"):
+                self.tsp.write(f"{smu}.source.levelv = 0")
+                self.tsp.write(f"{smu}.source.output = {smu}.OUTPUT_OFF")
+        self._active_guarded.clear()
+        for ch in list(self._last_forced_v):
+            self._last_forced_v[ch] = 0.0
+
     def park_all_outputs(self) -> None:
-        for smu in ("smua", "smub"):
-            self.tsp.write(f"{smu}.source.levelv = 0")
-            self.tsp.write(f"{smu}.source.output = {smu}.OUTPUT_OFF")
+        self.park_guarded_smus()
         for ch in (1, 2, 3):
             self.scpi.write(f"INST:NSEL {ch}")
             self.scpi.write("VOLT 0.000000")
             self.scpi.write("OUTP OFF")
+
+    def list_sweep_guarded_smu(
+        self,
+        channel: str,
+        voltages_v: Sequence[float],
+        *,
+        current_limit_a: float = 1.0e-3,
+        nplc: float = 1.0,
+        settling_delay_s: float = 0.001,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+        return_channel: str | None = None,
+        sense_hi_channel: str | None = None,
+        sense_lo_channel: str | None = None,
+    ) -> tuple[GuardedSmuSample, ...]:
+        n_pts = len(voltages_v)
+        if n_pts == 0:
+            raise ValueError("voltages_v must contain at least one sweep point")
+        if current_limit_a <= 0.0:
+            raise ValueError(f"current_limit_a must be positive, got {current_limit_a}")
+        if nplc <= 0.0:
+            raise ValueError(f"nplc must be positive, got {nplc}")
+        if settling_delay_s < 0.0:
+            raise ValueError(f"settling_delay_s must be non-negative, got {settling_delay_s}")
+
+        smu = self.guarded_smu_channels.get(channel, "smua")
+        ret_smu = (
+            self.guarded_smu_channels.get(return_channel, "smub")
+            if return_channel is not None
+            else None
+        )
+        if self._scpi_smu is not None:
+            self._active_guarded[channel] = (float(voltages_v[0]), True)
+            try:
+                return self._scpi_smu.list_sweep_1d(
+                    channel_label=channel,
+                    smu=smu,
+                    voltages_v=voltages_v,
+                    current_limit_a=current_limit_a,
+                    nplc=nplc,
+                    settling_delay_s=settling_delay_s,
+                    guard_enabled=guard_enabled,
+                    four_wire_sense=four_wire_sense,
+                    return_smu=ret_smu if ret_smu != smu else None,
+                )
+            finally:
+                self._active_guarded.pop(channel, None)
+                if return_channel is not None:
+                    self._active_guarded.pop(return_channel, None)
+                self._last_forced_v[channel] = 0.0
+
+        sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
+        off_mode = f"{smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{smu}.OUTPUT_NORMAL"
+        lua_vlist = ", ".join(f"{float(v):.6f}" for v in voltages_v)
+        self._active_guarded[channel] = (float(voltages_v[0]), True)
+        try:
+            self.tsp.write(f"-- list_sweep_1d {channel} ({n_pts} pts)")
+            self.tsp.write(f"{smu}.nvbuffer1.clear(); {smu}.nvbuffer1.appendmode = 1")
+            self.tsp.write(f"{smu}.nvbuffer2.clear(); {smu}.nvbuffer2.appendmode = 1")
+            self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
+            self.tsp.write(f"{smu}.sense = {sense_mode}")
+            self.tsp.write(f"{smu}.source.offmode = {off_mode}")
+            self.tsp.write(f"{smu}.source.limiti = {current_limit_a:.6e}")
+            self.tsp.write(f"{smu}.measure.nplc = {nplc:.4f}")
+            self.tsp.write(f"{smu}.source.levelv = 0.000000")
+            if ret_smu is not None and ret_smu != smu:
+                self.tsp.write(f"{ret_smu}.source.func = {ret_smu}.OUTPUT_DCVOLTS")
+                self.tsp.write(f"{ret_smu}.source.limiti = {current_limit_a:.6e}")
+                self.tsp.write(f"{ret_smu}.source.levelv = 0.000000")
+                self.tsp.write(f"{ret_smu}.source.output = {ret_smu}.OUTPUT_ON")
+            ret_park = (
+                f"; {ret_smu}.source.levelv = 0; {ret_smu}.source.output = {ret_smu}.OUTPUT_OFF"
+                if (ret_smu is not None and ret_smu != smu)
+                else ""
+            )
+            self.tsp.write(
+                f"do local vlist = {{{lua_vlist}}}; "
+                f"{smu}.source.output = {smu}.OUTPUT_ON; "
+                f"for i = 1, #vlist do "
+                f"{smu}.source.levelv = vlist[i]; "
+                f"delay({settling_delay_s:.6f}); "
+                f"{smu}.measure.iv({smu}.nvbuffer1, {smu}.nvbuffer2) "
+                f"end; "
+                f"{smu}.source.levelv = 0; {smu}.source.output = {smu}.OUTPUT_OFF{ret_park} end"
+            )
+            raw = self.tsp.query(
+                f"printbuffer(1, {n_pts}, {smu}.nvbuffer2, {smu}.nvbuffer1)"
+            )
+        finally:
+            self.tsp.write(f"{smu}.source.levelv = 0; {smu}.source.output = {smu}.OUTPUT_OFF")
+            if ret_smu is not None and ret_smu != smu:
+                self.tsp.write(
+                    f"{ret_smu}.source.levelv = 0; {ret_smu}.source.output = {ret_smu}.OUTPUT_OFF"
+                )
+            self._active_guarded.pop(channel, None)
+            if return_channel is not None:
+                self._active_guarded.pop(return_channel, None)
+            self._last_forced_v[channel] = 0.0
+
+        vals = self._parse_float_list(raw)
+        if len(vals) != 2 * n_pts:
+            raise ValueError(
+                f"expected {2 * n_pts} floats from TSP printbuffer(nvbuffer2, nvbuffer1), got {len(vals)}"
+            )
+        return tuple(
+            GuardedSmuSample(
+                channel=channel,
+                forced_v=float(voltages_v[i]),
+                sensed_v=vals[2 * i],
+                current_a=vals[2 * i + 1],
+                guard_enabled=guard_enabled,
+                four_wire_sense=four_wire_sense,
+            )
+            for i in range(n_pts)
+        )
+
+    def list_sweep_2d_guarded_smu(
+        self,
+        step_channel: str,
+        step_voltages_v: Sequence[float],
+        sweep_channel: str,
+        sweep_voltages_v: Sequence[float],
+        *,
+        step_current_limit_a: float = 1.0e-4,
+        sweep_current_limit_a: float = 5.0e-3,
+        nplc: float = 1.0,
+        settling_delay_s: float = 0.001,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+        return_channel: str | None = None,
+    ) -> tuple[TwoChannelSmuSample, ...]:
+        if not step_voltages_v or not sweep_voltages_v:
+            raise ValueError("step_voltages_v and sweep_voltages_v must both be non-empty")
+        if step_current_limit_a <= 0.0 or sweep_current_limit_a <= 0.0:
+            raise ValueError("current limits must be positive")
+        if nplc <= 0.0 or settling_delay_s < 0.0:
+            raise ValueError("nplc must be > 0 and settling_delay_s >= 0")
+
+        step_smu = self.guarded_smu_channels.get(step_channel, "smub")
+        sweep_smu = self.guarded_smu_channels.get(sweep_channel, "smua")
+        if step_smu == sweep_smu:
+            raise ValueError(
+                f"2D list sweep requires distinct physical SMU channels, got {step_channel}->{step_smu} "
+                f"and {sweep_channel}->{sweep_smu}"
+            )
+        if self._scpi_smu is not None:
+            self._active_guarded[step_channel] = (float(step_voltages_v[0]), True)
+            self._active_guarded[sweep_channel] = (float(sweep_voltages_v[0]), True)
+            try:
+                return self._scpi_smu.list_sweep_2d(
+                    step_label=step_channel,
+                    step_smu=step_smu,
+                    step_voltages_v=step_voltages_v,
+                    sweep_label=sweep_channel,
+                    sweep_smu=sweep_smu,
+                    sweep_voltages_v=sweep_voltages_v,
+                    step_current_limit_a=step_current_limit_a,
+                    sweep_current_limit_a=sweep_current_limit_a,
+                    nplc=nplc,
+                    settling_delay_s=settling_delay_s,
+                    guard_enabled=guard_enabled,
+                    four_wire_sense=four_wire_sense,
+                )
+            finally:
+                self._active_guarded.pop(step_channel, None)
+                self._active_guarded.pop(sweep_channel, None)
+                self._last_forced_v[step_channel] = 0.0
+                self._last_forced_v[sweep_channel] = 0.0
+
+        n_total = len(step_voltages_v) * len(sweep_voltages_v)
+        lua_vg = ", ".join(f"{float(v):.6f}" for v in step_voltages_v)
+        lua_vd = ", ".join(f"{float(v):.6f}" for v in sweep_voltages_v)
+        sweep_sense = f"{sweep_smu}.SENSE_REMOTE" if four_wire_sense else f"{sweep_smu}.SENSE_LOCAL"
+        sweep_off = f"{sweep_smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{sweep_smu}.OUTPUT_NORMAL"
+        step_off = f"{step_smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{step_smu}.OUTPUT_NORMAL"
+
+        self._active_guarded[step_channel] = (float(step_voltages_v[0]), True)
+        self._active_guarded[sweep_channel] = (float(sweep_voltages_v[0]), True)
+        try:
+            self.tsp.write(
+                f"-- list_sweep_2d {step_channel}({len(step_voltages_v)}) x "
+                f"{sweep_channel}({len(sweep_voltages_v)}) = {n_total} pts"
+            )
+            for smu, ilim, s_mode, o_mode in (
+                (sweep_smu, sweep_current_limit_a, sweep_sense, sweep_off),
+                (step_smu, step_current_limit_a, f"{step_smu}.SENSE_LOCAL", step_off),
+            ):
+                self.tsp.write(f"{smu}.nvbuffer1.clear(); {smu}.nvbuffer1.appendmode = 1")
+                self.tsp.write(f"{smu}.nvbuffer2.clear(); {smu}.nvbuffer2.appendmode = 1")
+                self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
+                self.tsp.write(f"{smu}.sense = {s_mode}")
+                self.tsp.write(f"{smu}.source.offmode = {o_mode}")
+                self.tsp.write(f"{smu}.source.limiti = {ilim:.6e}")
+                self.tsp.write(f"{smu}.measure.nplc = {nplc:.4f}")
+                self.tsp.write(f"{smu}.source.levelv = 0.000000")
+            self.tsp.write(
+                f"do local vg_list = {{{lua_vg}}}; local vd_list = {{{lua_vd}}}; "
+                f"{step_smu}.source.output = {step_smu}.OUTPUT_ON; "
+                f"{sweep_smu}.source.output = {sweep_smu}.OUTPUT_ON; "
+                f"for ig = 1, #vg_list do "
+                f"{step_smu}.source.levelv = vg_list[ig]; "
+                f"for id = 1, #vd_list do "
+                f"{sweep_smu}.source.levelv = vd_list[id]; "
+                f"delay({settling_delay_s:.6f}); "
+                f"{sweep_smu}.measure.iv({sweep_smu}.nvbuffer1, {sweep_smu}.nvbuffer2); "
+                f"{step_smu}.measure.iv({step_smu}.nvbuffer1, {step_smu}.nvbuffer2) "
+                f"end end; "
+                f"{sweep_smu}.source.levelv = 0; {step_smu}.source.levelv = 0; "
+                f"{sweep_smu}.source.output = {sweep_smu}.OUTPUT_OFF; "
+                f"{step_smu}.source.output = {step_smu}.OUTPUT_OFF end"
+            )
+            raw = self.tsp.query(
+                f"printbuffer(1, {n_total}, "
+                f"{sweep_smu}.nvbuffer2, {sweep_smu}.nvbuffer1, "
+                f"{step_smu}.nvbuffer2, {step_smu}.nvbuffer1)"
+            )
+        finally:
+            self.tsp.write(
+                f"{sweep_smu}.source.levelv = 0; {sweep_smu}.source.output = {sweep_smu}.OUTPUT_OFF"
+            )
+            self.tsp.write(
+                f"{step_smu}.source.levelv = 0; {step_smu}.source.output = {step_smu}.OUTPUT_OFF"
+            )
+            self._active_guarded.pop(step_channel, None)
+            self._active_guarded.pop(sweep_channel, None)
+            self._last_forced_v[step_channel] = 0.0
+            self._last_forced_v[sweep_channel] = 0.0
+
+        vals = self._parse_float_list(raw)
+        if len(vals) != 4 * n_total:
+            raise ValueError(
+                f"expected {4 * n_total} floats from 2D TSP printbuffer, got {len(vals)}"
+            )
+        samples: list[TwoChannelSmuSample] = []
+        idx = 0
+        for vg in step_voltages_v:
+            f_vg = float(vg)
+            for vd in sweep_voltages_v:
+                base = 4 * idx
+                samples.append(
+                    TwoChannelSmuSample(
+                        step_channel=step_channel,
+                        step_forced_v=f_vg,
+                        step_sensed_v=vals[base + 2],
+                        step_current_a=vals[base + 3],
+                        sweep_channel=sweep_channel,
+                        sweep_forced_v=float(vd),
+                        sweep_sensed_v=vals[base],
+                        sweep_current_a=vals[base + 1],
+                        guard_enabled=guard_enabled,
+                        four_wire_sense=four_wire_sense,
+                    )
+                )
+                idx += 1
+        return tuple(samples)
 
 
 class CalCobCouponDieInterface(DieInterface):
@@ -687,10 +1398,114 @@ class _DynamicIna228Model(Ina228Model):
         return super().read(reg, count)
 
 
-class SimulatedCalCobBench(BenchInstrumentSuite):
-    """Physics-accurate simulated bench + ``board/cal_cob.kicad_pcb`` coupon with fault injection.
+class WatchedSelectRegisterModel(SelectRegisterModel):
+    """``SelectRegisterModel`` notifying ``SimulatedCalCobBench`` on every ``SEL1`` commit."""
 
-    Fault-injection knobs for deterministic CI testing:
+    def __init__(self, bench: SimulatedCalCobBench) -> None:
+        super().__init__()
+        self._bench = bench
+
+    def write(self, address: int, data: int) -> None:
+        prev_outputs = self.outputs
+        super().write(address, data)
+        if address == self.SEL1:
+            self._bench.on_mux_selection_commit(prev_outputs, self.outputs)
+
+
+class AuxSpineRegisterModel(SerialBusBlock):
+    """Auxiliary SPI register map (``CS_N_AUX``) matching ``src/chip_core.sv`` + ``RO_CTRL``.
+
+    * ``0x10``: ``CBCM_CTRL`` (R/W, bit 0 enables two-phase CBCM clock)
+    * ``0x20``: read-only ``SEL0`` observation (``ADDR[7:0]``)
+    * ``0x21``: read-only ``SEL1`` observation (``{3'b000, RO_READ, RO_EN, MEAS_EN, ADDR[9:8]}``)
+    * ``0x23``: read-only ``SLOT_ID`` signature (``0xA0``/``0x90`` Slot A, ``0xB0`` Slot B)
+    * ``0x30``: ``RO_CTRL`` (R/W ring-oscillator enable register)
+    """
+
+    def __init__(self, sel_reg: SelectRegisterModel, slot_id: int = 0xA0) -> None:
+        super().__init__()
+        self._sel_reg = sel_reg
+        self.slot_id = slot_id & 0xFF
+
+    def reset(self) -> None:
+        super().reset()
+
+    def read(self, address: int) -> int:
+        if address == 0x20:
+            return self._sel_reg.addr & 0xFF
+        if address == 0x21:
+            return (self._sel_reg.outputs >> 8) & 0x1F
+        if address == 0x23:
+            return self.slot_id & 0xFF
+        return super().read(address)
+
+    def write(self, address: int, data: int) -> None:
+        if 0x20 <= address <= 0x2F:
+            # 0x20..0x2F is read-only spine observation in src/chip_core.sv
+            return
+        super().write(address, data)
+
+
+class SiliconBenchDieInterface(DieInterfaceModel):
+    """Active silicon die model wired to :class:`SimulatedCalCobBench` for DUT sweep testing."""
+
+    def __init__(self, bench: SimulatedCalCobBench, *, slot_id: int = 0xA0) -> None:
+        sel = WatchedSelectRegisterModel(bench)
+        aux = AuxSpineRegisterModel(sel, slot_id=slot_id)
+        blocks: dict[str, SerialBusBlock] = {
+            "AF": SerialBusBlock(),
+            "EF": SerialBusBlock(),
+            "AUX": aux,
+            "SEL": sel,
+        }
+        super().__init__(blocks=blocks)
+        self.bench = bench
+        self.sel_model = sel
+        self.aux_model = aux
+
+    def transfer(
+        self,
+        select: str,
+        mosi: bytes,
+        *,
+        sclk_hz: int,
+        cs_us: int = 0,
+        time_us: int = 0,
+    ) -> bytes:
+        self.bench.record_digital_activity(f"SPI_XFER_{select}", 3.3 if mosi else 0.0)
+        if self.bench.reversed_pin_mating:
+            return bytes(len(mosi))
+        return super().transfer(
+            select,
+            mosi,
+            sclk_hz=sclk_hz,
+            cs_us=cs_us,
+            time_us=time_us,
+        )
+
+    def set_select(self, select: str, level: bool) -> None:
+        super().set_select(select, level)
+        self.bench.sync_firmware_monitors()
+
+    def set_clock(self, on: bool, hz: int) -> None:
+        super().set_clock(on, hz)
+        if on and hz > 0:
+            self.bench.record_digital_activity("CLK", 3.3)
+        self.bench.sync_firmware_monitors()
+
+    def set_power(self, on: bool) -> None:
+        super().set_power(on)
+        self.bench.on_board_die_enable(on)
+
+    def reset(self) -> None:
+        super().reset()
+        self.bench.sync_firmware_monitors()
+
+
+class SimulatedCalCobBench(BenchInstrumentSuite):
+    """Physics-accurate simulated bench + ``cal_cob`` coupon or pluggable silicon DUT mux.
+
+    Fault-injection & silicon-simulation knobs for deterministic CI testing:
       * ``rail_shunt_ohms``: map any rail (e.g. ``{"VDD": 8.0}`` or ``{"DVDD": 1.5}``) to an
         anomalous shunt resistance to ``GND`` to emulate a factory COB wire-bond/epoxy short.
       * ``open_guard``: simulate a disconnected driven ``GUARD`` ring / unguarded cable on
@@ -698,9 +1513,14 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
       * ``s4_extra_leakage_a``: arbitrary additional leakage current on ``S4``.
       * ``reversed_pin_mating``: simulate mating a COB with un-mirrored ``n`` instead of
         ``71 - n`` pin numbering across ``J1``.
-      * ``enforce_die_clamp_model``: models ``gf180mcu_fd_io`` upper ``diode_pd2nw_06v0``
-        clamps into ``DVDD`` when an active CMOS die is fitted (or checks fixture sequencing
-        discipline so zero signal/SMU ever drives ``> 0.3 V`` while ``DVDD < 2.7 V``).
+      * ``silicon_slot_id``: when set (e.g. ``0xA0`` for Slot A or ``0xB0`` for Slot B),
+        wires :class:`SiliconBenchDieInterface` (`CS_N_SEL`, `CS_N_AUX` `0x23` `SLOT_ID`,
+        `0x30` `RO_CTRL`, `READY=1`) instead of passive ``cal_cob`` ``R11`` loopback.
+      * ``dut_models``: pluggable mapping of 10-bit ``CS_N_SEL`` ``addr`` -> DUT model
+        implementing ``measure_1d(...)`` / ``measure_2d(...)`` (including ``510`` Open,
+        ``511`` Short, precision resistors, and ``03v3``/``06v0`` MOSFET I-V models).
+      * ``enforce_break_before_make``: when ``True``, raises :class:`HotSwitchError`
+        immediately if ``CS_N_SEL`` transitions while any guarded SMU is active.
     """
 
     def __init__(
@@ -712,6 +1532,10 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         s4_extra_leakage_a: float = 0.0,
         reversed_pin_mating: bool = False,
         ro_gate_ms: int = 100,
+        silicon_slot_id: int | None = None,
+        dut_models: Mapping[int, object] | None = None,
+        enforce_break_before_make: bool = False,
+        ready_stuck_low: bool = False,
     ) -> None:
         self.rail_shunt_ohms: dict[str, float] = dict(rail_shunt_ohms or {})
         self.open_guard = open_guard
@@ -719,6 +1543,10 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self.s4_extra_leakage_a = s4_extra_leakage_a
         self.reversed_pin_mating = reversed_pin_mating
         self.ro_gate_ms = ro_gate_ms
+        self.silicon_slot_id = silicon_slot_id
+        self.dut_models: dict[int, object] = dict(dut_models or {})
+        self.enforce_break_before_make = enforce_break_before_make
+        self.ready_stuck_low = ready_stuck_low
 
         self.supplies: dict[str, _ChannelSetting] = {
             r: _ChannelSetting() for r in SUPPLY_RAILS
@@ -730,17 +1558,77 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             c: _ChannelSetting() for c in GUARDED_CHANNELS
         }
         self.backpower_violations: list[str] = []
+        self.mux_transitions: list[MuxTransitionEvent] = []
+        self.hot_switch_events: list[HotSwitchEvent] = []
+        self.hot_switch_violations: list[str] = []
+        self.sweep_digital_states: list[dict[str, object]] = []
         self._transport: FirmwareSimTransport | None = None
         self._board_die_en: bool = False
+        self._sweep_point_counter: int = 0
+
+    @property
+    def silicon_die(self) -> SiliconBenchDieInterface | None:
+        if self._transport is not None and isinstance(self._transport.die, SiliconBenchDieInterface):
+            return self._transport.die
+        return None
 
     def create_firmware_transport(self) -> FirmwareSimTransport:
-        """Create and bind a :class:`FirmwareSimTransport` wired to this ``cal_cob`` coupon."""
+        """Create and bind a :class:`FirmwareSimTransport` wired to this bench."""
+        if self.silicon_slot_id is not None or self.dut_models:
+            return self.create_silicon_transport(
+                slot_id=0xA0 if self.silicon_slot_id is None else self.silicon_slot_id
+            )
         die = CalCobCouponDieInterface(self)
         transport = FirmwareSimTransport(die=die)
         self.attach_firmware_transport(transport)
         return transport
 
+    def create_silicon_transport(
+        self,
+        *,
+        slot_id: int = 0xA0,
+        dut_models: Mapping[int, object] | None = None,
+    ) -> FirmwareSimTransport:
+        """Create and bind a :class:`FirmwareSimTransport` backed by :class:`SiliconBenchDieInterface`."""
+        self.silicon_slot_id = slot_id
+        if dut_models is not None:
+            self.dut_models.update(dut_models)
+        die = SiliconBenchDieInterface(self, slot_id=slot_id)
+        transport = FirmwareSimTransport(die=die)
+        self.attach_silicon_transport(transport, slot_id=slot_id, dut_models=dut_models)
+        return transport
+
+    def attach_silicon_transport(
+        self,
+        transport: FirmwareSimTransport,
+        *,
+        slot_id: int = 0xA0,
+        dut_models: Mapping[int, object] | None = None,
+    ) -> None:
+        """Attach :class:`SiliconBenchDieInterface` to an existing :class:`FirmwareSimTransport`."""
+        self.silicon_slot_id = slot_id
+        if dut_models is not None:
+            self.dut_models.update(dut_models)
+        self._transport = transport
+        if not isinstance(transport.die, SiliconBenchDieInterface) or transport.die.bench is not self:
+            si_die = SiliconBenchDieInterface(self, slot_id=slot_id)
+            transport.die = si_die
+            transport.hardware.die = si_die
+        else:
+            transport.die.aux_model.slot_id = slot_id & 0xFF
+        transport.hardware.edge_counts = _DynamicEdgeCounts(self)
+        transport.hardware.adc_millivolts = _DynamicAdcMillivolts(self)
+        transport.hardware.inputs = _DynamicInputs(self)
+        transport.hardware.i2c_devices[Ina228Model.address] = _DynamicIna228Model(self)
+        self.sync_firmware_monitors()
+
     def attach_firmware_transport(self, transport: FirmwareSimTransport) -> None:
+        if self.silicon_slot_id is not None or self.dut_models:
+            self.attach_silicon_transport(
+                transport,
+                slot_id=0xA0 if self.silicon_slot_id is None else self.silicon_slot_id,
+            )
+            return
         self._transport = transport
         if not isinstance(transport.die, CalCobCouponDieInterface) or transport.die.bench is not self:
             coupon_die = CalCobCouponDieInterface(self)
@@ -751,6 +1639,73 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         transport.hardware.inputs = _DynamicInputs(self)
         transport.hardware.i2c_devices[Ina228Model.address] = _DynamicIna228Model(self)
         self.sync_firmware_monitors()
+
+    def active_guarded_smus(self) -> dict[str, tuple[float, bool]]:
+        return {
+            ch: (cfg.voltage_v, cfg.enabled)
+            for ch, cfg in self.guarded_smus.items()
+            if cfg.enabled or abs(cfg.voltage_v) > 0.0
+        }
+
+    def park_guarded_smus(self) -> None:
+        for ch in list(self.guarded_smus):
+            self.guarded_smus[ch] = _ChannelSetting()
+
+    def on_mux_selection_commit(self, prev_outputs: int, new_outputs: int) -> None:
+        """Record ``CS_N_SEL`` transition and detect any hot-switched SMU channels."""
+        prev_addr = prev_outputs & 0x3FF
+        prev_meas = bool((prev_outputs >> 10) & 1)
+        new_addr = new_outputs & 0x3FF
+        new_meas = bool((new_outputs >> 10) & 1)
+        active = tuple(
+            (ch, cfg.voltage_v, cfg.enabled)
+            for ch, cfg in sorted(self.guarded_smus.items())
+            if cfg.enabled or abs(cfg.voltage_v) > 0.0
+        )
+        clk_hz = (
+            self._transport.hardware.clock_hz
+            if (self._transport is not None and self._transport.hardware.clock_on)
+            else 0
+        )
+        self.mux_transitions.append(
+            MuxTransitionEvent(
+                prev_addr=prev_addr,
+                prev_meas_en=prev_meas,
+                new_addr=new_addr,
+                new_meas_en=new_meas,
+                active_smus=active,
+                clock_hz=clk_hz,
+            )
+        )
+        if active and prev_outputs != new_outputs:
+            summary = ", ".join(f"{c}={v:.4f}V(en={en})" for c, v, en in active)
+            detail = (
+                f"Hot-switched CS_N_SEL ({prev_addr}, meas_en={int(prev_meas)}) -> "
+                f"({new_addr}, meas_en={int(new_meas)}) while SMU(s) active: {summary}"
+            )
+            self.hot_switch_events.append(
+                HotSwitchEvent(
+                    prev_addr=prev_addr,
+                    new_addr=new_addr,
+                    active_smus=active,
+                    detail=detail,
+                )
+            )
+            self.hot_switch_violations.append(detail)
+            if self.enforce_break_before_make:
+                raise HotSwitchError(detail)
+
+    def _record_sweep_digital_snapshot(self) -> None:
+        hw = self._transport.hardware if self._transport is not None else None
+        si = self.silicon_die
+        self.sweep_digital_states.append(
+            {
+                "clock_on": bool(hw.clock_on) if hw is not None else False,
+                "clock_hz": int(hw.clock_hz if (hw is not None and hw.clock_on) else 0),
+                "ro_ctrl": int(si.aux_model.read(0x30)) if si is not None else 0,
+                "cbcm_ctrl": int(si.aux_model.read(0x10)) if si is not None else 0,
+            }
+        )
 
     @property
     def effective_dvdd_v(self) -> float:
@@ -925,11 +1880,16 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             )
         hw.adc_millivolts["PUMP_MON"] = round(v_pump_div_in * 1000.0 * 400000.0 / 2000000.0)
 
-        # R12 (1 kohm CS_N_AF <-> READY): READY follows CS_N_AF when powered & properly mated
-        cs_af_high = hw.levels.get("CS_N_AF", True)
-        hw.inputs["READY"] = bool(
-            v_dvdd >= DVDD_MIN_POWERED_V and not self.reversed_pin_mating and cs_af_high
-        )
+        if self.ready_stuck_low:
+            hw.inputs["READY"] = False
+        elif self.silicon_die is not None:
+            hw.inputs["READY"] = bool(v_dvdd >= DVDD_MIN_POWERED_V and not self.reversed_pin_mating)
+        else:
+            # R12 (1 kohm CS_N_AF <-> READY): READY follows CS_N_AF when powered & properly mated
+            cs_af_high = hw.levels.get("CS_N_AF", True)
+            hw.inputs["READY"] = bool(
+                v_dvdd >= DVDD_MIN_POWERED_V and not self.reversed_pin_mating and cs_af_high
+            )
 
     def cold_probe_rail(
         self, rail: str, voltage_v: float, compliance_a: float
@@ -1042,6 +2002,16 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             return_channel=return_channel,
         )
 
+    def _active_silicon_dut(self) -> object | None:
+        si = self.silicon_die
+        if si is None or not si.sel_model.meas_en:
+            return None
+        return self.dut_models.get(si.sel_model.addr)
+
+    @staticmethod
+    def _clamp_compliance(i_val: float, limit_a: float) -> float:
+        return max(-abs(limit_a), min(abs(limit_a), i_val))
+
     def measure_guarded_smu(
         self,
         channel: str,
@@ -1056,13 +2026,39 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
 
         v_force = ch.voltage_v
         guard_ok = ch.guard_enabled and not self.open_guard
+        use_4w = four_wire_sense or (
+            sense_hi_channel is not None and sense_lo_channel is not None
+        )
+
+        dut = self._active_silicon_dut()
+        if dut is not None and hasattr(dut, "measure_1d"):
+            pt_idx = self._sweep_point_counter
+            self._sweep_point_counter += 1
+            sensed_v, i_raw = dut.measure_1d(
+                v_force,
+                four_wire_sense=use_4w,
+                guard_ok=guard_ok,
+                point_index=pt_idx,
+            )
+            if not guard_ok:
+                i_raw += math.copysign(self.open_guard_leakage_a, v_force) if v_force != 0.0 else 0.0
+            i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
+            return GuardedSmuSample(channel, v_force, sensed_v, i_clamped, guard_ok, use_4w)
+
+        if self.silicon_die is not None:
+            # Silicon die fitted, either meas_en == 0 or unassigned mux code -> open guarded pad floor
+            leak = CAL_COB_S4_BASELINE_LEAKAGE_A + self.s4_extra_leakage_a
+            if not guard_ok:
+                leak += self.open_guard_leakage_a
+            i_meas = math.copysign(leak, v_force) if v_force != 0.0 else 0.0
+            return GuardedSmuSample(channel, v_force, v_force, i_meas, guard_ok, use_4w)
 
         if self.reversed_pin_mating:
             # Under un-mirrored 1..70 mating:
             # - F1..F4, S1..S3 (MB pins 37..43) land on COB pins 37..43 (unassigned spares -> OPEN!)
             # - S4 (MB pin 36) lands on COB pin 36 (GUARD ring -> low-impedance tie to GUARD!)
             if channel == "S4":
-                i_mismated = min(v_force / 10.0, ch.current_limit_a)
+                i_mismated = self._clamp_compliance(v_force / 10.0, ch.current_limit_a)
                 return GuardedSmuSample(channel, v_force, v_force, i_mismated, guard_ok, four_wire_sense)
             return GuardedSmuSample(channel, v_force, v_force, 0.0, guard_ok, four_wire_sense)
 
@@ -1071,24 +2067,29 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             leak = 0.0 if guard_ok else self.open_guard_leakage_a
             i_meas = v_force / CAL_COB_R1_100G_OHMS + leak
             return GuardedSmuSample(
-                channel, v_force, v_force, min(i_meas, ch.current_limit_a), guard_ok, four_wire_sense
+                channel,
+                v_force,
+                v_force,
+                self._clamp_compliance(i_meas, ch.current_limit_a),
+                guard_ok,
+                four_wire_sense,
             )
 
         if channel == "F2":
             # True 4-wire Kelvin bridge: F2 -> R2 (22 ohm) -> S2 -> R3 (1.000 kohm) -> S3 -> R4 (22 ohm) -> F3
             r_total = CAL_COB_R2_MUX_OHMS + CAL_COB_R3_KELVIN_OHMS + CAL_COB_R4_MUX_OHMS
-            i_meas = min(v_force / r_total, ch.current_limit_a)
-            use_4w = four_wire_sense or (
+            i_meas = self._clamp_compliance(v_force / r_total, ch.current_limit_a)
+            use_4w_f2 = four_wire_sense or (
                 sense_hi_channel == "S2" and sense_lo_channel == "S3"
             )
-            v_sensed = i_meas * CAL_COB_R3_KELVIN_OHMS if use_4w else v_force
+            v_sensed = i_meas * CAL_COB_R3_KELVIN_OHMS if use_4w_f2 else v_force
             return GuardedSmuSample(
-                channel, v_force, v_sensed, i_meas, guard_ok, use_4w
+                channel, v_force, v_sensed, i_meas, guard_ok, use_4w_f2
             )
 
         if channel == "F4":
             # R5 = 1 Gohm to GND (1.00 nA @ 1.0 V)
-            i_meas = min(v_force / CAL_COB_R5_1G_OHMS, ch.current_limit_a)
+            i_meas = self._clamp_compliance(v_force / CAL_COB_R5_1G_OHMS, ch.current_limit_a)
             return GuardedSmuSample(channel, v_force, v_force, i_meas, guard_ok, four_wire_sense)
 
         if channel == "S4":
@@ -1100,6 +2101,167 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             return GuardedSmuSample(channel, v_force, v_force, i_meas, guard_ok, four_wire_sense)
 
         return GuardedSmuSample(channel, v_force, v_force, 0.0, guard_ok, four_wire_sense)
+
+    def list_sweep_guarded_smu(
+        self,
+        channel: str,
+        voltages_v: Sequence[float],
+        *,
+        current_limit_a: float = 1.0e-3,
+        nplc: float = 1.0,
+        settling_delay_s: float = 0.001,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+        return_channel: str | None = None,
+        sense_hi_channel: str | None = None,
+        sense_lo_channel: str | None = None,
+    ) -> tuple[GuardedSmuSample, ...]:
+        if not voltages_v:
+            raise ValueError("voltages_v must contain at least one sweep point")
+        if current_limit_a <= 0.0 or nplc <= 0.0 or settling_delay_s < 0.0:
+            raise ValueError("invalid list_sweep_guarded_smu timing or compliance argument")
+
+        samples: list[GuardedSmuSample] = []
+        try:
+            if return_channel is not None:
+                self.set_guarded_smu(
+                    return_channel, 0.0, current_limit_a, True, guard_enabled=guard_enabled
+                )
+            for v in voltages_v:
+                self.set_guarded_smu(
+                    channel,
+                    float(v),
+                    current_limit_a,
+                    True,
+                    guard_enabled=guard_enabled,
+                    four_wire_sense=four_wire_sense,
+                    return_channel=return_channel,
+                )
+                self._record_sweep_digital_snapshot()
+                samples.append(
+                    self.measure_guarded_smu(
+                        channel,
+                        four_wire_sense=four_wire_sense,
+                        sense_hi_channel=sense_hi_channel,
+                        sense_lo_channel=sense_lo_channel,
+                    )
+                )
+        finally:
+            self.set_guarded_smu(channel, 0.0, current_limit_a, False, guard_enabled=guard_enabled)
+            if return_channel is not None:
+                self.set_guarded_smu(
+                    return_channel, 0.0, current_limit_a, False, guard_enabled=guard_enabled
+                )
+        return tuple(samples)
+
+    def list_sweep_2d_guarded_smu(
+        self,
+        step_channel: str,
+        step_voltages_v: Sequence[float],
+        sweep_channel: str,
+        sweep_voltages_v: Sequence[float],
+        *,
+        step_current_limit_a: float = 1.0e-4,
+        sweep_current_limit_a: float = 5.0e-3,
+        nplc: float = 1.0,
+        settling_delay_s: float = 0.001,
+        guard_enabled: bool = True,
+        four_wire_sense: bool = False,
+        return_channel: str | None = None,
+    ) -> tuple[TwoChannelSmuSample, ...]:
+        if not step_voltages_v or not sweep_voltages_v:
+            raise ValueError("step_voltages_v and sweep_voltages_v must both be non-empty")
+        if step_channel == sweep_channel:
+            raise ValueError("step_channel and sweep_channel must be distinct")
+        if step_current_limit_a <= 0.0 or sweep_current_limit_a <= 0.0:
+            raise ValueError("current limits must be positive")
+        if nplc <= 0.0 or settling_delay_s < 0.0:
+            raise ValueError("nplc must be > 0 and settling_delay_s >= 0")
+
+        samples: list[TwoChannelSmuSample] = []
+        guard_ok = guard_enabled and not self.open_guard
+        try:
+            if return_channel is not None:
+                self.set_guarded_smu(
+                    return_channel, 0.0, sweep_current_limit_a, True, guard_enabled=guard_enabled
+                )
+            for vg in step_voltages_v:
+                f_vg = float(vg)
+                self.set_guarded_smu(
+                    step_channel,
+                    f_vg,
+                    step_current_limit_a,
+                    True,
+                    guard_enabled=guard_enabled,
+                )
+                for vd in sweep_voltages_v:
+                    f_vd = float(vd)
+                    self.set_guarded_smu(
+                        sweep_channel,
+                        f_vd,
+                        sweep_current_limit_a,
+                        True,
+                        guard_enabled=guard_enabled,
+                        four_wire_sense=four_wire_sense,
+                        return_channel=return_channel,
+                    )
+                    self._record_sweep_digital_snapshot()
+                    dut = self._active_silicon_dut()
+                    if dut is not None and hasattr(dut, "measure_2d"):
+                        pt_idx = self._sweep_point_counter
+                        self._sweep_point_counter += 1
+                        vg_sensed, ig_raw, vd_sensed, id_raw = dut.measure_2d(
+                            f_vg,
+                            f_vd,
+                            four_wire_sense=four_wire_sense,
+                            guard_ok=guard_ok,
+                            point_index=pt_idx,
+                        )
+                        samples.append(
+                            TwoChannelSmuSample(
+                                step_channel=step_channel,
+                                step_forced_v=f_vg,
+                                step_sensed_v=vg_sensed,
+                                step_current_a=self._clamp_compliance(ig_raw, step_current_limit_a),
+                                sweep_channel=sweep_channel,
+                                sweep_forced_v=f_vd,
+                                sweep_sensed_v=vd_sensed,
+                                sweep_current_a=self._clamp_compliance(id_raw, sweep_current_limit_a),
+                                guard_enabled=guard_ok,
+                                four_wire_sense=four_wire_sense,
+                            )
+                        )
+                    else:
+                        step_s = self.measure_guarded_smu(step_channel)
+                        sweep_s = self.measure_guarded_smu(
+                            sweep_channel, four_wire_sense=four_wire_sense
+                        )
+                        samples.append(
+                            TwoChannelSmuSample(
+                                step_channel=step_channel,
+                                step_forced_v=f_vg,
+                                step_sensed_v=step_s.sensed_v,
+                                step_current_a=step_s.current_a,
+                                sweep_channel=sweep_channel,
+                                sweep_forced_v=f_vd,
+                                sweep_sensed_v=sweep_s.sensed_v,
+                                sweep_current_a=sweep_s.current_a,
+                                guard_enabled=sweep_s.guard_enabled,
+                                four_wire_sense=four_wire_sense,
+                            )
+                        )
+        finally:
+            self.set_guarded_smu(
+                sweep_channel, 0.0, sweep_current_limit_a, False, guard_enabled=guard_enabled
+            )
+            self.set_guarded_smu(
+                step_channel, 0.0, step_current_limit_a, False, guard_enabled=guard_enabled
+            )
+            if return_channel is not None:
+                self.set_guarded_smu(
+                    return_channel, 0.0, sweep_current_limit_a, False, guard_enabled=guard_enabled
+                )
+        return tuple(samples)
 
     def park_all_outputs(self) -> None:
         for r in list(self.hv_channels):

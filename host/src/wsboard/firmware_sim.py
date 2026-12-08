@@ -215,6 +215,7 @@ class SimHardware:
         }
         self.time_us = 0
         self._supply_enabled_at: int | None = None
+        self._pending_exception: Exception | None = None
         self._bound = (
             WRITE(self._on_write),
             READ(self._on_read),
@@ -252,6 +253,10 @@ class SimHardware:
         try:
             return action()
         except Exception as error:  # noqa: BLE001 -- a ctypes callback must not raise through
+            if getattr(error, "propagate_across_transport", False):
+                if self._pending_exception is None:
+                    self._pending_exception = error
+                return None
             self.errors.append(f"{name}: {error!r}")
             return None
 
@@ -392,7 +397,12 @@ class FirmwareSimTransport(Transport):
     def query(self, line: str) -> str:
         if not self._link_up:
             raise TransportError("the USB link is down: no board is answering")
+        self.hardware._pending_exception = None
         reply = self._lib.ws_sim_feed(self._sim, line.encode("ascii"))
+        if self.hardware._pending_exception is not None:
+            exc = self.hardware._pending_exception
+            self.hardware._pending_exception = None
+            raise exc
         if not reply:
             raise TransportError(f"no reply to {line!r}")
         return reply.decode("ascii")
