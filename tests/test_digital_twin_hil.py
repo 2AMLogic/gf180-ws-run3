@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: Apache-2.0
+"""End-to-end tests for Track 5 Zero-Mock Digital Twin HIL Co-Simulation."""
+
+from __future__ import annotations
+
+import shutil
+import sys
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "host/src"))
+
+import run_digital_twin_hil as hil  # noqa: E402
+
+
+class TestDigitalTwinHil(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.wire_map = hil.PhysicalWireMap.from_repo(REPO_ROOT)
+
+    def test_physical_wire_map_teensy_to_j1_71_minus_n_to_chip_top_and_cal_cob(self) -> None:
+        self.assertEqual(len(self.wire_map.wires_by_signal), 13)
+        self.assertEqual(len(self.wire_map.wires_by_teensy_pin), 13)
+
+        # Spot-check canonical physical paths across the 71 - n COB connector mirror
+        expected = {
+            "CLK": (6, 63, 8, 1, "clk_pad", "clk_PAD", -1),
+            "RST_N": (8, 64, 7, 2, "rst_n_pad", "rst_n_PAD", -1),
+            "RO_OUT": (9, 65, 6, 3, "bidir[0]", "bidir_PAD", 0),
+            "READY": (7, 66, 5, 4, "bidir[1]", "bidir_PAD", 1),
+            "SPI_SCLK": (13, 67, 4, 5, "bidir[2]", "bidir_PAD", 2),
+            "SPI_MOSI": (11, 68, 3, 6, "bidir[3]", "bidir_PAD", 3),
+            "SPI_MISO": (12, 69, 2, 7, "bidir[4]", "bidir_PAD", 4),
+            "CS_N_AF": (10, 70, 1, 8, "bidir[5]", "bidir_PAD", 5),
+            "CS_N_EF": (20, 1, 70, 10, "bidir[6]", "bidir_PAD", 6),
+            "CS_N_AUX": (21, 2, 69, 11, "bidir[7]", "bidir_PAD", 7),
+            "CS_N_SEL": (22, 3, 68, 12, "bidir[8]", "bidir_PAD", 8),
+            "CS_N_RF": (24, 4, 67, 13, "bidir[9]", "bidir_PAD", 9),
+            "BUSY_AF": (25, 5, 66, 14, "bidir[10]", "bidir_PAD", 10),
+        }
+        for sig, (tpin, b_j1, c_j1, bpad, inst, port, bit) in expected.items():
+            w = self.wire_map.wires_by_signal[sig]
+            self.assertEqual(w.teensy_pin, tpin)
+            self.assertEqual(w.board_j1_pin, b_j1)
+            self.assertEqual(w.cob_j1_pin, c_j1)
+            self.assertEqual(w.board_j1_pin + w.cob_j1_pin, 71)
+            self.assertEqual(w.bond_pad, bpad)
+            self.assertEqual(w.template_instance, inst)
+            self.assertEqual(w.chip_port, port)
+            self.assertEqual(w.chip_bit_index, bit)
+
+    def test_cal_cob_v2_pin_edge_hil_and_guarded_sweep(self) -> None:
+        res = hil.run_cal_cob_hil_scenario(self.wire_map, REPO_ROOT)
+        self.assertEqual(res["slot_tag"], "cal_cob")
+        self.assertEqual(res["slot_id_hex"], "0xC2")
+        self.assertEqual(res["qualification_checks_passed"], "16/16")
+        self.assertGreater(res["sclk_rising_edges"], 200)
+        self.assertEqual(res["sclk_rising_edges"], res["spi_bit_edges_received"])
+        self.assertGreater(res["miso_high_z_observations"], 20)
+        self.assertEqual(res["sweep_points"], 6)
+        self.assertGreaterEqual(res["bbm_transitions"], 3)
+        self.assertEqual(res["backpower_violations"], 0)
+
+    @unittest.skipUnless(
+        shutil.which("iverilog") and shutil.which("vvp"),
+        "iverilog/vvp required for live Verilog chip_top co-simulation",
+    )
+    def test_slot_a_live_verilog_chip_top_hil_cosim(self) -> None:
+        res = hil.run_slot_a_hil_scenario(self.wire_map, REPO_ROOT)
+        self.assertEqual(res["slot_tag"], "slot_a")
+        self.assertEqual(res["slot_id_hex"], "0xA0")
+        self.assertEqual(res["efuse_id_hex"], "0xE8")
+        self.assertEqual(res["antifuse_busy_transition"], [1, 0])
+        self.assertGreater(res["sclk_rising_edges"], 800)
+        self.assertGreater(res["vvp_pin_packets"], 1500)
+        self.assertGreater(res["miso_high_z_observations"], 50)
+        self.assertEqual(len(res["trng_words_hex"]), 2)
+        self.assertNotEqual(res["trng_words_hex"][0], res["trng_words_hex"][1])
+        self.assertEqual(res["backpower_violations"], 0)
+
+    @unittest.skipUnless(
+        shutil.which("iverilog") and shutil.which("vvp"),
+        "iverilog/vvp required for live Verilog chip_top co-simulation",
+    )
+    def test_slot_b_live_verilog_chip_top_hil_cosim(self) -> None:
+        res = hil.run_slot_b_hil_scenario(self.wire_map, REPO_ROOT)
+        self.assertEqual(res["slot_tag"], "slot_b")
+        self.assertEqual(res["slot_id_hex"], "0xB0")
+        self.assertEqual(res["efuse_id_hex"], "0xEB")
+        self.assertEqual(res["efuse_high_row_blown"], 217)
+        self.assertEqual(res["pdn_square_phases"], [0, 15])
+        self.assertEqual(set(res["pdn_prbs_samples"]), {0, 10})
+        self.assertEqual(res["antifuse_busy_transition"], [1, 0])
+        self.assertGreater(res["sclk_rising_edges"], 800)
+        self.assertGreater(res["vvp_pin_packets"], 1500)
+        self.assertGreater(res["miso_high_z_observations"], 50)
+        self.assertEqual(res["backpower_violations"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
