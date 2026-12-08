@@ -384,7 +384,7 @@ proc ::strap_edge_fed_macro_to_core_ring {macro_inst} {
 }
 
 # =============================================================================
-# 3-Tier High-Current & Kelvin/Analog Routing Architecture (`pdn_cfg_dropin_v2.tcl`)
+# 3-Tier High-Current & Kelvin/Analog Routing Architecture (`pdn_cfg_dropin_v3.tcl`)
 # =============================================================================
 #   - Tier 0 (`analog_PAD[*]` on `asig_5p0`: 4-wire Kelvin `F1..F4`, `S1..S4`,
 #     `GUARD`, `LEG_VDD`, `VDDL`, `VSS_ANALOG`, `PLG_I..III`, `VCLAMP`, `IREF`,
@@ -485,25 +485,38 @@ proc ::_ws_collect_sw_obstacles {block skip_net roi_x0 roi_y0 roi_x1 roi_y1 skip
     return $d
 }
 
-proc ::_ws_get_or_create_grid_via {block vname bot_layer cut_layer top_layer hw_x hw_y nx ny pitch_x pitch_y u} {
-    set bv [$block findVia $vname]
-    if { $bv != "NULL" } { return $bv }
-    set bv [odb::dbVia_create $block $vname]
-    odb::dbBox_create $bv $bot_layer [expr {-$hw_x}] [expr {-$hw_y}] $hw_x $hw_y
-    odb::dbBox_create $bv $top_layer [expr {-$hw_x}] [expr {-$hw_y}] $hw_x $hw_y
-    set hcut [expr {int(round(0.13 * $u))}]
-    set x_start [expr {-int((($nx - 1) * $pitch_x) / 2)}]
-    set y_start [expr {-int((($ny - 1) * $pitch_y) / 2)}]
-    for {set ix 0} {$ix < $nx} {incr ix} {
-        set cx [expr {$x_start + $ix * $pitch_x}]
-        for {set iy 0} {$iy < $ny} {incr iy} {
-            set cy [expr {$y_start + $iy * $pitch_y}]
-            odb::dbBox_create $bv $cut_layer \
-                [expr {$cx - $hcut}] [expr {$cy - $hcut}] \
-                [expr {$cx + $hcut}] [expr {$cy + $hcut}]
+proc ::_ws_snap20 {val} {
+    return [expr {int(round(double($val) / 20.0)) * 20}]
+}
+
+proc ::_ws_find_1cut_tech_via {tech bot_layer top_layer} {
+    foreach v [$tech getVias] {
+        if { [$v getBottomLayer] == $bot_layer && [$v getTopLayer] == $top_layer && [llength [$v getBoxes]] == 3 } {
+            return $v
         }
     }
-    return $bv
+    error "No 1-cut TechLEF via found between [$bot_layer getName] and [$top_layer getName]"
+}
+
+# 0-XOR Multi-Cut Via Grid Placer:
+# Places explicit bot_layer + top_layer landing pads and nx*ny non-merging 1-cut
+# TechLEF vias (pitch >= 0.54 um > 0.28 um Magic contact tile width) directly on
+# $swire so ZERO custom + RECT DEF VIAS are emitted and Magic.StreamOut vs
+# KLayout.StreamOut emit byte-identical 0.26 x 0.26 um cut coordinates (0 XOR).
+proc ::_ws_place_tech_via_grid {swire bot_layer tech_via top_layer cx cy hw_x hw_y nx ny pitch_x pitch_y} {
+    set cx [::_ws_snap20 $cx]
+    set cy [::_ws_snap20 $cy]
+    odb::dbSBox_create $swire $bot_layer [expr {$cx - $hw_x}] [expr {$cy - $hw_y}] [expr {$cx + $hw_x}] [expr {$cy + $hw_y}] "STRIPE"
+    odb::dbSBox_create $swire $top_layer [expr {$cx - $hw_x}] [expr {$cy - $hw_y}] [expr {$cx + $hw_x}] [expr {$cy + $hw_y}] "STRIPE"
+    set x_start [expr {$cx - int((($nx - 1) * $pitch_x) / 2)}]
+    set y_start [expr {$cy - int((($ny - 1) * $pitch_y) / 2)}]
+    for {set ix 0} {$ix < $nx} {incr ix} {
+        set vx [expr {$x_start + $ix * $pitch_x}]
+        for {set iy 0} {$iy < $ny} {incr iy} {
+            set vy [expr {$y_start + $iy * $pitch_y}]
+            odb::dbSBox_create $swire $tech_via $vx $vy "STRIPE"
+        }
+    }
 }
 
 proc ::_ws_mark_net_special_and_place_bpin {net m2_layer bx0 by0 bx1 by1} {
@@ -565,7 +578,7 @@ proc ::strap_vprog_power_bus {} {
             if { [$_rect yMax] > $py1 } { set py1 [$_rect yMax] }
         }
     }
-    set pad_ymid [expr {($py0 + $py1) / 2}]
+    set pad_ymid [::_ws_snap20 [expr {($py0 + $py1) / 2}]]
 
     set best_dist 9223372036854775807; set best_port ""
     foreach _g [$vprog_it getGeometries] {
@@ -594,11 +607,11 @@ proc ::strap_vprog_power_bus {} {
     set margin [expr {int(round(1.20 * $u))}]
     set ef_m5_gap [expr {int(round(1.30 * $u))}]
     set snap [expr {int(round(0.10 * $u))}]
-    set p9 [expr {int(round(0.66 * $u))}]
+    set p9 [expr {int(round(1.00 * $u))}]
 
-    set bv2 [::_ws_get_or_create_grid_via $block "WS_VPROG_VIA2_9X9" $m2 $v2 $m3 $hw $hw 9 9 $p9 $p9 $u]
-    set bv3 [::_ws_get_or_create_grid_via $block "WS_VPROG_VIA3_9X9" $m3 $v3 $m4 $hw $hw 9 9 $p9 $p9 $u]
-    set bv4 [::_ws_get_or_create_grid_via $block "WS_VPROG_VIA4_9X9" $m4 $v4 $m5 $hw $hw 9 9 $p9 $p9 $u]
+    set tv2 [::_ws_find_1cut_tech_via $tech $m2 $m3]
+    set tv3 [::_ws_find_1cut_tech_via $tech $m3 $m4]
+    set tv4 [::_ws_find_1cut_tech_via $tech $m4 $m5]
 
     set col_x0 [expr {$px_in - $w}]
     set col_x1 [expr {$px_in + int(round(1.00 * $u))}]
@@ -639,13 +652,13 @@ proc ::strap_vprog_power_bus {} {
         odb::dbSBox_create $swire $m2 $col_x0 $py0 $col_x1 $py1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $pad_br_y0 $col_x1 $pad_br_y1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $sp_y0 $sp_x1 $sp_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv2 [expr {$sp_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m2 $tv2 $m3 [expr {$sp_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m3 $tr_x0 $m5_y0 $sp_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m4 $tr_x0 $m5_y0 $tr_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m5 $m5_x0 $m5_y0 $tr_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$m5_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$m5_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m4 $tx0 $m5_y0 $land_x1 $m5_y1 "STRIPE"
         puts "\[INFO\] Pre-strapped East VPROG bus on [$vprog_net getName]: M2_spine([ord::dbu_to_microns $sp_x0]..[ord::dbu_to_microns $sp_x1]) -> M5(y=[ord::dbu_to_microns $m5_y0]..[ord::dbu_to_microns $m5_y1])"
     } else {
@@ -686,21 +699,21 @@ proc ::strap_vprog_power_bus {} {
         odb::dbSBox_create $swire $m2 $col_x0 $py0 $col_x1 $py1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $pad_br_y0 $col_x1 $pad_br_y1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $sp_y0 $sp_x1 $sp_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv2 [expr {$sp_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m2 $tv2 $m3 [expr {$sp_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m3 $tr_x0 $m5_y0 $sp_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m4 $tr_x0 $m5_y0 $tr_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m5 $land_x0 $m5_y0 $tr_x1 $m5_y1 "STRIPE"
         odb::dbSBox_create $swire $m5 $land_x0 $m5_drop_y0 $land_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$land_x0 + $hw}] [expr {$m5_drop_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$land_x0 + $hw}] [expr {$m5_drop_y0 + $hw}] $hw $hw 9 9 $p9 $p9
         odb::dbSBox_create $swire $m4 $land_x0 $ty0 $land_x1 $land_y1 "STRIPE"
         puts "\[INFO\] Pre-strapped North VPROG bus on [$vprog_net getName]: M2_spine([ord::dbu_to_microns $sp_x0]..[ord::dbu_to_microns $sp_x1]) -> M5(y=[ord::dbu_to_microns $m5_y0]..[ord::dbu_to_microns $m5_y1])"
     }
 }
 
 # 2. Tier-1 Antifuse East HV Rails (`VPP`, `VDDH_I..III`, hv_PAD[0..3]):
-#    Planar nested 1.80 um river route + 3x3 = 9-cut vias (`WS_HV_VIA{2,3,4}_3X3`)
+#    Planar nested 1.80 um river route + 3x3 = 9-cut vias (`3x3 1-cut TechLEF via grids`)
 proc ::strap_antifuse_east_hv_rails {} {
     set block [ord::get_db_block]
     set af_inst [$block findInst "i_chip_core.i_antifuse"]
@@ -718,11 +731,11 @@ proc ::strap_antifuse_east_hv_rails {} {
     set w [expr {int(round(1.80 * $u))}]
     set hw [expr {$w / 2}]
     set margin [expr {int(round(0.70 * $u))}]
-    set p3 [expr {int(round(0.56 * $u))}]
+    set p3 [expr {int(round(0.60 * $u))}]
 
-    set bv2 [::_ws_get_or_create_grid_via $block "WS_HV_VIA2_3X3" $m2 $v2 $m3 $hw $hw 3 3 $p3 $p3 $u]
-    set bv3 [::_ws_get_or_create_grid_via $block "WS_HV_VIA3_3X3" $m3 $v3 $m4 $hw $hw 3 3 $p3 $p3 $u]
-    set bv4 [::_ws_get_or_create_grid_via $block "WS_HV_VIA4_3X3" $m4 $v4 $m5 $hw $hw 3 3 $p3 $p3 $u]
+    set tv2 [::_ws_find_1cut_tech_via $tech $m2 $m3]
+    set tv3 [::_ws_find_1cut_tech_via $tech $m3 $m4]
+    set tv4 [::_ws_find_1cut_tech_via $tech $m4 $m5]
 
     # Collect items sorted by ascending pad Y (lowest Y gets Eastmost Metal2 lane so zero crossings!)
     set items [list]
@@ -765,7 +778,8 @@ proc ::strap_antifuse_east_hv_rails {} {
             [expr {$af_x1 - 15*$u}] [expr {$ty0 - 20*$u}] \
             [expr {$px_in + 10*$u}] [expr {$py1 + 20*$u}] $af_inst]
 
-        set pin_ymid [expr {($ty0 + $ty1) / 2}]
+        set pin_ymid [::_ws_snap20 [expr {($ty0 + $ty1) / 2}]]
+        set pad_ymid [::_ws_snap20 $pad_ymid]
         set pin_y0 [expr {$pin_ymid - $hw}]
         set pin_y1 [expr {$pin_y0 + $w}]
         set pad_y0 [expr {$pad_ymid - $hw}]
@@ -802,11 +816,11 @@ proc ::strap_antifuse_east_hv_rails {} {
         odb::dbSBox_create $swire $m2 $col_x0 $py0 $col_x1 $py1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $pad_y0 $col_x1 $pad_y1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $pin_y0 $sp_x1 $pad_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv2 [expr {$sp_x0 + $hw}] [expr {$pin_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m2 $tv2 $m3 [expr {$sp_x0 + $hw}] [expr {$pin_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m3 $tr_x0 $pin_y0 $sp_x1 $pin_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$tr_x0 + $hw}] [expr {$pin_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$tr_x0 + $hw}] [expr {$pin_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m4 $tr_x0 $pin_y0 $tr_x1 $pin_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$tr_x0 + $hw}] [expr {$pin_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$tr_x0 + $hw}] [expr {$pin_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m5 $tx0 $pin_y0 $tr_x1 $pin_y1 "STRIPE"
         puts "\[INFO\] Pre-strapped East HV rail $pname on [$net getName]: M2_lane([ord::dbu_to_microns $sp_x0]..[ord::dbu_to_microns $sp_x1]) -> M5(y=[ord::dbu_to_microns $pin_y0]..[ord::dbu_to_microns $pin_y1])"
     }
@@ -828,15 +842,15 @@ proc ::strap_antifuse_north_blg_rails {} {
     set m4 [$tech findLayer "Metal4"]; set v4 [$tech findLayer "Via4"]
     set m5 [$tech findLayer "Metal5"]
 
-    set w [expr {int(round(1.40 * $u))}]
+    set w [expr {int(round(1.52 * $u))}]
     set hw [expr {$w / 2}]
-    set margin [expr {int(round(0.55 * $u))}]
+    set margin [expr {int(round(0.54 * $u))}]
     set px2 [expr {int(round(0.56 * $u))}]
-    set py3 [expr {int(round(0.53 * $u))}]
+    set py3 [expr {int(round(0.54 * $u))}]
 
-    set bv2 [::_ws_get_or_create_grid_via $block "WS_HV_VIA2_2X3" $m2 $v2 $m3 $hw $hw 2 3 $px2 $py3 $u]
-    set bv3 [::_ws_get_or_create_grid_via $block "WS_HV_VIA3_2X3" $m3 $v3 $m4 $hw $hw 2 3 $px2 $py3 $u]
-    set bv4 [::_ws_get_or_create_grid_via $block "WS_HV_VIA4_2X3" $m4 $v4 $m5 $hw $hw 2 3 $px2 $py3 $u]
+    set tv2 [::_ws_find_1cut_tech_via $tech $m2 $m3]
+    set tv3 [::_ws_find_1cut_tech_via $tech $m3 $m4]
+    set tv4 [::_ws_find_1cut_tech_via $tech $m4 $m5]
 
     set items [list]
     foreach pname {BLG_I_MON BLG_II BLG_III} {
@@ -879,9 +893,9 @@ proc ::strap_antifuse_north_blg_rails {} {
             [expr {$fx0 - 15*$u}] [expr {$ty0 - 15*$u}] \
             [expr {int(3560*$u)}] [expr {$py_in + 10*$u}] $af_inst]
 
-        set f_xmid [expr {($fx0 + $fx1) / 2}]
+        set f_xmid [::_ws_snap20 [expr {($fx0 + $fx1) / 2}]]
         set px0 [expr {$f_xmid - $hw}]; set px1 [expr {$px0 + $w}]
-        set pin_xmid [expr {($tx0 + $tx1) / 2}]
+        set pin_xmid [::_ws_snap20 [expr {($tx0 + $tx1) / 2}]]
         set lx0 [expr {$pin_xmid - $hw}]; set lx1 [expr {$lx0 + $w}]
 
         # Transition M2->M3->M4 in the empty North pad apron at y = py_in - 6.60 um (4739.40..4740.80,
@@ -892,11 +906,11 @@ proc ::strap_antifuse_north_blg_rails {} {
         set pad_tr_y1 [expr {$pad_tr_y0 + $w}]
         set ny0 [expr {$py_in - int(round((54.00 - $idx * 2.50) * $u))}]
         set ny1 [expr {$ny0 + $w}]
-        # East outer apron x in [3549.2 .. 3554.8]: idx=0 Eastmost, idx=2 Westmost
-        set ex0 [expr {int(round((3553.40 - $idx * 2.10) * $u))}]
+        # East outer apron x in [3549.20 .. 3555.04]: idx=0 Eastmost, idx=2 Westmost (exact 3549.20 West edge!)
+        set ex0 [expr {int(round((3553.52 - $idx * 2.16) * $u))}]
         set ex1 [expr {$ex0 + $w}]
         # Bottom M5 band above antifuse_macro yMax (1756.16): idx=0 Southmost, idx=2 Northmost
-        set by0 [expr {$af_y1 + int(round((2.00 + $idx * 2.10) * $u))}]
+        set by0 [expr {$af_y1 + int(round((2.00 + $idx * 2.20) * $u))}]
         set by1 [expr {$by0 + $w}]
 
         if { ![::_ws_rect_clear [dict get $obs Metal3] $px0 $pad_tr_y0 $px1 $pad_tr_y1 $margin] ||
@@ -913,18 +927,18 @@ proc ::strap_antifuse_north_blg_rails {} {
 
         # North pad Metal2 drop -> Via2 -> M3 -> Via3 -> vertical M4 down to ny0 -> Via4 -> North M5
         odb::dbSBox_create $swire $m2 $px0 $pad_tr_y0 $px1 [expr {$py_in + int(1.0*$u)}] "STRIPE"
-        odb::dbSBox_create $swire $bv2 [expr {$px0 + $hw}] [expr {$pad_tr_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m2 $tv2 $m3 [expr {$px0 + $hw}] [expr {$pad_tr_y0 + $hw}] $hw $hw 2 3 $px2 $py3
         odb::dbSBox_create $swire $m3 $px0 $pad_tr_y0 $px1 $pad_tr_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$px0 + $hw}] [expr {$pad_tr_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$px0 + $hw}] [expr {$pad_tr_y0 + $hw}] $hw $hw 2 3 $px2 $py3
         odb::dbSBox_create $swire $m4 $px0 $ny0 $px1 $pad_tr_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$px0 + $hw}] [expr {$ny0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$px0 + $hw}] [expr {$ny0 + $hw}] $hw $hw 2 3 $px2 $py3
         # North M5 -> NE Via4 -> East apron M4 -> SE Via4 -> Bottom M5 -> Pin Via4 -> Pin M4
         odb::dbSBox_create $swire $m5 $px0 $ny0 $ex1 $ny1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$ex0 + $hw}] [expr {$ny0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$ex0 + $hw}] [expr {$ny0 + $hw}] $hw $hw 2 3 $px2 $py3
         odb::dbSBox_create $swire $m4 $ex0 $by0 $ex1 $ny1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$ex0 + $hw}] [expr {$by0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$ex0 + $hw}] [expr {$by0 + $hw}] $hw $hw 2 3 $px2 $py3
         odb::dbSBox_create $swire $m5 $lx0 $by0 $ex1 $by1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$lx0 + $hw}] [expr {$by0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$lx0 + $hw}] [expr {$by0 + $hw}] $hw $hw 2 3 $px2 $py3
         odb::dbSBox_create $swire $m4 $lx0 [expr {$ty0 + int(1.0*$u)}] $lx1 $by1 "STRIPE"
 
         puts "\[INFO\] Pre-strapped North BLG rail $pname on [$net getName]: North_M5([ord::dbu_to_microns $ny0]) -> East_M4([ord::dbu_to_microns $ex0]) -> Bot_M5([ord::dbu_to_microns $by0])"
@@ -956,11 +970,11 @@ proc ::strap_charge_pump_out_bus {} {
     set w [expr {int(round(1.80 * $u))}]
     set hw [expr {$w / 2}]
     set margin [expr {int(round(0.70 * $u))}]
-    set p3 [expr {int(round(0.56 * $u))}]
+    set p3 [expr {int(round(0.60 * $u))}]
 
-    set bv2 [::_ws_get_or_create_grid_via $block "WS_HV_VIA2_3X3" $m2 $v2 $m3 $hw $hw 3 3 $p3 $p3 $u]
-    set bv3 [::_ws_get_or_create_grid_via $block "WS_HV_VIA3_3X3" $m3 $v3 $m4 $hw $hw 3 3 $p3 $p3 $u]
-    set bv4 [::_ws_get_or_create_grid_via $block "WS_HV_VIA4_3X3" $m4 $v4 $m5 $hw $hw 3 3 $p3 $p3 $u]
+    set tv2 [::_ws_find_1cut_tech_via $tech $m2 $m3]
+    set tv3 [::_ws_find_1cut_tech_via $tech $m3 $m4]
+    set tv4 [::_ws_find_1cut_tech_via $tech $m4 $m5]
 
     set pad_inst "NULL"; set pad_it "NULL"
     set cpl_inst "NULL"; set cpl_it "NULL"
@@ -984,7 +998,7 @@ proc ::strap_charge_pump_out_bus {} {
             if { [$_r yMax] > $py1 } { set py1 [$_r yMax] }
         }
     }
-    set pad_ymid [expr {($py0 + $py1) / 2}]
+    set pad_ymid [::_ws_snap20 [expr {($py0 + $py1) / 2}]]
     set pad_y0 [expr {$pad_ymid - $hw}]; set pad_y1 [expr {$pad_y0 + $w}]
     set col_x0 [expr {$px_in - $w}]; set col_x1 [expr {$px_in + int(round(1.00 * $u))}]
 
@@ -1040,15 +1054,15 @@ proc ::strap_charge_pump_out_bus {} {
         if { !$found_route } { error "strap_charge_pump_out_bus: no clear South corridor found for Slot A PUMP_OUT" }
 
         odb::dbSBox_create $swire $m2 $col_x0 $py0 $col_x1 $py1 "STRIPE"
-        odb::dbSBox_create $swire $bv2 [expr {$col_x0 + $hw}] [expr {$pad_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m2 $tv2 $m3 [expr {$col_x0 + $hw}] [expr {$pad_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m3 $east_x0 $pad_y0 $col_x1 $pad_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$east_x0 + $hw}] [expr {$pad_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$east_x0 + $hw}] [expr {$pad_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m4 $east_x0 $m5_y0 $east_x1 $pad_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$east_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$east_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m5 $west_x0 $m5_y0 $east_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$west_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$west_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m4 $west_x0 $m5_y0 $west_x1 $vout_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$west_x0 + $hw}] [expr {$vout_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$west_x0 + $hw}] [expr {$vout_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m5 $west_x0 $vout_y0 [expr {$vx0 + 6*$u}] $vout_y1 "STRIPE"
         puts "\[INFO\] Pre-strapped Slot A PUMP_OUT bus on [$net getName]: East_M4([ord::dbu_to_microns $east_x0]) -> South_M5([ord::dbu_to_microns $m5_y0]) -> West_M4([ord::dbu_to_microns $west_x0])"
     } else {
@@ -1061,7 +1075,7 @@ proc ::strap_charge_pump_out_bus {} {
             }
         }
         set cpl_bb [$cpl_inst getBBox]
-        set load_ymid [expr {($ly0 + $ly1) / 2}]
+        set load_ymid [::_ws_snap20 [expr {($ly0 + $ly1) / 2}]]
         set load_y0 [expr {$load_ymid - $hw}]; set load_y1 [expr {$load_y0 + $w}]
 
         # Remove cpl_inst BBox from Metal3 check only at the entry window by checking [cpl_xMax .. drop_x1]
@@ -1117,21 +1131,21 @@ proc ::strap_charge_pump_out_bus {} {
         odb::dbSBox_create $swire $m2 $col_x0 $py0 $col_x1 $py1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $pad_y0 $col_x1 $pad_y1 "STRIPE"
         odb::dbSBox_create $swire $m2 $sp_x0 $pad_y0 $sp_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv2 [expr {$sp_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m2 $tv2 $m3 [expr {$sp_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m3 $tr_x0 $m5_y0 $sp_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m4 $tr_x0 $m5_y0 $tr_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$tr_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m5 $br_b_x0 $m5_y0 $tr_x1 $m5_y1 "STRIPE"
         # Branch A -> charge_pump_load/PUMP_OUT (Metal3)
-        odb::dbSBox_create $swire $bv4 [expr {$br_a_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$br_a_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m4 $br_a_x0 $load_y0 $br_a_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv3 [expr {$br_a_x0 + $hw}] [expr {$load_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m3 $tv3 $m4 [expr {$br_a_x0 + $hw}] [expr {$load_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m3 [expr {$lx0 + int(0.4*$u)}] $load_y0 $br_a_x1 $load_y1 "STRIPE"
         # Branch B -> charge_pump/vout (Metal5)
-        odb::dbSBox_create $swire $bv4 [expr {$br_b_x0 + $hw}] [expr {$m5_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$br_b_x0 + $hw}] [expr {$m5_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m4 $br_b_x0 $vout_y0 $br_b_x1 $m5_y1 "STRIPE"
-        odb::dbSBox_create $swire $bv4 [expr {$br_b_x0 + $hw}] [expr {$vout_y0 + $hw}] "STRIPE"
+        ::_ws_place_tech_via_grid $swire $m4 $tv4 $m5 [expr {$br_b_x0 + $hw}] [expr {$vout_y0 + $hw}] $hw $hw 3 3 $p3 $p3
         odb::dbSBox_create $swire $m5 $br_b_x0 $vout_y0 [expr {$vx0 + 6*$u}] $vout_y1 "STRIPE"
         puts "\[INFO\] Pre-strapped Slot B PUMP_OUT bus on [$net getName]: M2_spine([ord::dbu_to_microns $sp_x0]) -> North_M5([ord::dbu_to_microns $m5_y0]) -> Load_M4([ord::dbu_to_microns $br_a_x0]) + CP_M4([ord::dbu_to_microns $br_b_x0])"
     }
