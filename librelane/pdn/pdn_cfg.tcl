@@ -273,3 +273,18 @@ if { $has_core_macros } {
             -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
     }
 }
+
+# OpenROAD PadRing `place_io_terminals` marks every pad BTerm net SPECIAL, which causes
+# GlobalRouting/DetailedRouting to skip 1-terminal pass-through analog/HV pad nets
+# (`asig_5p0/ASIG5V`, `bare_hv_pad/PAD`, `vpp_hv_pad_dw2ps/PAD`) that also connect to
+# internal core macro pins. Clear SPECIAL on any non-PG net with >1 ITerms so OpenROAD
+# routes from the pad's inner Metal2 fingers to the core macros and passes LVS.
+foreach _ws_net [[ord::get_db_block] getNets] {
+    set _ws_sigtype [$_ws_net getSigType]
+    if { $_ws_sigtype eq "POWER" || $_ws_sigtype eq "GROUND" } { continue }
+    if { [$_ws_net isSpecial] && [llength [$_ws_net getITerms]] > 1 } {
+        puts "\[INFO\] Clearing SPECIAL flag on pass-through pad-to-core net [$_ws_net getName] ([llength [$_ws_net getITerms]] ITerms)"
+        $_ws_net clearSpecial
+        foreach _ws_it [$_ws_net getITerms] { $_ws_it clearSpecial }
+    }
+}
