@@ -348,7 +348,7 @@ class AntifuseMacroIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-antifuse")
-        self.assertEqual(prov["upstream_commit"], "8d71b901472c8250304b4de7b482438f446db2dd")
+        self.assertEqual(prov["upstream_commit"], "aed5e25e6768277c8444e80cdee6dc581ab19b84")
         self.assertEqual(
             prov["upstream_inputs"]["layout/antifuse_macro/antifuse_macro.gds"],
             "c636e73a7dc5c3440b7acf4ba55d6342ccce2c46535a56abf0947e180c585a8e",

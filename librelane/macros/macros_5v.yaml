@@ -63,19 +63,34 @@ MACROS:
         location: ["expr::($DIE_AREA[2] - (245 + 36))", "expr::($DIE_AREA[3] - (245 + 36))"]
         orientation: N
 
-  gf180mcu_ws_ip__logo:
+  gf180_chip_art__wafer_space_140:
     gds:
-      - dir::../ip/gf180mcu_ws_ip__logo/gds/gf180mcu_ws_ip__logo.gds
+      - dir::../ip/gf180_chip_art__wafer_space_140/gds/gf180_chip_art__wafer_space_140.gds
     lef:
-      - dir::../ip/gf180mcu_ws_ip__logo/lef/gf180mcu_ws_ip__logo.lef
+      - dir::../ip/gf180_chip_art__wafer_space_140/lef/gf180_chip_art__wafer_space_140.lef
     vh:
-      - dir::../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v
+      - dir::../ip/gf180_chip_art__wafer_space_140/vh/gf180_chip_art__wafer_space_140.v
     lib:
       "*":
-        - dir::../ip/gf180mcu_ws_ip__logo/lib/gf180mcu_ws_ip__logo.lib
+        - dir::../ip/gf180_chip_art__wafer_space_140/lib/gf180_chip_art__wafer_space_140.lib
     instances:
       wafer_space_logo:
-        location: [26, "expr::$DIE_AREA[3] - 169.25"]
+        location: [27.62, "expr::$DIE_AREA[3] - 167.62"]
+        orientation: N
+
+  gf180_chip_art__owl_140:
+    gds:
+      - dir::../ip/gf180_chip_art__owl_140/gds/gf180_chip_art__owl_140.gds
+    lef:
+      - dir::../ip/gf180_chip_art__owl_140/lef/gf180_chip_art__owl_140.lef
+    vh:
+      - dir::../ip/gf180_chip_art__owl_140/vh/gf180_chip_art__owl_140.v
+    lib:
+      "*":
+        - dir::../ip/gf180_chip_art__owl_140/lib/gf180_chip_art__owl_140.lib
+    instances:
+      owl_logo:
+        location: ["expr::$DIE_AREA[2] - 167.62", 27.62]
         orientation: N
 
   # P4 eFuse OTP 2x2 demonstrator (`floorplan/regions.csv` efuse-otp bay: die [2190..2640, 1842..2876])

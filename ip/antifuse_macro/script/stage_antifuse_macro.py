@@ -3,7 +3,7 @@
 """Stage pinned P1 `gf180-antifuse` (`region_i` 352-cell `antifuse_macro`) views under `ip/antifuse_macro/`.
 
 Source repository: https://github.com/2AMLogic/gf180-antifuse
-Pinned commit:     8d71b901472c8250304b4de7b482438f446db2dd (PR #856)
+Pinned commit:     aed5e25e6768277c8444e80cdee6dc581ab19b84 (region_i views byte-identical to PR #856)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 5 upstream `layout/antifuse_macro/` views
@@ -29,7 +29,7 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-antifuse"
-UPSTREAM_COMMIT = "8d71b901472c8250304b4de7b482438f446db2dd"
+UPSTREAM_COMMIT = "aed5e25e6768277c8444e80cdee6dc581ab19b84"
 
 UPSTREAM_MACRO_SHA256 = {
     "antifuse_macro.gds": "c636e73a7dc5c3440b7acf4ba55d6342ccce2c46535a56abf0947e180c585a8e",

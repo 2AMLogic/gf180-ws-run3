@@ -1,0 +1,23 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO gf180_chip_art__owl_140
+  CLASS BLOCK ;
+  FOREIGN gf180_chip_art__owl_140 ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 140.000 BY 140.000 ;
+  OBS
+      LAYER Metal1 ;
+        RECT 0.000 0.000 140.000 140.000 ;
+      LAYER Metal2 ;
+        RECT 0.000 0.000 140.000 140.000 ;
+      LAYER Metal3 ;
+        RECT 0.000 0.000 140.000 140.000 ;
+      LAYER Metal4 ;
+        RECT 0.000 0.000 140.000 140.000 ;
+      LAYER Metal5 ;
+        RECT 0.000 0.000 140.000 140.000 ;
+  END
+END gf180_chip_art__owl_140
+END LIBRARY

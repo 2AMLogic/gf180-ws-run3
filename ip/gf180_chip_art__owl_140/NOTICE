@@ -1,0 +1,15 @@
+Copyright (c) 2026 Two AM Logic Inc. All rights reserved.
+
+The owl mark in this folder -- the source image (source/owl.png), the
+artwork spec (owl.yaml) as it applies to that image, and every file
+generated from it (build/) -- is a trademark and copyrighted work of
+Two AM Logic Inc.
+
+It is NOT licensed under the Apache License 2.0 that covers the rest of this
+repository. You may view it and reproduce this repository's builds of it to
+verify them; you may not use the mark, or layouts derived from it, in your
+own designs, products or chips.
+
+To make your own artwork, start from art/swatch or write a new spec in a
+folder of your own: the generator and everything outside this folder are
+Apache-2.0.

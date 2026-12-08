@@ -1,0 +1,18 @@
+{
+  "macro": "gf180_chip_art__wafer_space_140",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-chip-art",
+  "upstream_commit": "68dc54fda016d5df2c9bb84ce44fa2d1742e878a",
+  "size_um": [
+    140.0,
+    140.0
+  ],
+  "core_area_consumed_mm2": 0.0,
+  "placement": "NW padring corner [27.62, DIE_AREA[3]-167.62]",
+  "generated_outputs_sha256": {
+    "gds/gf180_chip_art__wafer_space_140.gds": "15b362f7056296a1cf97faadc483ebc7d70879e252f94adc008631db6e5a9680",
+    "lef/gf180_chip_art__wafer_space_140.lef": "2d5e2af23157e692fb38dba9c8c9b3bd0b6cab36a7d2559541990510b114c2b4",
+    "lib/gf180_chip_art__wafer_space_140.lib": "30af4fba9903eb55d1b916bd497054e4ef981826e7a19292549d7231d7de6742",
+    "vh/gf180_chip_art__wafer_space_140.v": "930cbff31915b25d0b50bf19a62debbf0881e8f253718862aabfb290a226a045",
+    "NOTICE": "8b4ad5a2f0adb062c076900802528dcb7c0aee5f31c840f1e7436752c035fbc4"
+  }
+}

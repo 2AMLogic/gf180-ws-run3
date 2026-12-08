@@ -67,7 +67,8 @@ IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_ws_ip__qrcode_id
 - gf180mcu_ws_ip__shuttle_id
 - gf180mcu_ws_ip__project_id
-- gf180mcu_ws_ip__logo
+- gf180_chip_art__wafer_space_140
+- gf180_chip_art__owl_140
 - gf180mcu_ws_ip__marker
 - efuse_otp_array
 - antifuse_macro
