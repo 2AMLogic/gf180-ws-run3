@@ -274,17 +274,65 @@ if { $has_core_macros } {
     }
 }
 
-# OpenROAD PadRing `place_io_terminals` marks every pad BTerm net SPECIAL, which causes
-# GlobalRouting/DetailedRouting to skip 1-terminal pass-through analog/HV pad nets
-# (`asig_5p0/ASIG5V`, `bare_hv_pad/PAD`, `vpp_hv_pad_dw2ps/PAD`) that also connect to
-# internal core macro pins. Clear SPECIAL on any non-PG net with >1 ITerms so OpenROAD
-# routes from the pad's inner Metal2 fingers to the core macros and passes LVS.
+# OpenROAD PadRing `place_io_terminals` marks every pad BTerm net SPECIAL and places the
+# top-level BTerm BPin on the outer Metal5 bondpad (~384 um outside CORE_AREA). For 1-terminal
+# pass-through analog/HV pads (`asig_5p0/ASIG5V`, `bare_hv_pad/PAD`, `vpp_hv_pad_dw2ps/PAD`)
+# that connect into core macros, clear SPECIAL, mark DoNotTouch (so RepairDesign/Resizer never
+# insert CMOS buffers onto analog/16V HV nets), and relocate the BTerm BPin onto the pad's
+# core-facing inner Metal2 finger so GlobalRouting/MakeWireParasitics stay strictly on Metal2..5.
+set _ws_core [[ord::get_db_block] getCoreArea]
+set _ws_cx0 [$_ws_core xMin]
+set _ws_cy0 [$_ws_core yMin]
+set _ws_cx1 [$_ws_core xMax]
+set _ws_cy1 [$_ws_core yMax]
+set _ws_m2 [[ord::get_db_tech] findLayer "Metal2"]
+
 foreach _ws_net [[ord::get_db_block] getNets] {
     set _ws_sigtype [$_ws_net getSigType]
     if { $_ws_sigtype eq "POWER" || $_ws_sigtype eq "GROUND" } { continue }
     if { [$_ws_net isSpecial] && [llength [$_ws_net getITerms]] > 1 } {
-        puts "\[INFO\] Clearing SPECIAL flag on pass-through pad-to-core net [$_ws_net getName] ([llength [$_ws_net getITerms]] ITerms)"
         $_ws_net clearSpecial
-        foreach _ws_it [$_ws_net getITerms] { $_ws_it clearSpecial }
+        $_ws_net setDoNotTouch 1
+        set _ws_pad_m2_box ""
+        foreach _ws_it [$_ws_net getITerms] {
+            $_ws_it clearSpecial
+            set _ws_mtype [[[$_ws_it getInst] getMaster] getType]
+            if { [string match "PAD*" $_ws_mtype] } {
+                foreach _ws_g [$_ws_it getGeometries] {
+                    lassign $_ws_g _ws_gl _ws_rect
+                    if { $_ws_gl != "NULL" && [$_ws_gl getName] eq "Metal2" } {
+                        set _ws_pad_m2_box [list [$_ws_rect xMin] [$_ws_rect yMin] [$_ws_rect xMax] [$_ws_rect yMax]]
+                        break
+                    }
+                }
+            }
+        }
+        if { $_ws_pad_m2_box ne "" } {
+            lassign $_ws_pad_m2_box bx0 by0 bx1 by1
+            if { $bx0 >= [expr {$_ws_cx1 - 2000}] } {
+                set px0 $bx0; set px1 [expr {$bx0 + 4000}]
+                set py0 [expr {($by0 + $by1)/2 - 2000}]; set py1 [expr {($by0 + $by1)/2 + 2000}]
+            } elseif { $by0 >= [expr {$_ws_cy1 - 2000}] } {
+                set py0 $by0; set py1 [expr {$by0 + 4000}]
+                set px0 [expr {($bx0 + $bx1)/2 - 2000}]; set px1 [expr {($bx0 + $bx1)/2 + 2000}]
+            } elseif { $bx1 <= [expr {$_ws_cx0 + 2000}] } {
+                set px0 [expr {$bx1 - 4000}]; set px1 $bx1
+                set py0 [expr {($by0 + $by1)/2 - 2000}]; set py1 [expr {($by0 + $by1)/2 + 2000}]
+            } else {
+                set py0 [expr {$by1 - 4000}]; set py1 $by1
+                set px0 [expr {($bx0 + $bx1)/2 - 2000}]; set px1 [expr {($bx0 + $bx1)/2 + 2000}]
+            }
+            foreach _ws_bt [$_ws_net getBTerms] {
+                set _ws_pstat ""
+                foreach _ws_bp [$_ws_bt getBPins] {
+                    set _ws_pstat [$_ws_bp getPlacementStatus]
+                    odb::dbBPin_destroy $_ws_bp
+                }
+                set _ws_nbp [odb::dbBPin_create $_ws_bt]
+                if { $_ws_pstat ne "" } { $_ws_nbp setPlacementStatus $_ws_pstat }
+                odb::dbBox_create $_ws_nbp $_ws_m2 $px0 $py0 $px1 $py1
+                puts "\[INFO\] Relocated BTerm [$_ws_bt getName] BPin to pad inner Metal2 ($px0 $py0 $px1 $py1)"
+            }
+        }
     }
 }
