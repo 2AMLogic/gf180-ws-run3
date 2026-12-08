@@ -125,8 +125,9 @@ STAGES = {
     "lvs": {
         "script": "layout/jobs/lvs.sh",
         "output": "lvs/out",
-        "records": None,
-        "schema": None,
+        "records": LAYOUT_DIR / "lvs/records",
+        "schema": records.SCHEMA_LVS,
+        "label": "lvs",
         "upstream": "precheck",
         "paths": LVS_PATHS,
         "clean": LVS_PATHS,
@@ -137,10 +138,13 @@ STAGES = {
             "whole_die_physical.json",
             "stitch_manifest.json",
             "runset_manifest.json",
+            "dummy_fill_isolation.json",
+            "rtl_unbound_macro_pins.json",
             "lvs_summary.json",
             "lvs_findings.txt",
+            "lvs_open_control_summary.json",
         ),
-        "die": None,
+        "die": "is_die",
     },
 }
 
