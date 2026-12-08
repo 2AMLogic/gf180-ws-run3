@@ -1,6 +1,6 @@
 # Cross-Stack Silicon-to-Host Formal Verification (`Lean 4` + `Yosys/Z3`)
 
-This document describes the formal verification architecture used in `gf180-ws-run3` across **Slot A (`Release A.4`)**, **Slot B (`Release B.0`)**, the **3-board guarded Kelvin chip-on-board (COB) test fixture**, and the **`wsboard` Python/Teensy host stack** — and documents a concrete pre-tapeout gate-level decoder defect in a custom mixed-signal macro that passed foundry LVS (`410,315` devices), DRC, 24-rule antenna checks, 9-corner STA, and top-level `cocotb` simulation with zero errors before being caught by Lean 4 and Z3 equivalence checking.
+This document describes the formal verification and post-LVS silicon-assurance architecture used in `gf180-ws-run3` across **Slot A (`Release A.4`)**, **Slot B (`Release B.0`)**, the **3-board guarded Kelvin chip-on-board (COB) test fixture**, and the **`wsboard` Python/Teensy host stack** — and documents concrete pre-tapeout silicon defects in custom mixed-signal macros that passed whole-die foundry LVS (`535,095` devices on Slot A; `410,316` devices on Slot B), DRC, 24-rule antenna checks, 9-corner STA, and top-level `cocotb` simulation with zero errors before being caught by GDS-to-SPICE-to-Spec equivalence checking (`Lean 4`, `Yosys/Z3`, and [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py); see [`docs/silicon-assurance-audit.md`](silicon-assurance-audit.md) for the full Track 1 & Track 3 quantitative report).
 
 ---
 
@@ -14,7 +14,10 @@ Standard digital and mixed-signal physical signoff verifies **pairwise adjacent 
 
 Each pairwise check is necessary, yet two **chasm boundaries** remain unverified by the union of all three:
 
-- **The Common-Cause Macro Generator Blind Spot:** Custom mixed-signal and device-characterization macros (`cryo_char_block`, `rf_char_block`, `yield_mismatch_char_block`, `antifuse_macro`, `efuse_otp_array`) frequently emit **both** their physical `GDS` layout and their LVS reference `.spice` netlist from the **same programmatic layout/netlist generator**, while top-level digital simulation binds against a separate hand-authored behavioral Verilog stub (`*_behav.v`). If the programmatic gate predecoder contains a logic bug, **Foundry LVS passes `100%`** (because `GDS` and `.spice` share the defect) and **top-level `cocotb` passes `100%`** (because it simulates `*_behav.v`, not the physical `.spice` gates).
+- **The Two LVS-Tautology Macro Blind Spots (Mode A & Mode B):** Custom mixed-signal and device-characterization macros (`cryo_char_block`, `rf_char_block`, `yield_mismatch_char_block`, `antifuse_macro`, `efuse_otp_array`) defeat traditional LVS whenever the LVS reference `.spice` netlist is not authored independently of layout, while top-level digital simulation binds against a separate hand-authored behavioral Verilog stub (`*_behav.v`):
+  - *Mode A — Common-Cause Programmatic Generator (`Slot B` `yield_mismatch_char_block`):* One Python builder script emits **both** `.gds` and `.spice`. Any algebraic bug in the generator's gate predecoder (`(31 >> 2) & 3 == 3`) appears identically in layout and LVS reference SPICE (`0` LVS errors) while `*_behav.v` masks it in `cocotb`.
+  - *Mode B — Layout-Extracted Reference SPICE Tautology (`Slot A` `cryo_char_block`):* A macro assembly flow (`layout/netlist.py`) extracts its LVS reference `.spice` directly from the assembled macro layout itself (`unconnected pins 288`, empty pin-only subcell headers). Unrouted floating CMOS transmission-gate enables (`sw_bank_26`) and missing 4-wire Kelvin calibration star bridges (`sw_bank_31` `ADDR = 511`) match themselves `100%` in whole-die Foundry `gf180mcu.lvs` (`535,095 / 535,095` devices) and pass `cocotb` against `cryo_char_block_behav.v`.
+- **The Post-LVS Physical Current-Density & IR-Drop Blind Spot:** Standard DRC and LVS treat a `0.280 µm` single-track signal wire with a single `0.26 × 0.26 µm` via cut identically to a `10 µm` power strap (`0` DRC/LVS errors), even on a `30 mA` eFuse blow supply (`VPROG`, `259–275 Ω` series resistance -> `75×` DC via EM and `~11 mA` `IR`-drop current starvation; see [`docs/silicon-assurance-audit.md`](silicon-assurance-audit.md)).
 - **The Die-to-PCB-to-Host Boundary Blind Spot:** Chip-level signoff terminates at `chip_top.gds` bond-pad openings (`37/0`). It does not check whether counter-clockwise wire-bond numbering (`1..74`), the `71 - n` pin-order inversion between the COB plug (`70DP`) and carrier motherboard receptacle (`70DS`), the carrier PCB IPC-D-356A copper netlist (`board/fab/board.d356`), Teensy GPIO tables (`firmware/src/generated/board_pins.h`), and MSB-first Python SPI frame packers (`host/src/wsboard/`) agree bit-for-bit without `[9:0]` vs. `[0:9]` bus reversals or branch-level drift.
 
 ```mermaid
@@ -87,7 +90,31 @@ Translating the extracted SPICE gate predecoder (`grpRawGate`, `validKelvGate`) 
 
 ---
 
-### Case Study 2: Die-to-Carrier-PCB Branch Drift Caught Before PCB Fabrication
+### Case Study 2: Layout-Extracted Reference SPICE Tautology (`Mode B`), `22` Floating-Gate CMOS Transmission Gates & Unbridged `CAL-SHORT` in Slot A (`cryo_char_block`)
+
+#### The Two Silicon Defects
+Whereas Case Study 1 (`Mode A`) arose from a shared Python generator emitting both `.gds` and `.spice`, **Slot A (`Release A.4`, `cryo_char_block` v2)** exhibited the complementary **Mode B LVS-tautology failure**: `cryo_char_block.spice` was auto-generated from the assembled `45`-tile layout itself (`* cryo_char_block reference netlist: generated by layout/netlist.py; instances 45, nets 1399, boundary pins 28, unconnected pins 288, pins joined inside a master 4`) with empty pin-only `.subckt ... .ends` headers for all `45` subcells (`cryo_char_ctrl`, `28` `sw_bank_*` tiles, `13` `dut_*` tiles, and `4` `mim_452..455` arrays).
+
+Extracting the full `488`-subcircuit, `2,664`-transmission-gate, `8,850`-primitive-device hierarchical SPICE netlist directly from `cryo_char_block.gds` via Foundry `gf180mcu.lvs` (`5LM`, `11 kÅ`, `MIM Option B`, `rm1..rm4` / `tm11k` metal resistors) and simulating all `1,024` codes in [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) proved `1,024 / 1,024` agreement on the `678`-gate `cryo_char_ctrl` controller (`382 / 386` active codes wired cleanly, `638 / 638` unpopulated codes + `MEAS_EN = 0` completely open) while isolating **two physical layout defects**:
+
+1. **`sw_bank_26 <-> dut_moscap_bank` Unrouted Specimen Leads & `22` Floating-Gate CMOS Transmission Gates (`die (480.40, 4065.48) µm` & `(472.40, 3020.48) µm`):**
+   - At top level of `cryo_char_block.gds`, **`8` digital CMOS switch-enable pins on `sw_bank_26`** (`men02, men11, men12, men13` and `men_b02, men_b11, men_b12, men_b13`, singleton nets `n247..n254`) were never routed from `cryo_char_ctrl`, and **`11` MOScap specimen terminals** (`F1_418, F2_418, F1_427..429, F2_427..429, F3_427..429`, singleton nets `n71..n81` and `n228..n240`) were never routed between `sw_bank_26` and `dut_moscap_bank` (`s418 @ (485.08, 3077.84) µm`, `s427 @ (734.16, 3114.30) µm`, `s428 @ (734.15, 3121.90) µm`, `s429 @ (734.15, 3159.08) µm`).
+   - Dialing **`ADDR ∈ {418, 427, 428, 429}`** asserts `READY = 1` and closes `bank_enable[26]`, connecting `F1..S4` to `F1_B26..S4_B26` while reaching **`0` physical devices**.
+   - More critically, out of all `2,664` `sw_tg` switches in `cryo_char_block`, **these `22` CMOS transmission gates (`44` `05v0` FETs: `X$11..X$14` and `X$37..X$54` inside `sw_bank_26`) have electrically floating NMOS and PMOS gates** while one side of each switch sits directly on the live `F1_B26..S3_B26` Kelvin bus — exposing all `8` surviving Bank-26 C-V/IsoFET measurements (`ADDR ∈ {416, 417, 421..426}`) to charge-dependent partial conduction into floating stubs `F1_418`, `F1_427..429`. (All other `27` switch banks — `374` active codes — remain isolated behind `bank_enable[26] = 0`.)
+2. **`sw_bank_31` `ADDR = 511` (`CAL-SHORT`) Missing `F1/S1 <-> F2/S2` 4-Wire Kelvin Star Bridge (`die (1887.40, 3360.48) µm`):**
+   - Inside `sw_bank_31` (`X$5..X$8`), `ADDR = 511` (`men15 = 1`) shorts `F1 == S1` (`F1_511|S1_511`, `joined_sw_bank_31_1`) and shorts `F2 == S2` (`F2_511|S2_511`, `joined_sw_bank_31_2`), **with zero electrical bridge between `(F1, S1)` and `(F2, S2)`** (in contrast to `Slot B` `yield_mismatch_char_block`, which bridges `n511_a` to `n511_b` via `Rcal_511_12`, `rm3 W=1u L=2u` = `0.064 Ω`). Forcing current `F1 -> F2` at `ADDR = 511` sees an open circuit (`R_{F1,F2} = \infty`) instead of a 4-wire Kelvin through-short.
+
+#### Why Every Traditional Signoff Check Passed (`0` Errors)
+1. **Whole-Die Foundry `gf180mcu.lvs` (`535,095 / 535,095` devices, `249 / 249` circuits) & `Netgen.LVS`:** **PASS (`0` mismatches).** Because `cryo_char_block.spice` was extracted from layout by `layout/netlist.py`, singleton nets `n71..n81`, `n228..n254`, and unbridged `joined_sw_bank_31_{1,2}` matched the layout tautologically.
+2. **Whole-Die `--cob` Precheck (`DRC`, `MagicDRC`, `24`-Rule `Antenna`, `Density`, `PadMask`) & `9`-Corner `OpenSTA`:** **PASS (`0/0/0/0/0`, `+11.4 ns` setup / `+0.33 ns` hold slack).** Floating internal CMOS gate islands with small metal area do not violate antenna ratios or geometric DRC rules.
+3. **Top-Level `cocotb` Simulation:** **PASS (`0` failures).** Digital simulation bound against `cryo_char_block_behav.v`, which models `READY` and `RO_OUT` behaviorally without modeling analog `F1..S4` switch matrices.
+
+#### Permanent Closure Across Upstream & CI
+Fixing top-level routing for `sw_bank_26` (`men02/11/12/13`, `men_b02/11/12/13`, and `F1..F3_{418,427..429}`) plus adding the `(F1_511, S1_511) <-> (F2_511, S2_511)` 4-wire Kelvin star bridge in upstream `gf180-cryo-char` — combined with enforcing [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) and [`tests/test_macro_spice_equivalence.py`](../tests/test_macro_spice_equivalence.py) in CI — permanently eliminates **Mode B** layout-extracted SPICE tautologies across all `2,664` transmission gates and `1,024` codes.
+
+---
+
+### Case Study 3: Die-to-Carrier-PCB Branch Drift Caught Before PCB Fabrication
 
 Cross-checking Layers 4–6 (`chip_top.gds` layer `37/0` <-> `docs/board/pinmap.csv` <-> `board/fab/board.d356` <-> `firmware/src/generated/board_pins.h`) surfaced a critical release-sequencing dependency prior to ordering carrier PCBs:
 
@@ -97,7 +124,7 @@ Cross-checking Layers 4–6 (`chip_top.gds` layer `37/0` <-> `docs/board/pinmap.
 
 ---
 
-### Case Study 3: Pre-PnR SPI Framing, CDC & NIST SP 800-90B Cutoff Bugs Closed by Z3 & Lean 4
+### Case Study 4: Pre-PnR SPI Framing, CDC & NIST SP 800-90B Cutoff Bugs Closed by Z3 & Lean 4
 
 Three earlier digital-spine defects were caught and closed before macro freeze (and remain continuously regression-tested in [`formal/verify_spine.py`](../formal/verify_spine.py)):
 
@@ -121,7 +148,10 @@ python3 formal/verify_spine.py
 # 3. Run the 7-layer cross-stack & post-PnR equivalence audit (GDS 37/0, chip_top.pnl.v, SPICE ctrl_div, pinmap.csv, board.d356, board_pins.h, wsboard)
 python3 -m unittest tests/test_formal_spine.py tests/test_cross_stack_equivalence.py -v
 
-# 4. Verify non-vacuity manually by injecting any of the 24 hardware fault classes (must print `[FAULT CAUGHT]` and exit non-zero)
+# 4. Run the post-LVS Macro SPICE Equivalence (Track 1) & Whole-Die Physical ERC (Track 3) CI gate
+python3 -m unittest tests/test_macro_spice_equivalence.py tests/test_die_erc_kelvin_em.py -v
+
+# 5. Verify non-vacuity manually by injecting any of the 24 hardware fault classes (must print `[FAULT CAUGHT]` and exit non-zero)
 python3 formal/verify_spine.py --inject-fault b0_yield_no_bbm_blank
 python3 formal/verify_spine.py --inject-fault chip_top_miso_stuck_oe
 python3 formal/verify_spine.py --inject-fault trng_apt_wrong_cutoff_325

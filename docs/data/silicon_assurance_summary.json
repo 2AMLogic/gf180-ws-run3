@@ -1,0 +1,2434 @@
+{
+  "certified_inputs": {
+    "slot_a_gds_sha256": "46b909466ce211a3b8b1f3ce5208d7458e6a4b25005b8821e91abfa76dd4b5bf",
+    "slot_a_release": "Release A.4 (r4)",
+    "slot_a_whole_die_lvs_circuits": 249,
+    "slot_a_whole_die_lvs_devices": 535095,
+    "slot_b_gds_sha256": "6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee",
+    "slot_b_release": "Release B.0 (r4)",
+    "slot_b_whole_die_lvs_circuits": 223,
+    "slot_b_whole_die_lvs_devices": 410316
+  },
+  "track1_macro_spice_equivalence": {
+    "slot_a": {
+      "antifuse_macro": {
+        "armed_fire_accepted": true,
+        "findings": [],
+        "macro": "antifuse_macro",
+        "ok": true,
+        "spi_decode_errors": 0,
+        "split_counts": {
+          "cell_candidate1": 88,
+          "cell_candidate1_A2x_G2x": 88,
+          "cell_candidate1_A2x_Gmin": 88,
+          "cell_candidate1_Amin_G2x": 88,
+          "cell_candidate2": 88,
+          "cell_candidate2_A2x_G2x": 88,
+          "cell_candidate2_A2x_Gmin": 88,
+          "cell_candidate2_Amin_G2x": 88,
+          "region_iii_inline": 320
+        },
+        "unarmed_fire_rejected": true,
+        "unique_bitcell_count": 1024
+      },
+      "cryo_char_block": {
+        "active_connected_code_count": 382,
+        "cal_short_511_f1_f2_bridged": false,
+        "ctrl_1024_ready_mismatches": 0,
+        "dead_active_codes": [
+          418,
+          427,
+          428,
+          429
+        ],
+        "device_flavor_code_hits": {
+          "cap_mim_2f0fF": 5550,
+          "diode_nd2ps_06v0": 10,
+          "diode_pd2nw_06v0": 10,
+          "nfet_03v3": 2647,
+          "nfet_05v0": 7008,
+          "nfet_06v0": 223,
+          "nfet_06v0_nvt": 75,
+          "pfet_03v3": 2476,
+          "pfet_05v0": 7008,
+          "pfet_06v0": 95,
+          "ppolyf_u": 8,
+          "ppolyf_u_1k": 8,
+          "rm1": 2,
+          "rm2": 28,
+          "rm3": 4,
+          "rm4": 3,
+          "tm11k": 3
+        },
+        "extracted_primitive_count": 8850,
+        "extracted_sw_tg_count": 2664,
+        "findings": [
+          "sw_bank_31 ADDR=511 (CAL-SHORT) missing 4-wire Kelvin star bridge between (F1_511=joined_sw_bank_31_1, S1_511=joined_sw_bank_31_1) and (F2_511=joined_sw_bank_31_2, S2_511=joined_sw_bank_31_2); F1-to-F2 is OPEN",
+          "8 unrouted floating CMOS switch-enable gate pins: ['Xsw_bank_26.men02(n247)', 'Xsw_bank_26.men11(n248)', 'Xsw_bank_26.men12(n249)', 'Xsw_bank_26.men13(n250)', 'Xsw_bank_26.men_b02(n251)', 'Xsw_bank_26.men_b11(n252)', 'Xsw_bank_26.men_b12(n253)', 'Xsw_bank_26.men_b13(n254)']",
+          "22 unrouted specimen terminal pins: ['Xdut_moscap_bank.F1_418(n71)', 'Xdut_moscap_bank.F1_427(n72)', 'Xdut_moscap_bank.F1_428(n73)', 'Xdut_moscap_bank.F1_429(n74)', 'Xdut_moscap_bank.F2_418(n75)', 'Xdut_moscap_bank.F2_427(n76)', 'Xdut_moscap_bank.F2_428(n77)', 'Xdut_moscap_bank.F2_429(n78)', 'Xdut_moscap_bank.F3_427(n79)', 'Xdut_moscap_bank.F3_428(n80)', 'Xdut_moscap_bank.F3_429(n81)', 'Xsw_bank_26.F1_418(n228)', 'Xsw_bank_26.F1_427(n229)', 'Xsw_bank_26.F1_428(n230)', 'Xsw_bank_26.F1_429(n231)', 'Xsw_bank_26.F2_418(n233)', 'Xsw_bank_26.F2_427(n234)', 'Xsw_bank_26.F2_428(n235)', 'Xsw_bank_26.F2_429(n236)', 'Xsw_bank_26.F3_427(n238)', 'Xsw_bank_26.F3_428(n239)', 'Xsw_bank_26.F3_429(n240)']",
+          "22 / 2664 transmission gates have floating CMOS enable gates in extracted GDS netlist",
+          "Active codes reaching 0 physical DUT devices: [418, 427, 428, 429]"
+        ],
+        "floating_bus_exposed_codes": [
+          416,
+          417,
+          418,
+          421,
+          422,
+          423,
+          424,
+          425,
+          426,
+          427,
+          428,
+          429
+        ],
+        "floating_gate_sw_tg_count": 22,
+        "macro": "cryo_char_block",
+        "ok": false,
+        "switches_on_when_disabled": 0,
+        "top_instance_count": 45,
+        "unpopulated_clean_open_count": 638,
+        "unrouted_dut_pins": [
+          "Xdut_moscap_bank.F1_418(n71)",
+          "Xdut_moscap_bank.F1_427(n72)",
+          "Xdut_moscap_bank.F1_428(n73)",
+          "Xdut_moscap_bank.F1_429(n74)",
+          "Xdut_moscap_bank.F2_418(n75)",
+          "Xdut_moscap_bank.F2_427(n76)",
+          "Xdut_moscap_bank.F2_428(n77)",
+          "Xdut_moscap_bank.F2_429(n78)",
+          "Xdut_moscap_bank.F3_427(n79)",
+          "Xdut_moscap_bank.F3_428(n80)",
+          "Xdut_moscap_bank.F3_429(n81)",
+          "Xsw_bank_26.F1_418(n228)",
+          "Xsw_bank_26.F1_427(n229)",
+          "Xsw_bank_26.F1_428(n230)",
+          "Xsw_bank_26.F1_429(n231)",
+          "Xsw_bank_26.F2_418(n233)",
+          "Xsw_bank_26.F2_427(n234)",
+          "Xsw_bank_26.F2_428(n235)",
+          "Xsw_bank_26.F2_429(n236)",
+          "Xsw_bank_26.F3_427(n238)",
+          "Xsw_bank_26.F3_428(n239)",
+          "Xsw_bank_26.F3_429(n240)"
+        ],
+        "unrouted_enable_pins": [
+          "Xsw_bank_26.men02(n247)",
+          "Xsw_bank_26.men11(n248)",
+          "Xsw_bank_26.men12(n249)",
+          "Xsw_bank_26.men13(n250)",
+          "Xsw_bank_26.men_b02(n251)",
+          "Xsw_bank_26.men_b11(n252)",
+          "Xsw_bank_26.men_b12(n253)",
+          "Xsw_bank_26.men_b13(n254)"
+        ]
+      },
+      "efuse_otp": {
+        "bits": 64,
+        "cols": 8,
+        "early_unarmed_prog_rejected": true,
+        "findings": [],
+        "macro": "efuse_otp",
+        "ok": true,
+        "pnl_bus_order_ok": true,
+        "prog_bijection_count": 64,
+        "read_bijection_count": 64,
+        "rows": 8
+      },
+      "rf_char_block": {
+        "bay_enable_granularity": "bay_level_meas_en",
+        "bay_mutex_256_codes": true,
+        "cbcm_non_overlap_ok": true,
+        "findings": [],
+        "lc_tanks_verified": 7,
+        "macro": "rf_char_block",
+        "mux32_tree_ok": true,
+        "ok": true,
+        "variant": "v2p1_slot_a"
+      }
+    },
+    "slot_b": {
+      "antifuse_macro": {
+        "armed_fire_accepted": true,
+        "findings": [],
+        "macro": "antifuse_macro",
+        "ok": true,
+        "spi_decode_errors": 0,
+        "split_counts": {
+          "cell_candidate1": 88,
+          "cell_candidate1_A2x_G2x": 88,
+          "cell_candidate1_A2x_Gmin": 88,
+          "cell_candidate1_Amin_G2x": 88,
+          "cell_candidate2": 88,
+          "cell_candidate2_A2x_G2x": 88,
+          "cell_candidate2_A2x_Gmin": 88,
+          "cell_candidate2_Amin_G2x": 88,
+          "region_iii_inline": 320
+        },
+        "unarmed_fire_rejected": true,
+        "unique_bitcell_count": 1024
+      },
+      "charge_pump_load_macro": {
+        "code0_conductance_us": 0.0,
+        "findings": [],
+        "lsb_conductance_us": 2.083333,
+        "macro": "charge_pump_load_macro",
+        "msb_code63_conductance_us": 131.25,
+        "msb_code63_eq_resistance_kohm": 7.619,
+        "ok": true,
+        "pnl_bus_order_ok": true,
+        "resistor_count": 33,
+        "switch_count": 24
+      },
+      "efuse_otp": {
+        "bits": 256,
+        "cols": 8,
+        "early_unarmed_prog_rejected": true,
+        "findings": [],
+        "macro": "efuse_otp",
+        "ok": true,
+        "pnl_bus_order_ok": true,
+        "prog_bijection_count": 256,
+        "read_bijection_count": 256,
+        "rows": 32
+      },
+      "rf_char_block": {
+        "bay_enable_granularity": "bay_level_meas_en",
+        "bay_mutex_256_codes": true,
+        "cbcm_non_overlap_ok": true,
+        "findings": [],
+        "lc_tanks_verified": 11,
+        "macro": "rf_char_block",
+        "mux32_tree_ok": true,
+        "ok": true,
+        "variant": "v3_slot_b"
+      },
+      "yield_mismatch_char_block": {
+        "active_kelv_code_count": 134,
+        "cal_open_510_mapped": true,
+        "cal_short_511_bridged": true,
+        "decode_mismatch_count": 0,
+        "findings": [],
+        "kelv_sw8_count": 134,
+        "macro": "yield_mismatch_char_block",
+        "multi_dut_short_count": 0,
+        "ok": true
+      }
+    }
+  },
+  "track3_physical_die_erc": {
+    "slot_a": {
+      "elapsed_sec": 21.5,
+      "findings": [
+        "VPROG Metal2 minW=0.280 um @ [3555.16, 2647.24] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+        "VPROG Metal3 minW=0.280 um @ [3518.48, 2647.4] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+        "VPROG Metal4 minW=0.280 um @ [2191.56, 2328.18] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+        "VPROG Metal5 minW=0.440 um @ [2836.68, 2317.95] carries 68.18 mA/um (28.4x DC EM limit, >7.20 mA/um allowed)",
+        "VPROG Via2 bottleneck has 1 cut(s) @ [3555.16, 2647.4]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+        "VPROG Via3 bottleneck has 1 cut(s) @ [3481.8, 2647.4]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+        "VPROG Via4 bottleneck has 1 cut(s) @ [2191.56, 2317.95]: 30.00 mA/via (50.0x DC via EM limit, >1.80 mA/via allowed)",
+        "VPROG estimated series resistance 275.3 Ohm drops 8.26 V at 30.00 mA (exceeds 0.50 V budget)",
+        "VPP Metal2 minW=0.280 um @ [3555.16, 959.03] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VPP Metal3 minW=0.280 um @ [3523.8, 959.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VPP Metal4 minW=0.280 um @ [3492.44, 792.93] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "PUMP_OUT Metal2 minW=0.280 um @ [3555.16, 2852.08] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+        "PUMP_OUT Metal3 minW=0.280 um @ [2134.44, 2848.72] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+        "PUMP_OUT Metal4 minW=0.280 um @ [1914.92, 1735.67] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+        "PUMP_OUT Via2 bottleneck has 1 cut(s) @ [3555.16, 2849.0]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+        "PUMP_OUT Via3 bottleneck has 1 cut(s) @ [1914.92, 2849.0]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+        "PUMP_OUT Via4 bottleneck has 1 cut(s) @ [1914.92, 622.35]: 0.66 mA/via (1.1x DC via EM limit, >0.60 mA/via allowed)",
+        "PUMP_OUT estimated series resistance 1265.6 Ohm drops 0.84 V at 0.66 mA (exceeds 0.25 V budget)",
+        "VDDH_I Metal2 minW=0.280 um @ [3555.16, 1167.24] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_I Metal3 minW=0.280 um @ [3555.04, 1167.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_I Metal4 minW=0.280 um @ [3491.88, 915.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_II Metal2 minW=0.280 um @ [3555.16, 1378.02] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_II Metal3 minW=0.280 um @ [3523.24, 1377.88] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_II Metal4 minW=0.280 um @ [3491.32, 1038.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_III Metal2 minW=0.280 um @ [3555.16, 1592.1] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_III Metal3 minW=0.280 um @ [3522.4, 1590.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_III Metal4 minW=0.280 um @ [3490.76, 1162.49] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON Metal2 minW=0.280 um @ [3495.24, 3198.72] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON Metal3 minW=0.280 um @ [3379.6, 2297.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON Metal4 minW=0.280 um @ [3263.96, 2026.8] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON estimated series resistance 1341.8 Ohm drops 1.52 V at 1.13 mA (exceeds 0.50 V budget)",
+        "BLG_II Metal2 minW=0.280 um @ [3493.0, 3654.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_II Metal3 minW=0.280 um @ [3406.48, 1769.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_II Metal4 minW=0.280 um @ [3321.64, 1762.48] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_II estimated series resistance 1216.0 Ohm drops 1.37 V at 1.13 mA (exceeds 0.50 V budget)",
+        "BLG_III Metal2 minW=0.280 um @ [3406.2, 2136.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_III Metal3 minW=0.280 um @ [3391.92, 1764.28] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_III Metal4 minW=0.280 um @ [3377.64, 1759.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_III estimated series resistance 1092.3 Ohm drops 1.23 V at 1.13 mA (exceeds 0.50 V budget)"
+      ],
+      "high_current_em": {
+        "efuse_vss_return": {
+          "ok": true,
+          "pdn_via4_cuts": 6282
+        },
+        "findings": [
+          "VPROG Metal2 minW=0.280 um @ [3555.16, 2647.24] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+          "VPROG Metal3 minW=0.280 um @ [3518.48, 2647.4] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+          "VPROG Metal4 minW=0.280 um @ [2191.56, 2328.18] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+          "VPROG Metal5 minW=0.440 um @ [2836.68, 2317.95] carries 68.18 mA/um (28.4x DC EM limit, >7.20 mA/um allowed)",
+          "VPROG Via2 bottleneck has 1 cut(s) @ [3555.16, 2647.4]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+          "VPROG Via3 bottleneck has 1 cut(s) @ [3481.8, 2647.4]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+          "VPROG Via4 bottleneck has 1 cut(s) @ [2191.56, 2317.95]: 30.00 mA/via (50.0x DC via EM limit, >1.80 mA/via allowed)",
+          "VPROG estimated series resistance 275.3 Ohm drops 8.26 V at 30.00 mA (exceeds 0.50 V budget)",
+          "VPP Metal2 minW=0.280 um @ [3555.16, 959.03] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VPP Metal3 minW=0.280 um @ [3523.8, 959.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VPP Metal4 minW=0.280 um @ [3492.44, 792.93] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "PUMP_OUT Metal2 minW=0.280 um @ [3555.16, 2852.08] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+          "PUMP_OUT Metal3 minW=0.280 um @ [2134.44, 2848.72] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+          "PUMP_OUT Metal4 minW=0.280 um @ [1914.92, 1735.67] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+          "PUMP_OUT Via2 bottleneck has 1 cut(s) @ [3555.16, 2849.0]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+          "PUMP_OUT Via3 bottleneck has 1 cut(s) @ [1914.92, 2849.0]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+          "PUMP_OUT Via4 bottleneck has 1 cut(s) @ [1914.92, 622.35]: 0.66 mA/via (1.1x DC via EM limit, >0.60 mA/via allowed)",
+          "PUMP_OUT estimated series resistance 1265.6 Ohm drops 0.84 V at 0.66 mA (exceeds 0.25 V budget)",
+          "VDDH_I Metal2 minW=0.280 um @ [3555.16, 1167.24] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_I Metal3 minW=0.280 um @ [3555.04, 1167.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_I Metal4 minW=0.280 um @ [3491.88, 915.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_II Metal2 minW=0.280 um @ [3555.16, 1378.02] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_II Metal3 minW=0.280 um @ [3523.24, 1377.88] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_II Metal4 minW=0.280 um @ [3491.32, 1038.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_III Metal2 minW=0.280 um @ [3555.16, 1592.1] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_III Metal3 minW=0.280 um @ [3522.4, 1590.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_III Metal4 minW=0.280 um @ [3490.76, 1162.49] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON Metal2 minW=0.280 um @ [3495.24, 3198.72] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON Metal3 minW=0.280 um @ [3379.6, 2297.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON Metal4 minW=0.280 um @ [3263.96, 2026.8] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON estimated series resistance 1341.8 Ohm drops 1.52 V at 1.13 mA (exceeds 0.50 V budget)",
+          "BLG_II Metal2 minW=0.280 um @ [3493.0, 3654.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_II Metal3 minW=0.280 um @ [3406.48, 1769.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_II Metal4 minW=0.280 um @ [3321.64, 1762.48] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_II estimated series resistance 1216.0 Ohm drops 1.37 V at 1.13 mA (exceeds 0.50 V budget)",
+          "BLG_III Metal2 minW=0.280 um @ [3406.2, 2136.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_III Metal3 minW=0.280 um @ [3391.92, 1764.28] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_III Metal4 minW=0.280 um @ [3377.64, 1759.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_III estimated series resistance 1092.3 Ohm drops 1.23 V at 1.13 mA (exceeds 0.50 V budget)"
+        ],
+        "nets": {
+          "BLG_II": {
+            "estimated_ir_drop_v": 1.374,
+            "estimated_series_r_ohm": 1216.02,
+            "findings": [
+              "BLG_II Metal2 minW=0.280 um @ [3493.0, 3654.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_II Metal3 minW=0.280 um @ [3406.48, 1769.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_II Metal4 minW=0.280 um @ [3321.64, 1762.48] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_II estimated series resistance 1216.0 Ohm drops 1.37 V at 1.13 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 275.72,
+                "min_width_loc_um": [
+                  3493.0,
+                  3654.0
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 171.71,
+                "min_width_loc_um": [
+                  3406.48,
+                  1769.32
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 564.82,
+                "min_width_loc_um": [
+                  3321.64,
+                  1762.48
+                ],
+                "min_width_um": 0.28
+              }
+            },
+            "net": "BLG_II",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 5,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3493.0,
+                  3209.08
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 5
+              },
+              "Via3": {
+                "cluster_count": 7,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3321.64,
+                  1769.32
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 7
+              }
+            },
+            "warnings": [
+              "BLG_II Via2 (1 cut @ [3493.0, 3209.08]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_II Via3 (1 cut @ [3321.64, 1769.32]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_II requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 12.16 V across 1216.0 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3493.0,
+                3654.0
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3493.0,
+                3209.08
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "BLG_III": {
+            "estimated_ir_drop_v": 1.234,
+            "estimated_series_r_ohm": 1092.33,
+            "findings": [
+              "BLG_III Metal2 minW=0.280 um @ [3406.2, 2136.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_III Metal3 minW=0.280 um @ [3391.92, 1764.28] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_III Metal4 minW=0.280 um @ [3377.64, 1759.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_III estimated series resistance 1092.3 Ohm drops 1.23 V at 1.13 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 211.79,
+                "min_width_loc_um": [
+                  3406.2,
+                  2136.12
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 87.81,
+                "min_width_loc_um": [
+                  3391.92,
+                  1764.28
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 628.42,
+                "min_width_loc_um": [
+                  3377.64,
+                  1759.96
+                ],
+                "min_width_um": 0.28
+              }
+            },
+            "net": "BLG_III",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 3,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3406.2,
+                  1764.28
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 3
+              },
+              "Via3": {
+                "cluster_count": 3,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3377.64,
+                  1764.28
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 3
+              }
+            },
+            "warnings": [
+              "BLG_III Via2 (1 cut @ [3406.2, 1764.28]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_III Via3 (1 cut @ [3377.64, 1764.28]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_III requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 10.92 V across 1092.3 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3406.2,
+                2136.12
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3406.2,
+                1764.28
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "BLG_I_MON": {
+            "estimated_ir_drop_v": 1.516,
+            "estimated_series_r_ohm": 1341.76,
+            "findings": [
+              "BLG_I_MON Metal2 minW=0.280 um @ [3495.24, 3198.72] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_I_MON Metal3 minW=0.280 um @ [3379.6, 2297.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_I_MON Metal4 minW=0.280 um @ [3263.96, 2026.8] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_I_MON estimated series resistance 1341.8 Ohm drops 1.52 V at 1.13 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 531.14,
+                "min_width_loc_um": [
+                  3495.24,
+                  3198.72
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 289.2,
+                "min_width_loc_um": [
+                  3379.6,
+                  2297.96
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 309.28,
+                "min_width_loc_um": [
+                  3263.96,
+                  2026.8
+                ],
+                "min_width_um": 0.28
+              }
+            },
+            "net": "BLG_I_MON",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 5,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3495.24,
+                  2297.96
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 5
+              },
+              "Via3": {
+                "cluster_count": 5,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3263.96,
+                  2297.96
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 5
+              }
+            },
+            "warnings": [
+              "BLG_I_MON Via2 (1 cut @ [3495.24, 2297.96]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_I_MON Via3 (1 cut @ [3263.96, 2297.96]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_I_MON requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 13.42 V across 1341.8 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3495.24,
+                3198.72
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3495.24,
+                2297.96
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "PUMP_OUT": {
+            "estimated_ir_drop_v": 0.835,
+            "estimated_series_r_ohm": 1265.64,
+            "findings": [
+              "PUMP_OUT Metal2 minW=0.280 um @ [3555.16, 2852.08] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+              "PUMP_OUT Metal3 minW=0.280 um @ [2134.44, 2848.72] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+              "PUMP_OUT Metal4 minW=0.280 um @ [1914.92, 1735.67] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+              "PUMP_OUT Via2 bottleneck has 1 cut(s) @ [3555.16, 2849.0]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+              "PUMP_OUT Via3 bottleneck has 1 cut(s) @ [1914.92, 2849.0]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+              "PUMP_OUT Via4 bottleneck has 1 cut(s) @ [1914.92, 622.35]: 0.66 mA/via (1.1x DC via EM limit, >0.60 mA/via allowed)",
+              "PUMP_OUT estimated series resistance 1265.6 Ohm drops 0.84 V at 0.66 mA (exceeds 0.25 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.25,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 4.37,
+                "min_width_loc_um": [
+                  3555.16,
+                  2852.08
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 460.0,
+                "min_width_loc_um": [
+                  2134.44,
+                  2848.72
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 623.57,
+                "min_width_loc_um": [
+                  1914.92,
+                  1735.67
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 15.62,
+                "min_width_loc_um": [
+                  1932.45,
+                  622.35
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "PUMP_OUT",
+            "ok": false,
+            "target_current_ma": 0.66,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  2849.0
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  1914.92,
+                  2849.0
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  1914.92,
+                  622.35
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 2.357,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 2.36,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                2852.08
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 0.66,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 1.65,
+              "location_um": [
+                3555.16,
+                2849.0
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VDDH_I": {
+            "estimated_ir_drop_v": 0.229,
+            "estimated_series_r_ohm": 202.47,
+            "findings": [
+              "VDDH_I Metal2 minW=0.280 um @ [3555.16, 1167.24] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_I Metal3 minW=0.280 um @ [3555.04, 1167.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_I Metal4 minW=0.280 um @ [3491.88, 915.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.6,
+                "min_width_loc_um": [
+                  3555.16,
+                  1167.24
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 18.0,
+                "min_width_loc_um": [
+                  3555.04,
+                  1167.32
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 141.51,
+                "min_width_loc_um": [
+                  3491.88,
+                  915.37
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 13.9,
+                "min_width_loc_um": [
+                  3476.31,
+                  662.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VDDH_I",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  1167.32
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.88,
+                  1167.88
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.88,
+                  662.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VDDH_I Via2 (1 cut @ [3555.16, 1167.32]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_I Via3 (1 cut @ [3491.88, 1167.88]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_I Via4 (1 cut @ [3491.88, 662.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                1167.24
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3555.16,
+                1167.32
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VDDH_II": {
+            "estimated_ir_drop_v": 0.292,
+            "estimated_series_r_ohm": 258.46,
+            "findings": [
+              "VDDH_II Metal2 minW=0.280 um @ [3555.16, 1378.02] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_II Metal3 minW=0.280 um @ [3523.24, 1377.88] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_II Metal4 minW=0.280 um @ [3491.32, 1038.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.72,
+                "min_width_loc_um": [
+                  3555.16,
+                  1378.02
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 17.98,
+                "min_width_loc_um": [
+                  3523.24,
+                  1377.88
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 190.23,
+                "min_width_loc_um": [
+                  3491.32,
+                  1038.37
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 13.65,
+                "min_width_loc_um": [
+                  3476.03,
+                  698.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VDDH_II",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  1377.88
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.32,
+                  1377.88
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.32,
+                  698.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VDDH_II Via2 (1 cut @ [3555.16, 1377.88]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_II Via3 (1 cut @ [3491.32, 1377.88]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_II Via4 (1 cut @ [3491.32, 698.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                1378.02
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3555.16,
+                1377.88
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VDDH_III": {
+            "estimated_ir_drop_v": 0.357,
+            "estimated_series_r_ohm": 315.97,
+            "findings": [
+              "VDDH_III Metal2 minW=0.280 um @ [3555.16, 1592.1] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_III Metal3 minW=0.280 um @ [3522.4, 1590.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_III Metal4 minW=0.280 um @ [3490.76, 1162.49] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 3.67,
+                "min_width_loc_um": [
+                  3555.16,
+                  1592.1
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 17.82,
+                "min_width_loc_um": [
+                  3522.4,
+                  1590.12
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 239.58,
+                "min_width_loc_um": [
+                  3490.76,
+                  1162.49
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 13.4,
+                "min_width_loc_um": [
+                  3475.75,
+                  734.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VDDH_III",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3554.04,
+                  1590.12
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3490.76,
+                  1590.12
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3490.76,
+                  734.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VDDH_III Via2 (1 cut @ [3554.04, 1590.12]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_III Via3 (1 cut @ [3490.76, 1590.12]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_III Via4 (1 cut @ [3490.76, 734.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                1592.1
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3554.04,
+                1590.12
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VPP": {
+            "estimated_ir_drop_v": 0.166,
+            "estimated_series_r_ohm": 146.61,
+            "findings": [
+              "VPP Metal2 minW=0.280 um @ [3555.16, 959.03] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VPP Metal3 minW=0.280 um @ [3523.8, 959.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VPP Metal4 minW=0.280 um @ [3492.44, 792.93] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.63,
+                "min_width_loc_um": [
+                  3555.16,
+                  959.03
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 17.67,
+                "min_width_loc_um": [
+                  3523.8,
+                  959.0
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 93.11,
+                "min_width_loc_um": [
+                  3492.44,
+                  792.93
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 14.14,
+                "min_width_loc_um": [
+                  3476.59,
+                  626.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VPP",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  959.0
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3492.44,
+                  959.0
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3492.44,
+                  626.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VPP Via2 (1 cut @ [3555.16, 959.0]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VPP Via3 (1 cut @ [3492.44, 959.0]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VPP Via4 (1 cut @ [3492.44, 626.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)",
+              "VPP requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 1.47 V across 146.6 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                959.03
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3555.16,
+                959.0
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VPROG": {
+            "estimated_ir_drop_v": 8.258,
+            "estimated_series_r_ohm": 275.28,
+            "findings": [
+              "VPROG Metal2 minW=0.280 um @ [3555.16, 2647.24] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+              "VPROG Metal3 minW=0.280 um @ [3518.48, 2647.4] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+              "VPROG Metal4 minW=0.280 um @ [2191.56, 2328.18] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+              "VPROG Metal5 minW=0.440 um @ [2836.68, 2317.95] carries 68.18 mA/um (28.4x DC EM limit, >7.20 mA/um allowed)",
+              "VPROG Via2 bottleneck has 1 cut(s) @ [3555.16, 2647.4]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+              "VPROG Via3 bottleneck has 1 cut(s) @ [3481.8, 2647.4]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+              "VPROG Via4 bottleneck has 1 cut(s) @ [2191.56, 2317.95]: 30.00 mA/via (50.0x DC via EM limit, >1.80 mA/via allowed)",
+              "VPROG estimated series resistance 275.3 Ohm drops 8.26 V at 30.00 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.74,
+                "min_width_loc_um": [
+                  3555.16,
+                  2647.24
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 20.65,
+                "min_width_loc_um": [
+                  3518.48,
+                  2647.4
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 98.52,
+                "min_width_loc_um": [
+                  2191.56,
+                  2328.18
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 567.9,
+                "min_width_loc_um": [
+                  2836.68,
+                  2317.95
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VPROG",
+            "ok": false,
+            "target_current_ma": 30.0,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  2647.4
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3481.8,
+                  2647.4
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 2,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  2191.56,
+                  2317.95
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 2
+              }
+            },
+            "warnings": [],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 107.143,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 107.14,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                2647.24
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 30.0,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 75.0,
+              "location_um": [
+                3555.16,
+                2647.4
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          }
+        },
+        "ok": false
+      },
+      "kelvin_4wire_purity": {
+        "distinct_top_cluster_count": 9,
+        "findings": [],
+        "guarded_pad_count": 9,
+        "macro_boundary_arrivals": {
+          "cryo_char_block": {
+            "F1": [
+              "F1"
+            ],
+            "F2": [
+              "F2"
+            ],
+            "F3": [
+              "F3"
+            ],
+            "F4": [
+              "F4"
+            ],
+            "GUARD": [
+              "GUARD"
+            ],
+            "S1": [
+              "S1"
+            ],
+            "S2": [
+              "S2"
+            ],
+            "S3": [
+              "S3"
+            ],
+            "S4": [
+              "S4"
+            ]
+          }
+        },
+        "ok": true,
+        "sense_crosstalk": {
+          "S1": {
+            "min_aggressor_distance_um": 2138.7,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 68.5,
+              "Metal3": 21.1,
+              "Metal4": 6.4
+            }
+          },
+          "S2": {
+            "min_aggressor_distance_um": 1598.8,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 69.5,
+              "Metal3": 14.9,
+              "Metal4": 6.4
+            }
+          },
+          "S3": {
+            "min_aggressor_distance_um": 1238.7,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 68.5,
+              "Metal3": 21.1,
+              "Metal4": 6.4
+            }
+          },
+          "S4": {
+            "min_aggressor_distance_um": 878.6,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 68.5,
+              "Metal3": 21.1,
+              "Metal4": 6.4
+            }
+          }
+        },
+        "shorted_groups": []
+      },
+      "ok": false,
+      "pad_count": 74,
+      "placed_core_macros": [
+        "antifuse_macro",
+        "charge_pump_5v_compact_macro",
+        "cryo_char_block",
+        "current_adc_macro",
+        "efuse_otp_array",
+        "efuse_otp_ctrl",
+        "rf_char_block",
+        "trng_entropy_macro"
+      ],
+      "well_tap_audit": {
+        "dnwell_polygon_count": 43,
+        "findings": [],
+        "isolated_lvpwell_count": 42,
+        "merged_ntub_count": 7330,
+        "nwell_polygon_count": 5815,
+        "ok": true,
+        "untapped_isolated_lvpwell_count": 0,
+        "untapped_lvpwell_bboxes_um": [],
+        "untapped_ntub_bboxes_um": [],
+        "untapped_ntub_count": 0
+      }
+    },
+    "slot_b": {
+      "elapsed_sec": 17.09,
+      "findings": [
+        "VPROG Metal2 minW=1.000 um @ [3555.5, 2645.61] carries 30.00 mA/um (30.0x DC EM limit, >3.00 mA/um allowed)",
+        "VPROG Metal3 minW=0.280 um @ [3552.68, 2688.28] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+        "VPROG Metal4 minW=0.280 um @ [2647.96, 3182.95] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+        "VPROG Metal5 minW=0.440 um @ [3098.76, 3184.65] carries 68.18 mA/um (28.4x DC EM limit, >7.20 mA/um allowed)",
+        "VPROG Via3 bottleneck has 1 cut(s) @ [3549.56, 2688.28]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+        "VPROG Via4 bottleneck has 1 cut(s) @ [2647.96, 3184.65]: 30.00 mA/via (50.0x DC via EM limit, >1.80 mA/via allowed)",
+        "VPROG estimated series resistance 258.8 Ohm drops 7.76 V at 30.00 mA (exceeds 0.50 V budget)",
+        "VPP Metal2 minW=0.280 um @ [3555.16, 959.03] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VPP Metal3 minW=0.280 um @ [3523.52, 959.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VPP Metal4 minW=0.280 um @ [3491.88, 792.93] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "PUMP_OUT Metal2 minW=0.280 um @ [2206.12, 2906.68] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+        "PUMP_OUT Metal3 minW=0.280 um @ [2114.84, 2851.8] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+        "PUMP_OUT Metal4 minW=0.280 um @ [2023.56, 2419.28] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+        "PUMP_OUT Via2 bottleneck has 1 cut(s) @ [2206.12, 2851.8]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+        "PUMP_OUT Via3 bottleneck has 1 cut(s) @ [2023.56, 2851.8]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+        "PUMP_OUT Via4 bottleneck has 1 cut(s) @ [2023.56, 1986.75]: 0.66 mA/via (1.1x DC via EM limit, >0.60 mA/via allowed)",
+        "PUMP_OUT estimated series resistance 796.0 Ohm drops 0.53 V at 0.66 mA (exceeds 0.25 V budget)",
+        "VDDH_I Metal2 minW=0.280 um @ [3555.16, 1167.24] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_I Metal3 minW=0.280 um @ [3555.04, 1167.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_I Metal4 minW=0.280 um @ [3490.76, 915.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_II Metal2 minW=0.280 um @ [3555.16, 1378.02] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_II Metal3 minW=0.280 um @ [3514.28, 1377.88] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_II Metal4 minW=0.280 um @ [3473.4, 1038.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_III Metal2 minW=0.280 um @ [3555.16, 1592.1] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_III Metal3 minW=0.280 um @ [3522.12, 1590.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "VDDH_III Metal4 minW=0.280 um @ [3490.2, 1162.49] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON Metal2 minW=0.280 um @ [3330.6, 1814.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON Metal3 minW=0.280 um @ [3298.12, 1793.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON Metal4 minW=0.280 um @ [3265.64, 1774.8] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_I_MON estimated series resistance 1413.8 Ohm drops 1.60 V at 1.13 mA (exceeds 0.50 V budget)",
+        "BLG_II Metal2 minW=0.280 um @ [3493.0, 3830.4] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_II Metal3 minW=0.280 um @ [3406.76, 1768.76] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_II Metal4 minW=0.280 um @ [3321.64, 1762.2] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_II estimated series resistance 1225.5 Ohm drops 1.38 V at 1.13 mA (exceeds 0.50 V budget)",
+        "BLG_III Metal2 minW=0.280 um @ [3491.88, 2821.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_III Metal3 minW=0.280 um @ [3434.76, 1769.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_III Metal4 minW=0.280 um @ [3377.64, 1762.48] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+        "BLG_III estimated series resistance 1056.1 Ohm drops 1.19 V at 1.13 mA (exceeds 0.50 V budget)"
+      ],
+      "high_current_em": {
+        "efuse_vss_return": {
+          "ok": true,
+          "pdn_via4_cuts": 648
+        },
+        "findings": [
+          "VPROG Metal2 minW=1.000 um @ [3555.5, 2645.61] carries 30.00 mA/um (30.0x DC EM limit, >3.00 mA/um allowed)",
+          "VPROG Metal3 minW=0.280 um @ [3552.68, 2688.28] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+          "VPROG Metal4 minW=0.280 um @ [2647.96, 3182.95] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+          "VPROG Metal5 minW=0.440 um @ [3098.76, 3184.65] carries 68.18 mA/um (28.4x DC EM limit, >7.20 mA/um allowed)",
+          "VPROG Via3 bottleneck has 1 cut(s) @ [3549.56, 2688.28]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+          "VPROG Via4 bottleneck has 1 cut(s) @ [2647.96, 3184.65]: 30.00 mA/via (50.0x DC via EM limit, >1.80 mA/via allowed)",
+          "VPROG estimated series resistance 258.8 Ohm drops 7.76 V at 30.00 mA (exceeds 0.50 V budget)",
+          "VPP Metal2 minW=0.280 um @ [3555.16, 959.03] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VPP Metal3 minW=0.280 um @ [3523.52, 959.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VPP Metal4 minW=0.280 um @ [3491.88, 792.93] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "PUMP_OUT Metal2 minW=0.280 um @ [2206.12, 2906.68] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+          "PUMP_OUT Metal3 minW=0.280 um @ [2114.84, 2851.8] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+          "PUMP_OUT Metal4 minW=0.280 um @ [2023.56, 2419.28] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+          "PUMP_OUT Via2 bottleneck has 1 cut(s) @ [2206.12, 2851.8]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+          "PUMP_OUT Via3 bottleneck has 1 cut(s) @ [2023.56, 2851.8]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+          "PUMP_OUT Via4 bottleneck has 1 cut(s) @ [2023.56, 1986.75]: 0.66 mA/via (1.1x DC via EM limit, >0.60 mA/via allowed)",
+          "PUMP_OUT estimated series resistance 796.0 Ohm drops 0.53 V at 0.66 mA (exceeds 0.25 V budget)",
+          "VDDH_I Metal2 minW=0.280 um @ [3555.16, 1167.24] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_I Metal3 minW=0.280 um @ [3555.04, 1167.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_I Metal4 minW=0.280 um @ [3490.76, 915.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_II Metal2 minW=0.280 um @ [3555.16, 1378.02] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_II Metal3 minW=0.280 um @ [3514.28, 1377.88] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_II Metal4 minW=0.280 um @ [3473.4, 1038.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_III Metal2 minW=0.280 um @ [3555.16, 1592.1] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_III Metal3 minW=0.280 um @ [3522.12, 1590.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "VDDH_III Metal4 minW=0.280 um @ [3490.2, 1162.49] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON Metal2 minW=0.280 um @ [3330.6, 1814.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON Metal3 minW=0.280 um @ [3298.12, 1793.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON Metal4 minW=0.280 um @ [3265.64, 1774.8] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_I_MON estimated series resistance 1413.8 Ohm drops 1.60 V at 1.13 mA (exceeds 0.50 V budget)",
+          "BLG_II Metal2 minW=0.280 um @ [3493.0, 3830.4] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_II Metal3 minW=0.280 um @ [3406.76, 1768.76] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_II Metal4 minW=0.280 um @ [3321.64, 1762.2] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_II estimated series resistance 1225.5 Ohm drops 1.38 V at 1.13 mA (exceeds 0.50 V budget)",
+          "BLG_III Metal2 minW=0.280 um @ [3491.88, 2821.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_III Metal3 minW=0.280 um @ [3434.76, 1769.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_III Metal4 minW=0.280 um @ [3377.64, 1762.48] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+          "BLG_III estimated series resistance 1056.1 Ohm drops 1.19 V at 1.13 mA (exceeds 0.50 V budget)"
+        ],
+        "nets": {
+          "BLG_II": {
+            "estimated_ir_drop_v": 1.385,
+            "estimated_series_r_ohm": 1225.47,
+            "findings": [
+              "BLG_II Metal2 minW=0.280 um @ [3493.0, 3830.4] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_II Metal3 minW=0.280 um @ [3406.76, 1768.76] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_II Metal4 minW=0.280 um @ [3321.64, 1762.2] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_II estimated series resistance 1225.5 Ohm drops 1.38 V at 1.13 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 273.4,
+                "min_width_loc_um": [
+                  3493.0,
+                  3830.4
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 180.38,
+                "min_width_loc_um": [
+                  3406.76,
+                  1768.76
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 566.7,
+                "min_width_loc_um": [
+                  3321.64,
+                  1762.2
+                ],
+                "min_width_um": 0.28
+              }
+            },
+            "net": "BLG_II",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 5,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3493.0,
+                  3553.48
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 5
+              },
+              "Via3": {
+                "cluster_count": 7,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3321.64,
+                  1768.76
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 7
+              }
+            },
+            "warnings": [
+              "BLG_II Via2 (1 cut @ [3493.0, 3553.48]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_II Via3 (1 cut @ [3321.64, 1768.76]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_II requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 12.25 V across 1225.5 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3493.0,
+                3830.4
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3493.0,
+                3553.48
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "BLG_III": {
+            "estimated_ir_drop_v": 1.193,
+            "estimated_series_r_ohm": 1056.12,
+            "findings": [
+              "BLG_III Metal2 minW=0.280 um @ [3491.88, 2821.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_III Metal3 minW=0.280 um @ [3434.76, 1769.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_III Metal4 minW=0.280 um @ [3377.64, 1762.48] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_III estimated series resistance 1056.1 Ohm drops 1.19 V at 1.13 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 685.62,
+                "min_width_loc_um": [
+                  3491.88,
+                  2821.0
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 33.24,
+                "min_width_loc_um": [
+                  3434.76,
+                  1769.32
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 154.81,
+                "min_width_loc_um": [
+                  3377.64,
+                  1762.48
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 39.62,
+                "min_width_loc_um": [
+                  3446.52,
+                  4691.25
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "BLG_III",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 4,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.88,
+                  1769.32
+                ],
+                "pad_internal_cuts": 6465,
+                "total_cuts_outside_pad": 4
+              },
+              "Via3": {
+                "cluster_count": 4,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3377.64,
+                  1769.32
+                ],
+                "pad_internal_cuts": 6465,
+                "total_cuts_outside_pad": 4
+              },
+              "Via4": {
+                "cluster_count": 2,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3401.72,
+                  4691.25
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 2
+              }
+            },
+            "warnings": [
+              "BLG_III Via2 (1 cut @ [3491.88, 1769.32]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_III Via3 (1 cut @ [3377.64, 1769.32]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_III Via4 (1 cut @ [3401.72, 4691.25]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_III requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 10.56 V across 1056.1 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3491.88,
+                2821.0
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3491.88,
+                1769.32
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "BLG_I_MON": {
+            "estimated_ir_drop_v": 1.598,
+            "estimated_series_r_ohm": 1413.84,
+            "findings": [
+              "BLG_I_MON Metal2 minW=0.280 um @ [3330.6, 1814.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_I_MON Metal3 minW=0.280 um @ [3298.12, 1793.96] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_I_MON Metal4 minW=0.280 um @ [3265.64, 1774.8] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "BLG_I_MON estimated series resistance 1413.8 Ohm drops 1.60 V at 1.13 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 651.78,
+                "min_width_loc_um": [
+                  3330.6,
+                  1814.96
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 319.73,
+                "min_width_loc_um": [
+                  3298.12,
+                  1793.96
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 189.54,
+                "min_width_loc_um": [
+                  3265.64,
+                  1774.8
+                ],
+                "min_width_um": 0.28
+              }
+            },
+            "net": "BLG_I_MON",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 15,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3330.6,
+                  1793.96
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 15
+              },
+              "Via3": {
+                "cluster_count": 3,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3265.64,
+                  1793.96
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 3
+              }
+            },
+            "warnings": [
+              "BLG_I_MON Via2 (1 cut @ [3330.6, 1793.96]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_I_MON Via3 (1 cut @ [3265.64, 1793.96]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "BLG_I_MON requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 14.14 V across 1413.8 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3330.6,
+                1814.96
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3330.6,
+                1793.96
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "PUMP_OUT": {
+            "estimated_ir_drop_v": 0.525,
+            "estimated_series_r_ohm": 795.99,
+            "findings": [
+              "PUMP_OUT Metal2 minW=0.280 um @ [2206.12, 2906.68] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+              "PUMP_OUT Metal3 minW=0.280 um @ [2114.84, 2851.8] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+              "PUMP_OUT Metal4 minW=0.280 um @ [2023.56, 2419.28] carries 2.36 mA/um (2.4x DC EM limit, >1.00 mA/um allowed)",
+              "PUMP_OUT Via2 bottleneck has 1 cut(s) @ [2206.12, 2851.8]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+              "PUMP_OUT Via3 bottleneck has 1 cut(s) @ [2023.56, 2851.8]: 0.66 mA/via (1.6x DC via EM limit, >0.40 mA/via allowed)",
+              "PUMP_OUT Via4 bottleneck has 1 cut(s) @ [2023.56, 1986.75]: 0.66 mA/via (1.1x DC via EM limit, >0.60 mA/via allowed)",
+              "PUMP_OUT estimated series resistance 796.0 Ohm drops 0.53 V at 0.66 mA (exceeds 0.25 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.25,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 33.38,
+                "min_width_loc_um": [
+                  2206.12,
+                  2906.68
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 163.47,
+                "min_width_loc_um": [
+                  2114.84,
+                  2851.8
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 385.78,
+                "min_width_loc_um": [
+                  2023.56,
+                  2419.28
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 419.42,
+                "min_width_loc_um": [
+                  2024.29,
+                  1986.75
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "PUMP_OUT",
+            "ok": false,
+            "target_current_ma": 0.66,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 3,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  2206.12,
+                  2851.8
+                ],
+                "pad_internal_cuts": 6465,
+                "total_cuts_outside_pad": 3
+              },
+              "Via3": {
+                "cluster_count": 3,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  2023.56,
+                  2851.8
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 3
+              },
+              "Via4": {
+                "cluster_count": 3,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  2023.56,
+                  1986.75
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 3
+              }
+            },
+            "warnings": [],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 2.357,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 2.36,
+              "layer": "Metal2",
+              "location_um": [
+                2206.12,
+                2906.68
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 0.66,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 1.65,
+              "location_um": [
+                2206.12,
+                2851.8
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VDDH_I": {
+            "estimated_ir_drop_v": 0.229,
+            "estimated_series_r_ohm": 202.72,
+            "findings": [
+              "VDDH_I Metal2 minW=0.280 um @ [3555.16, 1167.24] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_I Metal3 minW=0.280 um @ [3555.04, 1167.32] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_I Metal4 minW=0.280 um @ [3490.76, 915.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.6,
+                "min_width_loc_um": [
+                  3555.16,
+                  1167.24
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 18.31,
+                "min_width_loc_um": [
+                  3555.04,
+                  1167.32
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 141.51,
+                "min_width_loc_um": [
+                  3490.76,
+                  915.37
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 13.4,
+                "min_width_loc_um": [
+                  3475.75,
+                  662.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VDDH_I",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  1167.32
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3490.76,
+                  1167.88
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3490.76,
+                  662.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VDDH_I Via2 (1 cut @ [3555.16, 1167.32]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_I Via3 (1 cut @ [3490.76, 1167.88]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_I Via4 (1 cut @ [3490.76, 662.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                1167.24
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3555.16,
+                1167.32
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VDDH_II": {
+            "estimated_ir_drop_v": 0.297,
+            "estimated_series_r_ohm": 262.59,
+            "findings": [
+              "VDDH_II Metal2 minW=0.280 um @ [3555.16, 1378.02] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_II Metal3 minW=0.280 um @ [3514.28, 1377.88] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_II Metal4 minW=0.280 um @ [3473.4, 1038.37] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.72,
+                "min_width_loc_um": [
+                  3555.16,
+                  1378.02
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 23.0,
+                "min_width_loc_um": [
+                  3514.28,
+                  1377.88
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 190.23,
+                "min_width_loc_um": [
+                  3473.4,
+                  1038.37
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 5.76,
+                "min_width_loc_um": [
+                  3467.07,
+                  698.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VDDH_II",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  1377.88
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3473.4,
+                  1377.88
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3473.4,
+                  698.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VDDH_II Via2 (1 cut @ [3555.16, 1377.88]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_II Via3 (1 cut @ [3473.4, 1377.88]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_II Via4 (1 cut @ [3473.4, 698.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                1378.02
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3555.16,
+                1377.88
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VDDH_III": {
+            "estimated_ir_drop_v": 0.357,
+            "estimated_series_r_ohm": 316.1,
+            "findings": [
+              "VDDH_III Metal2 minW=0.280 um @ [3555.16, 1592.1] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_III Metal3 minW=0.280 um @ [3522.12, 1590.12] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VDDH_III Metal4 minW=0.280 um @ [3490.2, 1162.49] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 3.67,
+                "min_width_loc_um": [
+                  3555.16,
+                  1592.1
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 17.98,
+                "min_width_loc_um": [
+                  3522.12,
+                  1590.12
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 239.58,
+                "min_width_loc_um": [
+                  3490.2,
+                  1162.49
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 13.16,
+                "min_width_loc_um": [
+                  3475.47,
+                  734.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VDDH_III",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3554.04,
+                  1590.12
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3490.2,
+                  1590.12
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3490.2,
+                  734.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VDDH_III Via2 (1 cut @ [3554.04, 1590.12]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_III Via3 (1 cut @ [3490.2, 1590.12]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VDDH_III Via4 (1 cut @ [3490.2, 734.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                1592.1
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3554.04,
+                1590.12
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VPP": {
+            "estimated_ir_drop_v": 0.166,
+            "estimated_series_r_ohm": 146.73,
+            "findings": [
+              "VPP Metal2 minW=0.280 um @ [3555.16, 959.03] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VPP Metal3 minW=0.280 um @ [3523.52, 959.0] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)",
+              "VPP Metal4 minW=0.280 um @ [3491.88, 792.93] carries 4.04 mA/um (4.0x DC EM limit, >3.00 mA/um allowed)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.63,
+                "min_width_loc_um": [
+                  3555.16,
+                  959.03
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal3": {
+                "area_um2": 17.82,
+                "min_width_loc_um": [
+                  3523.52,
+                  959.0
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 93.11,
+                "min_width_loc_um": [
+                  3491.88,
+                  792.93
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 13.9,
+                "min_width_loc_um": [
+                  3476.31,
+                  626.85
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VPP",
+            "ok": false,
+            "target_current_ma": 1.13,
+            "via_transitions": {
+              "Via2": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3555.16,
+                  959.0
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.88,
+                  959.0
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3491.88,
+                  626.85
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              }
+            },
+            "warnings": [
+              "VPP Via2 (1 cut @ [3555.16, 959.0]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VPP Via3 (1 cut @ [3491.88, 959.0]) carries 1.13 mA/via (2.82x DC limit; within 3.0x short-pulse allowance)",
+              "VPP Via4 (1 cut @ [3491.88, 626.85]) carries 1.13 mA/via (1.88x DC limit; within 3.0x short-pulse allowance)",
+              "VPP requires external SMU current compliance <= 1.2-1.5 mA: unballasted 10.0 mA pulse would stress 1-cut via at 10.0 mA/via and drop 1.47 V across 146.7 Ohm"
+            ],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 4.036,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 4.04,
+              "layer": "Metal2",
+              "location_um": [
+                3555.16,
+                959.03
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 1.13,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 2.82,
+              "location_um": [
+                3555.16,
+                959.0
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via2"
+            }
+          },
+          "VPROG": {
+            "estimated_ir_drop_v": 7.763,
+            "estimated_series_r_ohm": 258.75,
+            "findings": [
+              "VPROG Metal2 minW=1.000 um @ [3555.5, 2645.61] carries 30.00 mA/um (30.0x DC EM limit, >3.00 mA/um allowed)",
+              "VPROG Metal3 minW=0.280 um @ [3552.68, 2688.28] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+              "VPROG Metal4 minW=0.280 um @ [2647.96, 3182.95] carries 107.14 mA/um (107.1x DC EM limit, >3.00 mA/um allowed)",
+              "VPROG Metal5 minW=0.440 um @ [3098.76, 3184.65] carries 68.18 mA/um (28.4x DC EM limit, >7.20 mA/um allowed)",
+              "VPROG Via3 bottleneck has 1 cut(s) @ [3549.56, 2688.28]: 30.00 mA/via (75.0x DC via EM limit, >1.20 mA/via allowed)",
+              "VPROG Via4 bottleneck has 1 cut(s) @ [2647.96, 3184.65]: 30.00 mA/via (50.0x DC via EM limit, >1.80 mA/via allowed)",
+              "VPROG estimated series resistance 258.8 Ohm drops 7.76 V at 30.00 mA (exceeds 0.50 V budget)"
+            ],
+            "max_ir_drop_budget_v": 0.5,
+            "metal_segments": {
+              "Metal2": {
+                "area_um2": 2.54,
+                "min_width_loc_um": [
+                  3555.5,
+                  2645.61
+                ],
+                "min_width_um": 1.0
+              },
+              "Metal3": {
+                "area_um2": 1.86,
+                "min_width_loc_um": [
+                  3552.68,
+                  2688.28
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal4": {
+                "area_um2": 140.15,
+                "min_width_loc_um": [
+                  2647.96,
+                  3182.95
+                ],
+                "min_width_um": 0.28
+              },
+              "Metal5": {
+                "area_um2": 396.9,
+                "min_width_loc_um": [
+                  3098.76,
+                  3184.65
+                ],
+                "min_width_um": 0.44
+              }
+            },
+            "net": "VPROG",
+            "ok": false,
+            "target_current_ma": 30.0,
+            "via_transitions": {
+              "Via3": {
+                "cluster_count": 1,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  3549.56,
+                  2688.28
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 1
+              },
+              "Via4": {
+                "cluster_count": 2,
+                "min_cluster_cuts": 1,
+                "min_cluster_loc_um": [
+                  2647.96,
+                  3184.65
+                ],
+                "pad_internal_cuts": 6464,
+                "total_cuts_outside_pad": 2
+              }
+            },
+            "warnings": [],
+            "worst_metal_em": {
+              "current_density_ma_per_um": 107.143,
+              "dc_limit_ma_per_um": 1.0,
+              "dc_ratio": 107.14,
+              "layer": "Metal3",
+              "location_um": [
+                3552.68,
+                2688.28
+              ],
+              "min_width_um": 0.28
+            },
+            "worst_via_em": {
+              "current_ma_per_via": 30.0,
+              "dc_limit_ma_per_via": 0.4,
+              "dc_ratio": 75.0,
+              "location_um": [
+                3549.56,
+                2688.28
+              ],
+              "min_cluster_cuts": 1,
+              "via_layer": "Via3"
+            }
+          }
+        },
+        "ok": false
+      },
+      "kelvin_4wire_purity": {
+        "distinct_top_cluster_count": 9,
+        "findings": [],
+        "guarded_pad_count": 9,
+        "macro_boundary_arrivals": {
+          "yield_mismatch_char_block": {
+            "F1": [
+              "F1"
+            ],
+            "F2": [
+              "F2"
+            ],
+            "F3": [
+              "F3"
+            ],
+            "F4": [
+              "F4"
+            ],
+            "GUARD": [
+              "GUARD"
+            ],
+            "S1": [
+              "S1"
+            ],
+            "S2": [
+              "S2"
+            ],
+            "S3": [
+              "S3"
+            ],
+            "S4": [
+              "S4"
+            ]
+          }
+        },
+        "ok": true,
+        "sense_crosstalk": {
+          "S1": {
+            "min_aggressor_distance_um": 2116.9,
+            "nearest_aggressor": "PUMP_OUT",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 68.5,
+              "Metal3": 21.1,
+              "Metal4": 6.4
+            }
+          },
+          "S2": {
+            "min_aggressor_distance_um": 1598.8,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 69.5,
+              "Metal3": 14.9,
+              "Metal4": 6.4
+            }
+          },
+          "S3": {
+            "min_aggressor_distance_um": 1238.7,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 68.5,
+              "Metal3": 21.1,
+              "Metal4": 6.4
+            }
+          },
+          "S4": {
+            "min_aggressor_distance_um": 878.6,
+            "nearest_aggressor": "BLG_I_MON",
+            "same_layer_coupling_within_5um_um": 0.0,
+            "trunk_length_by_layer_um": {
+              "Metal2": 68.5,
+              "Metal3": 21.1,
+              "Metal4": 6.4
+            }
+          }
+        },
+        "shorted_groups": []
+      },
+      "ok": false,
+      "pad_count": 74,
+      "placed_core_macros": [
+        "antifuse_macro",
+        "charge_pump_5v_compact_macro",
+        "charge_pump_load_macro",
+        "current_adc_macro",
+        "efuse_otp_array",
+        "efuse_otp_ctrl",
+        "rf_char_block",
+        "yield_mismatch_char_block"
+      ],
+      "well_tap_audit": {
+        "dnwell_polygon_count": 5,
+        "findings": [],
+        "isolated_lvpwell_count": 4,
+        "merged_ntub_count": 4404,
+        "nwell_polygon_count": 3544,
+        "ok": true,
+        "untapped_isolated_lvpwell_count": 0,
+        "untapped_lvpwell_bboxes_um": [],
+        "untapped_ntub_bboxes_um": [],
+        "untapped_ntub_count": 0
+      }
+    }
+  }
+}
