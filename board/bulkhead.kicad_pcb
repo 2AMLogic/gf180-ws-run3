@@ -1293,6 +1293,17 @@
 			(uuid "0ae58ed0-a580-5539-a3dc-4c82f648fc0d")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -1502,6 +1513,17 @@
 			(uuid "5e0e8e12-6463-58ac-a091-e4fe56cef266")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -1668,6 +1690,17 @@
 			(uuid "77444edf-8549-5fb5-a2af-81e4f7a5b333")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -1877,6 +1910,17 @@
 			(uuid "6b2008e9-e08a-5f32-813e-3de043a29e8f")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -2043,6 +2087,17 @@
 			(uuid "431aca2e-2959-5be8-9f47-2549fe1d6003")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -2252,6 +2307,17 @@
 			(uuid "8ce95336-41f2-5573-89a9-445e80a03c80")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -2418,6 +2484,17 @@
 			(uuid "70404c35-3a43-5884-be9c-d21747fa4cf5")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -2627,6 +2704,17 @@
 			(uuid "223f2868-1ef0-5bb8-a2f2-3fb4fba208df")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -2793,6 +2881,17 @@
 			(uuid "06efe3a1-55bf-5b8e-9e8f-34d2c18f8a8b")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -3002,6 +3101,17 @@
 			(uuid "b2d278e3-aebe-5b11-9aac-2eebd9f825c6")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -3168,6 +3278,17 @@
 			(uuid "ab8af6f7-79e7-546c-892a-e818e8505a58")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -3377,6 +3498,17 @@
 			(uuid "28f64f7d-d486-52b4-bde2-d8d8ba0fad6a")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -3543,6 +3675,17 @@
 			(uuid "a9a8c81e-b9e5-54ab-9af7-332a855b969a")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -3752,6 +3895,17 @@
 			(uuid "eff98a62-9e2a-538e-8ebe-d652fabb03ad")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -3918,6 +4072,17 @@
 			(uuid "d8fc6a70-d750-515b-ba6b-fc12961d2594")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -4127,6 +4292,17 @@
 			(uuid "751a6448-0727-52a5-aaa2-11978f2f2c7d")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "board:Triax_Bulkhead_BJ78"
 		(layer "F.Cu")
@@ -4293,6 +4469,17 @@
 			(uuid "4bf0e601-c9c0-5161-9441-236be010831b")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -4502,6 +4689,17 @@
 			(uuid "c7c3d2d8-9372-5e10-b66d-600d1ef20c4d")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -4706,6 +4904,17 @@
 			(uuid "003a3d28-0c48-5272-933e-86bb139fdfbb")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -4915,6 +5124,17 @@
 			(uuid "e1cc9a0a-186d-5f29-bc53-e05da3b42f98")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -5119,6 +5339,17 @@
 			(uuid "baaede8f-f699-51d1-bb35-1dd1717c4ce8")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -5328,6 +5559,17 @@
 			(uuid "1e1cea45-f5dd-5f11-b647-d362ea3a429d")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -5532,6 +5774,17 @@
 			(uuid "10b61640-ac2f-54e6-a934-1e4857508cf4")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -5741,6 +5994,17 @@
 			(uuid "4ec350da-2703-5994-8003-ea75e70d6a71")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -5945,6 +6209,17 @@
 			(uuid "f0e062ce-ec7b-5dab-9549-56faca57b6b0")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -6154,6 +6429,17 @@
 			(uuid "8b42b94c-1fb8-5980-a11e-7d55e8a73ec9")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -6358,6 +6644,17 @@
 			(uuid "9b672d9b-d9af-5528-bc25-9b6a0160f138")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -6567,6 +6864,17 @@
 			(uuid "5b5a407e-536a-59c7-aefb-75fbefc42307")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -6771,6 +7079,17 @@
 			(uuid "65e771c5-410c-53ec-b65e-35bfd35c8047")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -6980,6 +7299,17 @@
 			(uuid "ebbe05da-36d0-5cc6-a668-18f62c749d26")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "F.Cu")
@@ -7184,6 +7514,17 @@
 			(uuid "a3aa46c0-0a1c-5c5c-b7f7-73a557453bf2")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
 		(layer "B.Cu")
@@ -7393,6 +7734,17 @@
 			(uuid "7eeca84b-4f28-5e11-b60b-f6456131fb8c")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/lib/3dmodels/SMA_Samtec_SMA-J-P-H-ST-SM1.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 		(layer "F.Cu")
@@ -7578,7 +7930,7 @@
 			(uuid "79b59b3e-9e4d-5012-a7e6-03230c944148")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x02_P2.54mm_Vertical.step"
+		(model "${KIPRJMOD}/lib/3dmodels/PinHeader_1x02_P2.54mm_Vertical.wrl"
 			(offset
 				(xyz 0 0 0)
 			)

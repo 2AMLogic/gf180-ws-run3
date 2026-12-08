@@ -25,7 +25,7 @@ or the library files under `lib/`, and regenerate.
 | :---: | :---: | :---: |
 | [![Motherboard Top Render (F.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) | [![Bulkhead Exterior Render (BJ78 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) | [![Calibration COB Top Render (F.Cu Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) |
 | [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
-| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
+| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`JLC BOM`](fab/cal_cob/cal_cob-jlcpcb-bom.csv) · [`JLC CPL`](fab/cal_cob/cal_cob-jlcpcb-cpl.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
 
 ## Contents
 
@@ -43,9 +43,10 @@ or the library files under `lib/`, and regenerate.
 | `guarded_bus.kicad_sch` | The nine guarded-shell SMT PTFE Gold SMA jacks (`J20`–`J28`, shell = `SHIELD_<net>`) and the shield strap block (`J13`) |
 | `monitor.kicad_sch` | The I²C monitor bus and the temperature-sensor position |
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
-| `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint (and `70DP` COB plug footprint) |
+| `lib/Connector_Mezzanine.pretty/` | The `70DS` 70-pad receptacle footprint (`y = ±1.54 mm`) and `70DP` 74-pad COB plug footprint (`y = ±1.355 mm` + 4 `MP` hold-down anchor tabs, matching `docs/board/upstream/netlist.ipc` `U101`) |
 | `lib/board.pretty/` | The Teensy 4.1 socket and `Triax_Bulkhead_BJ78` 3-lug triaxial bulkhead footprints |
-| `lib/kicad/` | Vendored copies of the 46 KiCad 10.0.8 + Samtec SMT PTFE SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
+| `lib/kicad/` | Vendored copies of the KiCad 10.0.8 + Samtec SMT PTFE SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
+| `lib/3dmodels/` | Self-contained deterministic VRML 2.0 (`.wrl`) 3D component model library (`50` models generated by `scripts/board_3dmodels.py --write`) giving 100% 3D render coverage across all three PCBs via `${KIPRJMOD}/lib/3dmodels/*.wrl` |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -57,7 +58,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 | `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
-| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 51 SMD parts on top), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
+| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 51 SMD parts on top), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`27` Bucket-1 LCSC SMT parts), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
 The schematic netlist has 186 electrical components (`173` fitted plus the `13`
 unpopulated `SN74LVC1T45` translators `U10`–`U22`) on 178 nets; `board.kicad_pcb` adds 8
@@ -105,8 +106,8 @@ The three block records are proposals or simulations. They were re-read on
   0.70 mm` pads sit sideways across the `0.40 mm` pitch), the board path and
   sheet name, the per-pad net names, a stale unit list naming an `MP` pad that
   the footprint does not have, and a do-not-populate flag the example had set.
-  The pad geometry, the silkscreen and the 3D model reference are as upstream.
-  The 3D model is not in this repository.
+  The pad geometry and the silkscreen are as upstream, and its 3D model points
+  to `${KIPRJMOD}/lib/3dmodels/CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl`.
 - **Symbol.** Pins typed `unspecified` upstream are `passive` here, and the
   symbol's footprint property names the `70DS` instead of the `70DP`. The
   mounting-pad pin (`MP`) of the symbol is on `GND`; the footprint has no such
@@ -601,11 +602,15 @@ bare pads with no clamp on the die.
 - `lib/board.pretty`: the Teensy 4.1 socket is drawn from the board's
   dimensions, 2 × 24 pads at 0.1" (plus interior `VUSB` pad 49), rows 0.6"
   apart; the triaxial is the placeholder described above.
-- `lib/kicad/*.pretty`: copies of the 38 footprints used by the board from the
-  KiCad 10.0.8 standard footprint libraries, CC BY-SA 4.0, matching the pattern
-  used for `lib/board.kicad_sym` so `scripts/board_pcb.py` runs deterministically
-  in CI without a KiCad installation while remaining byte-identical to KiCad
-  10.0.8's library definitions (`0` `lib_footprint_mismatch` warnings in DRC).
+- `lib/3dmodels/*.wrl`: deterministic multi-material VRML 2.0 3D models for
+  every populated and DNP component footprint across `board.kicad_pcb`,
+  `bulkhead.kicad_pcb`, and `cal_cob.kicad_pcb` (including the socketed Teensy
+  4.1 daughterboard, `70DS`/`70DP` mezzanine connectors, `BJ78` 3-lug triaxial
+  bulkhead feedthroughs, `Samtec` SMT & `Amphenol` THT Virgin-PTFE Gold SMAs,
+  `CRF03-1A` coaxial reed relays, `RY611005` SPDT relays, `Phoenix MKDS`
+  terminal blocks, shunted `2.54 mm` jumpers, and leaded/leadless ICs and
+  passives), generated by `python3 scripts/board_3dmodels.py --write` (and
+  verified in CI via `python3 scripts/board_3dmodels.py --check`).
 
 ## PCB layout, stack-up, DRC and fabrication outputs
 

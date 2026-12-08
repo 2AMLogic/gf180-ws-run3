@@ -16,8 +16,13 @@ import run_digital_twin_hil as hil  # noqa: E402
 
 
 def test_prefab_cob_mating_cold_cob_and_cpl_safety() -> None:
-    report = prefab.run_full_prefab_audit(REPO_ROOT, strict_pending_pcb=False)
-    assert report.passed, [f for f in report.findings if f.severity == "ERROR"]
+    report = prefab.run_full_prefab_audit(REPO_ROOT, strict_pending_pcb=True)
+    assert report.passed, report.findings
+    assert report.findings == []
+    m = report.mating_summary
+    assert m["cal_cob_pitch_max_err_mm"] < 0.01
+    assert abs(m["cal_cob_plug_socket_land_delta_mm"] - m["ws_cob_plug_socket_land_delta_mm"]) < 0.01
+    assert m["cal_cob_70dp_mp_pad_count"] == 4
     assert report.hiz_and_cold_cob_summary["firmware_boot_cold_nodal"]["backpower_current_ua"] == 0.0
     assert report.hiz_and_cold_cob_summary["firmware_dvdd_ramp_nodal"]["backpower_current_ua"] == 0.0
     assert report.hiz_and_cold_cob_summary["firmware_pwrdown_nodal"]["backpower_current_ua"] == 0.0

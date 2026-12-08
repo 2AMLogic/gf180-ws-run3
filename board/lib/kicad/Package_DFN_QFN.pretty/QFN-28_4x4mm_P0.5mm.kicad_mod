@@ -606,7 +606,7 @@
 		)
 	)
 	(embedded_fonts no)
-	(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-28_4x4mm_P0.5mm.step"
+	(model "${KIPRJMOD}/lib/3dmodels/QFN-28_4x4mm_P0.5mm.wrl"
 		(offset
 			(xyz 0 0 0)
 		)

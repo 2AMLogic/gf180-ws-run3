@@ -70,4 +70,15 @@
 		(layer "F.CrtYd")
 		(uuid "9a01ca0f-fa06-503d-9fdb-15ad8e772386")
 	)
+	(model "${KIPRJMOD}/lib/3dmodels/Triax_PTFE.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

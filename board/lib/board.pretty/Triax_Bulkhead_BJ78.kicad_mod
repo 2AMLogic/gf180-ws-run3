@@ -149,4 +149,15 @@
 		(uuid "8821b60c-73a1-432b-8788-589f1b61d115")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/3dmodels/Triax_Bulkhead_BJ78.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

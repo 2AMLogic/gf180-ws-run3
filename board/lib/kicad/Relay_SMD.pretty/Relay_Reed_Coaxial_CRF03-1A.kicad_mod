@@ -119,4 +119,15 @@
 		(roundrect_rratio 0.2)
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/3dmodels/Relay_Reed_Coaxial_CRF03-1A.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

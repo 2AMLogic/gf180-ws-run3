@@ -310,7 +310,7 @@ class CalCobPcbTest(unittest.TestCase):
             "Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02",
         )
         self.assertEqual(j1["side"], "B.Cu")
-        self.assertEqual(len(j1["pads"]), 70)
+        self.assertEqual(len(j1["pads"]), 74)
 
         for ref, fp in self.pcb.footprints.items():
             if ref != "J1":
@@ -349,9 +349,22 @@ class CalCobPcbTest(unittest.TestCase):
         det = r00 * r11 - r01 * r10
         self.assertAlmostEqual(det, 1.0, places=9)
 
-        cob_pads = {int(p["num"]): p for p in j1_cob["pads"]}
+        cob_pads = {int(p["num"]): p for p in j1_cob["pads"] if str(p["num"]).isdigit()}
+        cob_mp_pads = [p for p in j1_cob["pads"] if p["num"] == "MP"]
         mb_pads = j1_mb["pads"]
         self.assertEqual(set(cob_pads), set(range(1, 71)))
+        self.assertEqual(len(cob_mp_pads), 4)
+        self.assertEqual(
+            {(round(p["wx"], 3), round(p["wy"], 3)) for p in cob_mp_pads},
+            {
+                (25.645, 23.424),
+                (28.355, 23.424),
+                (25.645, 37.976),
+                (28.355, 37.976),
+            },
+        )
+        for mp_pad in cob_mp_pads:
+            self.assertEqual(mp_pad["net"], "")
         self.assertEqual(set(mb_pads), set(range(1, 71)))
 
         cob_d356 = _parse_d356_j1_pads(CAL_FAB_DIR / "cal_cob.d356")
@@ -369,11 +382,19 @@ class CalCobPcbTest(unittest.TestCase):
             x_mated = j1_mb["x"] + r00 * dx + r01 * dy
             y_mated = j1_mb["y"] + r10 * dx + r11 * dy
 
-            err_mm = math.hypot(x_mated - mp["wx"], y_mated - mp["wy"])
+            # < 1 um longitudinal 0.40 mm X-pitch parity + exact 1.355 mm (70DP) vs 1.540 mm (70DS) nested row pairing
+            x_err_mm = abs(x_mated - mp["wx"])
+            expected_y_mated = j1_mb["y"] + math.copysign(1.355, mp["wy"] - j1_mb["y"])
+            y_err_mm = abs(y_mated - expected_y_mated)
             self.assertLess(
-                err_mm,
+                x_err_mm,
                 1e-6,
-                f"3D mating pad alignment error at MB pin {mb_pin} <-> COB pin {cob_pin}: {err_mm} mm",
+                f"3D mating X-pitch alignment error at MB pin {mb_pin} <-> COB pin {cob_pin}: {x_err_mm} mm",
+            )
+            self.assertLess(
+                y_err_mm,
+                1e-6,
+                f"3D mating row offset error at MB pin {mb_pin} <-> COB pin {cob_pin}: {y_err_mm} mm",
             )
 
             cx_d, cy_d, _ = cob_d356[cob_pin]
@@ -381,9 +402,14 @@ class CalCobPcbTest(unittest.TestCase):
             xm_d = j1_mb["x"] - (cy_d - j1_cob["y"])
             ym_d = j1_mb["y"] + (cx_d - j1_cob["x"])
             self.assertLess(
-                math.hypot(xm_d - mx_d, ym_d - my_d),
+                abs(xm_d - mx_d),
                 0.005,
-                f"IPC-D-356 mating mismatch at MB pin {mb_pin} <-> COB pin {cob_pin}",
+                f"IPC-D-356 X mating mismatch at MB pin {mb_pin} <-> COB pin {cob_pin}",
+            )
+            self.assertLess(
+                abs(ym_d - (j1_mb["y"] + math.copysign(1.355, my_d - j1_mb["y"]))),
+                0.005,
+                f"IPC-D-356 Y row mismatch at MB pin {mb_pin} <-> COB pin {cob_pin}",
             )
 
             # True 1-to-1 electrical net agreement across every active pin (including independent F1 & S1!)
@@ -742,6 +768,8 @@ class CalCobPcbTest(unittest.TestCase):
             "cal_cob-NPTH-drl_map.pdf",
             "cal_cob-bom.csv",
             "cal_cob-pos.csv",
+            "cal_cob-jlcpcb-bom.csv",
+            "cal_cob-jlcpcb-cpl.csv",
             "cal_cob-pcb.pdf",
             "cal_cob.d356",
         ):
@@ -753,6 +781,22 @@ class CalCobPcbTest(unittest.TestCase):
             bom_rows = list(csv.DictReader(f))
         self.assertEqual(len(bom_rows), 24)
         self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 49)
+
+        with (CAL_FAB_DIR / "cal_cob-jlcpcb-bom.csv").open(encoding="utf-8", newline="") as f:
+            jlc_bom = list(csv.DictReader(f))
+        with (CAL_FAB_DIR / "cal_cob-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
+            jlc_cpl = list(csv.DictReader(f))
+        jlc_bom_refs = [ref for r in jlc_bom for ref in r["Designator"].split(",")]
+        self.assertEqual(len(jlc_bom), 19)
+        self.assertEqual(len(jlc_bom_refs), 27)
+        self.assertEqual(len(jlc_cpl), 27)
+        self.assertEqual(set(jlc_bom_refs), {r["Designator"] for r in jlc_cpl})
+        cpl_by_ref = {r["Designator"]: r for r in jlc_cpl}
+        self.assertEqual((cpl_by_ref["J1"]["Layer"], cpl_by_ref["J1"]["Rotation"]), ("Bottom", "90.0"))
+        self.assertEqual((cpl_by_ref["U1"]["Layer"], cpl_by_ref["U1"]["Rotation"]), ("Top", "270.0"))
+        self.assertEqual((cpl_by_ref["U2"]["Layer"], cpl_by_ref["U2"]["Rotation"]), ("Top", "90.0"))
+        self.assertEqual((cpl_by_ref["Q1"]["Layer"], cpl_by_ref["Q1"]["Rotation"]), ("Top", "90.0"))
+        self.assertEqual((cpl_by_ref["J2"]["Layer"], cpl_by_ref["J2"]["Rotation"]), ("Top", "0.0"))
 
         with (CAL_FAB_DIR / "cal_cob-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
