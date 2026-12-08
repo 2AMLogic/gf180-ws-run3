@@ -1,0 +1,6 @@
+2026-12-08T13:15:24Z 1796735724 install nix 2.28.4
+2026-12-08T13:15:38Z 1796735738 fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)
+2026-12-08T13:16:54Z 1796735814 check the PDK revision
+2026-12-08T13:16:54Z 1796735814 record the toolchain
+2026-12-08T13:16:57Z 1796735817 make librelane-fast SLOT=1x1 SCL=gf180mcu_fd_sc_mcu7t5v0 PAD=gf180mcu_fd_io SRAM=gf180mcu_fd_ip_sram
+2026-12-08T13:26:23Z 1796736383 done: chip_top.gds 6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee

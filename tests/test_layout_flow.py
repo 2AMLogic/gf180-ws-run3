@@ -215,7 +215,7 @@ class FlowSourceTest(unittest.TestCase):
             for name in dir(records)
             if name.startswith("SCHEMA_")
         }
-        self.assertEqual(schemas, {"SCHEMA_BUILD", "SCHEMA_PRECHECK"})
+        self.assertEqual(schemas, {"SCHEMA_BUILD", "SCHEMA_PRECHECK", "SCHEMA_LVS"})
         for name in schemas:
             self.assertTrue(getattr(records, name).startswith(SCHEMA_PREFIX))
 

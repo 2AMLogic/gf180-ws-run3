@@ -1,0 +1,10 @@
+{
+    "gds": "/var/tmp/eda-job-ws3-precheck-b0-signoff-s00/src/precheck/flow/runs/RUN_2026-12-08_13-44-17/05-klayout-generateid/chip_top.gds",
+    "render": "/var/tmp/eda-job-ws3-precheck-b0-signoff-s00/src/precheck/flow/runs/RUN_2026-12-08_13-44-17/06-klayout-render/chip_top.png",
+    "metrics": {
+        "klayout__density_error__count": 0,
+        "klayout__zero_area_polygons__count": 0,
+        "klayout__antenna_error__count": 0,
+        "magic__drc_error__count": 0
+    }
+}

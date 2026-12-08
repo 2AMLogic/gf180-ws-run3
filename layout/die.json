@@ -1,14 +1,14 @@
 {
   "schema": "gf180-ws-run3.layout.die/1",
   "gds": {
-    "bytes": 175951580,
     "name": "chip_top.gds",
-    "sha256": "2beb3e227ce4ab5b4ae9d10ac67f210f0276b0a979ccd0939ff2c36c61b8345d"
+    "sha256": "6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee",
+    "bytes": 169918378
   },
   "artifact": {
     "manifest": "layout/artifacts.json",
-    "name": "build/20261206-142341-eaf967b-template/chip_top.gds"
+    "name": "build/20261208-145833-d091234-b0-signoff/chip_top.gds"
   },
-  "build_record": "20261206-142341-eaf967b-template",
-  "precheck_record": "20261207-175132-9400ba6-template-cob"
+  "build_record": "20261208-145833-d091234-b0-signoff",
+  "precheck_record": "20261208-150153-d091234-b0-signoff"
 }

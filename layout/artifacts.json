@@ -13,6 +13,19 @@
       },
       "uri": "artifact:evidence/2AMLogic__gf180-ws-run3/2b/2beb3e227ce4ab5b4ae9d10ac67f210f0276b0a979ccd0939ff2c36c61b8345d",
       "name": "build/20261206-142341-eaf967b-template/chip_top.gds"
+    },
+    {
+      "sha256": "6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee",
+      "size": 169918378,
+      "kind": "evidence",
+      "producer": {
+        "tool": "librelane",
+        "version": "0.9.3.dev6665+g7ccd86879437",
+        "loom.repo": "2AMLogic/gf180-ws-run3",
+        "commit": "d09123429778006d701313887ab1fb461c2ce102"
+      },
+      "uri": "artifact:evidence/2AMLogic__gf180-ws-run3/6a/6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee",
+      "name": "build/20261208-145833-d091234-b0-signoff/chip_top.gds"
     }
   ]
 }

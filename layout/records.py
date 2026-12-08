@@ -22,6 +22,7 @@ from pathlib import Path
 
 SCHEMA_BUILD = "gf180-ws-run3.layout.build-record/1"
 SCHEMA_PRECHECK = "gf180-ws-run3.layout.precheck-record/1"
+SCHEMA_LVS = "gf180-ws-run3.layout.lvs-record/1"
 INCOMPLETE_MARKER = "INCOMPLETE"
 RECORD_JSON = "record.json"
 RECORD_MD = "record.md"

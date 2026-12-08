@@ -1,0 +1,557 @@
+# 20261208-145833-d091234-b0-signoff
+
+**Status**: pass
+
+## Created (UTC)
+
+- "2026-12-08T14:58:33+00:00"
+
+## Repo commit
+
+- "d09123429778006d701313887ab1fb461c2ce102"
+
+## Pins
+
+- **die**:
+  - **dbu_um**: 0.001
+  - **height_um**: 5122
+  - **slot**: 1x1
+  - **top**: chip_top
+  - **width_um**: 3932
+- **klayout_package_min**: 0.30
+- **klt_install**: git+https://github.com/2AMLogic/klayout-tools@7ccd868794371c038f08a74a40a7c06de809e774
+- **klt_last_verified_commit**: 7ccd868794371c038f08a74a40a7c06de809e774
+- **klt_required_commands**: ["stats", "cells", "artifact"]
+- **nix**:
+  - **sha256**: 06016b9166b4461c331969df803d86a0f9781d783c443adfd2067560c8a2bab5
+  - **url**: https://releases.nixos.org/nix/nix-2.28.4/nix-2.28.4-x86_64-linux.tar.xz
+  - **version**: 2.28.4
+- **wafer_space**:
+  - **pdk**:
+    - **delivered_by**: ciel
+    - **name**: gf180mcuD
+    - **open_pdks_commit**: 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74
+  - **precheck**:
+    - **commit**: 2b68a0be44a27d319cd87eb17259a815968503af
+    - **repo**: https://github.com/wafer-space/gf180mcu-precheck
+  - **template**:
+    - **commit**: 64eb55cdb1455d970d25f417206f8b1a102a71e8
+    - **pad**: gf180mcu_fd_io
+    - **repo**: https://github.com/wafer-space/gf180mcu-project-template
+    - **scl**: gf180mcu_fd_sc_mcu7t5v0
+    - **slot**: 1x1
+    - **sram**: gf180mcu_fd_ip_sram
+    - **target**: librelane-condensed
+
+## Source tarball SHA-256
+
+- "16aabc519db39de1479374b66d697d30d404d1b88c4fc349843e7c2cdf85754d"
+
+## Job
+
+- **group**: ws3-build-b0-r4
+- **shard**: s00
+- **state**: done
+- **ok**: true
+- **exit_code**: 0
+- **failure_reason**: null
+- **wall_seconds**: 659
+- **instance_type**: m6i.4xlarge
+- **image_id**: EC2_IMAGE_1
+- **retry_count**: 0
+- **started_at**: 2026-12-08T13:15:24Z
+- **outputs**:
+  - **found**: ["build/out"]
+  - **missing**: []
+
+## Make
+
+- **PAD**: gf180mcu_fd_io
+- **SCL**: gf180mcu_fd_sc_mcu7t5v0
+- **SLOT**: 1x1
+- **SRAM**: gf180mcu_fd_ip_sram
+
+## Target
+
+- "librelane-fast"
+
+## Tools
+
+- **klayout**: KLayout 0.30.13
+- **librelane**: 3.1.0.dev8
+- **magic**: 8.3.706
+- **nix**: nix (Nix) 2.28.4
+- **openroad**: 26Q4
+- **paths**:
+  - **klayout**: /nix/store/xbg9hbh2d5nhi35q94xc55cvi51b2x28-devshell-dir/bin/klayout
+  - **magic**: /nix/store/xbg9hbh2d5nhi35q94xc55cvi51b2x28-devshell-dir/bin/magic
+  - **openroad**: /nix/store/xbg9hbh2d5nhi35q94xc55cvi51b2x28-devshell-dir/bin/openroad
+  - **yosys**: /nix/store/xbg9hbh2d5nhi35q94xc55cvi51b2x28-devshell-dir/bin/yosys
+- **python**: Python 3.13.13
+- **yosys**: Yosys 0.70 (git sha1 28ba3cb926fe376fa05ebfc1b921747d011d4557, Release, Clang /nix/store/874j5xydsj6nr6i1zdrjvhln5gmxvvrr-clang-wrapper-21.1.8/bin/clang++ 21.1.8)
+
+## Metrics
+
+- **antenna__violating__nets**: 0
+- **antenna__violating__pins**: 0
+- **antenna_diodes_count**: 2
+- **clock__skew__worst_hold**: -0.8245473426311554
+- **clock__skew__worst_hold__corner:max_ff_n40C_5v50**: -0.9325224190117261
+- **clock__skew__worst_hold__corner:max_ss_125C_4v50**: -2.014771739805016
+- **clock__skew__worst_hold__corner:max_tt_025C_5v00**: -1.282891607035661
+- **clock__skew__worst_hold__corner:min_ff_n40C_5v50**: -0.8245473426311554
+- **clock__skew__worst_hold__corner:min_ss_125C_4v50**: -1.7308213130408243
+- **clock__skew__worst_hold__corner:min_tt_025C_5v00**: -1.1173866592711008
+- **clock__skew__worst_hold__corner:nom_ff_n40C_5v50**: -0.8747385285925181
+- **clock__skew__worst_hold__corner:nom_ss_125C_4v50**: -1.865471607766188
+- **clock__skew__worst_hold__corner:nom_tt_025C_5v00**: -1.1950092365007146
+- **clock__skew__worst_setup**: 0.8226530800529666
+- **clock__skew__worst_setup__corner:max_ff_n40C_5v50**: 0.9269905105904732
+- **clock__skew__worst_setup__corner:max_ss_125C_4v50**: 1.991431520498215
+- **clock__skew__worst_setup__corner:max_tt_025C_5v00**: 1.2715144852467455
+- **clock__skew__worst_setup__corner:min_ff_n40C_5v50**: 0.8226530800529666
+- **clock__skew__worst_setup__corner:min_ss_125C_4v50**: 1.7190918064539265
+- **clock__skew__worst_setup__corner:min_tt_025C_5v00**: 1.1118177804220823
+- **clock__skew__worst_setup__corner:nom_ff_n40C_5v50**: 0.8710192813548363
+- **clock__skew__worst_setup__corner:nom_ss_125C_4v50**: 1.8483011200263255
+- **clock__skew__worst_setup__corner:nom_tt_025C_5v00**: 1.186834664139207
+- **design__core__area**: 12916300
+- **design__core__bbox**: 442.4 442.96 3490.48 4680.48
+- **design__critical_disconnected_pin__count**: 0
+- **design__die__area**: 20139700
+- **design__die__bbox**: 0.0 0.0 3932.0 5122.0
+- **design__disconnected_pin__count**: 0
+- **design__inferred_latch__count**: 0
+- **design__instance__area**: 18588800
+- **design__instance__area__class:antenna_cell**: 8.7808
+- **design__instance__area__class:buffer**: 5294.82
+- **design__instance__area__class:clock_buffer**: 8192.49
+- **design__instance__area__class:clock_inverter**: 355.622
+- **design__instance__area__class:endcap_cell**: 526078
+- **design__instance__area__class:fill_cell**: 1496810
+- **design__instance__area__class:input_output_pad**: 1102500
+- **design__instance__area__class:input_pad**: 367500
+- **design__instance__area__class:inverter**: 1883.48
+- **design__instance__area__class:macro**: 11095300
+- **design__instance__area__class:multi_input_combinational_cell**: 53527.8
+- **design__instance__area__class:pad_spacer**: 3328500
+- **design__instance__area__class:power_pad**: 472500
+- **design__instance__area__class:sequential_cell**: 38389.7
+- **design__instance__area__class:tap_cell**: 47587.5
+- **design__instance__area__class:tie_cell**: 1009.79
+- **design__instance__area__class:timing_repair_buffer**: 43364
+- **design__instance__area__cover**: 0
+- **design__instance__area__macros**: 11095300
+- **design__instance__area__padcells**: 5271000
+- **design__instance__area__stdcell**: 725692
+- **design__instance__count**: 58973
+- **design__instance__count__class:antenna_cell**: 2
+- **design__instance__count__class:buffer**: 313
+- **design__instance__count__class:clock_buffer**: 132
+- **design__instance__count__class:clock_inverter**: 19
+- **design__instance__count__class:endcap_cell**: 5010
+- **design__instance__count__class:fill_cell**: 35783
+- **design__instance__count__class:input_output_pad**: 42
+- **design__instance__count__class:input_pad**: 14
+- **design__instance__count__class:inverter**: 202
+- **design__instance__count__class:macro**: 15
+- **design__instance__count__class:multi_input_combinational_cell**: 2534
+- **design__instance__count__class:pad_spacer**: 1062
+- **design__instance__count__class:power_pad**: 18
+- **design__instance__count__class:sequential_cell**: 565
+- **design__instance__count__class:tap_cell**: 10839
+- **design__instance__count__class:tie_cell**: 115
+- **design__instance__count__class:timing_repair_buffer**: 2308
+- **design__instance__count__cover**: 0
+- **design__instance__count__hold_buffer**: 187
+- **design__instance__count__macros**: 15
+- **design__instance__count__padcells**: 1136
+- **design__instance__count__setup_buffer**: 26
+- **design__instance__count__stdcell**: 22039
+- **design__instance__utilization**: 0.915201
+- **design__instance__utilization__stdcell**: 0.398516
+- **design__instance_unmapped__count**: 0
+- **design__io**: 58
+- **design__lint_error__count**: 0
+- **design__lint_timing_construct__count**: 0
+- **design__lint_warning__count**: 70
+- **design__lvs_device_difference__count**: 0
+- **design__lvs_error__count**: 0
+- **design__lvs_net_difference__count**: 0
+- **design__lvs_property_fail__count**: 0
+- **design__lvs_unmatched_device__count**: 0
+- **design__lvs_unmatched_net__count**: 0
+- **design__lvs_unmatched_pin__count**: 0
+- **design__max_cap_violation__count**: 144
+- **design__max_cap_violation__count__corner:max_ff_n40C_5v50**: 144
+- **design__max_cap_violation__count__corner:max_ss_125C_4v50**: 144
+- **design__max_cap_violation__count__corner:max_tt_025C_5v00**: 144
+- **design__max_cap_violation__count__corner:min_ff_n40C_5v50**: 122
+- **design__max_cap_violation__count__corner:min_ss_125C_4v50**: 122
+- **design__max_cap_violation__count__corner:min_tt_025C_5v00**: 122
+- **design__max_cap_violation__count__corner:nom_ff_n40C_5v50**: 132
+- **design__max_cap_violation__count__corner:nom_ss_125C_4v50**: 132
+- **design__max_cap_violation__count__corner:nom_tt_025C_5v00**: 132
+- **design__max_fanout_violation__count**: 2
+- **design__max_fanout_violation__count__corner:max_ff_n40C_5v50**: 2
+- **design__max_fanout_violation__count__corner:max_ss_125C_4v50**: 2
+- **design__max_fanout_violation__count__corner:max_tt_025C_5v00**: 2
+- **design__max_fanout_violation__count__corner:min_ff_n40C_5v50**: 2
+- **design__max_fanout_violation__count__corner:min_ss_125C_4v50**: 2
+- **design__max_fanout_violation__count__corner:min_tt_025C_5v00**: 2
+- **design__max_fanout_violation__count__corner:nom_ff_n40C_5v50**: 2
+- **design__max_fanout_violation__count__corner:nom_ss_125C_4v50**: 2
+- **design__max_fanout_violation__count__corner:nom_tt_025C_5v00**: 2
+- **design__max_slew_violation__count**: 195
+- **design__max_slew_violation__count__corner:max_ff_n40C_5v50**: 22
+- **design__max_slew_violation__count__corner:max_ss_125C_4v50**: 195
+- **design__max_slew_violation__count__corner:max_tt_025C_5v00**: 39
+- **design__max_slew_violation__count__corner:min_ff_n40C_5v50**: 16
+- **design__max_slew_violation__count__corner:min_ss_125C_4v50**: 128
+- **design__max_slew_violation__count__corner:min_tt_025C_5v00**: 24
+- **design__max_slew_violation__count__corner:nom_ff_n40C_5v50**: 22
+- **design__max_slew_violation__count__corner:nom_ss_125C_4v50**: 161
+- **design__max_slew_violation__count__corner:nom_tt_025C_5v00**: 32
+- **design__nets**: 6291
+- **design__power_grid_violation__count**: 0
+- **design__power_grid_violation__count__net:VDD**: 0
+- **design__power_grid_violation__count__net:VSS**: 0
+- **design__rows**: 2503
+- **design__rows:GF018hv5v_mcu_sc7**: 2503
+- **design__sites**: 782799
+- **design__sites:GF018hv5v_mcu_sc7**: 782799
+- **design__violations**: 0
+- **design__xor_difference__count**: 0
+- **design_powergrid__drop__average__net:VDD__corner:nom_tt_025C_5v00**: 5.06466e-05
+- **design_powergrid__drop__average__net:VSS__corner:nom_tt_025C_5v00**: 4.82656e-05
+- **design_powergrid__drop__worst**: 0.000135128
+- **design_powergrid__drop__worst__net:VDD**: 0.000128049
+- **design_powergrid__drop__worst__net:VDD__corner:nom_tt_025C_5v00**: 0.000128049
+- **design_powergrid__drop__worst__net:VSS**: 0.000135128
+- **design_powergrid__drop__worst__net:VSS__corner:nom_tt_025C_5v00**: 0.000135128
+- **design_powergrid__voltage__average__net:VDD__corner:nom_tt_025C_5v00**: 4.99995
+- **design_powergrid__voltage__average__net:VSS__corner:nom_tt_025C_5v00**: 4.82656e-05
+- **design_powergrid__voltage__worst**: 0.000135128
+- **design_powergrid__voltage__worst__net:VDD**: 4.99987
+- **design_powergrid__voltage__worst__net:VDD__corner:nom_tt_025C_5v00**: 4.99987
+- **design_powergrid__voltage__worst__net:VSS**: 0.000135128
+- **design_powergrid__voltage__worst__net:VSS__corner:nom_tt_025C_5v00**: 0.000135128
+- **dpl__hpwl__delta**: 0
+- **dpl__hpwl__delta__percent**: 2
+- **dpl__instance__displacement__max**: 0
+- **dpl__instance__displacement__mean**: 0.851
+- **dpl__instance__displacement__total**: 0
+- **dpl__legalize__runtime**: 0.38632
+- **dpl__legalizer__type**: negotiation
+- **dpl__negotiation__converge__phase**: 1
+- **dpl__negotiation__diamond__recovery__count**: 0
+- **dpl__negotiation__iterations__total**: 8
+- **dpl__route__wirelength__estimated**: 513521
+- **dpl__total__moves**: 0
+- **flow__errors__count**: 0
+- **flow__warnings__count**: 0
+- **flow__warnings__count:CTS-0041**: 17
+- **flow__warnings__count:CTS-0179**: 9
+- **flow__warnings__count:DRT-0349**: 8
+- **flow__warnings__count:DRT-0419**: 57
+- **flow__warnings__count:DRT-6000**: 1001
+- **flow__warnings__count:GRT-0115**: 1
+- **flow__warnings__count:ODB-0220**: 33
+- **flow__warnings__count:PAD-0033**: 2
+- **flow__warnings__count:PDN-0007**: 2
+- **flow__warnings__count:PDN-0182**: 1
+- **flow__warnings__count:RSZ-0062**: 1
+- **flow__warnings__count:RSZ-0170**: 38
+- **flow__warnings__count:RSZ-2021**: 112
+- **flow__warnings__count:STA-1140**: 148
+- **flow__warnings__type_count**: 0
+- **global_route__fastroute__congestion_rsmt_s**: 6.8363e-05
+- **global_route__fastroute__finalization_s**: 0.00189419
+- **global_route__fastroute__initial_rsmt_s**: 2.4697e-05
+- **global_route__fastroute__monotonic_s**: 0.00408335
+- **global_route__fastroute__new_route_l_s**: 0.000133356
+- **global_route__fastroute__overflow_iterations_s**: 0.018962
+- **global_route__fastroute__route_l_s**: 0.000210427
+- **global_route__fastroute__route_z_s**: 0.000158956
+- **global_route__fastroute__run_s**: 0
+- **global_route__fastroute__snapshot_batch_apply_s**: 0
+- **global_route__fastroute__snapshot_batch_count**: 0
+- **global_route__fastroute__snapshot_batch_nets**: 0
+- **global_route__fastroute__snapshot_batch_route_s**: 0
+- **global_route__fastroute__snapshot_batch_sync_s**: 0
+- **global_route__fastroute__snapshot_batch_wave_count**: 0
+- **global_route__fastroute__spiral_s**: 0.000121223
+- **global_route__vias**: 28
+- **global_route__wirelength**: 686011
+- **gpl__area__final**: 109194
+- **gpl__area__final__percent**: 4.33666
+- **gpl__area__original**: 104655
+- **gpl__area__routability_inflation**: 4538.54
+- **gpl__area__routability_inflation__percent**: 4.33666
+- **gpl__convergence__iteration**: 1141
+- **gpl__routability__congestion**: 1.07827
+- **gpl__routability__iteration**: 829
+- **ir__drop__avg**: 5.06e-05
+- **ir__drop__worst**: 0.000128
+- **ir__voltage__worst**: 5
+- **magic__illegal_overlap__count**: 0
+- **power__internal__total**: 0.02034035697579384
+- **power__leakage__total**: 4.473452463571448e-06
+- **power__switching__total**: 0.0026478939689695835
+- **power__total**: 0.022992724552750587
+- **route__antenna_violation__count**: 0
+- **route__drc_errors**: 0
+- **route__drc_errors__iter:0**: 1308
+- **route__drc_errors__iter:1**: 454
+- **route__drc_errors__iter:2**: 328
+- **route__drc_errors__iter:3**: 6
+- **route__drc_errors__iter:4**: 1
+- **route__drc_errors__iter:5**: 1
+- **route__drc_errors__iter:6**: 0
+- **route__net**: 6262
+- **route__net__special**: 29
+- **route__vias**: 36672
+- **route__vias__multicut**: 0
+- **route__vias__singlecut**: 36672
+- **route__wirelength**: 539746
+- **route__wirelength__estimated**: 427565
+- **route__wirelength__iter:0**: 542236
+- **route__wirelength__iter:1**: 540163
+- **route__wirelength__iter:2**: 539657
+- **route__wirelength__iter:3**: 539728
+- **route__wirelength__iter:4**: 539744
+- **route__wirelength__iter:5**: 539744
+- **route__wirelength__iter:6**: 539746
+- **route__wirelength__max**: 4323.91
+- **synthesis__check_error__count**: 0
+- **timing__clock__fmax**: 35.69098781537737
+- **timing__clock__fmax__corner:max_ff_n40C_5v50**: 95.03553909461603
+- **timing__clock__fmax__corner:max_ff_n40C_5v50__clock:adc_fout_clk**: 665.6615270442379
+- **timing__clock__fmax__corner:max_ff_n40C_5v50__clock:cbcm_phi1_clk**: 667.5718070170192
+- **timing__clock__fmax__corner:max_ff_n40C_5v50__clock:clk_PAD**: 95.03553909461603
+- **timing__clock__fmax__corner:max_ff_n40C_5v50__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:max_ss_125C_4v50**: 35.69098781537737
+- **timing__clock__fmax__corner:max_ss_125C_4v50__clock:adc_fout_clk**: 247.87589490770623
+- **timing__clock__fmax__corner:max_ss_125C_4v50__clock:cbcm_phi1_clk**: 248.5129628562867
+- **timing__clock__fmax__corner:max_ss_125C_4v50__clock:clk_PAD**: 35.69098781537737
+- **timing__clock__fmax__corner:max_ss_125C_4v50__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:max_tt_025C_5v00**: 63.1866920163209
+- **timing__clock__fmax__corner:max_tt_025C_5v00__clock:adc_fout_clk**: 442.38499986743926
+- **timing__clock__fmax__corner:max_tt_025C_5v00__clock:cbcm_phi1_clk**: 443.7358736157142
+- **timing__clock__fmax__corner:max_tt_025C_5v00__clock:clk_PAD**: 63.1866920163209
+- **timing__clock__fmax__corner:max_tt_025C_5v00__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:min_ff_n40C_5v50**: 101.2562928234944
+- **timing__clock__fmax__corner:min_ff_n40C_5v50__clock:adc_fout_clk**: 673.2884674703535
+- **timing__clock__fmax__corner:min_ff_n40C_5v50__clock:cbcm_phi1_clk**: 675.9741899251823
+- **timing__clock__fmax__corner:min_ff_n40C_5v50__clock:clk_PAD**: 101.2562928234944
+- **timing__clock__fmax__corner:min_ff_n40C_5v50__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:min_ss_125C_4v50**: 36.82639185202926
+- **timing__clock__fmax__corner:min_ss_125C_4v50__clock:adc_fout_clk**: 250.67682232037475
+- **timing__clock__fmax__corner:min_ss_125C_4v50__clock:cbcm_phi1_clk**: 251.59347167346968
+- **timing__clock__fmax__corner:min_ss_125C_4v50__clock:clk_PAD**: 36.82639185202926
+- **timing__clock__fmax__corner:min_ss_125C_4v50__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:min_tt_025C_5v00**: 66.29143947422234
+- **timing__clock__fmax__corner:min_tt_025C_5v00__clock:adc_fout_clk**: 447.48673987764323
+- **timing__clock__fmax__corner:min_tt_025C_5v00__clock:cbcm_phi1_clk**: 449.3426509752416
+- **timing__clock__fmax__corner:min_tt_025C_5v00__clock:clk_PAD**: 66.29143947422234
+- **timing__clock__fmax__corner:min_tt_025C_5v00__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:nom_ff_n40C_5v50**: 98.30600953204484
+- **timing__clock__fmax__corner:nom_ff_n40C_5v50__clock:adc_fout_clk**: 669.8037448348091
+- **timing__clock__fmax__corner:nom_ff_n40C_5v50__clock:cbcm_phi1_clk**: 672.1228714272382
+- **timing__clock__fmax__corner:nom_ff_n40C_5v50__clock:clk_PAD**: 98.30600953204484
+- **timing__clock__fmax__corner:nom_ff_n40C_5v50__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:nom_ss_125C_4v50**: 36.3103093952933
+- **timing__clock__fmax__corner:nom_ss_125C_4v50__clock:adc_fout_clk**: 249.3974736498166
+- **timing__clock__fmax__corner:nom_ss_125C_4v50__clock:cbcm_phi1_clk**: 250.18307804153318
+- **timing__clock__fmax__corner:nom_ss_125C_4v50__clock:clk_PAD**: 36.3103093952933
+- **timing__clock__fmax__corner:nom_ss_125C_4v50__clock:spi_sclk_clk**: Infinity
+- **timing__clock__fmax__corner:nom_tt_025C_5v00**: 65.20339632425299
+- **timing__clock__fmax__corner:nom_tt_025C_5v00__clock:adc_fout_clk**: 445.1527439988486
+- **timing__clock__fmax__corner:nom_tt_025C_5v00__clock:cbcm_phi1_clk**: 446.77149409646677
+- **timing__clock__fmax__corner:nom_tt_025C_5v00__clock:clk_PAD**: 65.20339632425299
+- **timing__clock__fmax__corner:nom_tt_025C_5v00__clock:spi_sclk_clk**: Infinity
+- **timing__drv__floating__nets**: 0
+- **timing__drv__floating__pins**: 0
+- **timing__hold__tns**: 0
+- **timing__hold__tns__corner:max_ff_n40C_5v50**: 0
+- **timing__hold__tns__corner:max_ss_125C_4v50**: 0
+- **timing__hold__tns__corner:max_tt_025C_5v00**: 0
+- **timing__hold__tns__corner:min_ff_n40C_5v50**: 0
+- **timing__hold__tns__corner:min_ss_125C_4v50**: 0
+- **timing__hold__tns__corner:min_tt_025C_5v00**: 0
+- **timing__hold__tns__corner:nom_ff_n40C_5v50**: 0
+- **timing__hold__tns__corner:nom_ss_125C_4v50**: 0
+- **timing__hold__tns__corner:nom_tt_025C_5v00**: 0
+- **timing__hold__wns**: 0
+- **timing__hold__wns__corner:max_ff_n40C_5v50**: 0
+- **timing__hold__wns__corner:max_ss_125C_4v50**: 0
+- **timing__hold__wns__corner:max_tt_025C_5v00**: 0
+- **timing__hold__wns__corner:min_ff_n40C_5v50**: 0
+- **timing__hold__wns__corner:min_ss_125C_4v50**: 0
+- **timing__hold__wns__corner:min_tt_025C_5v00**: 0
+- **timing__hold__wns__corner:nom_ff_n40C_5v50**: 0
+- **timing__hold__wns__corner:nom_ss_125C_4v50**: 0
+- **timing__hold__wns__corner:nom_tt_025C_5v00**: 0
+- **timing__hold__ws**: 0.3025121350155581
+- **timing__hold__ws__corner:max_ff_n40C_5v50**: 0.3225126923475322
+- **timing__hold__ws__corner:max_ss_125C_4v50**: 0.7073546393279421
+- **timing__hold__ws__corner:max_tt_025C_5v00**: 0.5298712729673232
+- **timing__hold__ws__corner:min_ff_n40C_5v50**: 0.3025121350155581
+- **timing__hold__ws__corner:min_ss_125C_4v50**: 0.8154073203001289
+- **timing__hold__ws__corner:min_tt_025C_5v00**: 0.6083385078979603
+- **timing__hold__ws__corner:nom_ff_n40C_5v50**: 0.31150694017085667
+- **timing__hold__ws__corner:nom_ss_125C_4v50**: 0.7665859275452891
+- **timing__hold__ws__corner:nom_tt_025C_5v00**: 0.571122720836966
+- **timing__hold_r2r__ws**: 0.302512
+- **timing__hold_r2r__ws__corner:max_ff_n40C_5v50**: 0.322513
+- **timing__hold_r2r__ws__corner:max_ss_125C_4v50**: 0.707355
+- **timing__hold_r2r__ws__corner:max_tt_025C_5v00**: 0.529871
+- **timing__hold_r2r__ws__corner:min_ff_n40C_5v50**: 0.302512
+- **timing__hold_r2r__ws__corner:min_ss_125C_4v50**: 0.815407
+- **timing__hold_r2r__ws__corner:min_tt_025C_5v00**: 0.608339
+- **timing__hold_r2r__ws__corner:nom_ff_n40C_5v50**: 0.311507
+- **timing__hold_r2r__ws__corner:nom_ss_125C_4v50**: 0.766586
+- **timing__hold_r2r__ws__corner:nom_tt_025C_5v00**: 0.571123
+- **timing__hold_r2r_vio__count**: 0
+- **timing__hold_r2r_vio__count__corner:max_ff_n40C_5v50**: 0
+- **timing__hold_r2r_vio__count__corner:max_ss_125C_4v50**: 0
+- **timing__hold_r2r_vio__count__corner:max_tt_025C_5v00**: 0
+- **timing__hold_r2r_vio__count__corner:min_ff_n40C_5v50**: 0
+- **timing__hold_r2r_vio__count__corner:min_ss_125C_4v50**: 0
+- **timing__hold_r2r_vio__count__corner:min_tt_025C_5v00**: 0
+- **timing__hold_r2r_vio__count__corner:nom_ff_n40C_5v50**: 0
+- **timing__hold_r2r_vio__count__corner:nom_ss_125C_4v50**: 0
+- **timing__hold_r2r_vio__count__corner:nom_tt_025C_5v00**: 0
+- **timing__hold_vio__count**: 0
+- **timing__hold_vio__count__corner:max_ff_n40C_5v50**: 0
+- **timing__hold_vio__count__corner:max_ss_125C_4v50**: 0
+- **timing__hold_vio__count__corner:max_tt_025C_5v00**: 0
+- **timing__hold_vio__count__corner:min_ff_n40C_5v50**: 0
+- **timing__hold_vio__count__corner:min_ss_125C_4v50**: 0
+- **timing__hold_vio__count__corner:min_tt_025C_5v00**: 0
+- **timing__hold_vio__count__corner:nom_ff_n40C_5v50**: 0
+- **timing__hold_vio__count__corner:nom_ss_125C_4v50**: 0
+- **timing__hold_vio__count__corner:nom_tt_025C_5v00**: 0
+- **timing__setup__tns**: 0
+- **timing__setup__tns__corner:max_ff_n40C_5v50**: 0
+- **timing__setup__tns__corner:max_ss_125C_4v50**: 0
+- **timing__setup__tns__corner:max_tt_025C_5v00**: 0
+- **timing__setup__tns__corner:min_ff_n40C_5v50**: 0
+- **timing__setup__tns__corner:min_ss_125C_4v50**: 0
+- **timing__setup__tns__corner:min_tt_025C_5v00**: 0
+- **timing__setup__tns__corner:nom_ff_n40C_5v50**: 0
+- **timing__setup__tns__corner:nom_ss_125C_4v50**: 0
+- **timing__setup__tns__corner:nom_tt_025C_5v00**: 0
+- **timing__setup__wns**: 0
+- **timing__setup__wns__corner:max_ff_n40C_5v50**: 0
+- **timing__setup__wns__corner:max_ss_125C_4v50**: 0
+- **timing__setup__wns__corner:max_tt_025C_5v00**: 0
+- **timing__setup__wns__corner:min_ff_n40C_5v50**: 0
+- **timing__setup__wns__corner:min_ss_125C_4v50**: 0
+- **timing__setup__wns__corner:min_tt_025C_5v00**: 0
+- **timing__setup__wns__corner:nom_ff_n40C_5v50**: 0
+- **timing__setup__wns__corner:nom_ss_125C_4v50**: 0
+- **timing__setup__wns__corner:nom_tt_025C_5v00**: 0
+- **timing__setup__ws**: 11.981722619873281
+- **timing__setup__ws__corner:max_ff_n40C_5v50**: 17.355905648359716
+- **timing__setup__ws__corner:max_ss_125C_4v50**: 11.981722619873281
+- **timing__setup__ws__corner:max_tt_025C_5v00**: 16.191999310773525
+- **timing__setup__ws__corner:min_ff_n40C_5v50**: 17.53095140897853
+- **timing__setup__ws__corner:min_ss_125C_4v50**: 12.845561422590974
+- **timing__setup__ws__corner:min_tt_025C_5v00**: 16.397834665360453
+- **timing__setup__ws__corner:nom_ff_n40C_5v50**: 17.44978610997714
+- **timing__setup__ws__corner:nom_ss_125C_4v50**: 12.459612361179097
+- **timing__setup__ws__corner:nom_tt_025C_5v00**: 16.300829591974153
+- **timing__setup_r2r__ws**: 11.981723
+- **timing__setup_r2r__ws__corner:max_ff_n40C_5v50**: 17.355906
+- **timing__setup_r2r__ws__corner:max_ss_125C_4v50**: 11.981723
+- **timing__setup_r2r__ws__corner:max_tt_025C_5v00**: 16.191999
+- **timing__setup_r2r__ws__corner:min_ff_n40C_5v50**: 17.530951
+- **timing__setup_r2r__ws__corner:min_ss_125C_4v50**: 12.845561
+- **timing__setup_r2r__ws__corner:min_tt_025C_5v00**: 16.397835
+- **timing__setup_r2r__ws__corner:nom_ff_n40C_5v50**: 17.449785
+- **timing__setup_r2r__ws__corner:nom_ss_125C_4v50**: 12.459612
+- **timing__setup_r2r__ws__corner:nom_tt_025C_5v00**: 16.300829
+- **timing__setup_r2r_vio__count**: 0
+- **timing__setup_r2r_vio__count__corner:max_ff_n40C_5v50**: 0
+- **timing__setup_r2r_vio__count__corner:max_ss_125C_4v50**: 0
+- **timing__setup_r2r_vio__count__corner:max_tt_025C_5v00**: 0
+- **timing__setup_r2r_vio__count__corner:min_ff_n40C_5v50**: 0
+- **timing__setup_r2r_vio__count__corner:min_ss_125C_4v50**: 0
+- **timing__setup_r2r_vio__count__corner:min_tt_025C_5v00**: 0
+- **timing__setup_r2r_vio__count__corner:nom_ff_n40C_5v50**: 0
+- **timing__setup_r2r_vio__count__corner:nom_ss_125C_4v50**: 0
+- **timing__setup_r2r_vio__count__corner:nom_tt_025C_5v00**: 0
+- **timing__setup_vio__count**: 0
+- **timing__setup_vio__count__corner:max_ff_n40C_5v50**: 0
+- **timing__setup_vio__count__corner:max_ss_125C_4v50**: 0
+- **timing__setup_vio__count__corner:max_tt_025C_5v00**: 0
+- **timing__setup_vio__count__corner:min_ff_n40C_5v50**: 0
+- **timing__setup_vio__count__corner:min_ss_125C_4v50**: 0
+- **timing__setup_vio__count__corner:min_tt_025C_5v00**: 0
+- **timing__setup_vio__count__corner:nom_ff_n40C_5v50**: 0
+- **timing__setup_vio__count__corner:nom_ss_125C_4v50**: 0
+- **timing__setup_vio__count__corner:nom_tt_025C_5v00**: 0
+- **timing__unannotated_net__count**: 4788
+- **timing__unannotated_net__count__corner:max_ff_n40C_5v50**: 4788
+- **timing__unannotated_net__count__corner:max_ss_125C_4v50**: 4788
+- **timing__unannotated_net__count__corner:max_tt_025C_5v00**: 4788
+- **timing__unannotated_net__count__corner:min_ff_n40C_5v50**: 4788
+- **timing__unannotated_net__count__corner:min_ss_125C_4v50**: 4788
+- **timing__unannotated_net__count__corner:min_tt_025C_5v00**: 4788
+- **timing__unannotated_net__count__corner:nom_ff_n40C_5v50**: 4788
+- **timing__unannotated_net__count__corner:nom_ss_125C_4v50**: 4788
+- **timing__unannotated_net__count__corner:nom_tt_025C_5v00**: 4788
+- **timing__unannotated_net_filtered__count**: 29
+- **timing__unannotated_net_filtered__count__corner:max_ff_n40C_5v50**: 29
+- **timing__unannotated_net_filtered__count__corner:max_ss_125C_4v50**: 29
+- **timing__unannotated_net_filtered__count__corner:max_tt_025C_5v00**: 29
+- **timing__unannotated_net_filtered__count__corner:min_ff_n40C_5v50**: 29
+- **timing__unannotated_net_filtered__count__corner:min_ss_125C_4v50**: 29
+- **timing__unannotated_net_filtered__count__corner:min_tt_025C_5v00**: 29
+- **timing__unannotated_net_filtered__count__corner:nom_ff_n40C_5v50**: 29
+- **timing__unannotated_net_filtered__count__corner:nom_ss_125C_4v50**: 29
+- **timing__unannotated_net_filtered__count__corner:nom_tt_025C_5v00**: 29
+- **utilization__before__dpl**: 86.2298
+
+## Gds
+
+- **name**: chip_top.gds
+- **sha256**: 6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee
+- **bytes**: 169918378
+
+## Checks
+
+- **single_top_cell**: true
+- **top_cell_is_pinned**: true
+- **origin_at_zero**: true
+- **size_matches_slot**: true
+- **dbu_matches**: true
+- **die_matches_pin**: true
+- **top_cell**: chip_top
+- **dbu_um**: 0.001
+- **bbox_um**:
+  - **left**: 0.0
+  - **bottom**: 0.0
+  - **right**: 3932.0
+  - **top**: 5122.0
+  - **width**: 3932.0
+  - **height**: 5122.0
+- **geometry_digest**: sha256:a57e58ad4971f46fd7014305eeadd3d75e6959a79002de68f280bdab8bbd53a8
+
+## Artifact
+
+- **sha256**: 6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee
+- **size**: 169918378
+- **kind**: evidence
+- **producer**:
+  - **tool**: librelane
+  - **version**: 0.9.3.dev6665+g7ccd86879437
+  - **loom.repo**: 2AMLogic/gf180-ws-run3
+  - **commit**: d09123429778006d701313887ab1fb461c2ce102
+- **uri**: artifact:evidence/2AMLogic__gf180-ws-run3/6a/6ae584694678d40cfcf37d97036f7ce58078734ca6905bfd7785dabae14bf4ee
+- **name**: build/20261208-145833-d091234-b0-signoff/chip_top.gds
+
+## Evidence
+
+- [{"path": "build.json", "sha256": "3eaf5b60968a93294815c32c1dd79baeb2061c234089aed38432eee79da6d06b", "bytes": 28152}, {"path": "console.log", "sha256": "e2dd5a31cb0a6bd4facd3007d1f1b7f3d0169f8719323a02ffa41ffbcaf4507a", "bytes": 465559}, {"path": "harness.log", "sha256": "337991630bb6d78614d8ddb1b91a14b3df5a65522de4e2651f2445ef43299c5b", "bytes": 2539}, {"path": "metrics.json", "sha256": "ddcd4f3f570989040aa588064878405ae510290c76c1bc3cd513ddecc67b8d09", "bytes": 24529}, {"path": "phases.txt", "sha256": "431c0db297a77a3a6205c1b24d2f3be3ec8d5eda263c906de0bb1de51a6fa943", "bytes": 507}, {"path": "run.json", "sha256": "39bdc3fd6e1d6afe59ce5bb86c9181e03873f8db83146959a1270e0e25ef7690", "bytes": 613}, {"path": "status.json", "sha256": "ce3fdd3ac685d9995330e43d004f693beccc3cd9b3f20f52efe053a71aac73ec", "bytes": 524}, {"path": "tools.json", "sha256": "4e40d77f253cc1ebf8f27cd1d3faf0fc1b36085e1e96127c88a324a5235090c3", "bytes": 703}]
