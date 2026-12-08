@@ -530,5 +530,45 @@ class VppHvPadDw2psMacroAndConfigTest(unittest.TestCase):
         self.assertIn("gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v", cocotb_tb)
 
 
+class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
+    def test_corner_swatch_staircase_obs_and_marker_isolation(self):
+        mdir = REPO_ROOT / "ip" / "gf180_chip_art__corner_swatch"
+        prov = json.loads((mdir / "provenance.json").read_text(encoding="utf-8"))
+        self.assertEqual(prov["macro"], "gf180_chip_art__corner_swatch")
+        self.assertEqual(prov["core_area_consumed_mm2"], 0.0)
+        for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+            actual = hashlib.sha256((mdir / rel_path).read_bytes()).hexdigest()
+            self.assertEqual(actual, expected_sha, f"Digest mismatch for {rel_path}")
+
+        lef_text = (mdir / "lef" / "gf180_chip_art__corner_swatch.lef").read_text(encoding="utf-8")
+        self.assertIn("SIZE 176.000 BY 176.000 ;", lef_text)
+        rects = re.findall(r"RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*;", lef_text)
+        self.assertEqual(len(rects), 15 * 5)
+        for x0, y0, x1, y1 in rects:
+            fx0, fy0, fx1, fy1 = float(x0), float(y0), float(x1), float(y1)
+            self.assertLess(fx0, fx1)
+            self.assertLess(fy0, fy1)
+            self.assertGreaterEqual(
+                fx0 + fy0,
+                180.8 - 1e-6,
+                f"OBS RECT ({fx0}, {fy0}) intrudes into lower-left NE corner pad triangle",
+            )
+
+        chip_top = (REPO_ROOT / "src" / "chip_top.sv").read_text(encoding="utf-8")
+        self.assertIn("gf180mcu_ws_ip__marker marker ();", chip_top)
+        self.assertIn("gf180_chip_art__corner_swatch corner_swatch ();", chip_top)
+
+    def test_current_adc_pinned_to_merged_main_and_pdn_stdcell_guard(self):
+        mdir = REPO_ROOT / "ip" / "current_adc_macro"
+        prov = json.loads((mdir / "provenance.json").read_text(encoding="utf-8"))
+        self.assertEqual(prov["upstream_commit"], "259803d4d1499b5e0a42b4628ae8e363137f7c7c")
+        for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+            actual = hashlib.sha256((mdir / rel_path).read_bytes()).hexdigest()
+            self.assertEqual(actual, expected_sha, f"Digest mismatch for {rel_path}")
+
+        pdn_tcl = (REPO_ROOT / "librelane" / "pdn" / "pdn_cfg.tcl").read_text(encoding="utf-8")
+        self.assertIn("if { !$_ws_has_stdcell } {", pdn_tcl)
+
+
 if __name__ == "__main__":
     unittest.main()

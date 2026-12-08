@@ -417,6 +417,7 @@ def chip_top_runner():
         proj_path / "../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/vh/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v",
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
         proj_path / "../ip/gf180_chip_art__wafer_space_140/vh/gf180_chip_art__wafer_space_140.v",
+        proj_path / "../ip/gf180_chip_art__corner_swatch/vh/gf180_chip_art__corner_swatch.v",
         proj_path / "../ip/gf180_chip_art__owl_140/vh/gf180_chip_art__owl_140.v",
         proj_path / "../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v",
         proj_path / "../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v",

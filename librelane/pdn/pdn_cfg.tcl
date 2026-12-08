@@ -447,11 +447,14 @@ foreach _ws_net [[ord::get_db_block] getNets] {
     if { $_ws_sigtype eq "POWER" || $_ws_sigtype eq "GROUND" } { continue }
     if { [$_ws_net isSpecial] && [llength [$_ws_net getITerms]] > 1 } {
         $_ws_net clearSpecial
-        $_ws_net setDoNotTouch 1
+        set _ws_has_stdcell 0
         set _ws_pad_m2_box ""
         foreach _ws_it [$_ws_net getITerms] {
             $_ws_it clearSpecial
             set _ws_mtype [[[$_ws_it getInst] getMaster] getType]
+            if { [string match "CORE*" $_ws_mtype] } {
+                set _ws_has_stdcell 1
+            }
             if { [string match "PAD*" $_ws_mtype] } {
                 foreach _ws_g [$_ws_it getGeometries] {
                     lassign $_ws_g _ws_gl _ws_rect
@@ -461,6 +464,9 @@ foreach _ws_net [[ord::get_db_block] getNets] {
                     }
                 }
             }
+        }
+        if { !$_ws_has_stdcell } {
+            $_ws_net setDoNotTouch 1
         }
         if { $_ws_pad_m2_box ne "" } {
             lassign $_ws_pad_m2_box bx0 by0 bx1 by1

@@ -129,7 +129,9 @@ XM_bcomp comp_ibias p_bias vdd vdd pfet_03v3 W=5u  L=2u nf=1 m=1
 * Two-stage Miller-compensated PMOS-input integrating amplifier (DR-0003 s.4)
 *   - ICMR covers 0.9 V..1.1 V across VDD = 2.97 V..3.63 V (-40..125 C)
 *   - DC gain > 91 dB (spec >= 60 dB), GBW >= 11.3 MHz into 7.7 pF + comparator
-*     (spec >= 10 MHz), PM > 70 deg, systematic offset < 5 uV (spec <= 15 mV)
+*     (spec >= 10 MHz), PM > 70 deg (sim/amp-open-loop/report.json); systematic
+*     offset matched by 12x Stage-2/Stage-1 ratio by design (input offset across
+*     corners not computed per DR-0003 s.4, spec <= 15 mV)
 * ---------------------------------------------------------------------------
 .subckt current_adc_amp vinp vinn p_bias out vdd vss
 * Stage 1 tail (~40 uA = 2 x 20 uA)
