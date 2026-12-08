@@ -28,7 +28,33 @@ wsboard -c "power up" -c "xfer AF 8001"
 Commands: `identify`, `status`, `safe`, `power up|down`, `reset`, `clock on|off|freq KHZ`,
 `ready`, `ro [GATE_MS]`, `monitors`, `supplies`, `temp`, `hv arm|disarm [VPP|VPROG]`,
 `pump measure|short`, `xfer SEL HEX`, `reg-write SEL NAME|ADDR VALUE`,
-`reg-read SEL NAME|ADDR`. `--port` names the controller's USB serial port for a real board.
+`reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`. `--port` names the controller's
+USB serial port for a real board; `--scpi-supply HOST[:PORT]` and `--tsp-smu HOST[:PORT]`
+connect `cold-check` / `qualify-fixture` to a live Keysight `E36312A` and Keithley
+`2602B`/`2636B` over raw TCP socket `:5025`.
+
+## Step-0 Cold-COB Safety Screen & `cal_cob.kicad_pcb` Qualification
+
+Before applying `3.3 V` to a newly delivered wafer.space COB, or on Day-1 bench bring-up with
+the `14.0 × 16.0 mm` Surrogate Calibration COB (`board/cal_cob.kicad_pcb`), run:
+
+```
+wsboard cold-check --format markdown
+wsboard qualify-fixture --smu-mode 2636b --format markdown
+wsboard qualify-fixture --smu-mode 2602b --format json
+```
+
+- **`wsboard.safety` (`ColdCobSafetySequencer`, `SafetyInstrumentHooks`, `ScpiTspBenchAdapter`)**
+  probes `DVDD`, `VDD`, `VPP`, `VDDH_I`–`VDDH_III`, `VPROG`, and `PUMP_OUT` at `≤ 20 mV` with
+  `≤ 1.0 mA` hard compliance (`R_shunt ≥ 500 Ω`, `|I| < 0.9 mA`) before ramping `DVDD` and
+  `VDD` to `3.3 V`, and enforces strict `HV SMUs → F1–F4 SMUs → controller GPIOs → VDD/DVDD`
+  power-down ordering so `gf180mcu_fd_io` upper `diode_pd2nw_06v0` clamps never back-power
+  `DVDD`.
+- **`wsboard.qualification` (`qualify_fixture`)** verifies `R1 = 100 GΩ` (`10.0 pA @ 1.0 V` and
+  `100 fA @ 10 mV`), the `R2 + R3 + R4` (`22 Ω + 1.000 kΩ + 22 Ω`) 4-wire Kelvin bridge,
+  `R5 = 1 GΩ`, the `< 20 fA` open-circuit guarded floor on `S4`, `K1`/`K2`/`K3` relays (`R6 =
+  100 kΩ`, `R7 = 220 Ω`, `R8 = 100 kΩ`), `R9 = 3.3 kΩ` (`1.000 mA` `INA228` signature), and
+  `R10`/`R11`/`R12` digital loopbacks (`CLK→RO_OUT`, `SPI_MOSI→SPI_MISO`, `CS_N_AF→READY`).
 
 ## Library
 
