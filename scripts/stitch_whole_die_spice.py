@@ -1630,6 +1630,20 @@ when '6LM'
 end"""
 
 
+_OPEN_PDKS_THREADS_OLD = """\
+when 'deep'
+  #=== HIER MODE ===
+  deep
+  logger.info('deep  mode is enabled.')"""
+
+_OPEN_PDKS_THREADS_NEW = """\
+when 'deep'
+  #=== HIER MODE ===
+  deep
+  lvs_thr = [($thr || Etc.nprocessors).to_i, 1].max
+  threads(lvs_thr)
+  logger.info("deep  mode is enabled (threads=#{lvs_thr}).")"""
+
 _OPEN_PDKS_PRE_ALIGN_OLD = """\
 #=== FLATTEN CELLS ===
 align"""
@@ -1847,18 +1861,33 @@ def prepare_klayout_lvs_runset(
         if main_lvs_path.is_file():
             ml_orig = main_lvs_path.read_bytes()
             ml_text = ml_orig.decode("utf-8")
+            ml_changed = False
+            if _OPEN_PDKS_THREADS_OLD in ml_text:
+                ml_text = ml_text.replace(_OPEN_PDKS_THREADS_OLD, _OPEN_PDKS_THREADS_NEW, 1)
+                ml_changed = True
+                patches_applied.append(
+                    {
+                        "file": "gf180mcu.lvs",
+                        "fix": "enable_multithreaded_deep_extraction",
+                        "reason": "Wire -rd thr=N into KLayout threads(N) (open_pdks run_lvs.py passes $thr, gf180mcu.lvs ignored it)",
+                        "source_sha256": _sha256_bytes(ml_orig),
+                        "patched_sha256": _sha256_bytes(ml_text.encode("utf-8")),
+                    }
+                )
             if _OPEN_PDKS_PRE_ALIGN_OLD in ml_text:
-                ml_patched = ml_text.replace(_OPEN_PDKS_PRE_ALIGN_OLD, _OPEN_PDKS_PRE_ALIGN_NEW, 1).encode("utf-8")
-                main_lvs_path.write_bytes(ml_patched)
+                ml_text = ml_text.replace(_OPEN_PDKS_PRE_ALIGN_OLD, _OPEN_PDKS_PRE_ALIGN_NEW, 1)
+                ml_changed = True
                 patches_applied.append(
                     {
                         "file": "gf180mcu.lvs",
                         "fix": "pre_align_purge_floating_fillers",
                         "reason": "Purge 0-device filler subcircuits in O(N) before align flattens unmatched hierarchy",
                         "source_sha256": _sha256_bytes(ml_orig),
-                        "patched_sha256": _sha256_bytes(ml_patched),
+                        "patched_sha256": _sha256_bytes(ml_text.encode("utf-8")),
                     }
                 )
+            if ml_changed:
+                main_lvs_path.write_bytes(ml_text.encode("utf-8"))
 
     return {
         "source_lvs_dir": str(src_lvs),
@@ -2098,6 +2127,134 @@ def summarize_klayout_lvsdb(
             )
         )
     return _summarize_lvsdb_with_db_module(db, lvsdb_path, max_items_per_circuit=max_items_per_circuit)
+
+
+def _verify_open_control_with_db_module(
+    db: Any,
+    pos_lvsdb_path: Path,
+    open_spice_path: Path,
+    *,
+    top_cell: str = TOP_MODULE_DEFAULT,
+    break_pin: str = "",
+) -> dict[str, Any]:
+    """Verify open-pin negative control against already-extracted netlist inside `pos_lvsdb_path` (<1 s)."""
+    lvs = db.LayoutVsSchematic()
+    lvs.read(str(pos_lvsdb_path))
+    ext_nl = lvs.netlist()
+    ref_nl = lvs.reference() if callable(lvs.reference) else lvs.reference
+    if ext_nl is None or ref_nl is None:
+        raise StitchError(f"LVSDB {pos_lvsdb_path} is missing layout or reference netlist")
+
+    open_nl = db.Netlist()
+    open_nl.read(str(open_spice_path), db.NetlistSpiceReader())
+    open_nl.make_top_level_pins()
+    open_nl.combine_devices()
+    open_nl.purge()
+
+    ext_top = ext_nl.circuit_by_name(top_cell) or ext_nl.circuit_by_name(top_cell.upper())
+    ref_top = ref_nl.circuit_by_name(top_cell) or ref_nl.circuit_by_name(top_cell.upper())
+    open_top = open_nl.circuit_by_name(top_cell) or open_nl.circuit_by_name(top_cell.upper())
+    if ext_top is None or ref_top is None or open_top is None:
+        raise StitchError(f"Top circuit {top_cell!r} missing in negative-control netlists")
+
+    ext_top_nets = sum(1 for _ in ext_top.each_net())
+    ref_top_nets = sum(1 for _ in ref_top.each_net())
+    open_top_nets = sum(1 for _ in open_top.each_net())
+    fault_nets = [
+        n.expanded_name()
+        for n in open_top.each_net()
+        if "__OPEN_" in (n.expanded_name() or "")
+    ]
+
+    xref = db.NetlistCrossReference()
+    comparer = db.NetlistComparer()
+    overall_matched = bool(comparer.compare(ext_nl, open_nl, xref))
+
+    top_cp_status = "Unknown"
+    top_unmatched_nets: list[dict[str, str | None]] = []
+    for cp in xref.each_circuit_pair():
+        c1, c2 = cp.first(), cp.second()
+        if c1 is not None and c1.name.lower() == top_cell.lower():
+            top_cp_status = str(cp.status())
+            for np in xref.each_net_pair(cp):
+                if str(np.status()) != "Match":
+                    top_unmatched_nets.append(
+                        {
+                            "status": str(np.status()),
+                            "layout_net": np.first().expanded_name() if np.first() is not None else None,
+                            "open_schematic_net": np.second().expanded_name() if np.second() is not None else None,
+                        }
+                    )
+
+    # Negative control passes iff overall compare is False AND the open fault altered chip_top topology
+    fault_detected = (not overall_matched) and (
+        open_top_nets != ext_top_nets or top_cp_status != "Match" or len(top_unmatched_nets) > 0
+    )
+    return {
+        "break_pin": break_pin,
+        "pos_lvsdb_path": str(pos_lvsdb_path),
+        "open_spice_path": str(open_spice_path),
+        "overall_matched": overall_matched,
+        "fault_detected": fault_detected,
+        "top_circuit_status": top_cp_status,
+        "layout_top_net_count": ext_top_nets,
+        "positive_schematic_top_net_count": ref_top_nets,
+        "open_schematic_top_net_count": open_top_nets,
+        "injected_fault_nets": fault_nets,
+        "top_unmatched_nets_sample": top_unmatched_nets[:20],
+    }
+
+
+def verify_open_pin_negative_control(
+    pos_lvsdb_path: Path,
+    open_spice_path: Path,
+    *,
+    top_cell: str = TOP_MODULE_DEFAULT,
+    break_pin: str = "",
+    klayout_bin: str | None = None,
+) -> dict[str, Any]:
+    """Compare already-extracted LVSDB layout netlist against open-pin fault SPICE without re-extracting GDS."""
+    try:
+        import klayout.db as db
+    except ImportError:
+        helper = textwrap.dedent(
+            f"""\
+            import json, sys
+            from pathlib import Path
+            sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+            import pya as db
+            import stitch_whole_die_spice as swds
+
+            res = swds._verify_open_control_with_db_module(
+                db,
+                Path(pos_lvsdb_arg),
+                Path(open_spice_arg),
+                top_cell=top_cell_arg,
+                break_pin=break_pin_arg,
+            )
+            with open(out_json, "w", encoding="utf-8") as fh:
+                json.dump(res, fh)
+            """
+        )
+        return dict(
+            _run_klayout_pya_json(
+                helper,
+                {
+                    "pos_lvsdb_arg": str(pos_lvsdb_path.resolve()),
+                    "open_spice_arg": str(open_spice_path.resolve()),
+                    "top_cell_arg": top_cell,
+                    "break_pin_arg": break_pin,
+                },
+                klayout_bin=klayout_bin,
+            )
+        )
+    return _verify_open_control_with_db_module(
+        db,
+        pos_lvsdb_path,
+        open_spice_path,
+        top_cell=top_cell,
+        break_pin=break_pin,
+    )
 
 
 def format_lvs_findings_text(summary: dict[str, Any]) -> str:
@@ -2529,6 +2686,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--dummy-fill-report", type=Path, default=None, help="Optional JSON report path for --strip-dummy-fill-out")
     p.add_argument("--threads", type=int, default=8, help="Worker thread count for KLayout DeepShapeStore operations")
+    p.add_argument("--verify-open-control-spice", type=Path, default=None, help="Open-pin fault SPICE to compare against --pos-lvsdb")
+    p.add_argument("--pos-lvsdb", type=Path, default=None, help="Positive .lvsdb holding extracted layout netlist")
+    p.add_argument("--open-control-json", type=Path, default=None, help="Output JSON report for --verify-open-control-spice")
     return p
 
 
@@ -2635,6 +2795,28 @@ def main(argv: list[str] | None = None) -> int:
                 args.findings_txt.parent.mkdir(parents=True, exist_ok=True)
                 args.findings_txt.write_text(txt, encoding="utf-8")
             print(txt, end="")
+            did_action = True
+
+        if args.verify_open_control_spice is not None:
+            if args.pos_lvsdb is None:
+                raise StitchError("--verify-open-control-spice requires --pos-lvsdb")
+            oc = verify_open_pin_negative_control(
+                args.pos_lvsdb,
+                args.verify_open_control_spice,
+                top_cell=args.top,
+                break_pin=args.break_pin,
+            )
+            if args.open_control_json is not None:
+                args.open_control_json.parent.mkdir(parents=True, exist_ok=True)
+                args.open_control_json.write_text(
+                    json.dumps(oc, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            print(
+                f"[stitch_whole_die_spice] open-pin negative control ({args.break_pin}): "
+                f"fault_detected={oc['fault_detected']} overall_matched={oc['overall_matched']} "
+                f"top_nets={oc['layout_top_net_count']}->{oc['open_schematic_top_net_count']}"
+            )
             did_action = True
 
         if not did_action:

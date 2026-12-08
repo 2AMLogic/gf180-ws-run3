@@ -146,7 +146,11 @@ def build_synthetic_pdk(root: Path, *, with_quirk: bool = True, with_lvs_decks: 
         rd_dir = vdir / "libs.tech" / "klayout" / "tech" / "lvs" / "rule_decks"
         rd_dir.mkdir(parents=True)
         (rd_dir.parent / "gf180mcu.lvs").write_text(
-            "# synthetic gf180mcu.lvs\n" + swds._OPEN_PDKS_PRE_ALIGN_OLD + "\nresult = compare\n",
+            "# synthetic gf180mcu.lvs\n"
+            + swds._OPEN_PDKS_THREADS_OLD
+            + "\n"
+            + swds._OPEN_PDKS_PRE_ALIGN_OLD
+            + "\nresult = compare\n",
             encoding="utf-8",
         )
         if with_quirk:
@@ -489,16 +493,17 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
             self.assertIn("Xi_core.u0 P_A[0] P_Z[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_1", spice_txt)
             self.assertIn("Xi_core.u1 P_A[1] P_Z[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_1", spice_txt)
 
-            # Verify prepare_klayout_lvs_runset applies all 3 sha256-tracked open_pdks LVS patches
+            # Verify prepare_klayout_lvs_runset applies all 4 sha256-tracked open_pdks LVS patches
             staged_dir = tdir / "staged_lvs"
             rm = swds.prepare_klayout_lvs_runset(pdk_dir, staged_dir)
-            self.assertEqual(len(rm["patches_applied"]), 3)
+            self.assertEqual(len(rm["patches_applied"]), 4)
             fixes = {p["fix"] for p in rm["patches_applied"]}
             self.assertEqual(
                 fixes,
                 {
                     "connect_top_metal_con_to_metal_con",
                     "scope_fusetop_via_cutout_to_mim_contact_via_only",
+                    "enable_multithreaded_deep_extraction",
                     "pre_align_purge_floating_fillers",
                 },
             )
@@ -507,6 +512,7 @@ class WholeDieSpiceStitcherTest(unittest.TestCase):
             ml_after = (staged_dir / "gf180mcu.lvs").read_text(encoding="utf-8")
             self.assertIn("connect(metal5_con, top_metal_con)", gc_after)
             self.assertIn("if (MIM_OPTION == 'A') || (MIM_OPTION == 'B' && METAL_LEVEL == '3LM')", gd_after)
+            self.assertIn("threads(lvs_thr)", ml_after)
             self.assertIn("netlist.purge if PURGE\nschematic.purge if PURGE\n\n#=== FLATTEN CELLS ===\nalign", ml_after)
 
     def test_parses_all_committed_run3_ip_spice_files_without_collision(self):

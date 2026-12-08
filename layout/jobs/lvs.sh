@@ -245,27 +245,18 @@ ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
 
 neg_ok=1
 if [ -n "$break_pin" ]; then
-	ws_phase "klayout gf180mcu.lvs negative control ($break_pin)"
-	set +e
-	ws_nix_develop "$precheck" klayout -b -r "$work/lvs_runset/gf180mcu.lvs" \
-		"${lvs_common_rd[@]}" \
-		-rd "schematic=$WS_OUT/${top}.open.spice" \
-		-rd "report=$WS_OUT/${top}_open_control.lvsdb" \
-		-rd "target_netlist=$WS_OUT/${top}_open_extracted.cir" >>"$WS_OUT/console.log" 2>&1
-	set -e
-	if [ -s "$WS_OUT/${top}_open_control.lvsdb" ]; then
-		ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
-			--summarize-lvsdb "$WS_OUT/${top}_open_control.lvsdb" \
-			--summary-json "$WS_OUT/lvs_open_control_summary.json" \
-			--findings-txt "$WS_OUT/lvs_open_control_findings.txt" >>"$WS_OUT/console.log" 2>&1
-		if python3 -c 'import json,sys; sys.exit(0 if not json.load(open(sys.argv[1]))["matched"] else 1)' \
-			"$WS_OUT/lvs_open_control_summary.json"; then
-			ws_log "Negative control ($break_pin) rightly rejected by LVS"
-		else
-			ws_log "FATAL: Negative control ($break_pin) FALSELY MATCHED LVS!"
-			neg_ok=0
-		fi
+	ws_phase "verify open-pin negative control ($break_pin) against extracted ${top}.lvsdb"
+	ws_nix_develop "$precheck" python3 scripts/stitch_whole_die_spice.py \
+		--pos-lvsdb "$WS_OUT/${top}.lvsdb" \
+		--verify-open-control-spice "$WS_OUT/${top}.open.spice" \
+		--top "$top" \
+		--break-pin "$break_pin" \
+		--open-control-json "$WS_OUT/lvs_open_control_summary.json" >>"$WS_OUT/console.log" 2>&1
+	if python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["fault_detected"] else 1)' \
+		"$WS_OUT/lvs_open_control_summary.json"; then
+		ws_log "Negative control ($break_pin) rightly detected and rejected by LVS"
 	else
+		ws_log "FATAL: Negative control ($break_pin) was NOT detected by LVS!"
 		neg_ok=0
 	fi
 fi
