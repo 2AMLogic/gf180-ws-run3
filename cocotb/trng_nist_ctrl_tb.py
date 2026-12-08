@@ -175,7 +175,7 @@ async def test_trng_nist_ctrl_sha256_rct_apt_and_spi_pop(dut):
             idx += 1
 
     feeder_task = cocotb.start_soon(bg_feeder())
-    await ClockCycles(dut.clk, 150)
+    await ClockCycles(dut.clk, 300)
 
     # Widen `TRNG_DIV` to `2000` (`0x07D0`) so background sampling pauses during SPI FIFO inspection
     await spi_frame(dut, write=True, addr=0x73, wdata=0x07)
@@ -216,7 +216,7 @@ async def test_trng_nist_ctrl_sha256_rct_apt_and_spi_pop(dut):
     await feed_exact_samples(dut, msg_b_bits)
     bg_done = False
     feeder_task = cocotb.start_soon(bg_feeder())
-    await ClockCycles(dut.clk, 150)
+    await ClockCycles(dut.clk, 300)
     await spi_frame(dut, write=True, addr=0x73, wdata=0x07)
     await spi_frame(dut, write=True, addr=0x72, wdata=0xD0)
     bg_done = True
@@ -236,9 +236,9 @@ async def test_trng_nist_ctrl_sha256_rct_apt_and_spi_pop(dut):
     await spi_frame(dut, write=True, addr=0x70, wdata=0x35)  # CLEAR_ERR
     await feed_exact_samples(dut, startup_bits)
     await feed_exact_samples(dut, msg_a_bits)
-    # Keep feeding alternating `0, 1` for 9 samples (216 CLK > 128-cycle SHA-256) while SHA-256 finishes, ending on `0`
-    alt_9 = [i & 1 for i in range(9)]  # ends on 8&1 == 0
-    await feed_exact_samples(dut, alt_9)
+    # Keep feeding alternating `0, 1` for 13 samples (312 CLK > 268-cycle SHA-256) while SHA-256 finishes, ending on `0`
+    alt_13 = [i & 1 for i in range(13)]  # ends on 12&1 == 0
+    await feed_exact_samples(dut, alt_13)
     assert int(dut.i_ctrl.fifo_count_q.value) == 4
     assert int(dut.i_ctrl.ht_fail_rct_q.value) == 0
 
@@ -257,7 +257,7 @@ async def test_trng_nist_ctrl_sha256_rct_apt_and_spi_pop(dut):
 
     # Verify over SPI that `TRNG_STATUS.ht_fail_rct == 1`, `word_valid == 0`, `TRNG_DATA0..3 == 0`,
     # while `TRNG_RAW0..3` (`DR-0001`) still unconditionally shifts post-fault raw `1`s (`0xFFFF_FFFF`)!
-    await feed_exact_samples(dut, [1] * 14)  # 9 alt + 41 + 14 = 64 bits -> second 32-bit raw word is all-1s
+    await feed_exact_samples(dut, [1] * 10)  # 13 alt + 41 + 10 = 64 bits -> second 32-bit raw word is all-1s
     await spi_frame(dut, write=True, addr=0x73, wdata=0x07)
     st_rct = await spi_frame(dut, write=False, addr=0x71)
     assert (st_rct & 0x19) == 0x08, f"Expected ht_fail_rct=1, ht_fail_apt=0, word_valid=0, got 0x{st_rct:02x}"

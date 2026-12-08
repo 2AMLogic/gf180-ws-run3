@@ -33,6 +33,22 @@
 
 `default_nettype none
 
+// 32-bit 2x16-bit Carry-Select Adder (`O(16)` max carry chain + 1 mux2 stage):
+// `(* keep *)` barrier nets on the parallel 16-bit upper sums prevent `abc` area-rewriting
+// from re-serializing the adder into a 32-stage ripple chain at `ss_125C_4v50`.
+module trng_add32_csel16 (
+    input  wire [31:0] a,
+    input  wire [31:0] b,
+    output wire [31:0] sum
+);
+    (* keep = "true" *) wire [16:0] lo  = {1'b0, a[15:0]} + {1'b0, b[15:0]};
+    (* keep = "true" *) wire [15:0] hi0 = a[31:16] + b[31:16];
+    (* keep = "true" *) wire [15:0] hi1 = a[31:16] + b[31:16] + 16'd1;
+
+    assign sum[15:0]  = lo[15:0];
+    assign sum[31:16] = lo[16] ? hi1 : hi0;
+endmodule
+
 module trng_nist_ctrl (
     input  wire        clk,          // 25 MHz die clock
     input  wire        rst_n,        // synchronous active-low reset (`rst_n_sync`)
@@ -179,7 +195,9 @@ module trng_nist_ctrl (
     logic [31:0] raw_word_q;
     logic        raw_valid_q;
 
-    // SHA-256 512-bit input accumulator + 2-block round engine (`65 + 65 = 130` cycles)
+    // SHA-256 2-block round engine (`2*64 + 8 + 2*64 + 4 = 268` cycles = 10.72 us @ 25 MHz):
+    // `{w_q[0], ..., w_q[15]}` doubles as the 512-bit post-startup raw shift accumulator during
+    // `SHA_IDLE`, eliminating a separate 511-bit `msg_acc_q` buffer and 512-bit load muxes.
     typedef enum logic [2:0] {
         SHA_IDLE     = 3'd0,
         SHA_BLK0     = 3'd1,
@@ -188,13 +206,15 @@ module trng_nist_ctrl (
         SHA_BLK1_FIN = 3'd4
     } sha_state_e;
 
-    logic [510:0] msg_acc_q;
     logic [8:0]   acc_cnt_q;
     sha_state_e   sha_state_q;
     logic [5:0]   sha_rnd_q;
+    logic         sha_phase_q;
     logic [31:0]  w_q [0:15];
     logic [31:0]  sha_h_q [0:7];
     logic [31:0]  a_q, b_q, c_q, d_q, e_q, f_q, g_q, h_q;
+    logic [31:0]  p_t1_q;
+    logic [31:0]  p_wnext_q;
 
     // 4 x 32-bit conditioned output FIFO + sticky underflow flag
     logic [31:0] fifo_mem_q [0:3];
@@ -260,16 +280,12 @@ module trng_nist_ctrl (
     wire raw_pop     = re && (addr[3:0] == REG_RAW3);
 
 `ifdef FORMAL_SPINE_FAST_SHA
-    // Top-level `chip_core_a1` spine formal checks abstract the 130-cycle 32-bit SHA-256
-    // round datapath (matching `formal/rtl_a4/trng_nist_ref.sv`) while keeping the entire
+    // Top-level `chip_core_a1` spine formal checks abstract the 32-bit SHA-256 round
+    // datapath (matching `formal/rtl_a4/trng_nist_ref.sv`) while keeping the entire
     // `trng_nist_ctrl` register map, health tests, startup gate, FIFO, and bus mux live.
-    wire [31:0] h0_fin = raw_word_q ^ SHA256_H0_INIT;
-    wire [31:0] h1_fin = raw_word_q ^ SHA256_H1_INIT;
-    wire [31:0] h2_fin = raw_word_q ^ SHA256_H2_INIT;
-    wire [31:0] h3_fin = raw_word_q ^ SHA256_H3_INIT;
+    wire [31:0] h_rot_sum = raw_word_q ^ {26'h2a09e6, sha_rnd_q};
 `else
-    // 3:2 modulo-2^32 Carry-Save Adder helpers (1 full-adder gate delay per reduction stage,
-    // leaving only a single 32-bit carry-propagate adder on each SHA-256 register input!)
+    // 3:2 modulo-2^32 Carry-Save Adder helpers (1 full-adder gate delay per reduction stage)
     function automatic [31:0] csa_s(input logic [31:0] x, input logic [31:0] y, input logic [31:0] z);
         csa_s = x ^ y ^ z;
     endfunction
@@ -278,61 +294,47 @@ module trng_nist_ctrl (
         csa_c = ((x & y) | (x & z) | (y & z)) << 1;
     endfunction
 
-    // Combinational SHA-256 single-round step + rolling 16-word schedule expansion
-    wire [31:0] sig1_e = sha_big_sigma1(e_q);
-    wire [31:0] ch_efg = sha_ch(e_q, f_q, g_q);
-    wire [31:0] sig0_a = sha_big_sigma0(a_q);
-    wire [31:0] maj_abc = sha_maj(a_q, b_q, c_q);
-    wire [31:0] k_rnd  = sha256_k(sha_rnd_q);
+    // Phase-0 combinational signals: balanced CSA tree for `T1 = (h + K[t] + W[0]) + Sigma1(e) + Ch(e,f,g)`
+    wire [31:0] sig1_e    = sha_big_sigma1(e_q);
+    wire [31:0] ch_efg    = sha_ch(e_q, f_q, g_q);
+    wire [31:0] k_rnd     = sha256_k(sha_rnd_q);
 
-    wire [31:0] t1_s1  = csa_s(h_q, sig1_e, ch_efg);
-    wire [31:0] t1_c1  = csa_c(h_q, sig1_e, ch_efg);
-    wire [31:0] t1_s2  = csa_s(t1_s1, t1_c1, k_rnd);
-    wire [31:0] t1_c2  = csa_c(t1_s1, t1_c1, k_rnd);
-    wire [31:0] t1_s3  = csa_s(t1_s2, t1_c2, w_q[0]);
-    wire [31:0] t1_c3  = csa_c(t1_s2, t1_c2, w_q[0]);
-
-    wire [31:0] a_s1   = csa_s(t1_s3, t1_c3, sig0_a);
-    wire [31:0] a_c1   = csa_c(t1_s3, t1_c3, sig0_a);
-    wire [31:0] a_s2   = csa_s(a_s1, a_c1, maj_abc);
-    wire [31:0] a_c2   = csa_c(a_s1, a_c1, maj_abc);
-    wire [31:0] a_next = a_s2 + a_c2;
-
-    wire [31:0] b_next = a_q;
-    wire [31:0] c_next = b_q;
-    wire [31:0] d_next = c_q;
-
-    wire [31:0] e_s    = csa_s(t1_s3, t1_c3, d_q);
-    wire [31:0] e_c    = csa_c(t1_s3, t1_c3, d_q);
-    wire [31:0] e_next = e_s + e_c;
-
-    wire [31:0] f_next = e_q;
-    wire [31:0] g_next = f_q;
-    wire [31:0] h_next = g_q;
+    // `t1_s1`/`t1_c1` reduces `(h_q, k_rnd, w_q[0])` in parallel with `Sigma1(e_q)` & `Ch(e,f,g)`
+    wire [31:0] t1_s1     = csa_s(h_q, k_rnd, w_q[0]);
+    wire [31:0] t1_c1     = csa_c(h_q, k_rnd, w_q[0]);
+    wire [31:0] t1_s2     = csa_s(t1_s1, t1_c1, sig1_e);
+    wire [31:0] t1_c2     = csa_c(t1_s1, t1_c1, sig1_e);
+    wire [31:0] t1_s3     = csa_s(t1_s2, t1_c2, ch_efg);
+    wire [31:0] t1_c3     = csa_c(t1_s2, t1_c2, ch_efg);
+    wire [31:0] t1_sum;
+    trng_add32_csel16 i_add_t1 (.a(t1_s3), .b(t1_c3), .sum(t1_sum));
 
     wire [31:0] ssig1_w14 = sha_small_sigma1(w_q[14]);
     wire [31:0] ssig0_w1  = sha_small_sigma0(w_q[1]);
-    wire [31:0] w_s1      = csa_s(ssig1_w14, w_q[9], ssig0_w1);
-    wire [31:0] w_c1      = csa_c(ssig1_w14, w_q[9], ssig0_w1);
-    wire [31:0] w_s2      = csa_s(w_s1, w_c1, w_q[0]);
-    wire [31:0] w_c2      = csa_c(w_s1, w_c1, w_q[0]);
-    wire [31:0] w_next_15 = w_s2 + w_c2;
+    wire [31:0] w_s1      = csa_s(w_q[9], w_q[0], ssig0_w1);
+    wire [31:0] w_c1      = csa_c(w_q[9], w_q[0], ssig0_w1);
+    wire [31:0] w_s2      = csa_s(w_s1, w_c1, ssig1_w14);
+    wire [31:0] w_c2      = csa_c(w_s1, w_c1, ssig1_w14);
+    wire [31:0] w_next_15;
+    trng_add32_csel16 i_add_wn (.a(w_s2), .b(w_c2), .sum(w_next_15));
 
-    // Dedicated post-round block commit sums (`SHA_BLK0_FIN` / `SHA_BLK1_FIN`: 1 CPA from registered `a_q..h_q`)
-    wire [31:0] h0_fin = sha_h_q[0] + a_q;
-    wire [31:0] h1_fin = sha_h_q[1] + b_q;
-    wire [31:0] h2_fin = sha_h_q[2] + c_q;
-    wire [31:0] h3_fin = sha_h_q[3] + d_q;
-    wire [31:0] h4_fin = sha_h_q[4] + e_q;
-    wire [31:0] h5_fin = sha_h_q[5] + f_q;
-    wire [31:0] h6_fin = sha_h_q[6] + g_q;
-    wire [31:0] h7_fin = sha_h_q[7] + h_q;
+    // Phase-1 combinational signals: `a_next = p_t1_q + Sigma0(a) + Maj(a,b,c)` & `e_next = d + p_t1_q`
+    wire [31:0] sig0_a    = sha_big_sigma0(a_q);
+    wire [31:0] maj_abc   = sha_maj(a_q, b_q, c_q);
+    wire [31:0] a_s1      = csa_s(p_t1_q, sig0_a, maj_abc);
+    wire [31:0] a_c1      = csa_c(p_t1_q, sig0_a, maj_abc);
+    wire [31:0] a_next;
+    wire [31:0] e_next;
+    trng_add32_csel16 i_add_a (.a(a_s1), .b(a_c1), .sum(a_next));
+    trng_add32_csel16 i_add_e (.a(d_q),  .b(p_t1_q), .sum(e_next));
 
-    wire [511:0] full_512_msg = {msg_acc_q, raw_bit};
+    // Shared rotating final digest adder (`SHA_BLK0_FIN` 8 cycles, `SHA_BLK1_FIN` 4 cycles)
+    wire [31:0] h_rot_sum;
+    trng_add32_csel16 i_add_h (.a(sha_h_q[0]), .b(a_q), .sum(h_rot_sum));
 `endif
 
     wire [2:0] count_after_pop = fifo_count_q - (cond_pop ? 3'd1 : 3'd0);
-    wire [2:0] free_slots      = 3'd4 - count_after_pop;
+    wire       can_push_word   = (count_after_pop < 3'd4);
 
     integer i;
 
@@ -367,6 +369,7 @@ module trng_nist_ctrl (
             acc_cnt_q          <= 9'd0;
             sha_state_q        <= SHA_IDLE;
             sha_rnd_q          <= 6'd0;
+            sha_phase_q        <= 1'b0;
 
             for (i = 0; i < 4; i = i + 1) begin
                 fifo_mem_q[i]  <= 32'd0;
@@ -491,6 +494,7 @@ module trng_nist_ctrl (
                 acc_cnt_q     <= 9'd0;
                 sha_state_q   <= SHA_IDLE;
                 sha_rnd_q     <= 6'd0;
+                sha_phase_q   <= 1'b0;
                 fifo_rd_ptr_q <= 2'd0;
                 fifo_wr_ptr_q <= 2'd0;
                 fifo_count_q  <= 3'd0;
@@ -501,73 +505,86 @@ module trng_nist_ctrl (
                 end
                 fifo_count_q <= count_after_pop;
 
-                // SHA-256 2-block round progression (`64+1 + 64+1 = 130` cycles = 5.20 us @ 25 MHz)
+                // 2-cycle pipelined SHA-256 2-block engine (`128 + 8 + 128 + 4 = 268` cycles = 10.72 us)
                 case (sha_state_q)
                     SHA_IDLE: begin
-                        // Idle until 512 post-startup bits complete below
+                        // Accumulate 512 fresh post-startup bits directly into `{w_q[0..15]}`
+                        if (sample_en && startup_pass_q && (fifo_count_q < 3'd4)) begin
+                            if (acc_cnt_q == 9'd511) begin
+                                acc_cnt_q   <= 9'd0;
+                                sha_rnd_q   <= 6'd0;
+                                sha_phase_q <= 1'b0;
+                                sha_state_q <= SHA_BLK0;
+                            end else begin
+                                acc_cnt_q <= acc_cnt_q + 9'd1;
+                            end
+                        end
                     end
 
                     SHA_BLK0: begin
-                        if (sha_rnd_q == 6'd63) begin
-                            sha_rnd_q   <= 6'd0;
-                            sha_state_q <= SHA_BLK0_FIN;
+                        if (!sha_phase_q) begin
+                            sha_phase_q <= 1'b1;
                         end else begin
-                            sha_rnd_q <= sha_rnd_q + 6'd1;
+                            sha_phase_q <= 1'b0;
+                            if (sha_rnd_q == 6'd63) begin
+                                sha_rnd_q   <= 6'd0;
+                                sha_state_q <= SHA_BLK0_FIN;
+                            end else begin
+                                sha_rnd_q <= sha_rnd_q + 6'd1;
+                            end
                         end
                     end
 
                     SHA_BLK0_FIN: begin
-                        sha_rnd_q   <= 6'd0;
-                        sha_state_q <= SHA_BLK1;
-                    end
-
-                    SHA_BLK1: begin
-                        if (sha_rnd_q == 6'd63) begin
+                        // 8 single-adder rotation cycles (`sha_rnd_q = 0..7`) commit H^(1)[0..7]
+                        if (sha_rnd_q == 6'd7) begin
                             sha_rnd_q   <= 6'd0;
-                            sha_state_q <= SHA_BLK1_FIN;
+                            sha_phase_q <= 1'b0;
+                            sha_state_q <= SHA_BLK1;
                         end else begin
                             sha_rnd_q <= sha_rnd_q + 6'd1;
                         end
                     end
 
+                    SHA_BLK1: begin
+                        if (!sha_phase_q) begin
+                            sha_phase_q <= 1'b1;
+                        end else begin
+                            sha_phase_q <= 1'b0;
+                            if (sha_rnd_q == 6'd63) begin
+                                sha_rnd_q   <= 6'd0;
+                                sha_state_q <= SHA_BLK1_FIN;
+                            end else begin
+                                sha_rnd_q <= sha_rnd_q + 6'd1;
+                            end
+                        end
+                    end
+
                     SHA_BLK1_FIN: begin
-                        // Truncate 256-bit digest to first 128 bits (`H0..H3` = 4 x 32-bit words)
-                        if (free_slots >= 3'd1) fifo_mem_q[fifo_wr_ptr_q + 2'd0] <= h0_fin;
-                        if (free_slots >= 3'd2) fifo_mem_q[fifo_wr_ptr_q + 2'd1] <= h1_fin;
-                        if (free_slots >= 3'd3) fifo_mem_q[fifo_wr_ptr_q + 2'd2] <= h2_fin;
-                        if (free_slots >= 3'd4) fifo_mem_q[fifo_wr_ptr_q + 2'd3] <= h3_fin;
-
-                        fifo_wr_ptr_q <= fifo_wr_ptr_q + free_slots[1:0];
-                        fifo_count_q  <= count_after_pop + free_slots;
-
-                        sha_rnd_q   <= 6'd0;
-                        sha_state_q <= SHA_IDLE;
+                        // 4 single-adder rotation cycles (`sha_rnd_q = 0..3`) push H^(2)[0..3] (128 bits)
+                        if (can_push_word) begin
+                            fifo_mem_q[fifo_wr_ptr_q] <= h_rot_sum;
+                            fifo_wr_ptr_q             <= fifo_wr_ptr_q + 2'd1;
+                            fifo_count_q              <= count_after_pop + 3'd1;
+                        end
+                        if (sha_rnd_q == 6'd3) begin
+                            sha_rnd_q   <= 6'd0;
+                            sha_phase_q <= 1'b0;
+                            sha_state_q <= SHA_IDLE;
+                        end else begin
+                            sha_rnd_q <= sha_rnd_q + 6'd1;
+                        end
                     end
 
                     default: sha_state_q <= SHA_IDLE;
                 endcase
-
-                // Post-startup 512-bit fresh sample accumulation (pauses only if FIFO already holds 4 unread words)
-                if (sample_en && startup_pass_q && (fifo_count_q < 3'd4)) begin
-                    if (acc_cnt_q == 9'd511) begin
-                        if (sha_state_q == SHA_IDLE) begin
-                            sha_rnd_q   <= 6'd0;
-                            sha_state_q <= SHA_BLK0;
-                            acc_cnt_q   <= 9'd0;
-                        end
-                    end else begin
-                        acc_cnt_q <= acc_cnt_q + 9'd1;
-                    end
-                end
             end
         end
     end
 
-    // Datapath working registers (`raw_shift_q`, `msg_acc_q`, `w_q`, `sha_h_q`, `a_q..h_q`):
-    // Driven purely by registered FSM state (`sha_state_q`, `sha_rnd_q`, `acc_cnt_q`, `div_cnt_q`)
-    // with zero combinational fanout from SPI `we`/`re` or health-test `fault_active` trees.
-    // Any aborted round/block is discarded in 1 cycle by `sha_state_q <= SHA_IDLE` and `acc_cnt_q <= 0`,
-    // and all 1,567 datapath bits are overwritten in full before any downstream commit.
+    // Datapath working registers (`raw_shift_q`, `w_q`, `sha_h_q`, `a_q..h_q`, `p_t1_q`, `p_wnext_q`):
+    // `{w_q[0], ..., w_q[15]}` shifts incoming post-startup `raw_bit` directly during `SHA_IDLE`,
+    // then shifts 32-bit schedule words during Phase 1 of `SHA_BLK0`/`SHA_BLK1`.
     wire dp_sample_tick = en_q && (div_cnt_q == 16'd0);
 `ifndef FORMAL_SPINE_FAST_SHA
     integer j;
@@ -582,80 +599,90 @@ module trng_nist_ctrl (
         case (sha_state_q)
             SHA_BLK0,
             SHA_BLK1: begin
-                a_q <= a_next;
-                b_q <= b_next;
-                c_q <= c_next;
-                d_q <= d_next;
-                e_q <= e_next;
-                f_q <= f_next;
-                g_q <= g_next;
-                h_q <= h_next;
-                for (j = 0; j < 15; j = j + 1) begin
-                    w_q[j] <= w_q[j + 1];
+                if (!sha_phase_q) begin
+                    p_t1_q    <= t1_sum;
+                    p_wnext_q <= w_next_15;
+                end else begin
+                    a_q <= a_next;
+                    b_q <= a_q;
+                    c_q <= b_q;
+                    d_q <= c_q;
+                    e_q <= e_next;
+                    f_q <= e_q;
+                    g_q <= f_q;
+                    h_q <= g_q;
+                    for (j = 0; j < 15; j = j + 1) begin
+                        w_q[j] <= w_q[j + 1];
+                    end
+                    w_q[15] <= p_wnext_q;
                 end
-                w_q[15] <= w_next_15;
             end
 
             SHA_BLK0_FIN: begin
-                // Commit H^(1) and load FIPS 180-4 512-bit padding block M^(2)
-                sha_h_q[0] <= h0_fin;
-                sha_h_q[1] <= h1_fin;
-                sha_h_q[2] <= h2_fin;
-                sha_h_q[3] <= h3_fin;
-                sha_h_q[4] <= h4_fin;
-                sha_h_q[5] <= h5_fin;
-                sha_h_q[6] <= h6_fin;
-                sha_h_q[7] <= h7_fin;
-
-                a_q <= h0_fin;
-                b_q <= h1_fin;
-                c_q <= h2_fin;
-                d_q <= h3_fin;
-                e_q <= h4_fin;
-                f_q <= h5_fin;
-                g_q <= h6_fin;
-                h_q <= h7_fin;
-
-                w_q[0] <= 32'h8000_0000;
-                for (j = 1; j < 15; j = j + 1) begin
-                    w_q[j] <= 32'h0000_0000;
+                // Rotate 8-word hash & working state through the single `h_rot_sum` adder (`0..7`)
+                for (j = 0; j < 7; j = j + 1) begin
+                    sha_h_q[j] <= sha_h_q[j + 1];
                 end
-                w_q[15] <= 32'h0000_0200; // L = 512 bits (big-endian 64-bit length)
+                sha_h_q[7] <= h_rot_sum;
+
+                a_q <= b_q;
+                b_q <= c_q;
+                c_q <= d_q;
+                d_q <= e_q;
+                e_q <= f_q;
+                f_q <= g_q;
+                g_q <= h_q;
+                h_q <= h_rot_sum;
+
+                if (sha_rnd_q == 6'd7) begin
+                    w_q[0] <= 32'h8000_0000;
+                    for (j = 1; j < 15; j = j + 1) begin
+                        w_q[j] <= 32'h0000_0000;
+                    end
+                    w_q[15] <= 32'h0000_0200; // L = 512 bits (big-endian 64-bit length)
+                end
             end
 
             SHA_BLK1_FIN: begin
-                // Final digest H^(2)[0..3] commits to `fifo_mem_q` in control FSM above
+                // Rotate `sha_h_q[0]` and `a_q` across cycles `0..3` so `h_rot_sum` yields `H0..H3`
+                for (j = 0; j < 7; j = j + 1) begin
+                    sha_h_q[j] <= sha_h_q[j + 1];
+                end
+                a_q <= b_q;
+                b_q <= c_q;
+                c_q <= d_q;
             end
 
             default: begin
-                if (dp_sample_tick && startup_pass_q && (fifo_count_q < 3'd4) && (acc_cnt_q == 9'd511)) begin
-                    for (j = 0; j < 16; j = j + 1) begin
-                        w_q[j] <= full_512_msg[511 - (j * 32) -: 32];
+                // `SHA_IDLE`: shift 512 post-startup raw bits directly into `{w_q[0], ..., w_q[15]}`!
+                if (dp_sample_tick && startup_pass_q && (fifo_count_q < 3'd4)) begin
+                    for (j = 0; j < 15; j = j + 1) begin
+                        w_q[j] <= {w_q[j][30:0], w_q[j + 1][31]};
                     end
-                    sha_h_q[0] <= SHA256_H0_INIT;
-                    sha_h_q[1] <= SHA256_H1_INIT;
-                    sha_h_q[2] <= SHA256_H2_INIT;
-                    sha_h_q[3] <= SHA256_H3_INIT;
-                    sha_h_q[4] <= SHA256_H4_INIT;
-                    sha_h_q[5] <= SHA256_H5_INIT;
-                    sha_h_q[6] <= SHA256_H6_INIT;
-                    sha_h_q[7] <= SHA256_H7_INIT;
+                    w_q[15] <= {w_q[15][30:0], raw_bit};
 
-                    a_q <= SHA256_H0_INIT;
-                    b_q <= SHA256_H1_INIT;
-                    c_q <= SHA256_H2_INIT;
-                    d_q <= SHA256_H3_INIT;
-                    e_q <= SHA256_H4_INIT;
-                    f_q <= SHA256_H5_INIT;
-                    g_q <= SHA256_H6_INIT;
-                    h_q <= SHA256_H7_INIT;
+                    if (acc_cnt_q == 9'd511) begin
+                        sha_h_q[0] <= SHA256_H0_INIT;
+                        sha_h_q[1] <= SHA256_H1_INIT;
+                        sha_h_q[2] <= SHA256_H2_INIT;
+                        sha_h_q[3] <= SHA256_H3_INIT;
+                        sha_h_q[4] <= SHA256_H4_INIT;
+                        sha_h_q[5] <= SHA256_H5_INIT;
+                        sha_h_q[6] <= SHA256_H6_INIT;
+                        sha_h_q[7] <= SHA256_H7_INIT;
+
+                        a_q <= SHA256_H0_INIT;
+                        b_q <= SHA256_H1_INIT;
+                        c_q <= SHA256_H2_INIT;
+                        d_q <= SHA256_H3_INIT;
+                        e_q <= SHA256_H4_INIT;
+                        f_q <= SHA256_H5_INIT;
+                        g_q <= SHA256_H6_INIT;
+                        h_q <= SHA256_H7_INIT;
+                    end
                 end
             end
         endcase
-
-        if (dp_sample_tick && startup_pass_q && (fifo_count_q < 3'd4) && (acc_cnt_q != 9'd511)) begin
-            msg_acc_q <= {msg_acc_q[509:0], raw_bit};
-        end
 `endif
     end
 

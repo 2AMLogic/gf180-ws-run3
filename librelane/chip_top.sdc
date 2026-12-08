@@ -82,14 +82,14 @@ if { [llength $adc_fout_drv] == 1 } {
 set trng_r1_drv [get_pins -quiet *i_trng_entropy_macro/ring1_osc_o]
 if { [llength $trng_r1_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock trng_ring1_clk…"
-    create_clock $trng_r1_drv -name trng_ring1_clk -period 6.0
+    create_clock $trng_r1_drv -name trng_ring1_clk -period 15.0
     lappend async_clk_groups -group [get_clocks trng_ring1_clk]
 }
 
 set trng_r2_drv [get_pins -quiet *i_trng_entropy_macro/ring2_osc_o]
 if { [llength $trng_r2_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock trng_ring2_clk…"
-    create_clock $trng_r2_drv -name trng_ring2_clk -period 10.0
+    create_clock $trng_r2_drv -name trng_ring2_clk -period 15.0
     lappend async_clk_groups -group [get_clocks trng_ring2_clk]
 }
 

@@ -330,8 +330,8 @@ module chip_core_trng_tb;
         repeat (120) @(posedge clk);
         aux_spi(1'b0, 7'h07, 8'h00, c_r2);
 
-        // Wait past 1024 startup + 512 SHA block + 128 SHA rounds (~3,500 CLK cycles)
-        repeat (3500) @(posedge clk);
+        // Wait past 1024 startup + 512 SHA block + 268 SHA cycles (~3,800 CLK cycles)
+        repeat (3800) @(posedge clk);
         aux_spi(1'b0, 7'h71, 8'h00, st);
 
         aux_spi(1'b0, 7'h74, 8'h00, b0);
@@ -475,9 +475,9 @@ class TrngNistCtrlHardwareSimTest(unittest.TestCase):
                         int.from_bytes(bits_to_bytes_msb(startup_bits[992:1024]), "big"),
                     )
 
-                    # Feed 512 post-startup bits + 9 alternating bits (216 CLK > 128-cycle SHA-256)
+                    # Feed 512 post-startup bits + 13 alternating bits (312 CLK > 268-cycle 2-phase SHA-256)
                     feed(msg_bits)
-                    feed([i & 1 for i in range(9)])
+                    feed([i & 1 for i in range(13)])
                     # Slow divider down during SPI readback so FIFO state is inspected deterministically
                     wr(0x73, 0x0F)
                     wr(0x72, 0xFF)
@@ -509,7 +509,7 @@ class TrngNistCtrlHardwareSimTest(unittest.TestCase):
                 wr(0x70, 0x35)
                 feed(startup_bits)
                 feed(test_vectors[0])
-                feed([i & 1 for i in range(9)])  # ends on 8&1 == 0, while 128-cycle SHA-256 finishes -> fc == 4
+                feed([i & 1 for i in range(13)])  # ends on 12&1 == 0, while 268-cycle SHA-256 finishes -> fc == 4
                 self.assertEqual(state()["fc"], 4)
 
                 feed([1] * 40)
@@ -523,9 +523,9 @@ class TrngNistCtrlHardwareSimTest(unittest.TestCase):
                 self.assertEqual(st41["apt"], 0)
                 self.assertEqual(st41["fc"], 0)
 
-                # Feed 14 more `1`s AFTER `ht_fail_rct == 1` (9 alt + 41 + 14 = 64 bits = two 32-bit raw words)
+                # Feed 10 more `1`s AFTER `ht_fail_rct == 1` (13 alt + 41 + 10 = 64 bits = two 32-bit raw words)
                 # proving `DR-0001`: raw 32-bit tap continues capturing post-fault `0xFFFF_FFFF` while conditioned reads 0!
-                feed([1] * 14)
+                feed([1] * 10)
                 wr(0x73, 0x0F)
                 self.assertEqual(rd(0x71) & 0x19, 0x08)
                 self.assertEqual(rd_u32(0x74), 0x0000_0000)
@@ -553,7 +553,7 @@ class TrngNistCtrlHardwareSimTest(unittest.TestCase):
                 self.assertEqual(rd(0x70), 0x31)
                 feed(startup_bits)
                 feed(test_vectors[1])
-                feed([i & 1 for i in range(9)])
+                feed([i & 1 for i in range(13)])
                 self.assertEqual(state()["fc"], 4)
                 wr(0x70, 0x33)  # out_mode = 1 -> flushes conditioned FIFO immediately
                 self.assertEqual(state()["fc"], 0)
