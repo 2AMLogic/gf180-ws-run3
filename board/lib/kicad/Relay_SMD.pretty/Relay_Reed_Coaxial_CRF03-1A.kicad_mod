@@ -1,0 +1,122 @@
+(footprint "Relay_Reed_Coaxial_CRF03-1A"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Standex-Meder CRF03-1A / Coto 9900 coaxial-shielded 10-Tohm SMD instrumentation reed relay")
+	(tags "Relay Reed Coaxial Guarded Electrometer CRF03")
+	(property "Reference" "REF**"
+		(at 0 -2.65 0)
+		(layer "F.SilkS")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Value" "CRF03-1A"
+		(at 0 2.65 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -2.4 -1.86)
+		(end -0.85 -1.86)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start 0.85 -1.86)
+		(end 2.4 -1.86)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start -2.4 1.86)
+		(end -0.85 1.86)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start 0.85 1.86)
+		(end 2.4 1.86)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_rect
+		(start -4.0 -1.75)
+		(end 4.0 1.75)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+	)
+	(fp_rect
+		(start -4.25 -2.0)
+		(end 4.25 2.0)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+	)
+	(pad "1" smd roundrect
+		(at 3.3 -1.1)
+		(size 1.2 0.85)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.2)
+	)
+	(pad "2" smd roundrect
+		(at 3.3 1.1)
+		(size 1.2 0.85)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.2)
+	)
+	(pad "3" smd roundrect
+		(at 0 -1.35)
+		(size 1.1 0.8)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.2)
+	)
+	(pad "4" smd roundrect
+		(at 0 1.35)
+		(size 1.1 0.8)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.2)
+	)
+	(pad "5" smd roundrect
+		(at -3.3 -1.1)
+		(size 1.2 0.85)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.2)
+	)
+	(pad "6" smd roundrect
+		(at -3.3 1.1)
+		(size 1.2 0.85)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.2)
+	)
+	(embedded_fonts no)
+)

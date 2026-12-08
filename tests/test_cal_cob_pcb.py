@@ -1,10 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for scripts/cal_cob_pcb.py, board/cal_cob.kicad_pcb, and board/fab/cal_cob/*.
 
-Verifies the 14.0 x 16.0 mm Surrogate Calibration COB ("Golden Qualification
-Coupon") and mathematically proves 3D mated (x, y) pad alignment and 1-to-1
-pin-71-minus-n electrical net parity against motherboard J1 on
-board/board.kicad_pcb using the Python standard library only.
+Verifies the 43.0 x 46.75 mm Active SPI + Coaxial-Guarded Reed-Relay ``cal_cob`` v2
+("Surrogate Silicon Metrology Mezzanine") and mathematically proves:
+  1. 3D SO(3) mated (x, y) pad alignment (< 1 um) and 1-to-1 pin-71-minus-n
+     electrical net parity against motherboard J1 on board/board.kicad_pcb.
+  2. 100% 3D Z-height mechanical clearance over all board/board.kicad_pcb
+     components at the worst-case 2.00 mm 70DS/70DP mated stack height.
+  3. Strict coaxial-guarded metrology bay isolation (permanent unswitched S4 Open
+     and F4 10.0 pF C0G witnesses; K1..K18 switch pads inside GUARD_KEEPOUT_POLY,
+     shield pads on GUARD, coil pads strictly outside; zero In1.Cu GND underneath).
+  4. JLCPCB 4-layer DFM compliance (>= 0.50 mm diff-net via drill-to-drill spacing
+     and zero via-in-pad on SMD components).
 """
 
 from __future__ import annotations
@@ -23,7 +30,7 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
+from kicad_sexp import block, find_all, parse_sexp, value  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
 
 _cc_spec = importlib.util.spec_from_file_location(
@@ -41,6 +48,14 @@ CAL_FAB_DIR = BOARD_DIR / "fab" / "cal_cob"
 MB_PCB_FILE = BOARD_DIR / "board.kicad_pcb"
 MB_D356_FILE = BOARD_DIR / "fab" / "board.d356"
 SCRIPT_FILE = SCRIPTS_DIR / "cal_cob_pcb.py"
+
+MEZZANINE_MATED_STACK_MM = 2.00
+LOW_PROFILE_PASSIVE_HEIGHT_MM: dict[str, float] = {
+    "Resistor_SMD:R_0603_1608Metric": 0.45,
+    "Capacitor_SMD:C_0603_1608Metric": 0.55,
+    "Resistor_SMD:R_0805_2012Metric": 0.55,
+    "Capacitor_SMD:C_0805_2012Metric": 0.60,
+}
 
 
 def _child(node: list, tag: str) -> list | None:
@@ -159,14 +174,72 @@ def _parse_d356_j1_pads(d356_path: Path) -> dict[int, tuple[float, float, str]]:
             net_raw = m.group(1).strip()
             pin = int(m.group(2))
             x_mm = int(m.group(3)) * 0.00254
-            # KiCad IPC-D-356 negates Y in bottom-left origin convention (Y_kicad = -Y_d356)
             y_mm = -int(m.group(4)) * 0.00254
             out[pin] = (x_mm, y_mm, net_raw)
     return out
 
 
+def _parse_motherboard_footprints() -> dict[str, dict]:
+    """Extract all footprints, world pad/courtyard bounding boxes, and J1 pads from board.kicad_pcb."""
+    text = MB_PCB_FILE.read_text(encoding="utf-8")
+    out: dict[str, dict] = {}
+    pos = 0
+    for m in re.finditer(r'\(footprint\s+"([^"]+)"', text):
+        if m.start() < pos:
+            continue
+        fp_blk = block(text, m.start())
+        pos = m.start() + len(fp_blk)
+        fp_sexp = parse_sexp(fp_blk, str(MB_PCB_FILE))[0]
+        fp_id = fp_sexp[1]
+        side = value(fp_sexp, "layer")
+        at = _child(fp_sexp, "at")
+        fx, fy = float(at[1]), float(at[2])
+        frot = float(at[3]) if len(at) > 3 else 0.0
+        props = {
+            p[1]: (p[2] if len(p) > 2 else "")
+            for p in fp_sexp[1:]
+            if isinstance(p, list) and p and p[0] == "property"
+        }
+        ref = props["Reference"]
+        xs: list[float] = [fx]
+        ys: list[float] = [fy]
+        pads: dict[int, dict] = {}
+        rot_mod = round(frot) % 180
+        for pad in find_all(fp_sexp, "pad"):
+            pat = _child(pad, "at")
+            wx, wy = _pad_world(fx, fy, frot, float(pat[1]), float(pat[2]))
+            psz = _child(pad, "size")
+            sx, sy = float(psz[1]), float(psz[2])
+            pw, ph = (sy, sx) if rot_mod == 90 else (sx, sy)
+            xs.extend((wx - pw / 2.0, wx + pw / 2.0))
+            ys.extend((wy - ph / 2.0, wy + ph / 2.0))
+            if str(pad[1]).isdigit():
+                net_blk = _child(pad, "net")
+                pnet = net_blk[2] if (net_blk and len(net_blk) >= 3) else ""
+                pads[int(pad[1])] = {"wx": wx, "wy": wy, "net": pnet}
+        for tag in ("fp_line", "fp_rect"):
+            for g in find_all(fp_sexp, tag):
+                if "CrtYd" in (value(g, "layer") or ""):
+                    for pt_tag in ("start", "end"):
+                        lx, ly = _xy(g, pt_tag)
+                        wx, wy = _pad_world(fx, fy, frot, lx, ly)
+                        xs.append(wx)
+                        ys.append(wy)
+        out[ref] = {
+            "ref": ref,
+            "fp_id": fp_id,
+            "side": side,
+            "x": fx,
+            "y": fy,
+            "rot": frot,
+            "bbox": (min(xs), min(ys), max(xs), max(ys)),
+            "pads": pads,
+        }
+    return out
+
+
 _CAL_PCB: ParsedCouponPcb | None = None
-_MB_J1: dict | None = None
+_MB_FPS: dict[str, dict] | None = None
 
 
 def get_cal_pcb() -> ParsedCouponPcb:
@@ -176,36 +249,19 @@ def get_cal_pcb() -> ParsedCouponPcb:
     return _CAL_PCB
 
 
-def get_motherboard_j1() -> dict:
-    """Parse only J1 from board/board.kicad_pcb for fast 3D mating verification."""
-    global _MB_J1
-    if _MB_J1 is None:
-        text = MB_PCB_FILE.read_text(encoding="utf-8")
-        idx = text.index('(footprint "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"')
-        from kicad_sexp import block
-
-        j1_sexp = parse_sexp(block(text, idx), str(MB_PCB_FILE))[0]
-        at = _child(j1_sexp, "at")
-        fx, fy = float(at[1]), float(at[2])
-        frot = float(at[3]) if len(at) > 3 else 0.0
-        side = value(j1_sexp, "layer")
-        pads: dict[int, dict] = {}
-        for pad in find_all(j1_sexp, "pad"):
-            pnum = int(pad[1])
-            pat = _child(pad, "at")
-            wx, wy = _pad_world(fx, fy, frot, float(pat[1]), float(pat[2]))
-            net_blk = _child(pad, "net")
-            pnet = net_blk[2] if (net_blk and len(net_blk) >= 3) else ""
-            pads[pnum] = {"wx": wx, "wy": wy, "net": pnet}
-        _MB_J1 = {"x": fx, "y": fy, "rot": frot, "side": side, "pads": pads}
-    return _MB_J1
+def get_motherboard_footprints() -> dict[str, dict]:
+    global _MB_FPS
+    if _MB_FPS is None:
+        _MB_FPS = _parse_motherboard_footprints()
+    return _MB_FPS
 
 
 class CalCobPcbTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pcb = get_cal_pcb()
-        cls.mb_j1 = get_motherboard_j1()
+        cls.mb_fps = get_motherboard_footprints()
+        cls.mb_j1 = cls.mb_fps["J1"]
 
     def test_check_mode_and_byte_for_byte_reproducibility(self):
         proc = subprocess.run(
@@ -223,7 +279,7 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual(gen["cal_cob.kicad_dru"], CAL_DRU_FILE.read_text(encoding="utf-8"))
         self.assertEqual(gen["cal_cob.kicad_pro"], CAL_PRO_FILE.read_text(encoding="utf-8"))
 
-    def test_coupon_dimensions_four_layer_enig_stackup_and_asymmetric_fiducials(self):
+    def test_mezzanine_dimensions_four_layer_enig_stackup_and_clean_bcu_corridor(self):
         edge_rects = [
             r
             for r in find_all(self.pcb.tree, "gr_rect")
@@ -231,7 +287,7 @@ class CalCobPcbTest(unittest.TestCase):
         ]
         self.assertEqual(len(edge_rects), 1)
         self.assertEqual(_xy(edge_rects[0], "start"), (0.0, 0.0))
-        self.assertEqual(_xy(edge_rects[0], "end"), (14.0, 16.0))
+        self.assertEqual(_xy(edge_rects[0], "end"), (43.0, 46.75))
 
         general = _child(self.pcb.tree, "general")
         self.assertAlmostEqual(float(value(general, "thickness")), 1.6)
@@ -247,7 +303,7 @@ class CalCobPcbTest(unittest.TestCase):
         ]
         self.assertEqual(cu_layers, ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"])
 
-        # J1 plug on B.Cu; all 14 passives + 2 asymmetric fiducials on F.Cu
+        # J1 plug is the ONLY B.Cu component on cal_cob v2; all other 51 parts sit on F.Cu
         j1 = self.pcb.footprints["J1"]
         self.assertEqual(
             j1["fp_id"],
@@ -260,24 +316,34 @@ class CalCobPcbTest(unittest.TestCase):
             if ref != "J1":
                 self.assertEqual(fp["side"], "F.Cu", ref)
 
+        # B.Cu overhanging the motherboard's north bare-ENIG guarded corridor (x < 21.5 -> Y_mb < 68.5)
+        # must carry ZERO signal/power tracks (only the driven GUARD perimeter ring).
+        north_overhang_bcu_non_guard = [
+            s
+            for s in self.pcb.segments
+            if s["layer"] == "B.Cu"
+            and s["net"] != "GUARD"
+            and min(s["x1"], s["x2"]) < 21.5
+        ]
+        self.assertEqual(north_overhang_bcu_non_guard, [])
+
         fids = {
             ref: (fp["x"], fp["y"])
             for ref, fp in self.pcb.footprints.items()
             if fp["fp_id"] == "Fiducial:Fiducial_1mm_Mask2mm"
         }
-        self.assertEqual(set(fids), {"FID1", "FID2"})
-        rot180 = {(round(14.0 - x, 2), round(16.0 - y, 2)) for x, y in fids.values()}
+        self.assertEqual(set(fids), {"FID1", "FID2", "FID3"})
+        rot180 = {(round(43.0 - x, 2), round(46.75 - y, 2)) for x, y in fids.values()}
         self.assertNotEqual({(round(x, 2), round(y, 2)) for x, y in fids.values()}, rot180)
 
     def test_3d_mated_pad_alignment_and_71_minus_n_pin_parity_against_motherboard_j1(self):
         """Mathematically prove 3D SO(3) mating alignment of all 70 pins with zero mirror error."""
         j1_cob = self.pcb.footprints["J1"]
         j1_mb = self.mb_j1
-        self.assertEqual(j1_cob["side"], "B.Cu")  # faces -Z downward when coupon F.Cu faces +Z
+        self.assertEqual(j1_cob["side"], "B.Cu")  # faces -Z downward when mezzanine F.Cu faces +Z
         self.assertEqual(j1_mb["side"], "F.Cu")   # faces +Z upward on motherboard
 
         # Pure 3D rigid horizontal rotation by -90 deg (det == +1, no mirror reflection!)
-        # mapping coupon center (7.0, 8.0) onto motherboard J1 center (116.0, 74.0):
         r00, r01 = 0.0, -1.0
         r10, r11 = 1.0, 0.0
         det = r00 * r11 - r01 * r10
@@ -288,7 +354,6 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual(set(cob_pads), set(range(1, 71)))
         self.assertEqual(set(mb_pads), set(range(1, 71)))
 
-        # Also cross-check against KiCad's independent IPC-D-356A exports for both boards!
         cob_d356 = _parse_d356_j1_pads(CAL_FAB_DIR / "cal_cob.d356")
         mb_d356 = _parse_d356_j1_pads(MB_D356_FILE)
         self.assertEqual(len(cob_d356), 70)
@@ -311,7 +376,6 @@ class CalCobPcbTest(unittest.TestCase):
                 f"3D mating pad alignment error at MB pin {mb_pin} <-> COB pin {cob_pin}: {err_mm} mm",
             )
 
-            # Verify independent KiCad IPC-D-356 pad coordinates match under the identical SO(3) transform
             cx_d, cy_d, _ = cob_d356[cob_pin]
             mx_d, my_d, _ = mb_d356[mb_pin]
             xm_d = j1_mb["x"] - (cy_d - j1_cob["y"])
@@ -322,12 +386,10 @@ class CalCobPcbTest(unittest.TestCase):
                 f"IPC-D-356 mating mismatch at MB pin {mb_pin} <-> COB pin {cob_pin}",
             )
 
-            # Verify 1-to-1 electrical net agreement across every power, HV, guarded, and digital pin!
+            # True 1-to-1 electrical net agreement across every active pin (including independent F1 & S1!)
             mb_net = mp["net"]
             cob_net = cp["net"]
-            if mb_net in ("F1", "S1"):
-                self.assertEqual(cob_net, "F1_S1", f"MB pin {mb_pin} ({mb_net})")
-            elif mb_net.startswith(bnc.SPARE_PREFIX):
+            if mb_net.startswith(bnc.SPARE_PREFIX):
                 self.assertEqual(cob_net, "", f"spare MB pin {mb_pin} ({mb_net})")
             else:
                 self.assertEqual(
@@ -336,36 +398,87 @@ class CalCobPcbTest(unittest.TestCase):
                     f"net mirror mismatch at MB pin {mb_pin} ({mb_net}) <-> COB pin {cob_pin} ({cob_net})",
                 )
 
-    def test_passive_precision_qualification_networks_and_guarded_physics(self):
+    def test_3d_mechanical_z_height_envelope_clearance_over_motherboard(self):
+        """Prove 100% 3D Z-height clearance over all motherboard components at 2.00 mm stack height."""
+        j1_cob = self.pcb.footprints["J1"]
+        j1_mb = self.mb_j1
+
+        # Project all 4 corners of cal_cob (0..40 x 0..55 mm) into motherboard world coordinates
+        corners_cob = [(0.0, 0.0), (cc.CAL_COB_W, 0.0), (cc.CAL_COB_W, cc.CAL_COB_H), (0.0, cc.CAL_COB_H)]
+        corners_mb = [
+            (
+                j1_mb["x"] - (yc - j1_cob["y"]),
+                j1_mb["y"] + (xc - j1_cob["x"]),
+            )
+            for xc, yc in corners_cob
+        ]
+        env_x0 = min(pt[0] for pt in corners_mb)
+        env_x1 = max(pt[0] for pt in corners_mb)
+        env_y0 = min(pt[1] for pt in corners_mb)
+        env_y1 = max(pt[1] for pt in corners_mb)
+        self.assertAlmostEqual(env_x0, 99.95, places=2)
+        self.assertAlmostEqual(env_x1, 146.70, places=2)
+        self.assertAlmostEqual(env_y0, 47.00, places=2)
+        self.assertAlmostEqual(env_y1, 90.00, places=2)
+
+        # Explicitly verify surrounding tall/active motherboard parts sit completely outside the XY projection
+        for must_clear_ref in (
+            "J13",
+            "U4",
+            "U5",
+            "U6",
+            "D14",
+            "K1",
+            "K2",
+            "K3",
+            *(f"J{n}" for n in range(20, 29)),
+            *(f"J{n}" for n in range(30, 37)),
+        ):
+            self.assertIn(must_clear_ref, self.mb_fps)
+            bx0, by0, bx1, by1 = self.mb_fps[must_clear_ref]["bbox"]
+            overlaps_xy = not (bx1 < env_x0 or bx0 > env_x1 or by1 < env_y0 or by0 > env_y1)
+            self.assertFalse(
+                overlaps_xy,
+                f"cal_cob XY overhang [{env_x0}..{env_x1}]x[{env_y0}..{env_y1}] collided with {must_clear_ref} bbox {self.mb_fps[must_clear_ref]['bbox']}",
+            )
+
+        # Every F.Cu motherboard footprint under the overhang (except mating J1) must be <= 0.60 mm SMD passive
+        under_overhang: dict[str, float] = {}
+        for ref, fp in sorted(self.mb_fps.items()):
+            if ref == "J1" or fp["side"] != "F.Cu" or fp["fp_id"].startswith("Fiducial:"):
+                continue
+            bx0, by0, bx1, by1 = fp["bbox"]
+            if not (bx1 < env_x0 or bx0 > env_x1 or by1 < env_y0 or by0 > env_y1):
+                self.assertIn(
+                    fp["fp_id"],
+                    LOW_PROFILE_PASSIVE_HEIGHT_MM,
+                    f"unexpected tall component {ref} ({fp['fp_id']}) under cal_cob overhang at {fp['bbox']}",
+                )
+                z_h = LOW_PROFILE_PASSIVE_HEIGHT_MM[fp["fp_id"]]
+                air_gap_mm = MEZZANINE_MATED_STACK_MM - z_h
+                self.assertGreater(
+                    air_gap_mm,
+                    1.30,
+                    f"insufficient Z air gap ({air_gap_mm:.2f} mm) over {ref} at 2.00 mm stack height",
+                )
+                under_overhang[ref] = air_gap_mm
+
+        self.assertEqual(len(under_overhang), 2, f"unexpected footprints under overhang: {under_overhang}")
+        overhung_nets = {
+            p["net"]
+            for ref in under_overhang
+            for p in self.mb_fps[ref]["pads"].values()
+        }
+        self.assertTrue({"VPP", "PUMP_OUT"}.issubset(overhung_nets), overhung_nets)
+
+    def test_guarded_metrology_bay_coaxial_reed_relays_and_active_spi_networks(self):
         def part_info(ref: str) -> tuple[str, str, dict[str, str]]:
             fp = self.pcb.footprints[ref]
             val = fp["props"]["Value"]
             pnets = {p["num"]: p["net"] for p in fp["pads"]}
             return fp["fp_id"], val, pnets
 
-        # 1. Guarded fA / pA / 4-Wire Kelvin networks
-        self.assertEqual(
-            part_info("R1"),
-            ("Resistor_SMD:R_1206_3216Metric", "100G", {"1": "GND", "2": "F1_S1"}),
-        )
-        self.assertEqual(
-            part_info("R2"),
-            ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "F2", "2": "S2"}),
-        )
-        self.assertEqual(
-            part_info("R3"),
-            ("Resistor_SMD:R_0603_1608Metric", "1.000k_0.1%", {"1": "S3", "2": "S2"}),
-        )
-        self.assertEqual(
-            part_info("R4"),
-            ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "S3", "2": "F3"}),
-        )
-        self.assertEqual(
-            part_info("R5"),
-            ("Resistor_SMD:R_0805_2012Metric", "1G", {"1": "GND", "2": "F4"}),
-        )
-
-        # S4 intentionally OPEN-CIRCUIT inside driven GUARD ring (< 20 fA leakage floor check)
+        # 1. Permanent unswitched primary witnesses (zero relay or semiconductor pins attached!)
         s4_pads = [p for p in self.pcb.pads if p["net"] == "S4"]
         self.assertEqual(len(s4_pads), 1)
         self.assertEqual((s4_pads[0]["ref"], s4_pads[0]["num"]), ("J1", "35"))
@@ -375,18 +488,108 @@ class CalCobPcbTest(unittest.TestCase):
             cc.point_in_poly(s4_pads[0]["wx"], s4_pads[0]["wy"], cc.GUARD_KEEPOUT_POLY)
         )
 
-        # 4-layer stitched GUARD ring with bare-ENIG F.Mask & B.Mask openings and zero In1.Cu GND underneath
-        g_segs = [s for s in self.pcb.segments if s["net"] == "GUARD"]
         self.assertEqual(
-            {s["layer"] for s in g_segs}, {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}
+            part_info("C5"),
+            ("Capacitor_SMD:C_0603_1608Metric", "10.0p_0.05pF_C0G", {"1": "GND", "2": "F4"}),
         )
-        self.assertGreaterEqual(len([v for v in self.pcb.vias if v["net"] == "GUARD"]), 8)
+        f4_pads = {(p["ref"], p["num"]) for p in self.pcb.pads if p["net"] == "F4"}
+        self.assertEqual(f4_pads, {("J1", "34"), ("C5", "2")})
+        c5_pads = {p["num"]: p for p in self.pcb.footprints["C5"]["pads"]}
+        self.assertFalse(cc.point_in_poly(c5_pads["1"]["wx"], c5_pads["1"]["wy"], cc.GUARD_KEEPOUT_POLY))
+        self.assertTrue(cc.point_in_poly(c5_pads["2"]["wx"], c5_pads["2"]["wy"], cc.GUARD_KEEPOUT_POLY))
+
+        # 2. All 18 coaxial-shielded 10-Tohm 3.0V-coil reed relays straddle the bare-ENIG GUARD wall
+        for idx in range(1, 19):
+            kref = f"K{idx}"
+            fp = self.pcb.footprints[kref]
+            self.assertEqual(fp["fp_id"], "Relay_SMD:Relay_Reed_Coaxial_CRF03-1A")
+            self.assertEqual(fp["props"]["Value"], "CRF03-1A")
+            kpads = {p["num"]: p for p in fp["pads"]}
+            # Switch contacts (1, 2) strictly inside GUARD_KEEPOUT_POLY
+            for sw_p in ("1", "2"):
+                self.assertTrue(
+                    cc.point_in_poly(kpads[sw_p]["wx"], kpads[sw_p]["wy"], cc.GUARD_KEEPOUT_POLY),
+                    f"{kref} switch pad {sw_p} fell outside GUARD_KEEPOUT_POLY",
+                )
+            # Coaxial shield pins (3, 4) tied directly to driven GUARD
+            self.assertEqual(kpads["3"]["net"], "GUARD", kref)
+            self.assertEqual(kpads["4"]["net"], "GUARD", kref)
+            # Coil pins (5=VDD, 6=COIL_DRV*) strictly outside GUARD_KEEPOUT_POLY
+            self.assertEqual(kpads["5"]["net"], "VDD", kref)
+            self.assertTrue(kpads["6"]["net"].startswith("COIL_DRV"), kref)
+            for coil_p in ("5", "6"):
+                self.assertFalse(
+                    cc.point_in_poly(kpads[coil_p]["wx"], kpads[coil_p]["wy"], cc.GUARD_KEEPOUT_POLY),
+                    f"{kref} coil pad {coil_p} encroached into GUARD_KEEPOUT_POLY",
+                )
+
+        # 3. Switched precision standards (ADDR=511 Short, ADDR=1 1.000k Kelvin, ADDR=2 100G, ADDR=3 1G, ADDR=452/454 4TP C, ADDR=256 BSS138)
+        self.assertEqual(part_info("R1"), ("Resistor_SMD:R_1206_3216Metric", "100G", {"1": "GND", "2": "N_100G"}))
+        self.assertEqual(part_info("R5"), ("Resistor_SMD:R_0805_2012Metric", "1G", {"1": "GND", "2": "N_1G"}))
+        self.assertEqual(part_info("R2"), ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "KB_F1", "2": "KB_S1"}))
+        self.assertEqual(part_info("R3"), ("Resistor_SMD:R_0603_1608Metric", "1.000k_0.05%", {"1": "KB_S1", "2": "KB_S2"}))
+        self.assertEqual(part_info("R4"), ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "KB_S2", "2": "KB_F2"}))
+        self.assertEqual(part_info("C3"), ("Capacitor_SMD:C_0603_1608Metric", "10.0p_0.05pF_C0G", {"1": "C3_H", "2": "PORT2_STAR"}))
+        self.assertEqual(part_info("C4"), ("Capacitor_SMD:C_0603_1608Metric", "100.0p_1%_C0G", {"1": "C4_H", "2": "PORT2_STAR"}))
+        self.assertEqual(part_info("Q1"), ("Package_TO_SOT_SMD:SOT-23", "BSS138", {"1": "Q1_G", "2": "Q1_S", "3": "Q1_D"}))
+
+        # 4. Active SPI MCU (STM32G031G8U6), SWD header, and flyback-clamped relay drivers strictly outside GUARD_KEEPOUT_POLY
+        for active_ref in ("U1", "U2", "U3", "J2"):
+            afp = self.pcb.footprints[active_ref]
+            self.assertFalse(
+                cc.point_in_poly(afp["x"], afp["y"], cc.GUARD_KEEPOUT_POLY),
+                active_ref,
+            )
+        for drv_ref in ("U2", "U3"):
+            drv_fp, drv_val, drv_nets = part_info(drv_ref)
+            self.assertEqual(drv_fp, "Package_SO:TSSOP-16_4.4x5mm_P0.65mm")
+            self.assertEqual(drv_val, "ULN2003LVPWR")
+            self.assertEqual(drv_nets["8"], "GND")
+            self.assertEqual(drv_nets["9"], "VDD")
+        j2_fp, j2_val, _ = part_info("J2")
+        self.assertEqual(j2_fp, "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical_SMD")
+        self.assertEqual(j2_val, "PZ1.27-2x5P")
+        u1_fp, u1_val, u1_nets = part_info("U1")
+        self.assertEqual(u1_fp, "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm")
+        self.assertEqual(u1_val, "STM32G031G8U6")
+        for req_net in (
+            "DVDD",
+            "GND",
+            "CLK",
+            "RST_N",
+            "SPI_SCLK",
+            "SPI_MOSI",
+            "SPI_MISO",
+            "CS_N_SEL",
+            "CS_N_AUX",
+            "CS_N_AF",
+            "CS_N_EF",
+            "READY",
+            "RO_OUT",
+            *(f"GPIO_DRV{i}" for i in range(1, 10)),
+        ):
+            self.assertIn(req_net, u1_nets.values(), f"U1 missing net {req_net}")
+
+        # 5. Complete HV, Analog SMA, and Supply Qualification Loads
+        self.assertEqual(part_info("R6"), ("Resistor_SMD:R_0805_2012Metric", "100k", {"1": "VPP", "2": "GND"}))
+        self.assertEqual(part_info("R7"), ("Resistor_SMD:R_1206_3216Metric", "220R", {"1": "VPROG", "2": "GND"}))
+        self.assertEqual(part_info("R8"), ("Resistor_SMD:R_0603_1608Metric", "100k", {"1": "PUMP_OUT", "2": "DVDD"}))
+        self.assertEqual(part_info("R9"), ("Resistor_SMD:R_0603_1608Metric", "3.3k", {"1": "DVDD", "2": "GND"}))
+        self.assertEqual(part_info("R13"), ("Resistor_SMD:R_0603_1608Metric", "10.0k_0.1%", {"1": "VDD", "2": "GND"}))
+        self.assertEqual(part_info("R14"), ("Resistor_SMD:R_0603_1608Metric", "10.0k_0.1%", {"1": "VDDH_I", "2": "GND"}))
+        self.assertEqual(part_info("R15"), ("Resistor_SMD:R_0603_1608Metric", "20.0k_0.1%", {"1": "VDDH_II", "2": "GND"}))
+        self.assertEqual(part_info("R16"), ("Resistor_SMD:R_0603_1608Metric", "49.9k_0.1%", {"1": "VDDH_III", "2": "GND"}))
+        self.assertEqual(part_info("R17"), ("Resistor_SMD:R_0603_1608Metric", "100.0k_0.1%", {"1": "IREF", "2": "GND"}))
+        self.assertEqual(part_info("R18"), ("Resistor_SMD:R_0603_1608Metric", "10.00k_0.1%", {"1": "VCLAMP", "2": "GND"}))
+        self.assertEqual(part_info("C1"), ("Capacitor_SMD:C_0603_1608Metric", "1u", {"1": "DVDD", "2": "GND"}))
+        self.assertEqual(part_info("C2"), ("Capacitor_SMD:C_0603_1608Metric", "1u", {"1": "VDD", "2": "GND"}))
+
+        # 6. 4-layer stitched GUARD ring, F.Mask & B.Mask openings, and zero In1.Cu GND plane under bay
+        g_segs = [s for s in self.pcb.segments if s["net"] == "GUARD"]
+        self.assertEqual({s["layer"] for s in g_segs}, {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"})
+        self.assertGreaterEqual(len([v for v in self.pcb.vias if v["net"] == "GUARD"]), 15)
         for mlyr in ("F.Mask", "B.Mask"):
-            mask_lines = [
-                ln
-                for ln in find_all(self.pcb.tree, "gr_line")
-                if value(ln, "layer") == mlyr
-            ]
+            mask_lines = [ln for ln in find_all(self.pcb.tree, "gr_line") if value(ln, "layer") == mlyr]
             self.assertGreaterEqual(len(mask_lines), 4, mlyr)
 
         gnd_zones = [z for z in self.pcb.zones if value(z, "net_name") == "GND"]
@@ -399,46 +602,6 @@ class CalCobPcbTest(unittest.TestCase):
                 cc.point_in_poly(zx, zy, cc.GUARD_KEEPOUT_POLY),
                 f"In1.Cu GND vertex ({zx}, {zy}) encroached into GUARD_KEEPOUT_POLY",
             )
-
-        # 2. HV & Supply Qualification Loads
-        self.assertEqual(
-            part_info("R6"),
-            ("Resistor_SMD:R_0805_2012Metric", "100k", {"1": "VPP", "2": "GND"}),
-        )
-        self.assertEqual(
-            part_info("R7"),
-            ("Resistor_SMD:R_1206_3216Metric", "220R", {"1": "VPROG", "2": "GND"}),
-        )
-        self.assertEqual(
-            part_info("R8"),
-            ("Resistor_SMD:R_0603_1608Metric", "100k", {"1": "PUMP_OUT", "2": "DVDD"}),
-        )
-        self.assertEqual(
-            part_info("R9"),
-            ("Resistor_SMD:R_0603_1608Metric", "3.3k", {"1": "DVDD", "2": "GND"}),
-        )
-        self.assertEqual(
-            part_info("C1"),
-            ("Capacitor_SMD:C_0603_1608Metric", "1u", {"1": "DVDD", "2": "GND"}),
-        )
-        self.assertEqual(
-            part_info("C2"),
-            ("Capacitor_SMD:C_0603_1608Metric", "1u", {"1": "VDD", "2": "GND"}),
-        )
-
-        # 3. Digital Spine Self-Test Loopbacks
-        self.assertEqual(
-            part_info("R10"),
-            ("Resistor_SMD:R_0603_1608Metric", "100R", {"1": "RO_OUT", "2": "CLK"}),
-        )
-        self.assertEqual(
-            part_info("R11"),
-            ("Resistor_SMD:R_0603_1608Metric", "100R", {"1": "SPI_MISO", "2": "SPI_MOSI"}),
-        )
-        self.assertEqual(
-            part_info("R12"),
-            ("Resistor_SMD:R_0603_1608Metric", "1k", {"1": "CS_N_AF", "2": "READY"}),
-        )
 
     def test_3d_copper_continuity_across_all_active_coupon_nets(self):
         """Verify every multi-pad net on cal_cob is 100% connected via tracks, vias, and In1.Cu GND."""
@@ -453,8 +616,6 @@ class CalCobPcbTest(unittest.TestCase):
             nsegs = [s for s in self.pcb.segments if s["net"] == net]
             nvias = [v for v in self.pcb.vias if v["net"] == net]
 
-            # Build union-find over pads (0..P-1), segments (P..P+S-1), vias (P+S..P+S+V-1),
-            # plus an In1.Cu GND plane node when net == "GND".
             p_cnt, s_cnt, v_cnt = len(net_pads), len(nsegs), len(nvias)
             total = p_cnt + s_cnt + v_cnt + (1 if net == "GND" else 0)
             parent = list(range(total))
@@ -470,7 +631,6 @@ class CalCobPcbTest(unittest.TestCase):
                 if ra != rb:
                     parent[ra] = rb
 
-            # Pad <-> Segment on matching layer
             for pi, p in enumerate(net_pads):
                 px, py = p["wx"], p["wy"]
                 pr = max(p["w"], p["h"]) / 2 + 0.05
@@ -479,7 +639,6 @@ class CalCobPcbTest(unittest.TestCase):
                         if cc.seg_dist_sq(s["x1"], s["y1"], s["x2"], s["y2"], px, py) <= pr * pr:
                             union(pi, p_cnt + si)
 
-            # Segment <-> Segment on same layer
             for i in range(s_cnt):
                 a = nsegs[i]
                 for j in range(i + 1, s_cnt):
@@ -495,7 +654,6 @@ class CalCobPcbTest(unittest.TestCase):
                     ):
                         union(p_cnt + i, p_cnt + j)
 
-            # Via <-> Segment (any Cu layer) and Via <-> In1.Cu GND plane
             for vi, v in enumerate(nvias):
                 v_node = p_cnt + s_cnt + vi
                 vr2 = (v["size"] / 2 + 0.05) ** 2
@@ -511,6 +669,45 @@ class CalCobPcbTest(unittest.TestCase):
                 1,
                 f"unrouted islands on cal_cob net {net}: {len(roots)} components across {p_cnt} pads",
             )
+
+    def test_jlcpcb_four_layer_dfm_via_drill_spacing_and_zero_vippo(self):
+        """Enforce >= 0.50 mm different-net via drill-to-drill spacing and zero via-in-pad on SMD pads."""
+        vias = self.pcb.vias
+        self.assertGreater(len(vias), 100)
+        for i in range(len(vias)):
+            a = vias[i]
+            for j in range(i + 1, len(vias)):
+                b = vias[j]
+                d2d = math.hypot(a["x"] - b["x"], a["y"] - b["y"]) - (a["drill"] + b["drill"]) / 2.0
+                if a["net"] != b["net"]:
+                    self.assertGreaterEqual(
+                        d2d,
+                        0.50 - 1e-4,
+                        f"JLCPCB diff-net drill-to-drill < 0.50 mm ({d2d:.4f} mm) between {a} and {b}",
+                    )
+                else:
+                    self.assertGreaterEqual(
+                        d2d,
+                        0.25 - 1e-4,
+                        f"JLCPCB same-net drill-to-drill < 0.25 mm ({d2d:.4f} mm) between {a} and {b}",
+                    )
+
+        for ref, fp in self.pcb.footprints.items():
+            if ref.startswith("FID"):
+                continue
+            rot_mod = round(fp["rot"]) % 180
+            for p in fp["pads"]:
+                if p["ptype"] != "smd":
+                    continue
+                pw, ph = (p["h"], p["w"]) if rot_mod == 90 else (p["w"], p["h"])
+                for v in vias:
+                    dx = max(0.0, abs(v["x"] - p["wx"]) - pw / 2.0)
+                    dy = max(0.0, abs(v["y"] - p["wy"]) - ph / 2.0)
+                    self.assertGreaterEqual(
+                        math.hypot(dx, dy),
+                        v["size"] / 2.0 - 1e-4,
+                        f"via-in-pad (VIPPO) overlap between {ref}.{p['num']} and via {v}",
+                    )
 
     def test_drc_report_and_full_jlcpcb_fabrication_outputs(self):
         rpt = (CAL_FAB_DIR / "cal_cob-drc.rpt").read_text(encoding="utf-8")
@@ -554,30 +751,16 @@ class CalCobPcbTest(unittest.TestCase):
 
         with (CAL_FAB_DIR / "cal_cob-bom.csv").open(encoding="utf-8", newline="") as f:
             bom_rows = list(csv.DictReader(f))
-        self.assertEqual(len(bom_rows), 12)
-        self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 15)  # J1 + 12 R + 2 C
+        self.assertEqual(len(bom_rows), 24)
+        self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 49)
 
         with (CAL_FAB_DIR / "cal_cob-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         sides = {r["Ref"]: r["Side"] for r in pos_rows}
         self.assertEqual(sides["J1"], "bottom")
-        for ref in (
-            "R1",
-            "R2",
-            "R3",
-            "R4",
-            "R5",
-            "R6",
-            "R7",
-            "R8",
-            "R9",
-            "R10",
-            "R11",
-            "R12",
-            "C1",
-            "C2",
-        ):
-            self.assertEqual(sides[ref], "top", ref)
+        for ref, side in sides.items():
+            if ref != "J1":
+                self.assertEqual(side, "top", ref)
 
 
 if __name__ == "__main__":

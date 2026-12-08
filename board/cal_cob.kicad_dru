@@ -1,7 +1,7 @@
 (version 1)
 
-# IPC-2221B >= 20 V clearance on VPP outside the fixed 0.40 mm pitch J1 mezzanine plug
+# IPC-2221B >= 0.50 mm HV clearance on VPP outside the fixed 0.40 mm pitch J1 mezzanine plug
 (rule "cal_cob_vpp_hv_clearance"
 	(condition "A.NetName == 'VPP' && !(B.Type == 'Pad' && B.Parent.Reference == 'J1')")
-	(constraint clearance (min 0.45mm))
+	(constraint clearance (min 0.50mm))
 )
