@@ -72,6 +72,7 @@ L_RES_MK = (110, 5)
 L_DIODE_MK = (115, 5)
 
 L_M2_LBL = (36, 10)
+L_M3_LBL = (42, 10)
 L_M4_LBL = (46, 10)
 L_M5_LBL = (81, 10)
 
@@ -390,38 +391,19 @@ def build_macro(out_dir: Path) -> dict[str, str]:
     p.box(L_PR_BNDRY, 0, 0, MACRO_W, MACRO_H)
     p.box(L_BORDER, 0, 0, MACRO_W, MACRO_H)
 
-    # 1. Dual-layer (Metal4 vertical + Metal5 horizontal) PG ring inside macro
-    vss_m5_boxes = [
-        p.box(L_M5, 8_000, 14_000, 172_320, 19_000),
-        p.box(L_M5, 8_000, 161_320, 172_320, 166_320),
-    ]
-    vdd_m5_boxes = [
-        p.box(L_M5, 8_000, 22_000, 172_320, 27_000),
-        p.box(L_M5, 8_000, 153_320, 172_320, 158_320),
-    ]
+    # 1. West & East vertical Metal4 PG rails (`164.32 um` tall = 2.19x 75 um PDN pitch,
+    #    internally cross-strapped on Metal3, with West/East 22 um columns kept 100% clear of
+    #    Metal5 so horizontal Metal5 core PDN straps land cleanly via Via4 — identical to current_adc_macro!)
     vss_m4_boxes = [
-        p.box(L_M4, 8_000, 14_000, 13_000, 166_320),
-        p.box(L_M4, 167_320, 14_000, 172_320, 166_320),
+        p.box(L_M4, 8_000, 8_000, 13_000, 172_320),
+        p.box(L_M4, 167_320, 8_000, 172_320, 172_320),
     ]
     vdd_m4_boxes = [
-        p.box(L_M4, 15_000, 14_000, 20_000, 166_320),
-        p.box(L_M4, 160_320, 14_000, 165_320, 166_320),
+        p.box(L_M4, 15_000, 8_000, 20_000, 172_320),
+        p.box(L_M4, 160_320, 8_000, 165_320, 172_320),
     ]
-
-    def drop_via4_3x3(cx: int, cy: int) -> None:
-        for dx in (-700, 0, 700):
-            for dy in (-700, 0, 700):
-                p.square(L_VIA4, cx + dx, cy + dy, 260)
-
-    for vx in (10_500, 169_820):
-        for vy in (16_500, 163_820):
-            drop_via4_3x3(vx, vy)
-    for vx in (17_500, 162_820):
-        for vy in (24_500, 155_820):
-            drop_via4_3x3(vx, vy)
-
-    p.label("VSS", 10_500, 16_500, L_M5_LBL)
-    p.label("VDD", 17_500, 24_500, L_M5_LBL)
+    p.label("VSS", 10_500, 16_500, L_M4_LBL)
+    p.label("VDD", 17_500, 24_500, L_M4_LBL)
 
     # 2. Tight per-structure 06v0 DUALGATE enclosures + dedicated NE VSS substrate tie plate
     p.box(L_DUALGATE, 24_200, 137_200, 156_120, 149_200) # north p+ tap + VDD Nwell tie bay
@@ -534,29 +516,22 @@ def build_macro(out_dir: Path) -> dict[str, str]:
             ]
         )
 
-    # 7. East HV `PUMP_OUT` Metal4 pin (`x = 176.32..180.32, y = 88.00..92.00`) + internal M3 distribution spine
-    pump_box = p.box(L_M4, MACRO_W - 4_000, 88_000, MACRO_W, 92_000)
-    p.label("PUMP_OUT", MACRO_W - 2_000, 90_000, L_M4_LBL)
+    # 7. East HV `PUMP_OUT` Metal3 pin (`x = 176.32..180.32, y = 88.00..92.00`) + internal M3 distribution spine
+    pump_box = p.box(L_M3, MACRO_W - 4_000, 88_000, MACRO_W, 92_000)
+    p.label("PUMP_OUT", MACRO_W - 2_000, 90_000, L_M3_LBL)
     signal_pins.append(
         {
             "name": "PUMP_OUT",
             "direction": "INOUT",
-            "layer": "Metal4",
-            "gds_layer": 46,
+            "layer": "Metal3",
+            "gds_layer": 42,
             "box": pump_box,
             "antenna_gate": None,
             "antenna_diff": None,
         }
     )
-    # Step down to Metal3 outside the East M4 PG trunk? Wait: East M4 PG trunks are at x=160.32..165.32 and 167.32..172.32
-    # spanning y=14.00..166.32! To cross x=160..173 cleanly without touching M4 PG trunks or M5 PG bars (`y=14..27, 153..166`),
-    # jump on Metal5 at `y = 90_000` from `x = 178_320` across to `x = 154_000` (wait: leave M5 open over M4 trunks? Only 1 narrow
-    # 2 um M5 bridge at y=89..91 um leaves 120 um of clean M5-free trunk above & below, AND is 100% covered in OBS Metal5!).
-    p.box(L_M5, 153_000, 88_800, MACRO_W - 1_000, 91_200)
-    drop_via4_3x3(MACRO_W - 2_200, 90_000)
-    p.via_stack(154_200, 90_000, 42, 81, pad=1_400)
-    # Horizontal Metal3 `PUMP_OUT` spine at `y = 134_500` across `x = 26_000 .. 154_200`
-    p.route(L_M3, [(154_200, 90_000), (154_200, 134_500), (26_000, 134_500)], 1_200)
+    # Horizontal Metal3 `PUMP_OUT` spine from East pin under East Metal4 PG trunks up to `y = 134_500` across `x = 26_000 .. 154_200`
+    p.route(L_M3, [(MACRO_W - 2_000, 90_000), (154_200, 90_000), (154_200, 134_500), (26_000, 134_500)], 1_200)
 
     # 8. Build the 6 binary-weighted `ppolyf_u_1k_6p0` meander resistor legs (`y = 81_000 .. 131_000`):
     #    Column W (`x0 = 33_000..63_000`): Leg 0 (16 series segments = 480 kOhm, `y = 81_000 + i*3_000` -> `81_000..126_000`)
@@ -667,16 +642,10 @@ def build_macro(out_dir: Path) -> dict[str, str]:
         p.via_stack(cas_d[0], my, 36, 42, pad=580)
         p.route(L_M2, [(cas_d[0], my), cas_d], 440)
 
-    # 10. Density fill (keeping M4 open under horizontal M5 PG bars and M5 open over vertical M4 PG trunks!)
-    m4_pg_open = db.Region(db.Box(22_000, 13_000, 158_320, 28_000)) + db.Region(db.Box(22_000, 152_320, 158_320, 167_320))
-    m5_pg_open = (
-        db.Region(db.Box(7_000, 29_000, 21_000, 151_320))
-        + db.Region(db.Box(159_320, 29_000, 173_320, 86_000))
-        + db.Region(db.Box(159_320, 94_000, 173_320, 151_320))
-    )
+    # 10. Density fill (keeping West/East 22 um Metal5 columns 100% clear for horizontal Metal5 core PDN straps!)
+    m5_pg_open = db.Region(db.Box(0, 0, 22_000, MACRO_H)) + db.Region(db.Box(158_320, 0, MACRO_W, MACRO_H))
     pin_boxes_by_layer: dict[int, list[db.Box]] = {
         46: [*vss_m4_boxes, *vdd_m4_boxes],
-        81: [*vss_m5_boxes, *vdd_m5_boxes],
     }
     for sp in signal_pins:
         pin_boxes_by_layer.setdefault(sp["gds_layer"], []).append(sp["box"])
@@ -685,7 +654,7 @@ def build_macro(out_dir: Path) -> dict[str, str]:
         top,
         db.Box(0, 0, MACRO_W, MACRO_H),
         pin_boxes_by_layer,
-        {46: m4_pg_open.sized(2_500), 81: m5_pg_open.sized(2_500)},
+        {81: m5_pg_open.sized(2_500)},
     )
 
     gds_path = out_dir / "gds" / f"{MACRO}.gds"
@@ -693,18 +662,18 @@ def build_macro(out_dir: Path) -> dict[str, str]:
     sv_opts.gds2_write_timestamps = False
     ly.write(str(gds_path), sv_opts)
 
-    # 11. Write LEF with clean Metal4/Metal5 PG Via4 landing windows & ANTENNAGATEAREA on digital inputs
+    # 11. Write LEF with clean West/East Metal5 PDN landing columns & ANTENNAGATEAREA on digital inputs
     full_box = db.Region(db.Box(0, 0, MACRO_W, MACRO_H))
     m2_pin_reg = db.Region()
+    m3_pin_reg = db.Region()
     m4_pin_reg = db.Region()
-    m5_pin_reg = db.Region()
     for b in (*vss_m4_boxes, *vdd_m4_boxes):
         m4_pin_reg.insert(b)
-    for b in (*vss_m5_boxes, *vdd_m5_boxes):
-        m5_pin_reg.insert(b)
     for sp in signal_pins:
         if sp["gds_layer"] == 36:
             m2_pin_reg.insert(sp["box"])
+        elif sp["gds_layer"] == 42:
+            m3_pin_reg.insert(sp["box"])
         elif sp["gds_layer"] == 46:
             m4_pin_reg.insert(sp["box"])
 
@@ -723,10 +692,6 @@ def build_macro(out_dir: Path) -> dict[str, str]:
         "    DIRECTION INOUT ;",
         "    USE POWER ;",
         "    PORT",
-        "      LAYER Metal5 ;",
-        *(f"        RECT {um_str(b.left)} {um_str(b.bottom)} {um_str(b.right)} {um_str(b.top)} ;" for b in vdd_m5_boxes),
-        "    END",
-        "    PORT",
         "      LAYER Metal4 ;",
         *(f"        RECT {um_str(b.left)} {um_str(b.bottom)} {um_str(b.right)} {um_str(b.top)} ;" for b in vdd_m4_boxes),
         "    END",
@@ -734,10 +699,6 @@ def build_macro(out_dir: Path) -> dict[str, str]:
         "  PIN VSS",
         "    DIRECTION INOUT ;",
         "    USE GROUND ;",
-        "    PORT",
-        "      LAYER Metal5 ;",
-        *(f"        RECT {um_str(b.left)} {um_str(b.bottom)} {um_str(b.right)} {um_str(b.top)} ;" for b in vss_m5_boxes),
-        "    END",
         "    PORT",
         "      LAYER Metal4 ;",
         *(f"        RECT {um_str(b.left)} {um_str(b.bottom)} {um_str(b.right)} {um_str(b.top)} ;" for b in vss_m4_boxes),
@@ -770,9 +731,9 @@ def build_macro(out_dir: Path) -> dict[str, str]:
     obs_regions = {
         "Metal1": full_box,
         "Metal2": (full_box - m2_pin_reg).merged(),
-        "Metal3": full_box,
-        "Metal4": (full_box - (m4_pin_reg + m4_pg_open)).merged(),
-        "Metal5": (full_box - (m5_pin_reg + m5_pg_open)).merged(),
+        "Metal3": (full_box - m3_pin_reg).merged(),
+        "Metal4": (full_box - m4_pin_reg).merged(),
+        "Metal5": (full_box - m5_pg_open).merged(),
     }
     lef_lines.append("  OBS")
     for mname in ("Metal1", "Metal2", "Metal3", "Metal4", "Metal5"):
