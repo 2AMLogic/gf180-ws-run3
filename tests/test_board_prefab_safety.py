@@ -17,12 +17,11 @@ import audit_board_prefab_safety as prefab  # noqa: E402
 class TestBoardPrefabSafety(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.report = prefab.run_full_prefab_audit(REPO_ROOT, strict_pending_pcb=False)
+        cls.report = prefab.run_full_prefab_audit(REPO_ROOT, strict_pending_pcb=True)
 
     def test_overall_prefab_audit_passes_with_zero_blocking_errors(self) -> None:
-        blocking = [f for f in self.report.findings if f.severity == "ERROR"]
-        self.assertTrue(self.report.passed, msg=f"Blocking pre-fab errors: {blocking}")
-        self.assertEqual(blocking, [])
+        self.assertTrue(self.report.passed, msg=f"Pre-fab findings: {self.report.findings}")
+        self.assertEqual(self.report.findings, [])
 
     def test_cob_3d_mating_bijection_and_z_stack_clearance(self) -> None:
         m = self.report.mating_summary
@@ -32,7 +31,12 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["ws_cob_rotation_deg"], 90)
         self.assertLess(m["ws_cob_pitch_max_err_mm"], 0.01)
         self.assertEqual(m["cal_cob_rotation_deg"], 270)
-        self.assertLess(m["cal_cob_pad_max_err_mm"], 0.01)
+        self.assertLess(m["cal_cob_pitch_max_err_mm"], 0.01)
+        self.assertLess(
+            abs(m["cal_cob_plug_socket_land_delta_mm"] - m["ws_cob_plug_socket_land_delta_mm"]),
+            0.01,
+        )
+        self.assertEqual(m["cal_cob_70dp_mp_pad_count"], 4)
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 2.30)
         self.assertGreaterEqual(m["min_cal_cob_z_clearance_mm"], 2.30)

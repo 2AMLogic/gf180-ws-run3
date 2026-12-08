@@ -271,18 +271,18 @@ def audit_cob_3d_mating_and_clearance(
         ws_pitch_max_err = max(ws_pitch_max_err, abs((target["x_mm"] - bd_cx) - rx))
         ws_transverse_offset = max(ws_transverse_offset, abs((target["y_mm"] - bd_cy) - ry))
 
-    cc_max_err = 0.0
+    cc_pitch_max_err = 0.0
+    cc_transverse_offset = 0.0
     for p_cc, r1 in cc_j1.items():
         dx, dy = r1["x_mm"] - cc_cx, r1["y_mm"] - cc_cy
         rx, ry = dy, -dx  # Rz(+270 deg)
-        best_p, err = min(
+        best_p, _ = min(
             (
                 (p2, math.hypot((r2["x_mm"] - bd_cx) - rx, (r2["y_mm"] - bd_cy) - ry))
                 for p2, r2 in bd_j1.items()
             ),
             key=lambda t: t[1],
         )
-        cc_max_err = max(cc_max_err, err)
         if p_cc + best_p != 71:
             findings.append(
                 AuditFinding(
@@ -292,6 +292,9 @@ def audit_cob_3d_mating_and_clearance(
                     f"cal_cob J1 pin {p_cc} mated to board J1 pin {best_p} != {71 - p_cc}",
                 )
             )
+        target = bd_j1[71 - p_cc]
+        cc_pitch_max_err = max(cc_pitch_max_err, abs((target["x_mm"] - bd_cx) - rx))
+        cc_transverse_offset = max(cc_transverse_offset, abs((target["y_mm"] - bd_cy) - ry))
 
     # 3. Cross-check all 74 bond pads -> U101 -> pinmap.csv -> board.d356 J1 -> cal_cob.d356 J1
     pinmap_lines = [
@@ -471,7 +474,8 @@ def audit_cob_3d_mating_and_clearance(
         "ws_cob_pitch_max_err_mm": round(ws_pitch_max_err, 4),
         "ws_cob_plug_socket_land_delta_mm": round(ws_transverse_offset, 4),
         "cal_cob_rotation_deg": 270,
-        "cal_cob_pad_max_err_mm": round(cc_max_err, 4),
+        "cal_cob_pitch_max_err_mm": round(cc_pitch_max_err, 4),
+        "cal_cob_plug_socket_land_delta_mm": round(cc_transverse_offset, 4),
         "bond_pads_checked": len(pinmap_rows),
         "net_mismatches": net_mismatches,
         "mated_stack_height_mm": mated_stack_mm,
@@ -1044,7 +1048,7 @@ def audit_jlcpcb_cpl_and_polarity(
 
 def run_full_prefab_audit(
     repo_root: Path = REPO_ROOT,
-    strict_pending_pcb: bool = False,
+    strict_pending_pcb: bool = True,
 ) -> PrefabAuditReport:
     mating_sum, f1 = audit_cob_3d_mating_and_clearance(repo_root)
     hiz_sum, f2 = audit_hiz_boot_and_cold_cob(repo_root)
@@ -1089,7 +1093,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict-pending-pcb",
         action="store_true",
-        help="Fail on ADVISORY_PENDING_PCB_PR items as well as ERROR items",
+        default=True,
+        help="Fail on ADVISORY_PENDING_PCB_PR items as well as ERROR items (default: True)",
+    )
+    parser.add_argument(
+        "--no-strict-pending-pcb",
+        dest="strict_pending_pcb",
+        action="store_false",
+        help="Allow ADVISORY_PENDING_PCB_PR items without failing",
     )
     args = parser.parse_args(argv)
 
