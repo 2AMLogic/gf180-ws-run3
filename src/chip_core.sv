@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// chip_core: Release A.0 shared digital spine for gf180-ws-run3.
+// chip_core: Release B.0 shared digital spine for gf180-ws-run3 (Slot B).
 //
 // Integrates the shared Mode-0 SPI peripherals on the 25 MHz die clock (`clk`):
 //   1. `i_sel_reg` (`CS_N_SEL`, `bidir[8]`): drives the 13 committed selection
-//      outputs (`ADDR[9:0]`, `MEAS_EN`, `RO_EN`, `RO_READ`) for `cryo-char`.
+//      outputs (`ADDR[9:0]`, `MEAS_EN`, `RO_EN`, `RO_READ`) for `yield_mismatch_char_block`.
 //   2. `i_spi_reg_bridge` (`CS_N_AUX`, `bidir[7]`): bridges 16-bit Mode-0 SPI
 //      frames `{RW, ADDR[6:0], DATA[7:0]}` onto the on-die auxiliary register
 //      map:
 //        - `0x00 .. 0x0F` (`ADDR[6:4] == 3'b000`): `i_freq_counter` (`0x00..0x0A`)
 //        - `0x10 .. 0x1F` (`ADDR[6:4] == 3'b001`): `i_cbcm_drive`   (`0x10..0x13`)
-//        - `0x20 .. 0x2F` (`ADDR[6:4] == 3'b010`, read-only spine observation):
+//        - `0x20 .. 0x2F` (`ADDR[6:4] == 3'b010`, spine observation & signature):
 //            * `0x20`: `sel_reg` `ADDR[7:0]`
 //            * `0x21`: `{3'b000, RO_READ, RO_EN, MEAS_EN, ADDR[9:8]}`
-//            * `0x22`: `{5'b00000, cbcm_phi2, cbcm_phi1, freq_done}`
-//            * `0x23`: `8'hA0` (Release A.0 die signature)
+//            * `0x22`: `{pump_en, pump_pgood, af_busy, ef_busy, ef_dout, cbcm_phi2, cbcm_phi1, freq_done}`
+//            * `0x23`: `8'hB0` (Slot B Release B.0 die signature)
+//        - `0x30 .. 0x3F` (`ADDR[6:4] == 3'b011`): `i_current_adc_aux_regs` (`0x30..0x34`)
+//        - `0x40 .. 0x4F` (`ADDR[6:4] == 3'b100`): `i_charge_pump` (`0x40..0x41`) + `i_charge_pump_load` (`0x42`)
+//        - `0x50 .. 0x5F` (`ADDR[6:4] == 3'b101`): `PDN step-load` step-load controller (`0x50..0x52`)
 //
 // `cbcm_drive.phi1` feeds `freq_counter.osc_in[0]` as an on-die silicon self-
 // test loop (`osc_in[7:1]` tied low until oscillator macros connect in A.2).
@@ -152,6 +155,7 @@ module chip_core #(
     wire       obs_sel   = (aux_addr[6:4] == 3'b010);
     wire       adc_sel   = (aux_addr[6:4] == 3'b011);
     wire       pump_sel  = (aux_addr[6:4] == 3'b100);
+    wire       pdn_sel   = (aux_addr[6:4] == 3'b101);
 
     // 3. Shared CBCM non-overlapping two-phase clock generator (`0x10..0x13`)
     wire [7:0] cbcm_rdata;
@@ -169,32 +173,73 @@ module chip_core #(
         .phi2  (cbcm_phi2)
     );
 
-    // 3b. P2a cryogenic device characterization block (`cryo_char_block` v1, 3048 x 1000 um)
+    // 3b. Slot B wafer-level characterization block (`yield_mismatch_char_block`, 3048 x 1300 um)
+    //     + `PDN step-load` step-load controller (`CS_N_AUX` `0x50..0x52`)
+    logic [3:0]  pdn_mask;
+    logic        pdn_mod_en;
+    logic [3:0]  pdn_div_sel;
+    logic [15:0] pdn_cnt_q;
+    logic        pdn_phase_q;
+
+    always_ff @(posedge clk or negedge rst_n_sync) begin
+        if (!rst_n_sync) begin
+            pdn_mask    <= 4'h0;
+            pdn_mod_en  <= 1'b0;
+            pdn_div_sel <= 4'h0;
+        end else if (aux_we && pdn_sel) begin
+            if (aux_addr[3:0] == 4'h0) begin
+                pdn_mask   <= aux_wdata[3:0];
+                pdn_mod_en <= aux_wdata[4];
+            end else if (aux_addr[3:0] == 4'h1) begin
+                pdn_div_sel <= aux_wdata[3:0];
+            end
+        end
+    end
+
+    wire [15:0] pdn_half_period = (16'd1 << pdn_div_sel) - 16'd1;
+    always_ff @(posedge clk or negedge rst_n_sync) begin
+        if (!rst_n_sync) begin
+            pdn_cnt_q   <= 16'd0;
+            pdn_phase_q <= 1'b0;
+        end else if (!pdn_mod_en) begin
+            pdn_cnt_q   <= 16'd0;
+            pdn_phase_q <= 1'b0;
+        end else if (pdn_cnt_q >= pdn_half_period) begin
+            pdn_cnt_q   <= 16'd0;
+            pdn_phase_q <= ~pdn_phase_q;
+        end else begin
+            pdn_cnt_q   <= pdn_cnt_q + 16'd1;
+        end
+    end
+
+    wire [3:0] pdn_load_en = pdn_mod_en ? (pdn_phase_q ? pdn_mask : 4'h0) : pdn_mask;
+
     wire cryo_ro_out;
     wire cryo_ready;
 
-    cryo_char_block i_cryo_char (
+    yield_mismatch_char_block i_yield_char (
         `ifdef USE_POWER_PINS
-        .VDD     (VDD),
-        .VSS     (VSS),
+        .VDD         (VDD),
+        .VSS         (VSS),
         `endif
-        .CLK     (clk),
-        .RST_N   (rst_n_sync),
-        .ADDR    (sel_addr),
-        .MEAS_EN (sel_meas_en),
-        .RO_EN   (sel_ro_en),
-        .RO_READ (sel_ro_read),
-        .RO_OUT  (cryo_ro_out),
-        .READY   (cryo_ready),
-        .S1      (analog[ANA_S1]),
-        .F1      (analog[ANA_F1]),
-        .F2      (analog[ANA_F2]),
-        .S2      (analog[ANA_S2]),
-        .F3      (analog[ANA_F3]),
-        .S3      (analog[ANA_S3]),
-        .F4      (analog[ANA_F4]),
-        .S4      (analog[ANA_S4]),
-        .GUARD   (analog[ANA_GUARD])
+        .CLK         (clk),
+        .RST_N       (rst_n_sync),
+        .ADDR        (sel_addr),
+        .MEAS_EN     (sel_meas_en),
+        .RO_EN       (sel_ro_en),
+        .RO_READ     (sel_ro_read),
+        .PDN_LOAD_EN (pdn_load_en),
+        .RO_OUT      (cryo_ro_out),
+        .READY       (cryo_ready),
+        .S1          (analog[ANA_S1]),
+        .F1          (analog[ANA_F1]),
+        .F2          (analog[ANA_F2]),
+        .S2          (analog[ANA_S2]),
+        .F3          (analog[ANA_F3]),
+        .S3          (analog[ANA_S3]),
+        .F4          (analog[ANA_F4]),
+        .S4          (analog[ANA_S4]),
+        .GUARD       (analog[ANA_GUARD])
     );
 
     // 4. Shared 250 MHz gated frequency counter (`0x00..0x0A`)
@@ -221,20 +266,20 @@ module chip_core #(
         .done   (freq_done)
     );
 
-    // 5. P4 eFuse OTP 8x8 64-bit statistical array (`CS_N_EF` + `east 11` bare 5 V `VPROG` pad)
-    wire       ef_miso;
-    wire       ef_miso_oe;
-    wire       ef_ctrl_rst;
-    wire [5:0] ef_ctrl_addr;
-    wire       ef_ctrl_prog_en;
-    wire       ef_ctrl_rd_en;
-    wire       ef_ctrl_dout;
-    wire       ef_ctrl_busy;
-    wire       ef_prog_strobe;
-    wire [7:0] ef_row_sel;
-    wire [7:0] ef_col_sel;
-    wire       ef_sense_en;
-    wire       ef_sense_out;
+    // 5. P4 eFuse OTP 32x8 256-bit statistical array (`CS_N_EF` + `east 11` bare 5 V `VPROG` pad)
+    wire        ef_miso;
+    wire        ef_miso_oe;
+    wire        ef_ctrl_rst;
+    wire [7:0]  ef_ctrl_addr;
+    wire        ef_ctrl_prog_en;
+    wire        ef_ctrl_rd_en;
+    wire        ef_ctrl_dout;
+    wire        ef_ctrl_busy;
+    wire        ef_prog_strobe;
+    wire [31:0] ef_row_sel;
+    wire [7:0]  ef_col_sel;
+    wire        ef_sense_en;
+    wire        ef_sense_out;
 
     efuse_spi_bridge i_efuse_spi_bridge (
         .clk          (clk),
@@ -358,12 +403,19 @@ module chip_core #(
     );
 
     // 7. P3 high-voltage charge pump (`CS_N_AUX` `0x40..0x41`, `east 12` `PUMP_OUT`, `east 13` `PUMP_PGOOD`)
-    logic pump_en;
+    //    + 6-bit SPI-switched HV meander resistor load bank (`charge_pump_load_macro`, `CS_N_AUX` `0x42`)
+    logic       pump_en;
+    logic [5:0] pump_load_sel;
     always_ff @(posedge clk or negedge rst_n_sync) begin
         if (!rst_n_sync) begin
-            pump_en <= 1'b0;
-        end else if (aux_we && pump_sel && (aux_addr[3:0] == 4'h0)) begin
-            pump_en <= aux_wdata[0];
+            pump_en       <= 1'b0;
+            pump_load_sel <= 6'h00;
+        end else if (aux_we && pump_sel) begin
+            if (aux_addr[3:0] == 4'h0) begin
+                pump_en <= aux_wdata[0];
+            end else if (aux_addr[3:0] == 4'h2) begin
+                pump_load_sel <= aux_wdata[5:0];
+            end
         end
     end
 
@@ -383,6 +435,19 @@ module chip_core #(
         .vout  (cp_vout_unconn),
         `endif
         .pgood (analog[11])
+    );
+
+    charge_pump_load_macro i_charge_pump_load (
+        `ifdef USE_POWER_PINS
+        .VDD      (VDD),
+        .VSS      (VSS),
+        `endif
+        `ifdef SLOT_1X1
+        .PUMP_OUT (hv[5]),
+        `else
+        .PUMP_OUT (cp_vout_unconn),
+        `endif
+        .load_sel (pump_load_sel)
     );
 
     (* ASYNC_REG = "TRUE" *) logic pump_pgood_meta, pump_pgood_sync;
@@ -601,6 +666,10 @@ module chip_core #(
     wire [7:0] obs_romon = {4'b0000, ro_mon_sel, ro_mon_en};
     wire [7:0] pump_ctrl = {7'b000_0000, pump_en};
     wire [7:0] pump_stat = {6'b00_0000, pump_en, pump_pgood_sync};
+    wire [7:0] pump_load = {2'b00, pump_load_sel};
+    wire [7:0] pdn_ctrl  = {2'b00, pdn_phase_q, pdn_mod_en, pdn_mask};
+    wire [7:0] pdn_div   = {4'b0000, pdn_div_sel};
+    wire [7:0] pdn_live  = {4'b0000, pdn_load_en};
 
     function automatic [7:0] mux_aux_rdata(
         input logic       is_freq,
@@ -608,6 +677,7 @@ module chip_core #(
         input logic       is_obs,
         input logic       is_adc,
         input logic       is_pump,
+        input logic       is_pdn,
         input logic [3:0] low_addr,
         input logic [7:0] r_freq,
         input logic [7:0] r_cbcm,
@@ -620,7 +690,11 @@ module chip_core #(
         input logic [7:0] r_romon,
         input logic [7:0] r_adc,
         input logic [7:0] r_pctrl,
-        input logic [7:0] r_pstat
+        input logic [7:0] r_pstat,
+        input logic [7:0] r_pload,
+        input logic [7:0] r_pdn_ctrl,
+        input logic [7:0] r_pdn_div,
+        input logic [7:0] r_pdn_live
     );
         if (is_freq) begin
             mux_aux_rdata = r_freq;
@@ -631,7 +705,7 @@ module chip_core #(
                 4'h0:    mux_aux_rdata = r_obs0;
                 4'h1:    mux_aux_rdata = r_obs1;
                 4'h2:    mux_aux_rdata = r_stat;
-                4'h3:    mux_aux_rdata = 8'hA0;
+                4'h3:    mux_aux_rdata = 8'hB0;
                 4'h4:    mux_aux_rdata = r_rf0;
                 4'h5:    mux_aux_rdata = r_rf1;
                 4'h6:    mux_aux_rdata = r_a2;
@@ -644,6 +718,14 @@ module chip_core #(
             case (low_addr)
                 4'h0:    mux_aux_rdata = r_pctrl;
                 4'h1:    mux_aux_rdata = r_pstat;
+                4'h2:    mux_aux_rdata = r_pload;
+                default: mux_aux_rdata = 8'h00;
+            endcase
+        end else if (is_pdn) begin
+            case (low_addr)
+                4'h0:    mux_aux_rdata = r_pdn_ctrl;
+                4'h1:    mux_aux_rdata = r_pdn_div;
+                4'h2:    mux_aux_rdata = r_pdn_live;
                 default: mux_aux_rdata = 8'h00;
             endcase
         end else begin
@@ -657,6 +739,7 @@ module chip_core #(
         obs_sel,
         adc_sel,
         pump_sel,
+        pdn_sel,
         aux_addr[3:0],
         freq_rdata,
         cbcm_rdata,
@@ -669,7 +752,11 @@ module chip_core #(
         obs_romon,
         adc_rdata,
         pump_ctrl,
-        pump_stat
+        pump_stat,
+        pump_load,
+        pdn_ctrl,
+        pdn_div,
+        pdn_live
     );
 
     // Pad controls:

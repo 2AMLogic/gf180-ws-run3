@@ -31,8 +31,8 @@ library ("efuse_otp_array") {
   type ("row_sel_bus") {
     base_type : "array";
     data_type : "bit";
-    bit_width : 8;
-    bit_from : 7;
+    bit_width : 32;
+    bit_from : 31;
     bit_to : 0;
     downto : true;
   }
@@ -50,7 +50,7 @@ library ("efuse_otp_array") {
     dont_touch : true;
     dont_use : true;
     is_macro_cell : true;
-    area : 363612.928;
+    area : 962243.968;
     pg_pin ("VDD") {
       voltage_name : "VDD";
       pg_type : "primary_power";

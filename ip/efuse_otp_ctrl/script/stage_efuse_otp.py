@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Stage pinned P4 `gf180-efuse-otp` (`variant-8x8`, 64-bit) views under `ip/efuse_otp_{array,ctrl}/`.
+"""Stage pinned P4 `gf180-efuse-otp` (`macro-32x8`, 256-bit) views under `ip/efuse_otp_{array,ctrl}/`.
 
 Source repository: https://github.com/2AMLogic/gf180-efuse-otp
 Pinned commit:     10b0102477f95e43ea81eb2a7f7223b81879d627 (PR #554 merged to main)
 
 Safety & physical signoff invariants:
-  1. Verifies exact SHA-256 digests of all upstream `variant-8x8` macro & RTL files.
+  1. Verifies exact SHA-256 digests of all upstream `macro-32x8` macro & RTL files.
   2. Prefixes all non-top GDS subcells (`efuse_otp_array__*` and `efuse_otp_ctrl__*`) so
      internal subcells never collide during `chip_top` KLayout/Magic stream-out.
-  3. Writes an explicit `(0, 0)` `PR_bndry` rectangle matching LEF `SIZE` (`1131.200 x 321.440`
-     and `139.400 x 139.400`) on each top cell for `56-magic-streamout`.
-  4. Normalizes LEF headers (`ORIGIN 0.000 0.000 ;`, 3-decimal `SIZE`, no duplicate `UNITS`).
+  3. Writes an explicit `(0, 0)` `PR_bndry` rectangle matching LEF `SIZE` (`1131.200 x 850.640`
+     and `165.355 x 165.355`) on each top cell for `56-magic-streamout`.
+  4. Normalizes LEF headers (`ORIGIN 0.000 0.000 ;`, 3-decimal `SIZE`, no duplicate `UNITS`),
+     exposes clean Metal4/Metal5 PDN landing windows on both `efuse_otp_ctrl` and `efuse_otp_array`,
+     prunes dummy fill around pins/PDN windows, and adds `ANTENNAGATEAREA`/`ANTENNADIFFAREA`.
   5. Generates `vh` (synthesis blackbox with `VPROG` exposed as a signal port), `__pp.v` (`pnl:`
      powered blackbox), `_behav.v` (`cocotb` simulation models), and transistor-level `.spice`.
 """
@@ -34,8 +36,8 @@ import verify_whole_die as vwd  # noqa: E402
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-efuse-otp"
 UPSTREAM_COMMIT = "10b0102477f95e43ea81eb2a7f7223b81879d627"
 
-ARRAY_SIZE_UM = (1131.200, 321.440)
-CTRL_SIZE_UM = (139.400, 139.400)
+ARRAY_SIZE_UM = (1131.200, 850.640)
+CTRL_SIZE_UM = (165.355, 165.355)
 
 METAL_LAYERS = {
     "Metal1": (34, 0, 34, 4),
@@ -66,7 +68,7 @@ def region_to_lef_rects(reg: db.Region, layer_name: str, dbu: float = 0.001, ind
 
 
 def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: Path) -> None:
-    """Stage `efuse_otp_ctrl` (8x8, 139.400 x 139.400 um) with pruned dummy fill and PG-clean tight OBS."""
+    """Stage `efuse_otp_ctrl` (32x8, AW=8, 165.355 x 165.355 um) with pruned dummy fill and PG-clean tight OBS."""
     ly = db.Layout()
     ly.read(str(src_gds))
     top = ly.cell("efuse_otp_ctrl")
@@ -85,27 +87,22 @@ def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: 
     m5_pins = db.Region()
     cleaned_pins: list[str] = []
 
-    # Expose efuse_otp_ctrl's 6 internal vertical Metal4 VDD/VSS stripes inside the two
-    # Metal5-free horizontal bands (`y = 15.38..53.00` and `y = 60.12..97.80`, total 82.42 um > 75 um HPITCH)
-    # AND clear OBS LAYER Metal5 over `PIN VDD` (`10.08..129.36, 99.12..103.60`) and `PIN VSS`
-    # (`10.08..129.36, 54.32..58.80`) so BOTH horizontal Metal5 and vertical Metal4 stdcell_grid straps
-    # drop Via4 arrays onto VDD and VSS (`0` PSM-0038/PSM-0039 warnings in OpenROAD.IRDropReport).
+    # Expose efuse_otp_ctrl's 6 internal vertical Metal4 VDD/VSS stripes across all three
+    # Metal5-free horizontal bands (`y = 15.38..53.00`, `60.12..97.80`, and `104.92..142.60`,
+    # total 112.98 um > 75 um HPITCH) AND clear OBS LAYER Metal5 over `PIN VDD` (`99.12..103.60`)
+    # and `PIN VSS` (`54.32..58.80`, `143.92..148.40`) so BOTH horizontal Metal5 and vertical
+    # Metal4 stdcell_grid straps drop Via4 arrays onto VDD and VSS.
+    y_bands = ((15.380, 53.000), (60.120, 97.800), (104.920, 142.600))
     extra_ctrl_m4_ports = {
         "VDD": [
-            (35.280, 15.380, 39.760, 53.000),
-            (80.080, 15.380, 84.560, 53.000),
-            (124.880, 15.380, 129.360, 53.000),
-            (35.280, 60.120, 39.760, 97.800),
-            (80.080, 60.120, 84.560, 97.800),
-            (124.880, 60.120, 129.360, 97.800),
+            (x0, y0, x1, y1)
+            for y0, y1 in y_bands
+            for x0, x1 in ((35.280, 39.760), (80.080, 84.560), (124.880, 129.360))
         ],
         "VSS": [
-            (30.240, 15.380, 34.720, 53.000),
-            (75.040, 15.380, 79.520, 53.000),
-            (119.840, 15.380, 124.320, 53.000),
-            (30.240, 60.120, 34.720, 97.800),
-            (75.040, 60.120, 79.520, 97.800),
-            (119.840, 60.120, 124.320, 97.800),
+            (x0, y0, x1, y1)
+            for y0, y1 in y_bands
+            for x0, x1 in ((30.240, 34.720), (75.040, 79.520), (119.840, 124.320))
         ],
     }
 
@@ -113,7 +110,8 @@ def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: 
         lines = block_text.splitlines()
         if "DIRECTION INPUT" in block_text and "USE SIGNAL" in block_text and "ANTENNA" not in block_text:
             idx = next(i for i, l in enumerate(lines) if "USE SIGNAL" in l)
-            lines.insert(idx + 1, "    ANTENNAGATEAREA 0.600000 ;")
+            lines.insert(idx + 1, "    ANTENNAPARTIALMETALAREA 20.000000 LAYER Metal2 ;")
+            lines.insert(idx + 1, "    ANTENNAGATEAREA 4.000000 ;")
         elif "DIRECTION OUTPUT" in block_text and "USE SIGNAL" in block_text and "ANTENNA" not in block_text:
             idx = next(i for i, l in enumerate(lines) if "USE SIGNAL" in l)
             lines.insert(idx + 1, "    ANTENNADIFFAREA 0.720000 ;")
@@ -140,15 +138,15 @@ def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: 
                     m5_pins.insert(bx)
 
     m5_pdn_bands = db.Region()
-    m5_pdn_bands.insert(dbox(0.000, 15.380, CTRL_SIZE_UM[0], 53.000, dbu=ly.dbu))
-    m5_pdn_bands.insert(dbox(0.000, 60.120, CTRL_SIZE_UM[0], 97.800, dbu=ly.dbu))
+    for y0, y1 in y_bands:
+        m5_pdn_bands.insert(dbox(0.000, y0, CTRL_SIZE_UM[0], y1, dbu=ly.dbu))
 
-    # Also leave Metal4-free segments underneath Metal5 PIN VDD / PIN VSS open in OBS Metal4
-    # so vertical stdcell_grid Metal4 straps can drop Via4 directly onto PIN VDD / PIN VSS too
-    m4_open_under_m5_pg = db.Region()
-    for y0, y1 in ((54.320, 58.800), (99.120, 103.600)):
-        for x0, x1 in ((10.080, 28.500), (41.500, 54.000), (58.000, 73.300), (93.800, 118.000)):
-            m4_open_under_m5_pg.insert(dbox(x0, y0, x1, y1, dbu=ly.dbu))
+    # Automatically compute Metal4-free segments underneath the 3 Metal5 PG bars (`54.32..58.80`,
+    # `99.12..103.60`, `143.92..148.40`) with >= 1.2 um active-Metal4 clearance so vertical
+    # stdcell_grid Metal4 straps can drop Via4 directly onto PIN VDD / PIN VSS without shorting M4.
+    m4_active_li = ly.find_layer(46, 0)
+    m4_active = db.Region(top.begin_shapes_rec(m4_active_li)) if (m4_active_li is not None and m4_active_li >= 0) else db.Region()
+    m4_open_under_m5_pg = (m5_pins - m4_active.sized(round(1.2 / ly.dbu))).merged()
 
     keepout_by_layer = {
         "Metal2": m2_pins.sized(round(3.0 / ly.dbu)),
@@ -221,17 +219,18 @@ def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: 
     lef_lines.extend(["  END", "END efuse_otp_ctrl", "END LIBRARY", ""])
     dst_lef.write_text("\n".join(lef_lines), encoding="utf-8")
 
+
 UPSTREAM_SHA256 = {
-    "layout/variant-8x8/macro/efuse_otp_array.gds": "7320af2e82bed7704a396fecfd37689ae58bb1c49b4be1e9f48e3dfa1a686303",
-    "layout/variant-8x8/macro/efuse_otp_array.lef": "d1c96ccfdb4843a1434fe8cfafbda2ada1df5f31a992bcec98d130949d64d5d5",
-    "layout/variant-8x8/macro/efuse_otp_array.lib": "31f955aeff8d7b10fda82df8336cd354fd96f9b62a24cb139fde7ab376e4d016",
-    "layout/variant-8x8/macro/efuse_otp_array.v": "8d4dbceb9445cfc35da2fc91404ed16719df3477c32a392c79770adf3fe53913",
-    "layout/variant-8x8/macro/efuse_otp_array.spice": "6eaa5f6fcd81cfa066dbdc6d2ce1dab92e0b2f52a6d5cb9ab1027b9ca2ea2b85",
-    "layout/variant-8x8/efuse_otp_ctrl.gds": "67630dfd4605157602678e7577eadd4f46d76fa195cc5efb7e350b8c1973bdaf",
-    "layout/variant-8x8/efuse_otp_ctrl.asbuilt.v": "657407bbc3a148a381973f96f33b3ce33a460357dc4e40f27f2e9250e5bca467",
-    "layout/variant-8x8/macro/efuse_otp_ctrl.lef": "1ab2e8a07b20d1b26e7c0d7b18f84403601678558d87cbc90ff8a4bceed68d46",
-    "layout/variant-8x8/macro/efuse_otp_ctrl.lib": "03829920e8e189a8eaa9ef14da35a8d69091f2a1241fdef2bfce9b3fb3ac365f",
-    "layout/variant-8x8/macro/efuse_otp_ctrl.v": "89b6a86042f5b50804a934b02c4f9600534284600066e3c134b018e47361ce22",
+    "layout/macro-32x8/efuse_otp_array.gds": "d3117694572731d3f145f3b8832c742e0ca0b49ee7947e4e692db3867ed42517",
+    "layout/macro-32x8/efuse_otp_array.lef": "0ff9dd5c1835e05538244408492a2db0faa5549f64977dc2afd287c960a47f92",
+    "layout/macro-32x8/efuse_otp_array.lib": "37892a6b65ff2ee44b5ccb7b26d549f97d3f44dd176d21cbe154435b94f45e82",
+    "layout/macro-32x8/efuse_otp_array.v": "189fb29e839ee36c45731a0e51a9e40c3c70bd5de6533285179363ed351332c5",
+    "layout/macro-32x8/efuse_otp_array.spice": "61a27e37977f68e8e3e3ee33306ecedce8e6c755aa7dc2c54d1f63c81acf667c",
+    "layout/efuse_otp_ctrl.gds": "b80bfb50d000e21b7816da70e221111c7a7d0ef67d21d3379e60022fd70cbf5f",
+    "layout/efuse_otp_ctrl.asbuilt.v": "921a3d477c8b10a67554b086d478bcd9a360b1a961fcd3c893bcde01c9da1628",
+    "layout/macro-32x8/efuse_otp_ctrl.lef": "831e0c776f35ec4d81be334aa7142be0f5e3f9fcd5fc1549e0ced9dcc12c73fb",
+    "layout/macro-32x8/efuse_otp_ctrl.lib": "7a542c9a3d3afa40d318d064d1be993b2ef4b61284fc27943b2be75fbb962093",
+    "layout/macro-32x8/efuse_otp_ctrl.v": "77e296587a1527df2ca11b645ea968c99d288046da1c5fe2b99958e886965f53",
     "rtl/efuse_otp_ctrl.v": "812f696e79b2e7585f59575ebf8dc7e771460fddbe73421f655804d67caac58e",
 }
 
@@ -259,61 +258,48 @@ def stage_gds_with_prefix_and_bndry(src_gds: Path, dst_gds: Path, top_name: str,
     ly.write(str(dst_gds), sv_opts)
 
 
-def normalize_lef(raw_lef: str, macro_name: str, size_um: tuple[float, float]) -> str:
-    idx = raw_lef.index(f"MACRO {macro_name}")
+def normalize_array_lef(raw_lef: str, size_um: tuple[float, float]) -> str:
+    """Normalize `efuse_otp_array` (32x8, 1131.200 x 850.640 um) LEF and open M4/M5 PDN Via4 bands."""
+    idx = raw_lef.index("MACRO efuse_otp_array")
     body = raw_lef[idx:]
-    body = re.sub(
-        r"SIZE\s+[\d.]+\s+BY\s+[\d.]+\s*;",
-        f"SIZE {size_um[0]:.3f} BY {size_um[1]:.3f} ;",
-        body,
-        count=1,
-    )
-    body = re.sub(
-        rf"FOREIGN\s+{re.escape(macro_name)}\s+[\d.]+\s+[\d.]+\s*;",
-        f"FOREIGN {macro_name} 0.000 0.000 ;",
-        body,
-        count=1,
-    )
-    if "ORIGIN " not in body.split("PIN ", 1)[0]:
-        body = body.replace(
-            "  CLASS BLOCK ;\n",
-            "  CLASS BLOCK ;\n  ORIGIN 0.000 0.000 ;\n",
-            1,
-        )
-    # Strip `LAYER Via1..Via4` blocks from `OBS` so OpenROAD `pdngen` can place `Via4` onto `PIN VDD`/`VSS`
-    if "\n  OBS\n" in body:
-        pre_obs, obs_and_tail = body.split("\n  OBS\n", 1)
-        obs_body, post_obs = obs_and_tail.split("\n  END\n", 1)
-        obs_lines = obs_body.splitlines()
-        cleaned_obs: list[str] = []
-        skip_via = False
-        in_m5 = False
-        for line in obs_lines:
-            m = re.match(r"\s*LAYER\s+(\S+)\s*;", line)
-            if m:
-                lname = m.group(1)
-                skip_via = lname.startswith("Via")
-                in_m5 = lname == "Metal5"
-            if skip_via:
-                continue
-            if in_m5 and macro_name == "efuse_otp_array":
-                # Open the empty North Metal5 PDN landing band `x = 0..1110.0, y = 307.50..321.44`
-                # over horizontal Metal4 `PIN VDD` (`y=308.44..312.44`) and `PIN VSS` (`y=315.44..319.44`)
-                rm = re.match(r"(\s*)RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*;", line)
-                if rm:
-                    indent, sx0, sy0, sx1, sy1 = rm.groups()
-                    x0, y0, x1, y1 = float(sx0), float(sy0), float(sx1), float(sy1)
-                    cx0, cy0, cx1, cy1 = 0.0, 305.500, 1110.000, size_um[1]
-                    if x0 < cx1 and x1 > cx0 and y0 < cy1 and y1 > cy0:
-                        if y0 < cy0:
-                            cleaned_obs.append(f"{indent}RECT {x0:.3f} {y0:.3f} {x1:.3f} {cy0:.3f} ;")
-                        if x1 > cx1:
-                            cleaned_obs.append(f"{indent}RECT { max(x0, cx1):.3f} {max(y0, cy0):.3f} {x1:.3f} {y1:.3f} ;")
-                        continue
-            cleaned_obs.append(line)
-        body = pre_obs + "\n  OBS\n" + "\n".join(cleaned_obs) + "\n  END\n" + post_obs
+    pre_obs, obs_and_tail = body.split("\n  OBS\n", 1)
+    obs_body, post_obs = obs_and_tail.split("\n  END\n", 1)
+
+    dbu = 0.001
+    obs_by_layer: dict[str, db.Region] = {
+        m: db.Region() for m in ("Metal1", "Metal2", "Metal3", "Metal4", "Metal5")
+    }
+    cur_layer: str | None = None
+    for line in obs_body.splitlines():
+        m = re.match(r"\s*LAYER\s+(\S+)\s*;", line)
+        if m:
+            lname = m.group(1)
+            cur_layer = lname if lname in obs_by_layer else None
+            continue
+        if cur_layer is not None:
+            rm = re.match(r"\s*RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*;", line)
+            if rm:
+                obs_by_layer[cur_layer].insert(dbox(*(float(v) for v in rm.groups()), dbu=dbu))
+
+    # 1. Open empty North Metal5 band (`x = 0..1110.0, y = 835.50..850.64`) over Metal4 PIN VDD/VSS
+    #    (`y = 837.64..841.64` and `844.64..848.64`) so Metal5 PDN straps drop Via4 onto Metal4 PG bars.
+    obs_by_layer["Metal5"] = (
+        obs_by_layer["Metal5"] - db.Region(dbox(0.000, 835.500, 1110.000, size_um[1], dbu=dbu))
+    ).merged()
+
+    # 2. Open empty East Metal4 band (`x = 1114.50..1131.20, y = 68.00..835.00`) under Metal5 PIN VDD/VSS
+    #    (`x = 1115.20..1120.20` and `1123.20..1128.20`) so Metal4 PDN straps drop Via4 onto Metal5 PG bars
+    #    in BOTH `N` and `E`/`W` (`R90`) macro orientations.
+    obs_by_layer["Metal4"] = (
+        obs_by_layer["Metal4"] - db.Region(dbox(1114.500, 68.000, size_um[0], 835.000, dbu=dbu))
+    ).merged()
+
+    obs_lines: list[str] = []
+    for mname in ("Metal1", "Metal2", "Metal3", "Metal4", "Metal5"):
+        obs_lines.extend(region_to_lef_rects(obs_by_layer[mname], mname, dbu=dbu))
+
     header = 'VERSION 5.7 ;\n  NOWIREEXTENSIONATPIN ON ;\n  DIVIDERCHAR "/" ;\n  BUSBITCHARS "[]" ;\n'
-    return header + body
+    return header + pre_obs + "\n  OBS\n" + "\n".join(obs_lines) + "\n  END\n" + post_obs
 
 
 def build_ctrl_spice(asbuilt_v: str, pdk_scl_spice: Path) -> str:
@@ -336,7 +322,7 @@ def build_ctrl_spice(asbuilt_v: str, pdk_scl_spice: Path) -> str:
     header_ports = ["VDD", "VSS", *mod.ports]
     lines = [
         "* SPDX-License-Identifier: Apache-2.0",
-        f"* Derived from {UPSTREAM_REPO}@{UPSTREAM_COMMIT} layout/variant-8x8/efuse_otp_ctrl.asbuilt.v",
+        f"* Derived from {UPSTREAM_REPO}@{UPSTREAM_COMMIT} layout/efuse_otp_ctrl.asbuilt.v",
         f".subckt efuse_otp_ctrl {' '.join(header_ports)}",
     ]
     pg_map = {"VDD": "VDD", "VNW": "VDD", "VPWR": "VDD", "VPB": "VDD", "VSS": "VSS", "VPW": "VSS", "VGND": "VSS", "VNB": "VSS"}
@@ -386,46 +372,45 @@ def main() -> None:
         for sub in ("gds", "lef", "lib", "spice", "vh"):
             (d / sub).mkdir(parents=True, exist_ok=True)
 
-    # --- 1. Stage efuse_otp_array (8x8 = 64 bits, 1131.200 x 321.440 um) ---
+    # --- 1. Stage efuse_otp_array (32x8 = 256 bits, 1131.200 x 850.640 um) ---
     arr_gds = arr_dir / "gds" / "efuse_otp_array.gds"
     stage_gds_with_prefix_and_bndry(
-        args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_array.gds",
+        args.upstream_dir / "layout/macro-32x8/efuse_otp_array.gds",
         arr_gds,
         "efuse_otp_array",
         ARRAY_SIZE_UM,
     )
     arr_lef = arr_dir / "lef" / "efuse_otp_array.lef"
     arr_lef.write_text(
-        normalize_lef(
-            (args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_array.lef").read_text(encoding="utf-8"),
-            "efuse_otp_array",
+        normalize_array_lef(
+            (args.upstream_dir / "layout/macro-32x8/efuse_otp_array.lef").read_text(encoding="utf-8"),
             ARRAY_SIZE_UM,
         ),
         encoding="utf-8",
     )
     arr_lib = arr_dir / "lib" / "efuse_otp_array.lib"
-    arr_lib.write_bytes((args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_array.lib").read_bytes())
+    arr_lib.write_bytes((args.upstream_dir / "layout/macro-32x8/efuse_otp_array.lib").read_bytes())
     arr_spice = arr_dir / "spice" / "efuse_otp_array.spice"
-    arr_spice.write_bytes((args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_array.spice").read_bytes())
+    arr_spice.write_bytes((args.upstream_dir / "layout/macro-32x8/efuse_otp_array.spice").read_bytes())
 
     arr_vh = arr_dir / "vh" / "efuse_otp_array.v"
     arr_vh.write_text(
         """// SPDX-License-Identifier: Apache-2.0
-// Blackbox Verilog macro model for `efuse_otp_array` (8 rows x 8 cols = 64 bits).
+// Blackbox Verilog macro model for `efuse_otp_array` (32 rows x 8 cols = 256 bits).
 `default_nettype none
 (* blackbox *)
 module efuse_otp_array (
 `ifdef USE_POWER_PINS
-    inout  wire       VDD,
-    inout  wire       VSS,
+    inout  wire        VDD,
+    inout  wire        VSS,
 `endif
-    inout  wire       VPROG,
-    input  wire [7:0] row_sel,
-    input  wire [7:0] col_sel,
-    input  wire       prog_strobe,
-    input  wire       sense_en,
-    input  wire       clk,
-    output wire       sense_out
+    inout  wire        VPROG,
+    input  wire [31:0] row_sel,
+    input  wire [7:0]  col_sel,
+    input  wire        prog_strobe,
+    input  wire        sense_en,
+    input  wire        clk,
+    output wire        sense_out
 );
 endmodule
 `default_nettype wire
@@ -438,15 +423,15 @@ endmodule
         """// SPDX-License-Identifier: Apache-2.0
 (* blackbox *)
 module efuse_otp_array (
-    inout  wire       VDD,
-    inout  wire       VPROG,
-    inout  wire       VSS,
-    input  wire [7:0] row_sel,
-    input  wire [7:0] col_sel,
-    input  wire       prog_strobe,
-    input  wire       sense_en,
-    input  wire       clk,
-    output wire       sense_out
+    inout  wire        VDD,
+    inout  wire        VPROG,
+    inout  wire        VSS,
+    input  wire [31:0] row_sel,
+    input  wire [7:0]  col_sel,
+    input  wire        prog_strobe,
+    input  wire        sense_en,
+    input  wire        clk,
+    output wire        sense_out
 );
 endmodule
 """,
@@ -456,27 +441,44 @@ endmodule
     arr_behav = arr_dir / "vh" / "efuse_otp_array_behav.v"
     arr_behav.write_text(
         """// SPDX-License-Identifier: Apache-2.0
-// Behavioral 8x8 (64-bit) eFuse OTP array model for RTL simulation (`cocotb`).
+// Behavioral 32x8 (256-bit) eFuse OTP array model for RTL simulation (`cocotb`).
 // Models irreversible poly-fuse blow (`0 -> 1`) when `prog_strobe` is held high
-// for >= 80 consecutive `clk` cycles with valid one-hot `row_sel[7:0]` and `col_sel[7:0]`,
+// for >= 80 consecutive `clk` cycles with valid one-hot `row_sel[31:0]` and `col_sel[7:0]`,
 // and clocked sense-amplifier readout (`sense_out`) when `sense_en` is high.
 `default_nettype none
 
 module efuse_otp_array (
 `ifdef USE_POWER_PINS
-    inout  wire       VDD,
-    inout  wire       VSS,
+    inout  wire        VDD,
+    inout  wire        VSS,
 `endif
-    inout  wire       VPROG,
-    input  wire [7:0] row_sel,
-    input  wire [7:0] col_sel,
-    input  wire       prog_strobe,
-    input  wire       sense_en,
-    input  wire       clk,
-    output reg        sense_out
+    inout  wire        VPROG,
+    input  wire [31:0] row_sel,
+    input  wire [7:0]  col_sel,
+    input  wire        prog_strobe,
+    input  wire        sense_en,
+    input  wire        clk,
+    output reg         sense_out
 );
-    reg [63:0] blown = 64'd0;
-    integer    prog_cycles = 0;
+    reg [255:0] blown = 256'd0;
+    integer     prog_cycles = 0;
+
+    function automatic [5:0] onehot32_idx(input [31:0] v);
+        integer k;
+        integer cnt;
+        reg [5:0] hit;
+        begin
+            cnt = 0;
+            hit = 6'd0;
+            for (k = 0; k < 32; k = k + 1) begin
+                if (v[k]) begin
+                    cnt = cnt + 1;
+                    hit = k[5:0];
+                end
+            end
+            onehot32_idx = (cnt == 1) ? hit : 6'h3F;
+        end
+    endfunction
 
     function automatic [3:0] onehot8_idx(input [7:0] v);
         begin
@@ -494,10 +496,10 @@ module efuse_otp_array (
         end
     endfunction
 
-    wire [3:0] r_idx = onehot8_idx(row_sel);
+    wire [5:0] r_idx = onehot32_idx(row_sel);
     wire [3:0] c_idx = onehot8_idx(col_sel);
-    wire       sel_valid = (r_idx < 4'd8) && (c_idx < 4'd8);
-    wire [5:0] bit_idx = {r_idx[2:0], c_idx[2:0]};
+    wire       sel_valid = (r_idx < 6'd32) && (c_idx < 4'd8);
+    wire [7:0] bit_idx = {r_idx[4:0], c_idx[2:0]};
 
     always @(posedge clk) begin
         if (prog_strobe && sel_valid) begin
@@ -528,21 +530,21 @@ endmodule
     }
     arr_prov = {
         "macro": "efuse_otp_array",
-        "variant": "variant-8x8",
-        "rows": 8,
+        "variant": "macro-32x8",
+        "rows": 32,
         "cols": 8,
-        "bits": 64,
+        "bits": 256,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
         "upstream_pr": 554,
         "upstream_inputs": {
             k: UPSTREAM_SHA256[k]
             for k in (
-                "layout/variant-8x8/macro/efuse_otp_array.gds",
-                "layout/variant-8x8/macro/efuse_otp_array.lef",
-                "layout/variant-8x8/macro/efuse_otp_array.lib",
-                "layout/variant-8x8/macro/efuse_otp_array.v",
-                "layout/variant-8x8/macro/efuse_otp_array.spice",
+                "layout/macro-32x8/efuse_otp_array.gds",
+                "layout/macro-32x8/efuse_otp_array.lef",
+                "layout/macro-32x8/efuse_otp_array.lib",
+                "layout/macro-32x8/efuse_otp_array.v",
+                "layout/macro-32x8/efuse_otp_array.spice",
             )
         },
         "size_um": list(ARRAY_SIZE_UM),
@@ -552,40 +554,40 @@ endmodule
     }
     (arr_dir / "provenance.json").write_text(json.dumps(arr_prov, indent=2) + "\n", encoding="utf-8")
 
-    # --- 2. Stage efuse_otp_ctrl (ROWS=8, COLS=8, AW=6, 139.400 x 139.400 um) ---
+    # --- 2. Stage efuse_otp_ctrl (ROWS=32, COLS=8, AW=8, 165.355 x 165.355 um) ---
     ctrl_gds = ctrl_dir / "gds" / "efuse_otp_ctrl.gds"
     ctrl_lef = ctrl_dir / "lef" / "efuse_otp_ctrl.lef"
     stage_ctrl_gds_and_lef(
-        args.upstream_dir / "layout/variant-8x8/efuse_otp_ctrl.gds",
-        (args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_ctrl.lef").read_text(encoding="utf-8"),
+        args.upstream_dir / "layout/efuse_otp_ctrl.gds",
+        (args.upstream_dir / "layout/macro-32x8/efuse_otp_ctrl.lef").read_text(encoding="utf-8"),
         ctrl_gds,
         ctrl_lef,
     )
     ctrl_lib = ctrl_dir / "lib" / "efuse_otp_ctrl.lib"
-    ctrl_lib.write_bytes((args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_ctrl.lib").read_bytes())
+    ctrl_lib.write_bytes((args.upstream_dir / "layout/macro-32x8/efuse_otp_ctrl.lib").read_bytes())
 
     ctrl_vh = ctrl_dir / "vh" / "efuse_otp_ctrl.v"
-    ctrl_vh.write_bytes((args.upstream_dir / "layout/variant-8x8/macro/efuse_otp_ctrl.v").read_bytes())
+    ctrl_vh.write_bytes((args.upstream_dir / "layout/macro-32x8/efuse_otp_ctrl.v").read_bytes())
 
     ctrl_pp = ctrl_dir / "vh" / "efuse_otp_ctrl__pp.v"
     ctrl_pp.write_text(
         """// SPDX-License-Identifier: Apache-2.0
 (* blackbox *)
 module efuse_otp_ctrl (
-    inout  wire       VDD,
-    inout  wire       VSS,
-    input  wire       clk,
-    input  wire       rst,
-    input  wire [5:0] addr,
-    input  wire       prog_en,
-    input  wire       rd_en,
-    input  wire       sense_in,
-    output wire       prog_strobe,
-    output wire [7:0] row_sel,
-    output wire [7:0] col_sel,
-    output wire       sense_en,
-    output wire       dout,
-    output wire       busy
+    inout  wire        VDD,
+    inout  wire        VSS,
+    input  wire        clk,
+    input  wire        rst,
+    input  wire [7:0]  addr,
+    input  wire        prog_en,
+    input  wire        rd_en,
+    input  wire        sense_in,
+    output wire        prog_strobe,
+    output wire [31:0] row_sel,
+    output wire [7:0]  col_sel,
+    output wire        sense_en,
+    output wire        dout,
+    output wire        busy
 );
 endmodule
 """,
@@ -593,22 +595,18 @@ endmodule
     )
 
     raw_ctrl_rtl = (args.upstream_dir / "rtl/efuse_otp_ctrl.v").read_text(encoding="utf-8")
-    ctrl_rtl_8x8 = (
-        raw_ctrl_rtl.replace("parameter ROWS          = 32,", "parameter ROWS          = 8,")
-        .replace("parameter AW            = 8,", "parameter AW            = 6,")
-    )
     ctrl_behav = ctrl_dir / "vh" / "efuse_otp_ctrl_behav.v"
     ctrl_behav.write_text(
         f"// SPDX-License-Identifier: Apache-2.0\n"
-        f"// Upstream: {UPSTREAM_REPO}@{UPSTREAM_COMMIT} rtl/efuse_otp_ctrl.v (ROWS=8, COLS=8, AW=6)\n"
-        + ctrl_rtl_8x8,
+        f"// Upstream: {UPSTREAM_REPO}@{UPSTREAM_COMMIT} rtl/efuse_otp_ctrl.v (ROWS=32, COLS=8, AW=8)\n"
+        + raw_ctrl_rtl,
         encoding="utf-8",
     )
 
     ctrl_spice = ctrl_dir / "spice" / "efuse_otp_ctrl.spice"
     ctrl_spice.write_text(
         build_ctrl_spice(
-            (args.upstream_dir / "layout/variant-8x8/efuse_otp_ctrl.asbuilt.v").read_text(encoding="utf-8"),
+            (args.upstream_dir / "layout/efuse_otp_ctrl.asbuilt.v").read_text(encoding="utf-8"),
             args.pdk_scl_spice,
         ),
         encoding="utf-8",
@@ -620,21 +618,21 @@ endmodule
     }
     ctrl_prov = {
         "macro": "efuse_otp_ctrl",
-        "variant": "variant-8x8",
-        "rows": 8,
+        "variant": "macro-32x8",
+        "rows": 32,
         "cols": 8,
-        "address_width": 6,
+        "address_width": 8,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
         "upstream_pr": 554,
         "upstream_inputs": {
             k: UPSTREAM_SHA256[k]
             for k in (
-                "layout/variant-8x8/efuse_otp_ctrl.gds",
-                "layout/variant-8x8/efuse_otp_ctrl.asbuilt.v",
-                "layout/variant-8x8/macro/efuse_otp_ctrl.lef",
-                "layout/variant-8x8/macro/efuse_otp_ctrl.lib",
-                "layout/variant-8x8/macro/efuse_otp_ctrl.v",
+                "layout/efuse_otp_ctrl.gds",
+                "layout/efuse_otp_ctrl.asbuilt.v",
+                "layout/macro-32x8/efuse_otp_ctrl.lef",
+                "layout/macro-32x8/efuse_otp_ctrl.lib",
+                "layout/macro-32x8/efuse_otp_ctrl.v",
                 "rtl/efuse_otp_ctrl.v",
             )
         },

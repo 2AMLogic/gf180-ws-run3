@@ -44,7 +44,7 @@ if { [llength $cbcm_phi1_drv] == 1 } {
     lappend async_clk_groups -group [get_clocks cbcm_phi1_clk]
 }
 
-set cryo_ro_drv [get_pins -quiet {i_chip_core.i_cryo_char/RO_OUT i_chip_core/i_cryo_char/RO_OUT *i_cryo_char/RO_OUT}]
+set cryo_ro_drv [get_pins -quiet {i_chip_core.i_yield_char/RO_OUT i_chip_core/i_yield_char/RO_OUT *i_yield_char/RO_OUT i_chip_core.i_cryo_char/RO_OUT i_chip_core/i_cryo_char/RO_OUT *i_cryo_char/RO_OUT}]
 if { [llength $cryo_ro_drv] == 1 } {
     puts "\[INFO] Defining on-die oscillator clock cryo_ro_div_clk…"
     create_clock $cryo_ro_drv -name cryo_ro_div_clk -period 100.0

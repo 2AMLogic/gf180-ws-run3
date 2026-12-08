@@ -139,38 +139,39 @@ module cryo_char_block (
 endmodule
 
 module efuse_otp_ctrl (
-    input  wire       clk,
-    input  wire       rst,
-    input  wire [5:0] addr,
-    input  wire       prog_en,
-    input  wire       rd_en,
-    input  wire       sense_in,
-    output wire       prog_strobe,
-    output wire [7:0] row_sel,
-    output wire [7:0] col_sel,
-    output wire       sense_en,
-    output wire       dout,
-    output wire       busy
+    input  wire        clk,
+    input  wire        rst,
+    input  wire [7:0]  addr,
+    input  wire        prog_en,
+    input  wire        rd_en,
+    input  wire        sense_in,
+    output wire        prog_strobe,
+    output wire [31:0] row_sel,
+    output wire [7:0]  col_sel,
+    output wire        sense_en,
+    output wire        dout,
+    output wire        busy
 );
     logic prog_q, sense_q, dout_q;
-    logic [7:0] row_q, col_q;
+    logic [31:0] row_q;
+    logic [7:0]  col_q;
     always_ff @(posedge clk) begin
         if (rst) begin
             prog_q  <= 1'b0;
             sense_q <= 1'b0;
             dout_q  <= 1'b0;
-            row_q   <= 8'h00;
+            row_q   <= 32'h0000_0000;
             col_q   <= 8'h00;
         end else begin
             prog_q  <= prog_en & ~rd_en;
             sense_q <= rd_en;
             dout_q  <= sense_in;
-            row_q   <= (8'h01 << addr[5:3]);
+            row_q   <= (32'h0000_0001 << addr[7:3]);
             col_q   <= (8'h01 << addr[2:0]);
         end
     end
     assign prog_strobe = prog_q  & ~rst;
-    assign row_sel     = row_q   & {8{~rst}};
+    assign row_sel     = row_q   & {32{~rst}};
     assign col_sel     = col_q   & {8{~rst}};
     assign sense_en    = sense_q & ~rst;
     assign dout        = dout_q;
@@ -178,13 +179,13 @@ module efuse_otp_ctrl (
 endmodule
 
 module efuse_otp_array (
-    input  wire       VPROG,
-    input  wire       clk,
-    input  wire       sense_en,
-    input  wire       prog_strobe,
-    input  wire [7:0] row_sel,
-    input  wire [7:0] col_sel,
-    output wire       sense_out
+    input  wire        VPROG,
+    input  wire        clk,
+    input  wire        sense_en,
+    input  wire        prog_strobe,
+    input  wire [31:0] row_sel,
+    input  wire [7:0]  col_sel,
+    output wire        sense_out
 );
     assign sense_out = sense_en & row_sel[0] & col_sel[0];
 endmodule

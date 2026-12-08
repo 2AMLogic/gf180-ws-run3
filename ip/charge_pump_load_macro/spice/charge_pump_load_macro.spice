@@ -1,0 +1,61 @@
+* SPDX-License-Identifier: Apache-2.0
+* Deep Foundry gf180mcu.lvs transistor/resistor/diode netlist for `charge_pump_load_macro`
+.subckt charge_pump_load_macro VDD VSS PUMP_OUT load_sel[0] load_sel[1] load_sel[2] load_sel[3] load_sel[4] load_sel[5]
+Msw_0_f0 cas_mid_0 load_sel[0] VSS VSS nfet_06v0 W=5u L=0.7u
+Msw_0_f1 cas_mid_0 load_sel[0] VSS VSS nfet_06v0 W=5u L=0.7u
+Mcas_0_f0 leg_bot_0 VDD cas_mid_0 VSS nfet_06v0 W=5u L=0.7u
+Mcas_0_f1 leg_bot_0 VDD cas_mid_0 VSS nfet_06v0 W=5u L=0.7u
+Msw_1_f0 cas_mid_1 load_sel[1] VSS VSS nfet_06v0 W=5u L=0.7u
+Msw_1_f1 cas_mid_1 load_sel[1] VSS VSS nfet_06v0 W=5u L=0.7u
+Mcas_1_f0 leg_bot_1 VDD cas_mid_1 VSS nfet_06v0 W=5u L=0.7u
+Mcas_1_f1 leg_bot_1 VDD cas_mid_1 VSS nfet_06v0 W=5u L=0.7u
+Msw_2_f0 cas_mid_2 load_sel[2] VSS VSS nfet_06v0 W=5u L=0.7u
+Msw_2_f1 cas_mid_2 load_sel[2] VSS VSS nfet_06v0 W=5u L=0.7u
+Mcas_2_f0 leg_bot_2 VDD cas_mid_2 VSS nfet_06v0 W=5u L=0.7u
+Mcas_2_f1 leg_bot_2 VDD cas_mid_2 VSS nfet_06v0 W=5u L=0.7u
+Msw_3_f0 cas_mid_3 load_sel[3] VSS VSS nfet_06v0 W=5u L=0.7u
+Msw_3_f1 cas_mid_3 load_sel[3] VSS VSS nfet_06v0 W=5u L=0.7u
+Mcas_3_f0 leg_bot_3 VDD cas_mid_3 VSS nfet_06v0 W=5u L=0.7u
+Mcas_3_f1 leg_bot_3 VDD cas_mid_3 VSS nfet_06v0 W=5u L=0.7u
+Msw_4_f0 cas_mid_4 load_sel[4] VSS VSS nfet_06v0 W=5u L=0.7u
+Msw_4_f1 cas_mid_4 load_sel[4] VSS VSS nfet_06v0 W=5u L=0.7u
+Mcas_4_f0 leg_bot_4 VDD cas_mid_4 VSS nfet_06v0 W=5u L=0.7u
+Mcas_4_f1 leg_bot_4 VDD cas_mid_4 VSS nfet_06v0 W=5u L=0.7u
+Msw_5_f0 cas_mid_5 load_sel[5] VSS VSS nfet_06v0 W=5u L=0.7u
+Msw_5_f1 cas_mid_5 load_sel[5] VSS VSS nfet_06v0 W=5u L=0.7u
+Mcas_5_f0 leg_bot_5 VDD cas_mid_5 VSS nfet_06v0 W=5u L=0.7u
+Mcas_5_f1 leg_bot_5 VDD cas_mid_5 VSS nfet_06v0 W=5u L=0.7u
+Rleg0_s0 leg_bot_0 leg0_m1 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s1 leg0_m1 leg0_m2 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s2 leg0_m2 leg0_m3 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s3 leg0_m3 leg0_m4 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s4 leg0_m4 leg0_m5 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s5 leg0_m5 leg0_m6 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s6 leg0_m6 leg0_m7 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s7 leg0_m7 leg0_m8 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s8 leg0_m8 leg0_m9 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s9 leg0_m9 leg0_m10 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s10 leg0_m10 leg0_m11 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s11 leg0_m11 leg0_m12 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s12 leg0_m12 leg0_m13 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s13 leg0_m13 leg0_m14 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s14 leg0_m14 leg0_m15 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg0_s15 leg0_m15 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s0 leg_bot_1 leg1_m1 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s1 leg1_m1 leg1_m2 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s2 leg1_m2 leg1_m3 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s3 leg1_m3 leg1_m4 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s4 leg1_m4 leg1_m5 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s5 leg1_m5 leg1_m6 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s6 leg1_m6 leg1_m7 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg1_s7 leg1_m7 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg2_s0 leg_bot_2 leg2_m1 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg2_s1 leg2_m1 leg2_m2 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg2_s2 leg2_m2 leg2_m3 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg2_s3 leg2_m3 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg3_s0 leg_bot_3 leg3_m1 VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg3_s1 leg3_m1 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg4_s0 leg_bot_4 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg5_p0 leg_bot_5 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+Rleg5_p1 leg_bot_5 PUMP_OUT VSS ppolyf_u_1k_6p0 W=1u L=30u
+.ends

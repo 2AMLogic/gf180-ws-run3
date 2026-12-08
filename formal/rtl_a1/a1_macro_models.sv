@@ -67,38 +67,39 @@ module antifuse_macro (
 endmodule
 
 module efuse_otp_ctrl (
-    input  wire       clk,
-    input  wire       rst,
-    input  wire [5:0] addr,
-    input  wire       prog_en,
-    input  wire       rd_en,
-    input  wire       sense_in,
-    output wire       prog_strobe,
-    output wire [7:0] row_sel,
-    output wire [7:0] col_sel,
-    output wire       sense_en,
-    output wire       dout,
-    output wire       busy
+    input  wire        clk,
+    input  wire        rst,
+    input  wire [7:0]  addr,
+    input  wire        prog_en,
+    input  wire        rd_en,
+    input  wire        sense_in,
+    output wire        prog_strobe,
+    output wire [31:0] row_sel,
+    output wire [7:0]  col_sel,
+    output wire        sense_en,
+    output wire        dout,
+    output wire        busy
 );
     logic prog_q, sense_q, dout_q;
-    logic [7:0] row_q, col_q;
+    logic [31:0] row_q;
+    logic [7:0]  col_q;
     always_ff @(posedge clk) begin
         if (rst) begin
             prog_q  <= 1'b0;
             sense_q <= 1'b0;
             dout_q  <= 1'b0;
-            row_q   <= 8'h00;
+            row_q   <= 32'h0000_0000;
             col_q   <= 8'h00;
         end else begin
             prog_q  <= prog_en & ~rd_en;
             sense_q <= rd_en;
             dout_q  <= sense_in;
-            row_q   <= (8'h01 << addr[5:3]);
+            row_q   <= (32'h0000_0001 << addr[7:3]);
             col_q   <= (8'h01 << addr[2:0]);
         end
     end
     assign prog_strobe = prog_q  & ~rst;
-    assign row_sel     = row_q   & {8{~rst}};
+    assign row_sel     = row_q   & {32{~rst}};
     assign col_sel     = col_q   & {8{~rst}};
     assign sense_en    = sense_q & ~rst;
     assign dout        = dout_q;
@@ -106,13 +107,13 @@ module efuse_otp_ctrl (
 endmodule
 
 module efuse_otp_array (
-    input  wire       VPROG,
-    input  wire       clk,
-    input  wire       sense_en,
-    input  wire       prog_strobe,
-    input  wire [7:0] row_sel,
-    input  wire [7:0] col_sel,
-    output wire       sense_out
+    input  wire        VPROG,
+    input  wire        clk,
+    input  wire        sense_en,
+    input  wire        prog_strobe,
+    input  wire [31:0] row_sel,
+    input  wire [7:0]  col_sel,
+    output wire        sense_out
 );
     assign sense_out = sense_en & row_sel[0] & col_sel[0];
 endmodule
@@ -123,6 +124,13 @@ module charge_pump_5v_compact_macro (
     output wire pgood
 );
     assign pgood = en;
+endmodule
+
+module charge_pump_load_macro (
+    input  wire       PUMP_OUT,
+    input  wire [5:0] load_sel
+);
+    wire _unused = &{1'b0, PUMP_OUT, load_sel};
 endmodule
 
 module rf_char_block (
@@ -155,6 +163,23 @@ module rf_char_block (
     assign ro6v0_out  = ro6v0_en & cbcm_phi2;
     assign ro3v3_out  = ro3v3_en & cbcm_phi1;
     assign rf_osc_out = meas_en & ~dut_sel[7] & (dut_sel[0] ^ cal_en);
+endmodule
+
+module yield_mismatch_char_block (
+    input  wire       CLK,
+    input  wire       RST_N,
+    input  wire [9:0] ADDR,
+    input  wire       MEAS_EN,
+    input  wire       RO_EN,
+    input  wire       RO_READ,
+    input  wire [3:0] PDN_LOAD_EN,
+    output wire       RO_OUT,
+    output wire       READY,
+    input  wire       S1, F1, F2, S2, F3, S3, F4, S4, GUARD
+);
+    wire _unused = &{1'b0, CLK, PDN_LOAD_EN, S1, F1, F2, S2, F3, S3, F4, S4, GUARD};
+    assign RO_OUT = RO_EN & RO_READ & ADDR[0];
+    assign READY  = RST_N & (MEAS_EN | RO_EN | RO_READ) & (ADDR != 10'd0);
 endmodule
 
 module cryo_char_block (

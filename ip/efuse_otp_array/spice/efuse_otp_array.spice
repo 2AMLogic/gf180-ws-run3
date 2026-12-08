@@ -1,5 +1,5 @@
-* efuse_otp_array.spice — Hierarchical CDL/LVS reference netlist (8 x 8 = 64 bits)
-* Derived deterministically from efuse_otp_array.spice (sha256: 741b8d00c3f80cfffa3738823aeb6dc9f6e3236a0736fb0bd361cf3fb025b84c)
+* efuse_otp_array.spice — Hierarchical CDL/LVS reference netlist (32 x 8 = 256 bits)
+* Derived deterministically from efuse_otp_array.spice (sha256: 48eb3a59f93d6fecd7b1bc5b5c0d471244785b8cbdd0e5ba3dd0f219bea82d52)
 
 .subckt efuse_ls in out vdd33 vprog vss
 Mpi inb in vdd33 vdd33 pfet_03v3 L=0.28u W=2u
@@ -83,7 +83,31 @@ Mnba qb cp vss vss nfet_03v3 L=0.28u W=1u
 Mnbb qb sense_out vss vss nfet_03v3 L=0.28u W=1u
 .ends
 
-.subckt efuse_otp_array row_sel[7] row_sel[6] row_sel[5] row_sel[4] row_sel[3] row_sel[2] row_sel[1] row_sel[0] col_sel[7] col_sel[6] col_sel[5] col_sel[4] col_sel[3] col_sel[2] col_sel[1] col_sel[0] prog_strobe sense_en clk sense_out VDD VPROG VSS
+.subckt efuse_otp_array row_sel[31] row_sel[30] row_sel[29] row_sel[28] row_sel[27] row_sel[26] row_sel[25] row_sel[24] row_sel[23] row_sel[22] row_sel[21] row_sel[20] row_sel[19] row_sel[18] row_sel[17] row_sel[16] row_sel[15] row_sel[14] row_sel[13] row_sel[12] row_sel[11] row_sel[10] row_sel[9] row_sel[8] row_sel[7] row_sel[6] row_sel[5] row_sel[4] row_sel[3] row_sel[2] row_sel[1] row_sel[0] col_sel[7] col_sel[6] col_sel[5] col_sel[4] col_sel[3] col_sel[2] col_sel[1] col_sel[0] prog_strobe sense_en clk sense_out VDD VPROG VSS
+Xrd[31] row_sel[31] wl[31] VDD VPROG VSS efuse_rowdrv
+Xrd[30] row_sel[30] wl[30] VDD VPROG VSS efuse_rowdrv
+Xrd[29] row_sel[29] wl[29] VDD VPROG VSS efuse_rowdrv
+Xrd[28] row_sel[28] wl[28] VDD VPROG VSS efuse_rowdrv
+Xrd[27] row_sel[27] wl[27] VDD VPROG VSS efuse_rowdrv
+Xrd[26] row_sel[26] wl[26] VDD VPROG VSS efuse_rowdrv
+Xrd[25] row_sel[25] wl[25] VDD VPROG VSS efuse_rowdrv
+Xrd[24] row_sel[24] wl[24] VDD VPROG VSS efuse_rowdrv
+Xrd[23] row_sel[23] wl[23] VDD VPROG VSS efuse_rowdrv
+Xrd[22] row_sel[22] wl[22] VDD VPROG VSS efuse_rowdrv
+Xrd[21] row_sel[21] wl[21] VDD VPROG VSS efuse_rowdrv
+Xrd[20] row_sel[20] wl[20] VDD VPROG VSS efuse_rowdrv
+Xrd[19] row_sel[19] wl[19] VDD VPROG VSS efuse_rowdrv
+Xrd[18] row_sel[18] wl[18] VDD VPROG VSS efuse_rowdrv
+Xrd[17] row_sel[17] wl[17] VDD VPROG VSS efuse_rowdrv
+Xrd[16] row_sel[16] wl[16] VDD VPROG VSS efuse_rowdrv
+Xrd[15] row_sel[15] wl[15] VDD VPROG VSS efuse_rowdrv
+Xrd[14] row_sel[14] wl[14] VDD VPROG VSS efuse_rowdrv
+Xrd[13] row_sel[13] wl[13] VDD VPROG VSS efuse_rowdrv
+Xrd[12] row_sel[12] wl[12] VDD VPROG VSS efuse_rowdrv
+Xrd[11] row_sel[11] wl[11] VDD VPROG VSS efuse_rowdrv
+Xrd[10] row_sel[10] wl[10] VDD VPROG VSS efuse_rowdrv
+Xrd[9] row_sel[9] wl[9] VDD VPROG VSS efuse_rowdrv
+Xrd[8] row_sel[8] wl[8] VDD VPROG VSS efuse_rowdrv
 Xrd[7] row_sel[7] wl[7] VDD VPROG VSS efuse_rowdrv
 Xrd[6] row_sel[6] wl[6] VDD VPROG VSS efuse_rowdrv
 Xrd[5] row_sel[5] wl[5] VDD VPROG VSS efuse_rowdrv
@@ -100,6 +124,30 @@ Xcd[3] col_sel[3] prog_strobe sense_en bl[3] sbl VDD VPROG VSS efuse_coldrv
 Xcd[2] col_sel[2] prog_strobe sense_en bl[2] sbl VDD VPROG VSS efuse_coldrv
 Xcd[1] col_sel[1] prog_strobe sense_en bl[1] sbl VDD VPROG VSS efuse_coldrv
 Xcd[0] col_sel[0] prog_strobe sense_en bl[0] sbl VDD VPROG VSS efuse_coldrv
+Xarr[31] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[31] VSS efuse_row
+Xarr[30] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[30] VSS efuse_row
+Xarr[29] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[29] VSS efuse_row
+Xarr[28] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[28] VSS efuse_row
+Xarr[27] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[27] VSS efuse_row
+Xarr[26] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[26] VSS efuse_row
+Xarr[25] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[25] VSS efuse_row
+Xarr[24] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[24] VSS efuse_row
+Xarr[23] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[23] VSS efuse_row
+Xarr[22] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[22] VSS efuse_row
+Xarr[21] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[21] VSS efuse_row
+Xarr[20] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[20] VSS efuse_row
+Xarr[19] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[19] VSS efuse_row
+Xarr[18] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[18] VSS efuse_row
+Xarr[17] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[17] VSS efuse_row
+Xarr[16] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[16] VSS efuse_row
+Xarr[15] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[15] VSS efuse_row
+Xarr[14] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[14] VSS efuse_row
+Xarr[13] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[13] VSS efuse_row
+Xarr[12] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[12] VSS efuse_row
+Xarr[11] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[11] VSS efuse_row
+Xarr[10] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[10] VSS efuse_row
+Xarr[9] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[9] VSS efuse_row
+Xarr[8] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[8] VSS efuse_row
 Xarr[7] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[7] VSS efuse_row
 Xarr[6] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[6] VSS efuse_row
 Xarr[5] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[5] VSS efuse_row

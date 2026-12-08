@@ -362,8 +362,8 @@ class BareHvPadMacroAndConfigTest(unittest.TestCase):
 class EfuseOtp2x2MacroAndBridgeTest(unittest.TestCase):
     def test_efuse_ctrl_and_array_views_provenance_and_subcell_prefixing(self):
         for macro, expected_size in (
-            ("efuse_otp_ctrl", "SIZE 139.400 BY 139.400 ;"),
-            ("efuse_otp_array", "SIZE 1131.200 BY 321.440 ;"),
+            ("efuse_otp_ctrl", "SIZE 165.355 BY 165.355 ;"),
+            ("efuse_otp_array", "SIZE 1131.200 BY 850.640 ;"),
         ):
             mdir = REPO_ROOT / "ip" / macro
             prov_path = mdir / "provenance.json"
@@ -485,10 +485,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
-        self.assertEqual(prov["upstream_commit"], "0e4ad0fe10452f06cb96d6364e525239324aea8d")
+        self.assertEqual(prov["upstream_commit"], "3153deefbbc8ccbfdb2ff10ca4f3034c82854700")
         self.assertEqual(
-            prov["upstream_inputs"]["layout/rf_char_mvp/build/rf_char_block.gds"],
-            "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
+            prov["upstream_inputs"]["layout/rf_char_mvp/build_slot_b/rf_char_block.gds"],
+            "b9bcb1cfcac6844ca4eacebc48af48fd1569b7b84321b654e5ef5f1b4f959ae9",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
@@ -509,7 +509,7 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         lef_text = (mdir / "lef" / "rf_char_block.lef").read_text(encoding="utf-8")
         self.assertIn("MACRO rf_char_block", lef_text)
         self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
-        self.assertIn("SIZE 1400.000 BY 2200.000 ;", lef_text)
+        self.assertIn("SIZE 1500.000 BY 2800.000 ;", lef_text)
         self.assertNotIn("POLYGON", lef_text)
         for pin in ("meas_en", "cal_en", "rf_osc_out", "dut_sel[0]", "dut_sel[7]", "ro3v3_out", "ro6v0_out"):
             self.assertIn(f"  PIN {pin}\n", lef_text)
@@ -649,7 +649,7 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
             self.assertEqual(actual, expected_sha, f"Digest mismatch for cryo_char_block/{rel_path}")
 
         gds_files = sorted((REPO_ROOT / "ip").glob("*/gds/*.gds"))
-        self.assertGreaterEqual(len(gds_files), 17)
+        self.assertGreaterEqual(len(gds_files), 19)
         for gds_path in gds_files:
             lef_path = gds_path.parents[1] / "lef" / f"{gds_path.stem}.lef"
             self.assertTrue(lef_path.is_file(), f"Missing companion LEF for {gds_path}")
@@ -665,6 +665,63 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
             self.assertAlmostEqual(bbox[1], 0.0, places=3, msg=gds_path.stem)
             self.assertAlmostEqual(bbox[2], ew, places=3, msg=gds_path.stem)
             self.assertAlmostEqual(bbox[3], eh, places=3, msg=gds_path.stem)
+
+    def test_slot_b_yield_mismatch_and_charge_pump_load_macros_and_floorplan_geometry(self):
+        for macro, exp_size in (
+            ("yield_mismatch_char_block", "SIZE 3048.000 BY 1300.000 ;"),
+            ("charge_pump_load_macro", "SIZE 180.320 BY 180.320 ;"),
+        ):
+            mdir = REPO_ROOT / "ip" / macro
+            prov = json.loads((mdir / "provenance.json").read_text(encoding="utf-8"))
+            self.assertEqual(prov["macro"], macro)
+            for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
+                fpath = mdir / rel_path
+                self.assertTrue(fpath.is_file(), f"Missing {macro} view: {fpath}")
+                self.assertEqual(hashlib.sha256(fpath.read_bytes()).hexdigest(), expected_sha)
+
+            structs = parse_gds_struct_names((mdir / "gds" / f"{macro}.gds").read_bytes())
+            self.assertIn(macro, structs)
+            for sname in structs:
+                if sname != macro:
+                    self.assertTrue(sname.startswith(f"{macro}__"), f"Unprefixed subcell {sname!r} in {macro}")
+
+            lef_text = (mdir / "lef" / f"{macro}.lef").read_text(encoding="utf-8")
+            self.assertIn(exp_size, lef_text)
+
+        # Verify North Kelvin pins on yield_mismatch_char_block have ZERO ANTENNA lines while South digital pins have ANTENNA lines
+        ym_lef = (REPO_ROOT / "ip" / "yield_mismatch_char_block" / "lef" / "yield_mismatch_char_block.lef").read_text(encoding="utf-8")
+        for kpin in ("F1", "S1", "F2", "S2", "F3", "S3", "F4", "S4", "GUARD"):
+            m_pin = re.search(rf"  PIN {re.escape(kpin)}\n.*?  END {re.escape(kpin)}", ym_lef, re.S)
+            self.assertIsNotNone(m_pin, kpin)
+            self.assertNotIn("ANTENNA", m_pin.group(0), f"North Kelvin pin {kpin} must not carry ANTENNA attributes")
+        for dpin in ("CLK", "RST_N", "MEAS_EN", "RO_EN", "RO_READ", "ADDR[0]", "ADDR[9]", "PDN_LOAD_EN[0]", "PDN_LOAD_EN[3]"):
+            m_pin = re.search(rf"  PIN {re.escape(dpin)}\n.*?  END {re.escape(dpin)}", ym_lef, re.S)
+            self.assertIsNotNone(m_pin, dpin)
+            self.assertIn("ANTENNA", m_pin.group(0), f"Digital input pin {dpin} must carry ANTENNA attributes")
+
+        # Verify 8-macro Slot B core placement has zero pairwise overlaps (including 1500 x 2800 West RF bay reservation)
+        core_x0, core_y0, core_x1, core_y1 = 442.40, 442.96, 3490.48, 4680.48
+        boxes = [
+            ("i_yield_char", 442.40, 3380.48, 442.40 + 3048.00, 3380.48 + 1300.00),
+            ("i_rf_char_slot_b_bay", 464.80, 482.16, 464.80 + 1500.00, 482.16 + 2800.00),
+            ("i_antifuse", 2564.80, 482.16, 2564.80 + 896.00, 482.16 + 1274.00),
+            ("i_charge_pump", 2024.52, 1845.15, 2024.52 + 558.43, 1845.15 + 978.12),
+            ("i_charge_pump_load", 2024.96, 2873.36, 2024.96 + 180.32, 2873.36 + 180.32),
+            ("i_efuse_array_E", 2610.16, 2050.16, 2610.16 + 850.64, 2050.16 + 1131.20),
+            ("i_efuse_ctrl", 2329.60, 3014.48, 2329.60 + 165.355, 3014.48 + 165.355),
+            ("i_current_adc_macro", 2024.96, 501.76, 2024.96 + 224.00, 501.76 + 196.00),
+        ]
+        for name, x0, y0, x1, y1 in boxes:
+            self.assertGreaterEqual(x0, core_x0 - 1e-6, name)
+            self.assertGreaterEqual(y0, core_y0 - 1e-6, name)
+            self.assertLessEqual(x1, core_x1 + 1e-6, name)
+            self.assertLessEqual(y1, core_y1 + 1e-6, name)
+        for i, (na, ax0, ay0, ax1, ay1) in enumerate(boxes):
+            for nb, bx0, by0, bx1, by1 in boxes[i + 1 :]:
+                # Require >= 20 um halo clearance between every pair of core macros!
+                sep_x = max(bx0 - ax1, ax0 - bx1)
+                sep_y = max(by0 - ay1, ay0 - by1)
+                self.assertGreaterEqual(max(sep_x, sep_y), 20.0, f"Insufficient clearance between {na} and {nb}")
 
 
 if __name__ == "__main__":

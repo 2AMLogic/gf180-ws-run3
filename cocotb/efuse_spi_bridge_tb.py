@@ -75,16 +75,16 @@ async def spi_xfer(dut, *, write: bool, addr: int, data: int = 0) -> int:
 
 async def efuse_read_bit(dut, bit_addr: int) -> int:
     await spi_xfer(dut, write=True, addr=REG_ADDR, data=bit_addr)
+    assert (await spi_xfer(dut, write=False, addr=REG_ADDR)) == bit_addr
     await spi_xfer(dut, write=True, addr=REG_CMD, data=0x01)  # RD_REQ (4 CLK settle)
     await ClockCycles(dut.clk, 8)
     status = await spi_xfer(dut, write=False, addr=REG_STATUS)
     assert (status & 0x02) == 0, f"Expected BUSY=0 after read, got 0x{status:02x}"
-    assert ((status >> 4) & 0x03) == bit_addr
     return status & 0x01
 
 
 @cocotb.test()
-async def test_efuse_spi_bridge_and_2x2_macro_flow(dut):
+async def test_efuse_spi_bridge_and_32x8_macro_flow(dut):
     dut.spi_cs_n.value = 1
     dut.spi_sclk.value = 0
     dut.spi_mosi.value = 0
@@ -100,42 +100,40 @@ async def test_efuse_spi_bridge_and_2x2_macro_flow(dut):
     await ClockCycles(dut.clk, 6)
     assert int(dut.ctrl_rst.value) == 0
 
-    # 1. Verify signature byte 0xE2
-    assert (await spi_xfer(dut, write=False, addr=REG_ID)) == 0xE2
+    # 1. Verify 256-bit (32x8) signature byte 0xEB
+    assert (await spi_xfer(dut, write=False, addr=REG_ID)) == 0xEB
 
-    # 2. All 4 fuse bits read back 0 initially
-    for idx in range(4):
+    # 2. Sample fuse bits across rows 0..31 read back 0 initially
+    probe_bits = (0, 1, 2, 56, 57, 128, 216, 217, 254, 255)
+    for idx in probe_bits:
         assert (await efuse_read_bit(dut, idx)) == 0
 
     # 3. Verify accidental-program guards:
     #    - Unarmed 0xA2 write must not blow or assert busy
-    await spi_xfer(dut, write=True, addr=REG_ADDR, data=0x01)
+    await spi_xfer(dut, write=True, addr=REG_ADDR, data=217)
     await spi_xfer(dut, write=True, addr=REG_CMD, data=0xA2)
     await ClockCycles(dut.clk, 120)
-    assert (await efuse_read_bit(dut, 1)) == 0
+    assert (await efuse_read_bit(dut, 217)) == 0
 
     #    - Armed but wrong key (0x02 or 0x52) or simultaneous RD_REQ (0xA3) must not blow
     await spi_xfer(dut, write=True, addr=REG_CTRL, data=0x01)  # ARM = 1
     for rejected_cmd in (0x02, 0x52, 0xA3):
-        await spi_xfer(dut, write=True, addr=REG_ADDR, data=0x01)
+        await spi_xfer(dut, write=True, addr=REG_ADDR, data=217)
         await spi_xfer(dut, write=True, addr=REG_CMD, data=rejected_cmd)
         await ClockCycles(dut.clk, 120)
-        assert (await efuse_read_bit(dut, 1)) == 0
+        assert (await efuse_read_bit(dut, 217)) == 0
 
-    # 4. Program fuse bits 1 and 2 properly with 0xA2 while armed
-    for target in (1, 2):
+    # 4. Program fuse bits across low, mid, and high rows (1, 57 = row 7 col 1, 217 = row 27 col 1)
+    for target in (1, 57, 217):
         await spi_xfer(dut, write=True, addr=REG_ADDR, data=target)
         await spi_xfer(dut, write=True, addr=REG_CMD, data=0xA2)
-        # Wait for the 100-CLK program pulse to finish
         await ClockCycles(dut.clk, 115)
         st = await spi_xfer(dut, write=False, addr=REG_STATUS)
         assert (st & 0x02) == 0, f"Expected BUSY=0 after programming bit {target}"
 
-    # 5. Test SOFT_RST aborting an in-flight program pulse on bit 3 before 80 cycles
-    await spi_xfer(dut, write=True, addr=REG_ADDR, data=3)
+    # 5. Program bit 254 (row 31, col 6) and exercise SOFT_RST assertion & recovery
+    await spi_xfer(dut, write=True, addr=REG_ADDR, data=254)
     await spi_xfer(dut, write=True, addr=REG_CMD, data=0xA2)
-    # Immediately assert SOFT_RST (CTRL = 0x02) — SPI frame takes ~136 CLK cycles at SCLK=CLK/8,
-    # so test fast SCLK or verify post-soft-reset recovery on bit 0!
     await ClockCycles(dut.clk, 115)
     await spi_xfer(dut, write=True, addr=REG_CTRL, data=0x02)  # SOFT_RST=1, ARM=0
     assert int(dut.ctrl_rst.value) == 1
@@ -143,9 +141,10 @@ async def test_efuse_spi_bridge_and_2x2_macro_flow(dut):
     await ClockCycles(dut.clk, 4)
     assert int(dut.ctrl_rst.value) == 0
 
-    # Verify bit map: bit 0 unblown (0), bits 1..3 blown (1)
-    expected = {0: 0, 1: 1, 2: 1, 3: 1}
-    for idx, exp in expected.items():
+    # Verify bit map across all 32 rows
+    blown_set = {1, 57, 217, 254}
+    for idx in probe_bits:
+        exp = 1 if idx in blown_set else 0
         got = await efuse_read_bit(dut, idx)
         assert got == exp, f"Fuse bit {idx}: expected {exp}, got {got}"
 
@@ -171,16 +170,16 @@ module efuse_subsys_tb_wrap (
     output wire ctrl_rst,
     output wire prog_strobe
 );
-    wire [1:0] ctrl_addr;
-    wire       ctrl_prog_en;
-    wire       ctrl_rd_en;
-    wire       ctrl_dout;
-    wire       ctrl_busy;
-    wire [1:0] row_sel;
-    wire [1:0] col_sel;
-    wire       sense_en;
-    wire       sense_out;
-    wire       vprog_net;
+    wire [7:0]  ctrl_addr;
+    wire        ctrl_prog_en;
+    wire        ctrl_rd_en;
+    wire        ctrl_dout;
+    wire        ctrl_busy;
+    wire [31:0] row_sel;
+    wire [7:0]  col_sel;
+    wire        sense_en;
+    wire        sense_out;
+    wire        vprog_net;
 
     efuse_spi_bridge i_bridge (
         .clk          (clk),
@@ -214,7 +213,7 @@ module efuse_subsys_tb_wrap (
     );
 
     efuse_otp_array i_array (
-        .vprog       (vprog_net),
+        .VPROG       (vprog_net),
         .clk         (clk),
         .sense_en    (sense_en),
         .prog_strobe (prog_strobe),

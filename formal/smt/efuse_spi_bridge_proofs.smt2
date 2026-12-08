@@ -47,7 +47,7 @@
   (not (|efuse_spi_bridge_n soft_rst_q| s1))
   (not (|efuse_spi_bridge_n ctrl_prog_en| s1))
   (not (|efuse_spi_bridge_n ctrl_rd_en| s1))
-  (= (|efuse_spi_bridge_n ctrl_addr| s1) #b000000)
+  (= (|efuse_spi_bridge_n ctrl_addr| s1) #x00)
   (not (|efuse_spi_bridge_n miso_oe| s1))
   (not (|efuse_spi_bridge_n miso_o| s1))
 )))
@@ -134,12 +134,12 @@
 (check-sat)
 (pop 1)
 
-; 7. Register readback map (`0x00` ADDR[5:0], `0x01` CMD==0x00, `0x02` CTRL, `0x03` STATUS, `0x04` ID==0xE8).
+; 7. Register readback map (`0x00` ADDR[7:0], `0x01` CMD==0x00, `0x02` CTRL, `0x03` STATUS, `0x04` ID==0xEB).
 (push 1)
 (define-fun ea () (_ BitVec 7) (|efuse_spi_bridge_n reg_addr| s0))
 (define-fun er () (_ BitVec 8) (|efuse_spi_bridge_n reg_rdata| s0))
 (assert (not (and
-  (=> (= ea #b0000000) (= er (concat #b00 (|efuse_spi_bridge_n addr_q| s0))))
+  (=> (= ea #b0000000) (= er (|efuse_spi_bridge_n addr_q| s0)))
   (=> (= ea #b0000001) (= er #x00))
   (=> (= ea #b0000010) (= er (concat #b000000
                                      (ite (|efuse_spi_bridge_n soft_rst_q| s0) #b1 #b0)
@@ -149,7 +149,7 @@
                                      (ite (|efuse_spi_bridge_n arm_q| s0) #b1 #b0)
                                      (ite (|efuse_spi_bridge_n ctrl_busy| s0) #b1 #b0)
                                      (ite (|efuse_spi_bridge_n ctrl_dout| s0) #b1 #b0))))
-  (=> (= ea #b0000100) (= er #xe8))
+  (=> (= ea #b0000100) (= er #xeb))
   (=> (bvuge ea #b0000101) (= er #x00))
 )))
 (echo "CHECK:efuse_register_readback_and_id_e8")

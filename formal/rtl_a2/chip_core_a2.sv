@@ -269,19 +269,19 @@ module chip_core #(
     );
 
     // 7. P4 eFuse OTP 8x8 64-bit statistical array (`CS_N_EF` + `east 11` bare 5 V `VPROG` pad)
-    wire       ef_miso;
-    wire       ef_miso_oe;
-    wire       ef_ctrl_rst;
-    wire [5:0] ef_ctrl_addr;
-    wire       ef_ctrl_prog_en;
-    wire       ef_ctrl_rd_en;
-    wire       ef_ctrl_dout;
-    wire       ef_ctrl_busy;
-    wire       ef_prog_strobe;
-    wire [7:0] ef_row_sel;
-    wire [7:0] ef_col_sel;
-    wire       ef_sense_en;
-    wire       ef_sense_out;
+    wire        ef_miso;
+    wire        ef_miso_oe;
+    wire        ef_ctrl_rst;
+    wire [7:0]  ef_ctrl_addr;
+    wire        ef_ctrl_prog_en;
+    wire        ef_ctrl_rd_en;
+    wire        ef_ctrl_dout;
+    wire        ef_ctrl_busy;
+    wire        ef_prog_strobe;
+    wire [31:0] ef_row_sel;
+    wire [7:0]  ef_col_sel;
+    wire        ef_sense_en;
+    wire        ef_sense_out;
 
     efuse_spi_bridge i_efuse_spi_bridge (
         .clk          (clk),

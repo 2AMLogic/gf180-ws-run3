@@ -41,7 +41,7 @@ library (rf_char_block) {
     dont_touch : true;
     dont_use : true;
     is_macro_cell : true;
-    area : 3080000.000000;
+    area : 4200000.000000;
     pg_pin (VSS) {
       voltage_name : VSS;
       pg_type : primary_ground;

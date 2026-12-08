@@ -1,21 +1,23 @@
 {
   "macro": "rf_char_block",
+  "variant": "slot_b",
   "companion_rtl": "src/rf_sel_reg.sv",
   "upstream_repo": "https://github.com/2AMLogic/gf180-rf-char",
-  "upstream_commit": "0e4ad0fe10452f06cb96d6364e525239324aea8d",
-  "upstream_pr": 16,
+  "upstream_commit": "3153deefbbc8ccbfdb2ff10ca4f3034c82854700",
+  "upstream_pr": 31,
   "upstream_inputs": {
-    "layout/rf_char_mvp/build/rf_char_block.gds": "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
-    "layout/rf_char_mvp/build/rf_char_block.lef": "f0107369ba0a6469660f95c44cdfd98c758ceaa340a3feb72bc7903bccf3d19f",
-    "layout/rf_char_mvp/build/rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
-    "layout/rf_char_mvp/build/rf_char_block.spice": "b9998653dc1b698a9f5d8c45b0b2dfbefe4a80ce0141709ec23151593a82db6a",
-    "layout/rf_char_mvp/build/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
-    "layout/rf_char_mvp/build/rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "rtl/rf_sel_reg.sv": "4eaaa9b0abe1cf5b1988111a5c3df99b69e5902cdc9fba2d2dc93ad6cf1c81f2"
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.gds": "b9bcb1cfcac6844ca4eacebc48af48fd1569b7b84321b654e5ef5f1b4f959ae9",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.lef": "2452a4aa80323a2bbba1af1298216f33d864e0851bdd2266ba6c3d832eb99b6e",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.socket.json": "1554fe21273af91baae13fba28f62e421f1478c043f98fc6767468850f452dd8",
+    "rtl/rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421"
   },
   "size_um": [
-    1400.0,
-    2200.0
+    1500.0,
+    2800.0
   ],
   "origin_shift_um": [
     0.0,
@@ -23,13 +25,14 @@
   ],
   "gds_subcell_prefix": "rf_char_block__",
   "generated_outputs_sha256": {
-    "gds/rf_char_block.gds": "539d0ca67d77708ab9efb69e4b2e5cbdc68d10669057afdbd329b35e2fcb28ab",
-    "lef/rf_char_block.lef": "4085c41f3f3c15f1a7b7ee31f5498b52136c34b10944fe6f3e3ab30ed6aeed88",
-    "lib/rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
+    "gds/rf_char_block.gds": "ef4b2106acf5cae8367939ed8c4915224d4340df51e14b5d0dfa341264a3e75d",
+    "lef/rf_char_block.lef": "e2e0a04bd5583eb8c8c978f56abd29d9cf6607a2e7889dab05124e0ebf767493",
+    "lib/rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
     "vh/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "vh/rf_char_block__pp.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "vh/rf_char_block_behav.v": "f2e850461aca7028b1c1b3772efe70d82225f28d06cc4f4f7844bce2a149e63f",
-    "spice/rf_char_block.spice": "b9998653dc1b698a9f5d8c45b0b2dfbefe4a80ce0141709ec23151593a82db6a",
-    "../../src/rf_sel_reg.sv": "4eaaa9b0abe1cf5b1988111a5c3df99b69e5902cdc9fba2d2dc93ad6cf1c81f2"
+    "vh/rf_char_block_behav.v": "15f9b196441ea11de29e451df7ad4b706e381fcc0e23c7a3ca6be3358f7ccc7b",
+    "spice/rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
+    "rf_char_block.socket.json": "1554fe21273af91baae13fba28f62e421f1478c043f98fc6767468850f452dd8",
+    "../../src/rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421"
   }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Blackbox Verilog macro model for `efuse_otp_ctrl` (8 rows x 8 cols = 64 bits, AW=6).
+// Blackbox Verilog macro model for `efuse_otp_ctrl` (32 rows x 8 cols = 256 bits, AW=8).
 `default_nettype none
 (* blackbox *)
 module efuse_otp_ctrl (
@@ -9,12 +9,12 @@ module efuse_otp_ctrl (
 `endif
     input  wire              clk,
     input  wire              rst,
-    input  wire [5:0]       addr,
+    input  wire [7:0]       addr,
     input  wire              prog_en,
     input  wire              rd_en,
     input  wire              sense_in,
     output wire              prog_strobe,
-    output wire [7:0]     row_sel,
+    output wire [31:0]     row_sel,
     output wire [7:0]     col_sel,
     output wire              sense_en,
     output wire              dout,

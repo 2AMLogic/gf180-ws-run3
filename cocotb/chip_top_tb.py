@@ -193,27 +193,44 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await ClockCycles(dut.clk_PAD, 4)
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
-    # 2. Read Release A.0 die signature (`0x23` -> `0xA0`) over `CS_N_AUX`
+    # 2. Read Slot B Release B.0 die signature (`0x23` -> `0xB0`) over `CS_N_AUX`
     sig = await spi_xfer(dut, target="aux", rw_write=False, addr=0x23)
-    assert sig == 0xA0, f"Expected Release A.0 signature 0xA0, got 0x{sig:02x}"
+    assert sig == 0xB0, f"Expected Release B.0 signature 0xB0, got 0x{sig:02x}"
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
     # 3. Exercise `sel_reg` over `CS_N_SEL` (shadow `SEL0` -> atomic commit on `SEL1`)
-    #    and cross-check both `CS_N_SEL` readback and `CS_N_AUX` spine observation (`0x20..0x21`)
-    await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0xA5)
+    #    and verify `yield_mismatch_char_block` break-before-make `READY` + `/1024` `RO_OUT`:
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0x10)  # ADDR = 16 (Family A DEF-MS-M1 West)
     # Shadow write alone must not move committed outputs yet
     assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x00)) == 0x00
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0x00
 
-    # Commit SEL1 = 0x1D (`RO_READ=1, RO_EN=1, MEAS_EN=1, ADDR[9:8]=2'b01`)
-    await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x1D)
-    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x00)) == 0xA5
-    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x01)) == 0x1D
-    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0xA5
-    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x21)) == 0x1D
-    # P2a `cryo_char_block` must assert `READY` (`bidir[1]`) and report `cryo_ready` on `AUX 0x26[0]`
-    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected cryo_char_block READY=='1'"
+    # Commit SEL1 = 0x04 (`MEAS_EN=1, ADDR[9:8]=2'b00` -> `ADDR = 16`)
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x04)
+    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x00)) == 0x10
+    assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x01)) == 0x04
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0x10
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x21)) == 0x04
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected yield_mismatch_char_block READY=='1' on ADDR=16"
     assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x01
+
+    # Switch to `ADDR = 511` (`CAL-SHORT`: `SEL0 = 0xFF, SEL1 = 0x05`) and verify `READY == '1'`
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0xFF)
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x05)
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected yield_mismatch_char_block READY=='1' on ADDR=511"
+
+    # Switch to `ADDR = 480` (`Family C RO_CH0 West`: `SEL0 = 0xE0, SEL1 = 0x19` `RO_READ=1, RO_EN=1, ADDR[9:8]=2'b01`)
+    # and count `yield_mismatch_char_block.RO_OUT` on `freq_counter` channel 4 (`IN_SEL = 4`)!
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0xE0)
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x19)
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected yield_mismatch_char_block READY=='1' on RO ADDR=480"
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x04)  # IN_SEL = 4 (yield_mismatch RO_OUT)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=100)   # GATE_LEN = 100
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    ym_ro_cnt = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 23 <= ym_ro_cnt <= 27, f"Expected ~25 yield_mismatch RO_OUT edges in 100 CLK cycles, got {ym_ro_cnt}"
 
     # 4. Exercise `cbcm_drive` (`0x10..0x13`) + `freq_counter` (`0x00..0x0A`) self-test loop:
     #    Default `cbcm_drive` reset config is `DIV = 2`, `DEAD = 1` -> `f_phi1 = f_CLK / (2 * 2) = f_CLK / 4`.
@@ -254,19 +271,19 @@ async def test_release_a0_padring_and_digital_spine(dut):
     count2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
     assert 19 <= count2 <= 21, f"Expected ~20 phi1 edges in 200 CLK cycles (DIV=5), got {count2}"
 
-    # 5. Exercise P4 `efuse_otp` (8x8 = 64-bit statistical array) over `CS_N_EF` (`bidir[6]`):
-    #    - Read ID (`0x04` -> `0xE8`), read unblown fuse 57 (`row 7, col 1`, `0x39` -> `0`),
-    #      arm + blow fuse 57, verify fuse 57 reads `1` (and `CS_N_AUX` `0x22` bit [3] mirrors
-    #      `ef_ctrl_dout == 1`), and verify fuse 2 and fuse 0 remain `0`.
+    # 5. Exercise P4 `efuse_otp` (32x8 = 256-bit statistical array) over `CS_N_EF` (`bidir[6]`):
+    #    - Read ID (`0x04` -> `0xEB`), read unblown high-row fuse 217 (`row 27, col 1`, `0xD9` -> `0`),
+    #      arm + blow fuse 217, verify fuse 217 reads `1` (and `CS_N_AUX` `0x22` bit [3] mirrors
+    #      `ef_ctrl_dout == 1`), and verify fuse 57 and fuse 0 remain `0`.
     ef_id = await spi_xfer(dut, target="ef", rw_write=False, addr=0x04)
-    assert ef_id == 0xE8, f"Expected eFuse 8x8 bridge ID 0xE8, got 0x{ef_id:02x}"
+    assert ef_id == 0xEB, f"Expected eFuse 32x8 256-bit bridge ID 0xEB, got 0x{ef_id:02x}"
 
-    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x39)  # ADDR = 57 (row 7, col 1)
-    assert (await spi_xfer(dut, target="ef", rw_write=False, addr=0x00)) == 0x39
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0xD9)  # ADDR = 217 (row 27, col 1)
+    assert (await spi_xfer(dut, target="ef", rw_write=False, addr=0x00)) == 0xD9
     await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
     await ClockCycles(dut.clk_PAD, 12)
     ef_st = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
-    assert (ef_st & 0x03) == 0x00, f"Expected unblown fuse 57 BUSY=0, DOUT=0, got 0x{ef_st:02x}"
+    assert (ef_st & 0x03) == 0x00, f"Expected unblown fuse 217 BUSY=0, DOUT=0, got 0x{ef_st:02x}"
 
     # Arm (`0x02 = 0x01`) + keyed `PROG_REQ` (`0x01 = 0xA2`), wait past blow pulse
     await spi_xfer(dut, target="ef", rw_write=True, addr=0x02, data=0x01)
@@ -275,12 +292,12 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
     await ClockCycles(dut.clk_PAD, 12)
     ef_st_blown = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
-    assert (ef_st_blown & 0x03) == 0x01, f"Expected blown fuse 57 BUSY=0, DOUT=1, got 0x{ef_st_blown:02x}"
+    assert (ef_st_blown & 0x03) == 0x01, f"Expected blown fuse 217 BUSY=0, DOUT=1, got 0x{ef_st_blown:02x}"
 
     obs_stat = await spi_xfer(dut, target="aux", rw_write=False, addr=0x22)
     assert (obs_stat & 0x08) == 0x08, f"Expected AUX 0x22 bit[3] (ef_ctrl_dout) == 1, got 0x{obs_stat:02x}"
 
-    for unblown_addr in (0x02, 0x00):
+    for unblown_addr in (0x39, 0x00):
         await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=unblown_addr)
         await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
         await ClockCycles(dut.clk_PAD, 12)
@@ -350,6 +367,33 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await ClockCycles(dut.clk_PAD, 6)
     assert pad_bit_char(dut.analog_PAD_net.value, 11) == "0", "Expected PUMP_PGOOD pad low after disable"
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x00
+
+    # 7b. Exercise `charge_pump_load_macro` 6-bit HV resistor load register (`CS_N_AUX` `0x42`)
+    #     and `PDN step-load` step-load controller (`CS_N_AUX` `0x50..0x52`):
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x42)) == 0x00
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x42, data=0x3F)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x42)) == 0x3F
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x42, data=0x15)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x42)) == 0x15
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x42, data=0x00)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x42)) == 0x00
+
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x50)) == 0x00
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x51)) == 0x00
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x52)) == 0x00
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x50, data=0x0A)  # static 4'hA load
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x50)) == 0x0A
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x52)) == 0x0A
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x51, data=0x09)  # half-period = 512 CLK (> SPI xfer!)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x50, data=0x1F)  # mod_en=1, mask=4'hF
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x51)) == 0x09
+    seen_phases = set()
+    for _ in range(4):
+        seen_phases.add(await spi_xfer(dut, target="aux", rw_write=False, addr=0x52))
+        await ClockCycles(dut.clk_PAD, 300)
+    assert seen_phases == {0x00, 0x0F}, f"Expected PDN step-load square-wave modulation between 0x00 and 0x0F, saw {seen_phases}"
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x50, data=0x00)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x52)) == 0x00
 
     # 8. Exercise P2b `rf_char_block` + `rf_sel_reg` over `CS_N_RF` (`south 13`, `bidir[9]`)
     #    and count `ro3v3_out` (`IN_SEL=1`, 50 MHz) & `ro6v0_out` (`IN_SEL=2`, 25 MHz) via `freq_counter`:
@@ -475,8 +519,9 @@ def chip_top_runner():
             proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
             proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
             proj_path / "../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro_behav.v",
+            proj_path / "../ip/charge_pump_load_macro/vh/charge_pump_load_macro_behav.v",
             proj_path / "../ip/rf_char_block/vh/rf_char_block_behav.v",
-            proj_path / "../ip/cryo_char_block/vh/cryo_char_block_behav.v",
+            proj_path / "../ip/yield_mismatch_char_block/vh/yield_mismatch_char_block_behav.v",
             proj_path / "../ip/current_adc_macro/vh/current_adc_macro_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",

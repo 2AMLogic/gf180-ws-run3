@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Behavioral RTL simulation model for P2b `rf_char_block` v2 (`1400.000 x 2200.000 um`).
-// Upstream: https://github.com/2AMLogic/gf180-rf-char@0e4ad0fe10452f06cb96d6364e525239324aea8d.
+// Behavioral RTL simulation model for Slot B `rf_char_block` (`1500.000 x 2800.000 um`).
+// Upstream: https://github.com/2AMLogic/gf180-rf-char@3153deefbbc8ccbfdb2ff10ca4f3034c82854700.
 `timescale 1ns/1ps
 `default_nettype none
 

@@ -1,0 +1,51 @@
+{
+  "macro": "charge_pump_load_macro",
+  "size_um": [
+    180.32,
+    180.32
+  ],
+  "legs_kohm": [
+    480,
+    240,
+    120,
+    60,
+    30,
+    15
+  ],
+  "unit_resistor": {
+    "model": "ppolyf_u_1k_6p0",
+    "w_um": 1.0,
+    "l_um": 30.0,
+    "count": 33
+  },
+  "cascode_switch": {
+    "model": "nfet_06v0",
+    "w_um": 10.0,
+    "l_um": 0.7,
+    "fingers": 2,
+    "legs": 6
+  },
+  "input_antenna_ties": {
+    "type": "nplus_reverse_diffusion",
+    "area_um2": 4.0,
+    "count": 6
+  },
+  "density_pct": {
+    "COMP": 25.577,
+    "Poly2": 22.972,
+    "Metal1": 52.189,
+    "Metal2": 51.307,
+    "Metal3": 52.495,
+    "Metal4": 48.507,
+    "Metal5": 49.606
+  },
+  "generated_outputs_sha256": {
+    "gds/charge_pump_load_macro.gds": "b9feb02716fa16ca998fac703c4bc1e558d22dbcf6dc50fd5452cc7673af80ca",
+    "lef/charge_pump_load_macro.lef": "f07c868a877479537045f690b7433292aacaf69c4e7f6ab1c11182a147d7245b",
+    "lib/charge_pump_load_macro.lib": "87a4691b966824ea16bd4bf45bf16f542b7a194a31b0237c4b212948d236c05e",
+    "vh/charge_pump_load_macro.v": "2df2c75382a7eb91695702ac69e8317bc76672f4f06f3ca9563b6da5cc728d1b",
+    "vh/charge_pump_load_macro__pp.v": "0cc9b791bb9595e935895691d1dc9b62e5a925fe8970826da543c201e8906cc5",
+    "vh/charge_pump_load_macro_behav.v": "ae1ee9c3b8771829f151fcc06d99f09cf242f98e82c788d338d506904714569c",
+    "spice/charge_pump_load_macro.spice": "a1fc66d647c6e6cca382c5142ceb2b993b3c0d7ee763313bf559334a3ba19df8"
+  }
+}

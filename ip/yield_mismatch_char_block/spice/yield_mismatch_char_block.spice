@@ -1,0 +1,2227 @@
+* SPDX-License-Identifier: Apache-2.0
+* Deep Foundry gf180mcu.lvs hierarchical netlist for `yield_mismatch_char_block`
+
+.subckt yield_mismatch_char_block__sc_inv_1 I ZN VDD VNW VPW VSS
+M_i_0 ZN I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_1 ZN I VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_inv_2 I ZN VDD VNW VPW VSS
+M_i_0_0 ZN I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_1 VSS I ZN VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_1_0 ZN I VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_1 VDD I ZN VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_inv_4 I ZN VDD VNW VPW VSS
+M_i_0_0 ZN I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_1 VSS I ZN VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_2 ZN I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_3 VSS I ZN VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_1_0 ZN I VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_1 VDD I ZN VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_2 ZN I VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_3 VDD I ZN VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_buf_2 I Z VDD VNW VPW VSS
+M_i_2 VSS I Z_neg VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_0 Z Z_neg VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_1 VSS Z_neg Z VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_3 VDD I Z_neg VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_0 Z Z_neg VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_1 VDD Z_neg Z VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_buf_4 I Z VDD VNW VPW VSS
+M_i_2_0 Z_neg I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_2_1 VSS I Z_neg VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_0 Z Z_neg VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_1 VSS Z_neg Z VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_2 Z Z_neg VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0_3 VSS Z_neg Z VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_3_0 Z_neg I VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_3_1 VDD I Z_neg VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_0 Z Z_neg VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_1 VDD Z_neg Z VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_2 Z Z_neg VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_1_3 VDD Z_neg Z VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_nand2_1 A1 A2 ZN VDD VNW VPW VSS
+M_i_1 net_0 A2 VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0 ZN A1 net_0 VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_3 ZN A2 VDD VNW pfet_05v0 W=1.13e-06 L=5e-07
+M_i_2 VDD A1 ZN VNW pfet_05v0 W=1.13e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_nor2_1 A1 A2 ZN VDD VNW VPW VSS
+M_i_1 ZN A2 VSS VPW nfet_05v0 W=5.65e-07 L=6e-07
+M_i_0 VSS A1 ZN VPW nfet_05v0 W=5.65e-07 L=6e-07
+M_i_3 net_0 A2 VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_2 ZN A1 net_0 VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_and2_1 A1 A2 Z VDD VNW VPW VSS
+M_i_2 net_0 A1 Z_neg VPW nfet_05v0 W=3.65e-07 L=6e-07
+M_i_3 VSS A2 net_0 VPW nfet_05v0 W=3.65e-07 L=6e-07
+M_i_0 Z Z_neg VSS VPW nfet_05v0 W=8.15e-07 L=6e-07
+M_i_4 Z_neg A1 VDD VNW pfet_05v0 W=6e-07 L=5e-07
+M_i_5 VDD A2 Z_neg VNW pfet_05v0 W=6e-07 L=5e-07
+M_i_1 Z Z_neg VDD VNW pfet_05v0 W=1.215e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_or2_1 A1 A2 Z VDD VNW VPW VSS
+M_i_2 Z_neg A1 VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_i_3 VSS A2 Z_neg VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_i_0 Z Z_neg VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_4 net_0 A1 Z_neg VNW pfet_05v0 W=5.65e-07 L=5e-07
+M_i_5 VDD A2 net_0 VNW pfet_05v0 W=5.65e-07 L=5e-07
+M_i_1 Z Z_neg VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_xor2_1 A1 A2 Z VDD VNW VPW VSS
+M_i_6 I A2 VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_i_7 VSS A1 I VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_i_2 Z I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0 net_0 A1 Z VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_1 VSS A2 net_0 VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_8 net_2 A2 I VNW pfet_05v0 W=5.6e-07 L=5e-07
+M_i_9 VDD A1 net_2 VNW pfet_05v0 W=5.6e-07 L=5e-07
+M_i_5 net_1 I VDD VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_3 Z A1 net_1 VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_i_4 net_1 A2 Z VNW pfet_05v0 W=1.22e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_xnor2_1 A1 A2 ZN VDD VNW VPW VSS
+M_i_6 net_2 A2 I VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_i_7 VSS A1 net_2 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_i_2 net_0 I VSS VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_0 ZN A1 net_0 VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_1 net_0 A2 ZN VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_i_8 I A2 VDD VNW pfet_05v0 W=5.6e-07 L=5e-07
+M_i_9 VDD A1 I VNW pfet_05v0 W=5.6e-07 L=5e-07
+M_i_5 ZN I VDD VNW pfet_05v0 W=1.095e-06 L=5e-07
+M_i_3 net_1 A1 ZN VNW pfet_05v0 W=1.095e-06 L=5e-07
+M_i_4 VDD A2 net_1 VNW pfet_05v0 W=1.095e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_mux2_1 I0 I1 S Z VDD VNW VPW VSS
+M_MN2 VSS int04 Z VPW nfet_05v0 W=8.2e-07 L=6e-07
+M_MN4 net_1 I1 VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_MN8 int04 S net_1 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_MN7 net_3 sel1_n int04 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_MN3 VSS I0 net_3 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_MN1 sel1_n S VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_MP5 VDD int04 Z VNW pfet_05v0 W=1.22e-06 L=5e-07
+M_MP4 net_0 I1 VDD VNW pfet_05v0 W=6.15e-07 L=5e-07
+M_MP8 int04 sel1_n net_0 VNW pfet_05v0 W=6.15e-07 L=5e-07
+M_MP7 net_2 S int04 VNW pfet_05v0 W=6.15e-07 L=5e-07
+M_MP3 VDD I0 net_2 VNW pfet_05v0 W=6.15e-07 L=5e-07
+M_MP1 sel1_n S VDD VNW pfet_05v0 W=6.15e-07 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_dffrnq_1 D RN CLK Q VDD VNW VPW VSS
+M_tn10 ncki CLK VSS VPW nfet_05v0 W=4.05e-07 L=6e-07
+M_tn13 cki ncki VSS VPW nfet_05v0 W=4.05e-07 L=6e-07
+M_tn11 net10 D VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn15 net10 ncki net1 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn14 net1 cki net15 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn8 net12 net2 net15 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn9 VSS RN net12 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn18 VSS net1 net2 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn0 net8 cki net2 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn1 net11 ncki net8 VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn12 net11 net4 VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn5 net0 RN VSS VPW nfet_05v0 W=3.6e-07 L=6e-07
+M_tn4 net4 net8 net0 VPW nfet_05v0 W=4e-07 L=6e-07
+M_tn3 Q net4 VSS VPW nfet_05v0 W=8.15e-07 L=6e-07
+M_tp8 ncki CLK VDD VNW pfet_05v0 W=8.65e-07 L=5e-07
+M_tp11 cki ncki VDD VNW pfet_05v0 W=8.65e-07 L=5e-07
+M_tp9 VDD D net10 VNW pfet_05v0 W=7.8e-07 L=5e-07
+M_tp15 net1 cki net10 VNW pfet_05v0 W=7.8e-07 L=5e-07
+M_tp7 net9 ncki net1 VNW pfet_05v0 W=7.8e-07 L=5e-07
+M_tp6 VDD net2 net9 VNW pfet_05v0 W=7.8e-07 L=5e-07
+M_tp12 net9 RN VDD VNW pfet_05v0 W=7.8e-07 L=5e-07
+M_tp18 VDD net1 net2 VNW pfet_05v0 W=5.05e-07 L=5e-07
+M_tp2 net2 ncki net8 VNW pfet_05v0 W=5.05e-07 L=5e-07
+M_tp3 net8 cki net11 VNW pfet_05v0 W=5.05e-07 L=5e-07
+M_tp10 net11 net4 VDD VNW pfet_05v0 W=5.05e-07 L=5e-07
+M_tp5 net4 RN VDD VNW pfet_05v0 W=1e-06 L=5e-07
+M_tp4 VDD net8 net4 VNW pfet_05v0 W=1e-06 L=5e-07
+M_tp1 Q net4 VDD VNW pfet_05v0 W=1.215e-06 L=5e-07
+.ends
+.subckt yield_mismatch_char_block__sc_antenna I VDD VNW VPW VSS
+.ends
+.subckt yield_mismatch_char_block__sc_filltie VDD VSS
+.ends
+
+.subckt yield_mismatch_char_block__kelv_sw8 VDD VSS grp_in idx_in F1 S1 F2 S2 F3 S3 F4 S4 d_f1 d_s1 d_f2 d_s2 d_f3 d_s3 d_f4 d_s4
+Mp_nd0 en_b grp_in VDD VDD pfet_06v0 W=4u L=0.6u
+Mp_nd1 en_b idx_in VDD VDD pfet_06v0 W=4u L=0.6u
+Mn_nd0 n_mid grp_in VSS VSS nfet_06v0 W=3.6u L=0.7u
+Mn_nd1 en_b idx_in n_mid VSS nfet_06v0 W=3.6u L=0.7u
+Mp_inv en en_b VDD VDD pfet_06v0 W=4u L=0.6u
+Mn_inv en en_b VSS VSS nfet_06v0 W=3.6u L=0.7u
+Mtg_p_F1 d_f1 en_b F1 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_F1 d_f1 en F1 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_S1 d_s1 en_b S1 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_S1 d_s1 en S1 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_F2 d_f2 en_b F2 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_F2 d_f2 en F2 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_S2 d_s2 en_b S2 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_S2 d_s2 en S2 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_F3 d_f3 en_b F3 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_F3 d_f3 en F3 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_S3 d_s3 en_b S3 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_S3 d_s3 en S3 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_F4 d_f4 en_b F4 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_F4 d_f4 en F4 VSS nfet_06v0 W=5u L=0.7u
+Mtg_p_S4 d_s4 en_b S4 VDD pfet_06v0 W=5u L=0.6u
+Mtg_n_S4 d_s4 en S4 VSS nfet_06v0 W=5u L=0.7u
+.ends
+
+.subckt yield_mismatch_char_block__def_site VDD VSS grp_in idx_0 idx_1 idx_2 idx_3 idx_4 idx_5 idx_6 idx_7 idx_8 idx_9 idx_10 idx_11 idx_12 idx_13 idx_14 idx_15 F1 S1 F2 S2 F3 S3 F4 S4
+Xsw_0 VDD VSS grp_in idx_0 F1 S1 F2 S2 F3 S3 F4 S4 n0_a n0_a n0_b n0_b n0_nc3f n0_nc3s n0_nc4f n0_nc4s yield_mismatch_char_block__kelv_sw8
+Rms_0 n0_a n0_b rm1 W=0.24u L=2u
+Xsw_1 VDD VSS grp_in idx_1 F1 S1 F2 S2 F3 S3 F4 S4 n1_a n1_a n1_b n1_b n1_nc3f n1_nc3s n1_nc4f n1_nc4s yield_mismatch_char_block__kelv_sw8
+Rms_1 n1_a n1_b rm2 W=0.28u L=2u
+Xsw_2 VDD VSS grp_in idx_2 F1 S1 F2 S2 F3 S3 F4 S4 n2_a n2_a n2_b n2_b n2_nc3f n2_nc3s n2_nc4f n2_nc4s yield_mismatch_char_block__kelv_sw8
+Rms_2 n2_a n2_b rm3 W=0.28u L=2u
+Xsw_3 VDD VSS grp_in idx_3 F1 S1 F2 S2 F3 S3 F4 S4 n3_a n3_a n3_b n3_b n3_nc3f n3_nc3s n3_nc4f n3_nc4s yield_mismatch_char_block__kelv_sw8
+Rms_3 n3_a n3_b rm4 W=0.28u L=2u
+Xsw_4 VDD VSS grp_in idx_4 F1 S1 F2 S2 F3 S3 F4 S4 n4_a1 n4_a1 n4_b1 n4_b1 n4_a2 n4_a2 n4_b2 n4_b2 yield_mismatch_char_block__kelv_sw8
+Rmca_4 n4_a1 n4_a2 rm1 W=1u L=2u
+Rmcb_4 n4_b1 n4_b2 rm1 W=1u L=2u
+Xsw_5 VDD VSS grp_in idx_5 F1 S1 F2 S2 F3 S3 F4 S4 n5_a1 n5_a1 n5_b1 n5_b1 n5_a2 n5_a2 n5_b2 n5_b2 yield_mismatch_char_block__kelv_sw8
+Rmca_5 n5_a1 n5_a2 rm2 W=1u L=2u
+Rmcb_5 n5_b1 n5_b2 rm2 W=1u L=2u
+Xsw_6 VDD VSS grp_in idx_6 F1 S1 F2 S2 F3 S3 F4 S4 n6_a1 n6_a1 n6_b1 n6_b1 n6_a2 n6_a2 n6_b2 n6_b2 yield_mismatch_char_block__kelv_sw8
+Rmca_6 n6_a1 n6_a2 rm3 W=1u L=2u
+Rmcb_6 n6_b1 n6_b2 rm3 W=1u L=2u
+Xsw_7 VDD VSS grp_in idx_7 F1 S1 F2 S2 F3 S3 F4 S4 n7_a1 n7_a1 n7_b1 n7_b1 n7_a2 n7_a2 n7_b2 n7_b2 yield_mismatch_char_block__kelv_sw8
+Rmca_7 n7_a1 n7_a2 rm4 W=1u L=2u
+Rmcb_7 n7_b1 n7_b2 rm4 W=1u L=2u
+Xsw_8 VDD VSS grp_in idx_8 F1 S1 F2 S2 F3 S3 F4 S4 n8_st n8_st n8_en n8_en n8_mid n8_mid n8_nc4f n8_nc4s yield_mismatch_char_block__kelv_sw8
+Rvia_a_8 n8_st n8_mid rm1 W=0.56u L=1.6u
+Rvia_b_8 n8_mid n8_en rm1 W=0.56u L=1.6u
+Xsw_9 VDD VSS grp_in idx_9 F1 S1 F2 S2 F3 S3 F4 S4 n9_st n9_st n9_en n9_en n9_mid n9_mid n9_nc4f n9_nc4s yield_mismatch_char_block__kelv_sw8
+Rvia_a_9 n9_st n9_mid rm2 W=0.56u L=1.6u
+Rvia_b_9 n9_mid n9_en rm2 W=0.56u L=1.6u
+Xsw_10 VDD VSS grp_in idx_10 F1 S1 F2 S2 F3 S3 F4 S4 n10_st n10_st n10_en n10_en n10_mid n10_mid n10_nc4f n10_nc4s yield_mismatch_char_block__kelv_sw8
+Rvia_a_10 n10_st n10_mid rm3 W=0.56u L=1.6u
+Rvia_b_10 n10_mid n10_en rm3 W=0.56u L=1.6u
+Xsw_11 VDD VSS grp_in idx_11 F1 S1 F2 S2 F3 S3 F4 S4 n11_g n11_g n11_w n11_w n11_nc3f n11_nc3s n11_nc4f n11_nc4s yield_mismatch_char_block__kelv_sw8
+Cgo_11_0 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_1 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_2 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_3 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_4 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_5 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_6 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_7 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_8 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_9 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_10 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_11 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_12 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_13 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_14 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_15 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_16 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_17 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_18 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_19 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_20 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_21 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_22 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_23 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_24 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_25 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_26 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_27 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_28 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_29 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_30 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_31 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_32 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_33 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_34 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_35 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_36 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_37 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_38 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_39 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_40 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_41 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_42 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_43 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_44 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_45 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_46 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_47 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_48 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_49 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_50 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_51 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_52 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_53 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_54 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_55 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_56 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_57 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_58 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_59 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_60 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_61 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_62 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Cgo_11_63 n11_g n11_w cap_nmos_03v3_b W=10u L=4u
+Xsw_12 VDD VSS grp_in idx_12 F1 S1 F2 S2 F3 S3 F4 S4 n12_g n12_g n12_w n12_w n12_nc3f n12_nc3s n12_nc4f n12_nc4s yield_mismatch_char_block__kelv_sw8
+Cgo_12_0 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_1 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_2 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_3 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_4 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_5 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_6 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_7 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_8 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_9 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_10 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_11 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_12 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_13 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_14 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_15 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_16 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_17 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_18 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_19 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_20 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_21 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_22 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_23 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_24 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_25 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_26 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_27 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_28 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_29 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_30 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_31 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_32 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_33 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_34 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_35 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_36 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_37 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_38 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_39 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_40 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_41 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_42 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_43 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_44 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_45 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_46 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_47 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_48 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_49 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_50 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_51 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_52 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_53 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_54 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_55 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_56 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_57 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_58 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_59 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_60 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_61 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_62 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Cgo_12_63 n12_g n12_w cap_nmos_03v3_b W=10u L=4u
+Xsw_13 VDD VSS grp_in idx_13 F1 S1 F2 S2 F3 S3 F4 S4 n13_g n13_g n13_w n13_w n13_nc3f n13_nc3s n13_nc4f n13_nc4s yield_mismatch_char_block__kelv_sw8
+Cgo_13_0 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_1 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_2 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_3 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_4 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_5 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_6 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_7 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_8 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_9 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_10 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_11 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_12 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_13 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_14 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_15 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_16 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_17 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_18 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_19 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_20 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_21 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_22 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_23 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_24 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_25 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_26 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_27 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_28 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_29 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_30 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_31 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_32 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_33 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_34 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_35 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_36 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_37 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_38 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_39 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_40 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_41 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_42 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_43 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_44 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_45 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_46 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_47 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_48 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_49 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_50 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_51 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_52 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_53 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_54 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_55 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_56 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_57 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_58 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_59 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_60 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_61 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_62 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Cgo_13_63 n13_g n13_w cap_nmos_06v0_b W=10u L=4u
+Xsw_14 VDD VSS grp_in idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n14_top n14_top n14_bot n14_bot n14_nc3f n14_nc3s n14_nc4f n14_nc4s yield_mismatch_char_block__kelv_sw8
+Cmim_14_0 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_1 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_2 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_3 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_4 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_5 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_6 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_7 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_8 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_9 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_10 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_11 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_12 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_13 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_14 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_15 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_16 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Cmim_14_17 n14_bot n14_top cap_mim_2f0fF W=22u L=22u
+Xsw_15 VDD VSS grp_in idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n15_bal n15_bal VDD VDD n15_nc3f n15_nc3s n15_nc4f n15_nc4s yield_mismatch_char_block__kelv_sw8
+Rbal_15 VDD n15_bal VSS ppolyf_u_1k_6p0 W=1u L=30u
+Cmos_15_0 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_1 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_2 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_3 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_4 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_5 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_6 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_7 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_8 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_9 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_10 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_11 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_12 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_13 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_14 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_15 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_16 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_17 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_18 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_19 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_20 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_21 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_22 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_23 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_24 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_25 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_26 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_27 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_28 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_29 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_30 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmos_15_31 n15_bal VSS cap_nmos_06v0_b W=10u L=4u
+Cmim_15_0 VSS n15_bal cap_mim_2f0fF W=22u L=22u
+Cmim_15_1 VSS n15_bal cap_mim_2f0fF W=22u L=22u
+Cmim_15_2 VSS n15_bal cap_mim_2f0fF W=22u L=22u
+Cmim_15_3 VSS n15_bal cap_mim_2f0fF W=22u L=22u
+.ends
+
+.subckt yield_mismatch_char_block__ctrl_div VDD VSS CLK RST_N MEAS_EN RO_EN RO_READ ADDR[0] ADDR[1] ADDR[2] ADDR[3] ADDR[4] ADDR[5] ADDR[6] ADDR[7] ADDR[8] ADDR[9] READY RO_OUT idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 grp_sel_1 grp_sel_2 grp_sel_3 grp_sel_4 grp_sel_5 grp_sel_6 grp_sel_7 grp_sel_8 grp_sel_10 grp_sel_31 ro_en_0 ro_en_1 ro_en_2 ro_en_3 ro_en_4 ro_en_5 ro_en_6 ro_en_7 ro_in_0 ro_in_1 ro_in_2 ro_in_3 ro_in_4 ro_in_5 ro_in_6 ro_in_7
+Xc_clk CLK clk_b VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xc_rst RST_N rst_b VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xc_krn rst_b MEAS_EN kelv_rn_raw VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xc_krnb kelv_rn_raw kelv_rn VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xff_a0 ADDR[0] rst_b clk_b aq_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_0 ADDR[0] aq_0 eq_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a1 ADDR[1] rst_b clk_b aq_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_1 ADDR[1] aq_1 eq_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a2 ADDR[2] rst_b clk_b aq_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_2 ADDR[2] aq_2 eq_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a3 ADDR[3] rst_b clk_b aq_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_3 ADDR[3] aq_3 eq_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a4 ADDR[4] rst_b clk_b aq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_4 ADDR[4] aq_4 eq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a5 ADDR[5] rst_b clk_b aq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_5 ADDR[5] aq_5 eq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a6 ADDR[6] rst_b clk_b aq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_6 ADDR[6] aq_6 eq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a7 ADDR[7] rst_b clk_b aq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_7 ADDR[7] aq_7 eq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a8 ADDR[8] rst_b clk_b aq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_8 ADDR[8] aq_8 eq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xff_a9 ADDR[9] rst_b clk_b aq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xeq_9 ADDR[9] aq_9 eq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_xnor2_1
+Xeqp_0 eq_0 eq_1 eq2_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeqp_1 eq_2 eq_3 eq2_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeqp_2 eq_4 eq_5 eq2_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeqp_3 eq_6 eq_7 eq2_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeqp_4 eq_8 eq_9 eq2_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeq4_0 eq2_0 eq2_1 eq4_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeq4_1 eq2_2 eq2_3 eq4_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeq8_0 eq4_0 eq4_1 eq8_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xeq_all eq8_0 eq2_4 addr_same VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xken_d addr_same valid_kelv kelv_en_d VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xff_ken kelv_en_d kelv_rn clk_b kelv_en_raw VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xken_b kelv_en_raw kelv_en_q VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xrdy_or kelv_en_q ro_ready rdy_raw VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xrdy_b rdy_raw READY VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xinv_aq0 aq_0 aqn_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq1 aq_1 aqn_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq2 aq_2 aqn_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq3 aq_3 aqn_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq4 aq_4 aqn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq5 aq_5 aqn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq6 aq_6 aqn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq7 aq_7 aqn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq8 aq_8 aqn_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq9 aq_9 aqn_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xp01_0 aqn_0 aqn_1 d01_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp23_0 aqn_2 aqn_3 d23_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp01_1 aq_0 aqn_1 d01_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp23_1 aq_2 aqn_3 d23_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp01_2 aqn_0 aq_1 d01_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp23_2 aqn_2 aq_3 d23_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp01_3 aq_0 aq_1 d01_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp23_3 aq_2 aq_3 d23_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_0 d01_0 d23_0 idx_sel_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_1 d01_1 d23_0 idx_sel_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_2 d01_2 d23_0 idx_sel_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_3 d01_3 d23_0 idx_sel_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_4 d01_0 d23_1 idx_sel_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_5 d01_1 d23_1 idx_sel_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_6 d01_2 d23_1 idx_sel_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_7 d01_3 d23_1 idx_sel_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_8 d01_0 d23_2 idx_sel_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_9 d01_1 d23_2 idx_sel_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_10 d01_2 d23_2 idx_sel_10 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_11 d01_3 d23_2 idx_sel_11 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_12 d01_0 d23_3 idx_sel_12 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_13 d01_1 d23_3 idx_sel_13 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_14 d01_2 d23_3 idx_sel_14 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xidx_15 d01_3 d23_3 idx_sel_15 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xg_hi89 aqn_8 aqn_9 hi89_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp45_0 aqn_4 aqn_5 d45_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67_0 aqn_6 aqn_7 d67_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67h_0 d67_0 hi89_0 d679_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp45_1 aq_4 aqn_5 d45_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67_1 aq_6 aqn_7 d67_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67h_1 d67_1 hi89_0 d679_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp45_2 aqn_4 aq_5 d45_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67_2 aqn_6 aq_7 d67_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67h_2 d67_2 hi89_0 d679_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp45_3 aq_4 aq_5 d45_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67_3 aq_6 aq_7 d67_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67h_3 d67_3 hi89_0 d679_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_1 d45_1 d679_0 g_raw_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_1 g_raw_1 kelv_en_q grp_sel_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_2 d45_2 d679_0 g_raw_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_2 g_raw_2 kelv_en_q grp_sel_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_3 d45_3 d679_0 g_raw_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_3 g_raw_3 kelv_en_q grp_sel_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_4 d45_0 d679_1 g_raw_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_4 g_raw_4 kelv_en_q grp_sel_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_5 d45_1 d679_1 g_raw_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_5 g_raw_5 kelv_en_q grp_sel_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_6 d45_2 d679_1 g_raw_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_6 g_raw_6 kelv_en_q grp_sel_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_7 d45_3 d679_1 g_raw_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_7 g_raw_7 kelv_en_q grp_sel_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_8 d45_0 d679_2 g_raw_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_8 g_raw_8 kelv_en_q grp_sel_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_10 d45_2 d679_2 g_raw_10 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_10 g_raw_10 kelv_en_q grp_sel_10 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xgu_31 d45_3 d679_3 g_raw_31 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xge_31 g_raw_31 kelv_en_q grp_sel_31 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xvk_10 g_raw_10 d23_0 vk_g10 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xvk_31a g_raw_31 d23_3 vk_g31a VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xvk_31 vk_g31a aq_1 vk_g31 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xvkor_0 g_raw_1 g_raw_2 vk_or_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_1 vk_or_0 g_raw_3 vk_or_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_2 vk_or_1 g_raw_4 vk_or_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_3 vk_or_2 g_raw_5 vk_or_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_4 vk_or_3 g_raw_6 vk_or_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_5 vk_or_4 g_raw_7 vk_or_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_6 vk_or_5 g_raw_8 vk_or_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_7 vk_or_6 vk_g10 vk_or_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xvkor_8 vk_or_7 vk_g31 valid_kelv VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xinv_ai0 ADDR[0] ain_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xinv_ai1 ADDR[1] ain_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xinv_ai2 ADDR[2] ain_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xinv_ai3 ADDR[3] ain_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xinv_ai4 ADDR[4] ain_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xinv_ai9 ADDR[9] ain_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xrca_0 ain_9 ADDR[8] rc_a_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xrca_1 rc_a_0 ADDR[7] rc_a_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xrca_2 rc_a_1 ADDR[6] rc_a_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xrca_3 rc_a_2 ADDR[5] rc_a_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xrca_4 rc_a_3 ain_4 rc_a_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xrca_5 rc_a_4 ain_3 rc_a_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xrca_6 rc_a_5 rst_b ro_addr_hit VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xro_act RO_EN RO_READ ro_en_or_rd VDD VDD VSS VSS yield_mismatch_char_block__sc_or2_1
+Xro_rdy ro_addr_hit ro_en_or_rd ro_ready VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xro_goe ro_addr_hit RO_EN ro_grp_en VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a0 ain_0 ain_1 roch01_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b0 roch01_0 ain_2 roch012_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e0 roch012_0 ro_grp_en ro_en_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a1 ADDR[0] ain_1 roch01_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b1 roch01_1 ain_2 roch012_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e1 roch012_1 ro_grp_en ro_en_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a2 ain_0 ADDR[1] roch01_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b2 roch01_2 ain_2 roch012_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e2 roch012_2 ro_grp_en ro_en_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a3 ADDR[0] ADDR[1] roch01_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b3 roch01_3 ain_2 roch012_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e3 roch012_3 ro_grp_en ro_en_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a4 ain_0 ain_1 roch01_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b4 roch01_4 ADDR[2] roch012_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e4 roch012_4 ro_grp_en ro_en_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a5 ADDR[0] ain_1 roch01_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b5 roch01_5 ADDR[2] roch012_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e5 roch012_5 ro_grp_en ro_en_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a6 ain_0 ADDR[1] roch01_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b6 roch01_6 ADDR[2] roch012_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e6 roch012_6 ro_grp_en ro_en_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_a7 ADDR[0] ADDR[1] roch01_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_b7 roch01_7 ADDR[2] roch012_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xroch_e7 roch012_7 ro_grp_en ro_en_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xmx0_0 ro_in_0 ro_in_1 ADDR[0] mx1_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xmx0_1 ro_in_2 ro_in_3 ADDR[0] mx1_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xmx0_2 ro_in_4 ro_in_5 ADDR[0] mx1_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xmx0_3 ro_in_6 ro_in_7 ADDR[0] mx1_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xmx1_0 mx1_0 mx1_1 ADDR[1] mx2_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xmx1_1 mx1_2 mx1_3 ADDR[1] mx2_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xmx2_0 mx2_0 mx2_1 ADDR[2] ro_mux_out VDD VDD VSS VSS yield_mismatch_char_block__sc_mux2_1
+Xdiv_rn_g rst_b RO_EN div_rn_raw VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xdiv_rn_b div_rn_raw div_rn VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xdiv_ff0 div_qn_0 div_rn ro_mux_out div_q_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv0 div_q_0 div_qn_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff1 div_qn_1 div_rn div_qn_0 div_q_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv1 div_q_1 div_qn_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff2 div_qn_2 div_rn div_qn_1 div_q_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv2 div_q_2 div_qn_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff3 div_qn_3 div_rn div_qn_2 div_q_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv3 div_q_3 div_qn_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff4 div_qn_4 div_rn div_qn_3 div_q_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv4 div_q_4 div_qn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff5 div_qn_5 div_rn div_qn_4 div_q_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv5 div_q_5 div_qn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff6 div_qn_6 div_rn div_qn_5 div_q_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv6 div_q_6 div_qn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff7 div_qn_7 div_rn div_qn_6 div_q_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv7 div_q_7 div_qn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff8 div_qn_8 div_rn div_qn_7 div_q_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv8 div_q_8 div_qn_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xdiv_ff9 div_qn_9 div_rn div_qn_8 div_q_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_dffrnq_1
+Xdiv_iv9 div_q_9 div_qn_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xro_gate div_q_9 RO_READ ro_out_raw VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xro_drv ro_out_raw RO_OUT VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xant_r0_CLK CLK VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_clk_b clk_b VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_RST_N RST_N VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_rst_b rst_b VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_MEAS_EN MEAS_EN VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_kelv_rn kelv_rn VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_0_ ADDR[0] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_0 aq_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_0 eq_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_1_ ADDR[1] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_1 aq_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_1 eq_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_2_ ADDR[2] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_2 aq_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_2 eq_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_3_ ADDR[3] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_3 aq_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_3 eq_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_4_ ADDR[4] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_4 aq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_4 eq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_5_ ADDR[5] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_5 aq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_5 eq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_6_ ADDR[6] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_6 aq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_6 eq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_7_ ADDR[7] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_7 aq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_7 eq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_8_ ADDR[8] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_8 aq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_8 eq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ADDR_9_ ADDR[9] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_aq_9 aq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq_9 eq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_eq2_0 eq2_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_valid_kelv valid_kelv VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_kelv_en_q kelv_en_q VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_ready ro_ready VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_READY READY VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_0 aq_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_0 aqn_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_1 aq_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_1 aqn_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_2 aq_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_2 aqn_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_3 aq_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_3 aqn_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_4 aq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_4 aqn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_5 aq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_5 aqn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_6 aq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_6 aqn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_7 aq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_7 aqn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_8 aq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_8 aqn_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_9 aq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_9 aqn_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d01_0 d01_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d23_0 d23_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d01_1 d01_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d23_1 d23_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d01_2 d01_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d23_2 d23_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d01_3 d01_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d23_3 d23_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_0 idx_sel_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_1 idx_sel_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_2 idx_sel_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_3 idx_sel_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_4 idx_sel_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_5 idx_sel_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_6 idx_sel_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_7 idx_sel_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_8 idx_sel_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_9 idx_sel_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_10 idx_sel_10 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_11 idx_sel_11 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_12 idx_sel_12 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_13 idx_sel_13 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_14 idx_sel_14 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_idx_sel_15 idx_sel_15 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_hi89_0 hi89_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d45_0 d45_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d679_0 d679_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d45_1 d45_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d679_1 d679_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d45_2 d45_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d679_2 d679_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d45_3 d45_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_d679_3 d679_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_1 g_raw_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_1 grp_sel_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_kelv_en_q kelv_en_q VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_2 g_raw_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_2 grp_sel_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_3 g_raw_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_3 grp_sel_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_4 g_raw_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_4 grp_sel_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_5 g_raw_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_5 grp_sel_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_6 g_raw_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_6 grp_sel_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_7 g_raw_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_7 grp_sel_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_g_raw_8 g_raw_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_8 grp_sel_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_10 grp_sel_10 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_grp_sel_31 grp_sel_31 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_vk_g10 vk_g10 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_vk_g31 vk_g31 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_valid_kelv valid_kelv VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_0_ ADDR[0] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ain_0 ain_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_1_ ADDR[1] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ain_1 ain_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_2_ ADDR[2] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ain_2 ain_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_3_ ADDR[3] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ain_3 ain_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_4_ ADDR[4] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ain_4 ain_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_9_ ADDR[9] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_8_ ADDR[8] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_7_ ADDR[7] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_6_ ADDR[6] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ADDR_5_ ADDR[5] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_rst_b rst_b VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_RO_EN RO_EN VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_RO_READ RO_READ VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_ready ro_ready VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_grp_en ro_grp_en VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_0 ro_en_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_1 ro_en_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_2 ro_en_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_3 ro_en_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_4 ro_en_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_5 ro_en_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_6 ro_en_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_ro_en_7 ro_en_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ADDR_0_ ADDR[0] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_0 ro_in_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_1 ro_in_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_mx1_0 mx1_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_2 ro_in_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_3 ro_in_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_mx1_1 mx1_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_4 ro_in_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_5 ro_in_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_mx1_2 mx1_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_6 ro_in_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_in_7 ro_in_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ADDR_1_ ADDR[1] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ADDR_2_ ADDR[2] VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_ro_mux_out ro_mux_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_RO_EN RO_EN VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_rst_b rst_b VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_div_rn div_rn VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_RO_READ RO_READ VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r2_RO_OUT RO_OUT VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_70 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_72 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_74 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_76 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_78 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_80 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_82 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_84 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_86 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_88 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_90 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_92 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_94 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_96 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_98 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_100 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_102 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_104 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_106 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_108 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_110 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_112 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_114 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_116 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_118 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_120 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_122 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_124 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_126 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_128 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_130 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_132 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_134 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_136 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_138 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_140 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_142 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_144 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_146 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_148 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_150 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_152 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_154 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_156 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_158 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_68 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_70 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_72 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_74 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_76 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_78 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_80 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_82 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_84 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_86 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_88 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_90 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_92 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_94 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_96 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_98 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_100 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_102 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_104 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_106 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_108 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_110 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_112 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_114 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_116 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_118 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_120 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_122 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_124 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_126 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_128 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_130 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_132 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_134 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_136 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_138 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_140 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_142 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_144 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_146 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_148 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_150 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_152 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_154 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_156 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_158 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_160 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_162 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_164 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_166 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_168 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_170 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_172 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_174 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_176 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_178 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_180 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_182 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_184 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_186 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_188 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_190 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_192 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_194 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_196 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_198 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_200 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_202 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_204 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_206 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_208 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_210 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_212 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_214 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_216 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_218 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_220 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_222 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_224 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_226 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_228 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_230 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_232 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_234 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_236 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_238 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_240 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_242 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_244 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_246 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_248 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_250 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_252 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_254 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_256 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_258 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_260 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_262 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_264 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_266 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_268 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_270 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_272 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_274 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_276 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_278 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_280 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_282 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_284 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_286 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_288 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_290 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_292 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_294 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_296 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_298 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_300 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_302 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_304 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_306 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_308 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_310 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_312 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_314 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_316 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_318 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_320 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_322 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_324 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_326 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_328 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_330 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_332 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_334 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_336 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_338 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_340 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_342 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_344 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_346 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_348 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_350 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_352 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_354 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_356 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_358 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_360 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_362 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_364 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_366 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_368 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_370 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_372 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_374 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_376 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_378 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_380 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_382 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_384 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_386 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_388 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_390 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_392 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_394 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_396 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_398 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_400 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_402 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_404 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_406 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_408 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_410 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_412 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_414 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_416 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_418 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_420 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_422 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_424 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_426 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_428 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_430 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_432 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_434 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_436 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_438 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_440 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_442 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r1_444 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_68 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_70 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_72 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_74 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_76 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_78 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_80 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_82 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_84 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_86 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_88 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_90 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_92 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_94 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_96 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_98 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_100 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r2_102 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+
+.subckt yield_mismatch_char_block__ro_ch0_west VDD VSS en ro_out
+Xg0 n30 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 n0 n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg2 n1 n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg3 n2 n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg4 n3 n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg5 n4 n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg6 n5 n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg7 n6 n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg8 n7 n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg9 n8 n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg10 n9 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg11 n10 n11 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg12 n11 n12 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg13 n12 n13 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg14 n13 n14 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg15 n14 n15 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg16 n15 n16 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg17 n16 n17 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg18 n17 n18 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg19 n18 n19 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg20 n19 n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg21 n20 n21 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg22 n21 n22 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg23 n22 n23 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg24 n23 n24 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg25 n24 n25 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg26 n25 n26 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg27 n26 n27 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg28 n27 n28 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg29 n28 n29 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg30 n29 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgbuf n30 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n30 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+.subckt yield_mismatch_char_block__ro_ch1_center VDD VSS en ro_out
+Xg0 n30 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 n0 n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg2 n1 n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg3 n2 n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg4 n3 n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg5 n4 n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg6 n5 n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg7 n6 n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg8 n7 n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg9 n8 n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg10 n9 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg11 n10 n11 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg12 n11 n12 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg13 n12 n13 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg14 n13 n14 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg15 n14 n15 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg16 n15 n16 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg17 n16 n17 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg18 n17 n18 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg19 n18 n19 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg20 n19 n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg21 n20 n21 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg22 n21 n22 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg23 n22 n23 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg24 n23 n24 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg25 n24 n25 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg26 n25 n26 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg27 n26 n27 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg28 n27 n28 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg29 n28 n29 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg30 n29 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgbuf n30 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n30 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+.subckt yield_mismatch_char_block__ro_ch2_east VDD VSS en ro_out
+Xg0 n30 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 n0 n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg2 n1 n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg3 n2 n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg4 n3 n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg5 n4 n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg6 n5 n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg7 n6 n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg8 n7 n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg9 n8 n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg10 n9 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg11 n10 n11 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg12 n11 n12 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg13 n12 n13 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg14 n13 n14 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg15 n14 n15 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg16 n15 n16 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg17 n16 n17 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg18 n17 n18 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg19 n18 n19 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg20 n19 n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg21 n20 n21 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg22 n21 n22 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg23 n22 n23 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg24 n23 n24 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg25 n24 n25 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg26 n25 n26 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg27 n26 n27 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg28 n27 n28 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg29 n28 n29 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg30 n29 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgbuf n30 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n30 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+.subckt yield_mismatch_char_block__ro_ch3_nand VDD VSS en ro_out
+Xg0 n30 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 n0 VDD n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg2 n1 VDD n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg3 n2 VDD n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg4 n3 VDD n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg5 n4 VDD n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg6 n5 VDD n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg7 n6 VDD n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg8 n7 VDD n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg9 n8 VDD n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg10 n9 VDD n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg11 n10 VDD n11 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg12 n11 VDD n12 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg13 n12 VDD n13 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg14 n13 VDD n14 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg15 n14 VDD n15 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg16 n15 VDD n16 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg17 n16 VDD n17 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg18 n17 VDD n18 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg19 n18 VDD n19 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg20 n19 VDD n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg21 n20 VDD n21 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg22 n21 VDD n22 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg23 n22 VDD n23 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg24 n23 VDD n24 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg25 n24 VDD n25 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg26 n25 VDD n26 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg27 n26 VDD n27 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg28 n27 VDD n28 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg29 n28 VDD n29 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg30 n29 VDD n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xgbuf n30 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n30 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+.subckt yield_mismatch_char_block__ro_ch4_nor VDD VSS en ro_out
+Xg0 n30 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 VSS n0 n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg2 VSS n1 n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg3 VSS n2 n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg4 VSS n3 n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg5 VSS n4 n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg6 VSS n5 n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg7 VSS n6 n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg8 VSS n7 n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg9 VSS n8 n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg10 VSS n9 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg11 VSS n10 n11 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg12 VSS n11 n12 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg13 VSS n12 n13 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg14 VSS n13 n14 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg15 VSS n14 n15 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg16 VSS n15 n16 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg17 VSS n16 n17 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg18 VSS n17 n18 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg19 VSS n18 n19 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg20 VSS n19 n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg21 VSS n20 n21 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg22 VSS n21 n22 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg23 VSS n22 n23 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg24 VSS n23 n24 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg25 VSS n24 n25 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg26 VSS n25 n26 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg27 VSS n26 n27 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg28 VSS n27 n28 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg29 VSS n28 n29 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xg30 VSS n29 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_nor2_1
+Xgbuf n30 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n30 n30 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+.subckt yield_mismatch_char_block__ro_ch5_xor VDD VSS en ro_out
+Xg0 n20 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 n0 VDD n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg2 n1 VDD n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg3 n2 VDD n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg4 n3 VDD n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg5 n4 VDD n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg6 n5 VDD n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg7 n6 VDD n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg8 n7 VDD n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg9 n8 VDD n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg10 n9 VDD n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg11 n10 VDD n11 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg12 n11 VDD n12 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg13 n12 VDD n13 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg14 n13 VDD n14 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg15 n14 VDD n15 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg16 n15 VDD n16 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg17 n16 VDD n17 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg18 n17 VDD n18 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg19 n18 VDD n19 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xg20 n19 VDD n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_xor2_1
+Xgbuf n20 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n20 n20 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+.subckt yield_mismatch_char_block__ro_ch6_rcwire VDD VSS en ro_out
+Xg0 n10 en n0 VDD VDD VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xgi0 n0 m0 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb0 m0 n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga0 n1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi1 n1 m1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb1 m1 n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga1 n2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi2 n2 m2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb2 m2 n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga2 n3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi3 n3 m3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb3 m3 n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga3 n4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi4 n4 m4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb4 m4 n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga4 n5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi5 n5 m5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb5 m5 n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga5 n6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi6 n6 m6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb6 m6 n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga6 n7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi7 n7 m7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb7 m7 n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga7 n8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi8 n8 m8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb8 m8 n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga8 n9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgi9 n9 m9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgb9 m9 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_4
+Xga9 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xgbuf n10 ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n10 n10 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD VSS yield_mismatch_char_block__sc_filltie
+.ends
+
+.subckt yield_mismatch_char_block__pelgrom_g4_nfet_03v3 VDD VSS grp_in idx_0 idx_1 idx_2 idx_3 idx_4 idx_5 idx_6 idx_7 idx_8 idx_9 idx_10 idx_11 idx_12 idx_13 idx_14 idx_15 F1 S1 F2 S2 F3 S3 F4 S4
+Xsw_0 VDD VSS grp_in idx_0 F1 S1 F2 S2 F3 S3 F4 S4 n0_d1 n0_d1 n0_d2 n0_d2 n0_g n0_g n0_s n0_s yield_mismatch_char_block__kelv_sw8
+Mpel_0_0 n0_d1 n0_g n0_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_0_1 n0_d2 n0_g n0_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_0_2 n0_d2 n0_g n0_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_0_3 n0_d1 n0_g n0_s VSS nfet_03v3 W=0.5u L=0.28u
+Xsw_1 VDD VSS grp_in idx_1 F1 S1 F2 S2 F3 S3 F4 S4 n1_d1 n1_d1 n1_d2 n1_d2 n1_g n1_g n1_s n1_s yield_mismatch_char_block__kelv_sw8
+Mpel_1_0 n1_d1 n1_g n1_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_1_1 n1_d1 n1_g n1_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_1_2 n1_d2 n1_g n1_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_1_3 n1_d2 n1_g n1_s VSS nfet_03v3 W=0.5u L=0.28u
+Xsw_2 VDD VSS grp_in idx_2 F1 S1 F2 S2 F3 S3 F4 S4 n2_d1 n2_d1 n2_d2 n2_d2 n2_g n2_g n2_s n2_s yield_mismatch_char_block__kelv_sw8
+Mpel_2_0 n2_d1 n2_g n2_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_2_1 n2_d1 n2_g n2_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_2_2 n2_d2 n2_g n2_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_2_3 n2_d2 n2_g n2_s VSS nfet_03v3 W=0.5u L=0.28u
+Xsw_3 VDD VSS grp_in idx_3 F1 S1 F2 S2 F3 S3 F4 S4 n3_d1 n3_d1 n3_d2 n3_d2 n3_g n3_g n3_s n3_s yield_mismatch_char_block__kelv_sw8
+Mpel_3_0 n3_d1 n3_g n3_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_3_1 n3_d1 n3_g n3_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_3_2 n3_d2 n3_g n3_s VSS nfet_03v3 W=0.5u L=0.28u
+Mpel_3_3 n3_d2 n3_g n3_s VSS nfet_03v3 W=0.5u L=0.28u
+Xsw_4 VDD VSS grp_in idx_4 F1 S1 F2 S2 F3 S3 F4 S4 n4_d1 n4_d1 n4_d2 n4_d2 n4_g n4_g n4_s n4_s yield_mismatch_char_block__kelv_sw8
+Mpel_4_0 n4_d1 n4_g n4_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_4_1 n4_d2 n4_g n4_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_4_2 n4_d2 n4_g n4_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_4_3 n4_d1 n4_g n4_s VSS nfet_03v3 W=1u L=0.5u
+Xsw_5 VDD VSS grp_in idx_5 F1 S1 F2 S2 F3 S3 F4 S4 n5_d1 n5_d1 n5_d2 n5_d2 n5_g n5_g n5_s n5_s yield_mismatch_char_block__kelv_sw8
+Mpel_5_0 n5_d1 n5_g n5_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_5_1 n5_d1 n5_g n5_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_5_2 n5_d2 n5_g n5_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_5_3 n5_d2 n5_g n5_s VSS nfet_03v3 W=1u L=0.5u
+Xsw_6 VDD VSS grp_in idx_6 F1 S1 F2 S2 F3 S3 F4 S4 n6_d1 n6_d1 n6_d2 n6_d2 n6_g n6_g n6_s n6_s yield_mismatch_char_block__kelv_sw8
+Mpel_6_0 n6_d1 n6_g n6_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_6_1 n6_d1 n6_g n6_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_6_2 n6_d2 n6_g n6_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_6_3 n6_d2 n6_g n6_s VSS nfet_03v3 W=1u L=0.5u
+Xsw_7 VDD VSS grp_in idx_7 F1 S1 F2 S2 F3 S3 F4 S4 n7_d1 n7_d1 n7_d2 n7_d2 n7_g n7_g n7_s n7_s yield_mismatch_char_block__kelv_sw8
+Mpel_7_0 n7_d1 n7_g n7_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_7_1 n7_d1 n7_g n7_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_7_2 n7_d2 n7_g n7_s VSS nfet_03v3 W=1u L=0.5u
+Mpel_7_3 n7_d2 n7_g n7_s VSS nfet_03v3 W=1u L=0.5u
+Xsw_8 VDD VSS grp_in idx_8 F1 S1 F2 S2 F3 S3 F4 S4 n8_d1 n8_d1 n8_d2 n8_d2 n8_g n8_g n8_s n8_s yield_mismatch_char_block__kelv_sw8
+Mpel_8_0 n8_d1 n8_g n8_s VSS nfet_03v3 W=2u L=1u
+Mpel_8_1 n8_d2 n8_g n8_s VSS nfet_03v3 W=2u L=1u
+Mpel_8_2 n8_d2 n8_g n8_s VSS nfet_03v3 W=2u L=1u
+Mpel_8_3 n8_d1 n8_g n8_s VSS nfet_03v3 W=2u L=1u
+Xsw_9 VDD VSS grp_in idx_9 F1 S1 F2 S2 F3 S3 F4 S4 n9_d1 n9_d1 n9_d2 n9_d2 n9_g n9_g n9_s n9_s yield_mismatch_char_block__kelv_sw8
+Mpel_9_0 n9_d1 n9_g n9_s VSS nfet_03v3 W=2u L=1u
+Mpel_9_1 n9_d1 n9_g n9_s VSS nfet_03v3 W=2u L=1u
+Mpel_9_2 n9_d2 n9_g n9_s VSS nfet_03v3 W=2u L=1u
+Mpel_9_3 n9_d2 n9_g n9_s VSS nfet_03v3 W=2u L=1u
+Xsw_10 VDD VSS grp_in idx_10 F1 S1 F2 S2 F3 S3 F4 S4 n10_d1 n10_d1 n10_d2 n10_d2 n10_g n10_g n10_s n10_s yield_mismatch_char_block__kelv_sw8
+Mpel_10_0 n10_d1 n10_g n10_s VSS nfet_03v3 W=2u L=1u
+Mpel_10_1 n10_d1 n10_g n10_s VSS nfet_03v3 W=2u L=1u
+Mpel_10_2 n10_d2 n10_g n10_s VSS nfet_03v3 W=2u L=1u
+Mpel_10_3 n10_d2 n10_g n10_s VSS nfet_03v3 W=2u L=1u
+Xsw_11 VDD VSS grp_in idx_11 F1 S1 F2 S2 F3 S3 F4 S4 n11_d1 n11_d1 n11_d2 n11_d2 n11_g n11_g n11_s n11_s yield_mismatch_char_block__kelv_sw8
+Mpel_11_0 n11_d1 n11_g n11_s VSS nfet_03v3 W=2u L=1u
+Mpel_11_1 n11_d1 n11_g n11_s VSS nfet_03v3 W=2u L=1u
+Mpel_11_2 n11_d2 n11_g n11_s VSS nfet_03v3 W=2u L=1u
+Mpel_11_3 n11_d2 n11_g n11_s VSS nfet_03v3 W=2u L=1u
+Xsw_12 VDD VSS grp_in idx_12 F1 S1 F2 S2 F3 S3 F4 S4 n12_d1 n12_d1 n12_d2 n12_d2 n12_g n12_g n12_s n12_s yield_mismatch_char_block__kelv_sw8
+Mpel_12_0 n12_d1 n12_g n12_s VSS nfet_03v3 W=4u L=2u
+Mpel_12_1 n12_d2 n12_g n12_s VSS nfet_03v3 W=4u L=2u
+Mpel_12_2 n12_d2 n12_g n12_s VSS nfet_03v3 W=4u L=2u
+Mpel_12_3 n12_d1 n12_g n12_s VSS nfet_03v3 W=4u L=2u
+Xsw_13 VDD VSS grp_in idx_13 F1 S1 F2 S2 F3 S3 F4 S4 n13_d1 n13_d1 n13_d2 n13_d2 n13_g n13_g n13_s n13_s yield_mismatch_char_block__kelv_sw8
+Mpel_13_0 n13_d1 n13_g n13_s VSS nfet_03v3 W=4u L=2u
+Mpel_13_1 n13_d1 n13_g n13_s VSS nfet_03v3 W=4u L=2u
+Mpel_13_2 n13_d2 n13_g n13_s VSS nfet_03v3 W=4u L=2u
+Mpel_13_3 n13_d2 n13_g n13_s VSS nfet_03v3 W=4u L=2u
+Xsw_14 VDD VSS grp_in idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n14_d1 n14_d1 n14_d2 n14_d2 n14_g n14_g n14_s n14_s yield_mismatch_char_block__kelv_sw8
+Mpel_14_0 n14_d1 n14_g n14_s VSS nfet_03v3 W=4u L=2u
+Mpel_14_1 n14_d1 n14_g n14_s VSS nfet_03v3 W=4u L=2u
+Mpel_14_2 n14_d2 n14_g n14_s VSS nfet_03v3 W=4u L=2u
+Mpel_14_3 n14_d2 n14_g n14_s VSS nfet_03v3 W=4u L=2u
+Xsw_15 VDD VSS grp_in idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n15_d1 n15_d1 n15_d2 n15_d2 n15_g n15_g n15_s n15_s yield_mismatch_char_block__kelv_sw8
+Mpel_15_0 n15_d1 n15_g n15_s VSS nfet_03v3 W=4u L=2u
+Mpel_15_1 n15_d1 n15_g n15_s VSS nfet_03v3 W=4u L=2u
+Mpel_15_2 n15_d2 n15_g n15_s VSS nfet_03v3 W=4u L=2u
+Mpel_15_3 n15_d2 n15_g n15_s VSS nfet_03v3 W=4u L=2u
+.ends
+.subckt yield_mismatch_char_block__pelgrom_g5_pfet_03v3 VDD VSS grp_in idx_0 idx_1 idx_2 idx_3 idx_4 idx_5 idx_6 idx_7 idx_8 idx_9 idx_10 idx_11 idx_12 idx_13 idx_14 idx_15 F1 S1 F2 S2 F3 S3 F4 S4
+Xsw_0 VDD VSS grp_in idx_0 F1 S1 F2 S2 F3 S3 F4 S4 n0_d1 n0_d1 n0_d2 n0_d2 n0_g n0_g n0_s n0_s yield_mismatch_char_block__kelv_sw8
+Mpel_0_0 n0_d1 n0_g n0_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_0_1 n0_d2 n0_g n0_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_0_2 n0_d2 n0_g n0_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_0_3 n0_d1 n0_g n0_s VDD pfet_03v3 W=0.5u L=0.28u
+Xsw_1 VDD VSS grp_in idx_1 F1 S1 F2 S2 F3 S3 F4 S4 n1_d1 n1_d1 n1_d2 n1_d2 n1_g n1_g n1_s n1_s yield_mismatch_char_block__kelv_sw8
+Mpel_1_0 n1_d1 n1_g n1_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_1_1 n1_d1 n1_g n1_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_1_2 n1_d2 n1_g n1_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_1_3 n1_d2 n1_g n1_s VDD pfet_03v3 W=0.5u L=0.28u
+Xsw_2 VDD VSS grp_in idx_2 F1 S1 F2 S2 F3 S3 F4 S4 n2_d1 n2_d1 n2_d2 n2_d2 n2_g n2_g n2_s n2_s yield_mismatch_char_block__kelv_sw8
+Mpel_2_0 n2_d1 n2_g n2_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_2_1 n2_d1 n2_g n2_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_2_2 n2_d2 n2_g n2_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_2_3 n2_d2 n2_g n2_s VDD pfet_03v3 W=0.5u L=0.28u
+Xsw_3 VDD VSS grp_in idx_3 F1 S1 F2 S2 F3 S3 F4 S4 n3_d1 n3_d1 n3_d2 n3_d2 n3_g n3_g n3_s n3_s yield_mismatch_char_block__kelv_sw8
+Mpel_3_0 n3_d1 n3_g n3_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_3_1 n3_d1 n3_g n3_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_3_2 n3_d2 n3_g n3_s VDD pfet_03v3 W=0.5u L=0.28u
+Mpel_3_3 n3_d2 n3_g n3_s VDD pfet_03v3 W=0.5u L=0.28u
+Xsw_4 VDD VSS grp_in idx_4 F1 S1 F2 S2 F3 S3 F4 S4 n4_d1 n4_d1 n4_d2 n4_d2 n4_g n4_g n4_s n4_s yield_mismatch_char_block__kelv_sw8
+Mpel_4_0 n4_d1 n4_g n4_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_4_1 n4_d2 n4_g n4_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_4_2 n4_d2 n4_g n4_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_4_3 n4_d1 n4_g n4_s VDD pfet_03v3 W=1u L=0.5u
+Xsw_5 VDD VSS grp_in idx_5 F1 S1 F2 S2 F3 S3 F4 S4 n5_d1 n5_d1 n5_d2 n5_d2 n5_g n5_g n5_s n5_s yield_mismatch_char_block__kelv_sw8
+Mpel_5_0 n5_d1 n5_g n5_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_5_1 n5_d1 n5_g n5_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_5_2 n5_d2 n5_g n5_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_5_3 n5_d2 n5_g n5_s VDD pfet_03v3 W=1u L=0.5u
+Xsw_6 VDD VSS grp_in idx_6 F1 S1 F2 S2 F3 S3 F4 S4 n6_d1 n6_d1 n6_d2 n6_d2 n6_g n6_g n6_s n6_s yield_mismatch_char_block__kelv_sw8
+Mpel_6_0 n6_d1 n6_g n6_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_6_1 n6_d1 n6_g n6_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_6_2 n6_d2 n6_g n6_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_6_3 n6_d2 n6_g n6_s VDD pfet_03v3 W=1u L=0.5u
+Xsw_7 VDD VSS grp_in idx_7 F1 S1 F2 S2 F3 S3 F4 S4 n7_d1 n7_d1 n7_d2 n7_d2 n7_g n7_g n7_s n7_s yield_mismatch_char_block__kelv_sw8
+Mpel_7_0 n7_d1 n7_g n7_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_7_1 n7_d1 n7_g n7_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_7_2 n7_d2 n7_g n7_s VDD pfet_03v3 W=1u L=0.5u
+Mpel_7_3 n7_d2 n7_g n7_s VDD pfet_03v3 W=1u L=0.5u
+Xsw_8 VDD VSS grp_in idx_8 F1 S1 F2 S2 F3 S3 F4 S4 n8_d1 n8_d1 n8_d2 n8_d2 n8_g n8_g n8_s n8_s yield_mismatch_char_block__kelv_sw8
+Mpel_8_0 n8_d1 n8_g n8_s VDD pfet_03v3 W=2u L=1u
+Mpel_8_1 n8_d2 n8_g n8_s VDD pfet_03v3 W=2u L=1u
+Mpel_8_2 n8_d2 n8_g n8_s VDD pfet_03v3 W=2u L=1u
+Mpel_8_3 n8_d1 n8_g n8_s VDD pfet_03v3 W=2u L=1u
+Xsw_9 VDD VSS grp_in idx_9 F1 S1 F2 S2 F3 S3 F4 S4 n9_d1 n9_d1 n9_d2 n9_d2 n9_g n9_g n9_s n9_s yield_mismatch_char_block__kelv_sw8
+Mpel_9_0 n9_d1 n9_g n9_s VDD pfet_03v3 W=2u L=1u
+Mpel_9_1 n9_d1 n9_g n9_s VDD pfet_03v3 W=2u L=1u
+Mpel_9_2 n9_d2 n9_g n9_s VDD pfet_03v3 W=2u L=1u
+Mpel_9_3 n9_d2 n9_g n9_s VDD pfet_03v3 W=2u L=1u
+Xsw_10 VDD VSS grp_in idx_10 F1 S1 F2 S2 F3 S3 F4 S4 n10_d1 n10_d1 n10_d2 n10_d2 n10_g n10_g n10_s n10_s yield_mismatch_char_block__kelv_sw8
+Mpel_10_0 n10_d1 n10_g n10_s VDD pfet_03v3 W=2u L=1u
+Mpel_10_1 n10_d1 n10_g n10_s VDD pfet_03v3 W=2u L=1u
+Mpel_10_2 n10_d2 n10_g n10_s VDD pfet_03v3 W=2u L=1u
+Mpel_10_3 n10_d2 n10_g n10_s VDD pfet_03v3 W=2u L=1u
+Xsw_11 VDD VSS grp_in idx_11 F1 S1 F2 S2 F3 S3 F4 S4 n11_d1 n11_d1 n11_d2 n11_d2 n11_g n11_g n11_s n11_s yield_mismatch_char_block__kelv_sw8
+Mpel_11_0 n11_d1 n11_g n11_s VDD pfet_03v3 W=2u L=1u
+Mpel_11_1 n11_d1 n11_g n11_s VDD pfet_03v3 W=2u L=1u
+Mpel_11_2 n11_d2 n11_g n11_s VDD pfet_03v3 W=2u L=1u
+Mpel_11_3 n11_d2 n11_g n11_s VDD pfet_03v3 W=2u L=1u
+Xsw_12 VDD VSS grp_in idx_12 F1 S1 F2 S2 F3 S3 F4 S4 n12_d1 n12_d1 n12_d2 n12_d2 n12_g n12_g n12_s n12_s yield_mismatch_char_block__kelv_sw8
+Mpel_12_0 n12_d1 n12_g n12_s VDD pfet_03v3 W=4u L=2u
+Mpel_12_1 n12_d2 n12_g n12_s VDD pfet_03v3 W=4u L=2u
+Mpel_12_2 n12_d2 n12_g n12_s VDD pfet_03v3 W=4u L=2u
+Mpel_12_3 n12_d1 n12_g n12_s VDD pfet_03v3 W=4u L=2u
+Xsw_13 VDD VSS grp_in idx_13 F1 S1 F2 S2 F3 S3 F4 S4 n13_d1 n13_d1 n13_d2 n13_d2 n13_g n13_g n13_s n13_s yield_mismatch_char_block__kelv_sw8
+Mpel_13_0 n13_d1 n13_g n13_s VDD pfet_03v3 W=4u L=2u
+Mpel_13_1 n13_d1 n13_g n13_s VDD pfet_03v3 W=4u L=2u
+Mpel_13_2 n13_d2 n13_g n13_s VDD pfet_03v3 W=4u L=2u
+Mpel_13_3 n13_d2 n13_g n13_s VDD pfet_03v3 W=4u L=2u
+Xsw_14 VDD VSS grp_in idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n14_d1 n14_d1 n14_d2 n14_d2 n14_g n14_g n14_s n14_s yield_mismatch_char_block__kelv_sw8
+Mpel_14_0 n14_d1 n14_g n14_s VDD pfet_03v3 W=4u L=2u
+Mpel_14_1 n14_d1 n14_g n14_s VDD pfet_03v3 W=4u L=2u
+Mpel_14_2 n14_d2 n14_g n14_s VDD pfet_03v3 W=4u L=2u
+Mpel_14_3 n14_d2 n14_g n14_s VDD pfet_03v3 W=4u L=2u
+Xsw_15 VDD VSS grp_in idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n15_d1 n15_d1 n15_d2 n15_d2 n15_g n15_g n15_s n15_s yield_mismatch_char_block__kelv_sw8
+Mpel_15_0 n15_d1 n15_g n15_s VDD pfet_03v3 W=4u L=2u
+Mpel_15_1 n15_d1 n15_g n15_s VDD pfet_03v3 W=4u L=2u
+Mpel_15_2 n15_d2 n15_g n15_s VDD pfet_03v3 W=4u L=2u
+Mpel_15_3 n15_d2 n15_g n15_s VDD pfet_03v3 W=4u L=2u
+.ends
+.subckt yield_mismatch_char_block__pelgrom_g6_nfet_06v0 VDD VSS grp_in idx_0 idx_1 idx_2 idx_3 idx_4 idx_5 idx_6 idx_7 idx_8 idx_9 idx_10 idx_11 idx_12 idx_13 idx_14 idx_15 F1 S1 F2 S2 F3 S3 F4 S4
+Xsw_0 VDD VSS grp_in idx_0 F1 S1 F2 S2 F3 S3 F4 S4 n0_d1 n0_d1 n0_d2 n0_d2 n0_g n0_g n0_s n0_s yield_mismatch_char_block__kelv_sw8
+Mpel_0_0 n0_d1 n0_g n0_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_0_1 n0_d2 n0_g n0_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_0_2 n0_d2 n0_g n0_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_0_3 n0_d1 n0_g n0_s VSS nfet_06v0 W=0.5u L=0.7u
+Xsw_1 VDD VSS grp_in idx_1 F1 S1 F2 S2 F3 S3 F4 S4 n1_d1 n1_d1 n1_d2 n1_d2 n1_g n1_g n1_s n1_s yield_mismatch_char_block__kelv_sw8
+Mpel_1_0 n1_d1 n1_g n1_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_1_1 n1_d1 n1_g n1_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_1_2 n1_d2 n1_g n1_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_1_3 n1_d2 n1_g n1_s VSS nfet_06v0 W=0.5u L=0.7u
+Xsw_2 VDD VSS grp_in idx_2 F1 S1 F2 S2 F3 S3 F4 S4 n2_d1 n2_d1 n2_d2 n2_d2 n2_g n2_g n2_s n2_s yield_mismatch_char_block__kelv_sw8
+Mpel_2_0 n2_d1 n2_g n2_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_2_1 n2_d1 n2_g n2_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_2_2 n2_d2 n2_g n2_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_2_3 n2_d2 n2_g n2_s VSS nfet_06v0 W=0.5u L=0.7u
+Xsw_3 VDD VSS grp_in idx_3 F1 S1 F2 S2 F3 S3 F4 S4 n3_d1 n3_d1 n3_d2 n3_d2 n3_g n3_g n3_s n3_s yield_mismatch_char_block__kelv_sw8
+Mpel_3_0 n3_d1 n3_g n3_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_3_1 n3_d1 n3_g n3_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_3_2 n3_d2 n3_g n3_s VSS nfet_06v0 W=0.5u L=0.7u
+Mpel_3_3 n3_d2 n3_g n3_s VSS nfet_06v0 W=0.5u L=0.7u
+Xsw_4 VDD VSS grp_in idx_4 F1 S1 F2 S2 F3 S3 F4 S4 n4_d1 n4_d1 n4_d2 n4_d2 n4_g n4_g n4_s n4_s yield_mismatch_char_block__kelv_sw8
+Mpel_4_0 n4_d1 n4_g n4_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_4_1 n4_d2 n4_g n4_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_4_2 n4_d2 n4_g n4_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_4_3 n4_d1 n4_g n4_s VSS nfet_06v0 W=1u L=0.7u
+Xsw_5 VDD VSS grp_in idx_5 F1 S1 F2 S2 F3 S3 F4 S4 n5_d1 n5_d1 n5_d2 n5_d2 n5_g n5_g n5_s n5_s yield_mismatch_char_block__kelv_sw8
+Mpel_5_0 n5_d1 n5_g n5_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_5_1 n5_d1 n5_g n5_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_5_2 n5_d2 n5_g n5_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_5_3 n5_d2 n5_g n5_s VSS nfet_06v0 W=1u L=0.7u
+Xsw_6 VDD VSS grp_in idx_6 F1 S1 F2 S2 F3 S3 F4 S4 n6_d1 n6_d1 n6_d2 n6_d2 n6_g n6_g n6_s n6_s yield_mismatch_char_block__kelv_sw8
+Mpel_6_0 n6_d1 n6_g n6_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_6_1 n6_d1 n6_g n6_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_6_2 n6_d2 n6_g n6_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_6_3 n6_d2 n6_g n6_s VSS nfet_06v0 W=1u L=0.7u
+Xsw_7 VDD VSS grp_in idx_7 F1 S1 F2 S2 F3 S3 F4 S4 n7_d1 n7_d1 n7_d2 n7_d2 n7_g n7_g n7_s n7_s yield_mismatch_char_block__kelv_sw8
+Mpel_7_0 n7_d1 n7_g n7_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_7_1 n7_d1 n7_g n7_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_7_2 n7_d2 n7_g n7_s VSS nfet_06v0 W=1u L=0.7u
+Mpel_7_3 n7_d2 n7_g n7_s VSS nfet_06v0 W=1u L=0.7u
+Xsw_8 VDD VSS grp_in idx_8 F1 S1 F2 S2 F3 S3 F4 S4 n8_d1 n8_d1 n8_d2 n8_d2 n8_g n8_g n8_s n8_s yield_mismatch_char_block__kelv_sw8
+Mpel_8_0 n8_d1 n8_g n8_s VSS nfet_06v0 W=2u L=1u
+Mpel_8_1 n8_d2 n8_g n8_s VSS nfet_06v0 W=2u L=1u
+Mpel_8_2 n8_d2 n8_g n8_s VSS nfet_06v0 W=2u L=1u
+Mpel_8_3 n8_d1 n8_g n8_s VSS nfet_06v0 W=2u L=1u
+Xsw_9 VDD VSS grp_in idx_9 F1 S1 F2 S2 F3 S3 F4 S4 n9_d1 n9_d1 n9_d2 n9_d2 n9_g n9_g n9_s n9_s yield_mismatch_char_block__kelv_sw8
+Mpel_9_0 n9_d1 n9_g n9_s VSS nfet_06v0 W=2u L=1u
+Mpel_9_1 n9_d1 n9_g n9_s VSS nfet_06v0 W=2u L=1u
+Mpel_9_2 n9_d2 n9_g n9_s VSS nfet_06v0 W=2u L=1u
+Mpel_9_3 n9_d2 n9_g n9_s VSS nfet_06v0 W=2u L=1u
+Xsw_10 VDD VSS grp_in idx_10 F1 S1 F2 S2 F3 S3 F4 S4 n10_d1 n10_d1 n10_d2 n10_d2 n10_g n10_g n10_s n10_s yield_mismatch_char_block__kelv_sw8
+Mpel_10_0 n10_d1 n10_g n10_s VSS nfet_06v0 W=2u L=1u
+Mpel_10_1 n10_d1 n10_g n10_s VSS nfet_06v0 W=2u L=1u
+Mpel_10_2 n10_d2 n10_g n10_s VSS nfet_06v0 W=2u L=1u
+Mpel_10_3 n10_d2 n10_g n10_s VSS nfet_06v0 W=2u L=1u
+Xsw_11 VDD VSS grp_in idx_11 F1 S1 F2 S2 F3 S3 F4 S4 n11_d1 n11_d1 n11_d2 n11_d2 n11_g n11_g n11_s n11_s yield_mismatch_char_block__kelv_sw8
+Mpel_11_0 n11_d1 n11_g n11_s VSS nfet_06v0 W=2u L=1u
+Mpel_11_1 n11_d1 n11_g n11_s VSS nfet_06v0 W=2u L=1u
+Mpel_11_2 n11_d2 n11_g n11_s VSS nfet_06v0 W=2u L=1u
+Mpel_11_3 n11_d2 n11_g n11_s VSS nfet_06v0 W=2u L=1u
+Xsw_12 VDD VSS grp_in idx_12 F1 S1 F2 S2 F3 S3 F4 S4 n12_d1 n12_d1 n12_d2 n12_d2 n12_g n12_g n12_s n12_s yield_mismatch_char_block__kelv_sw8
+Mpel_12_0 n12_d1 n12_g n12_s VSS nfet_06v0 W=4u L=2u
+Mpel_12_1 n12_d2 n12_g n12_s VSS nfet_06v0 W=4u L=2u
+Mpel_12_2 n12_d2 n12_g n12_s VSS nfet_06v0 W=4u L=2u
+Mpel_12_3 n12_d1 n12_g n12_s VSS nfet_06v0 W=4u L=2u
+Xsw_13 VDD VSS grp_in idx_13 F1 S1 F2 S2 F3 S3 F4 S4 n13_d1 n13_d1 n13_d2 n13_d2 n13_g n13_g n13_s n13_s yield_mismatch_char_block__kelv_sw8
+Mpel_13_0 n13_d1 n13_g n13_s VSS nfet_06v0 W=4u L=2u
+Mpel_13_1 n13_d1 n13_g n13_s VSS nfet_06v0 W=4u L=2u
+Mpel_13_2 n13_d2 n13_g n13_s VSS nfet_06v0 W=4u L=2u
+Mpel_13_3 n13_d2 n13_g n13_s VSS nfet_06v0 W=4u L=2u
+Xsw_14 VDD VSS grp_in idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n14_d1 n14_d1 n14_d2 n14_d2 n14_g n14_g n14_s n14_s yield_mismatch_char_block__kelv_sw8
+Mpel_14_0 n14_d1 n14_g n14_s VSS nfet_06v0 W=4u L=2u
+Mpel_14_1 n14_d1 n14_g n14_s VSS nfet_06v0 W=4u L=2u
+Mpel_14_2 n14_d2 n14_g n14_s VSS nfet_06v0 W=4u L=2u
+Mpel_14_3 n14_d2 n14_g n14_s VSS nfet_06v0 W=4u L=2u
+Xsw_15 VDD VSS grp_in idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n15_d1 n15_d1 n15_d2 n15_d2 n15_g n15_g n15_s n15_s yield_mismatch_char_block__kelv_sw8
+Mpel_15_0 n15_d1 n15_g n15_s VSS nfet_06v0 W=4u L=2u
+Mpel_15_1 n15_d1 n15_g n15_s VSS nfet_06v0 W=4u L=2u
+Mpel_15_2 n15_d2 n15_g n15_s VSS nfet_06v0 W=4u L=2u
+Mpel_15_3 n15_d2 n15_g n15_s VSS nfet_06v0 W=4u L=2u
+.ends
+.subckt yield_mismatch_char_block__pelgrom_g7_pfet_06v0 VDD VSS grp_in idx_0 idx_1 idx_2 idx_3 idx_4 idx_5 idx_6 idx_7 idx_8 idx_9 idx_10 idx_11 idx_12 idx_13 idx_14 idx_15 F1 S1 F2 S2 F3 S3 F4 S4
+Xsw_0 VDD VSS grp_in idx_0 F1 S1 F2 S2 F3 S3 F4 S4 n0_d1 n0_d1 n0_d2 n0_d2 n0_g n0_g n0_s n0_s yield_mismatch_char_block__kelv_sw8
+Mpel_0_0 n0_d1 n0_g n0_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_0_1 n0_d2 n0_g n0_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_0_2 n0_d2 n0_g n0_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_0_3 n0_d1 n0_g n0_s VDD pfet_06v0 W=0.5u L=0.55u
+Xsw_1 VDD VSS grp_in idx_1 F1 S1 F2 S2 F3 S3 F4 S4 n1_d1 n1_d1 n1_d2 n1_d2 n1_g n1_g n1_s n1_s yield_mismatch_char_block__kelv_sw8
+Mpel_1_0 n1_d1 n1_g n1_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_1_1 n1_d1 n1_g n1_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_1_2 n1_d2 n1_g n1_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_1_3 n1_d2 n1_g n1_s VDD pfet_06v0 W=0.5u L=0.55u
+Xsw_2 VDD VSS grp_in idx_2 F1 S1 F2 S2 F3 S3 F4 S4 n2_d1 n2_d1 n2_d2 n2_d2 n2_g n2_g n2_s n2_s yield_mismatch_char_block__kelv_sw8
+Mpel_2_0 n2_d1 n2_g n2_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_2_1 n2_d1 n2_g n2_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_2_2 n2_d2 n2_g n2_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_2_3 n2_d2 n2_g n2_s VDD pfet_06v0 W=0.5u L=0.55u
+Xsw_3 VDD VSS grp_in idx_3 F1 S1 F2 S2 F3 S3 F4 S4 n3_d1 n3_d1 n3_d2 n3_d2 n3_g n3_g n3_s n3_s yield_mismatch_char_block__kelv_sw8
+Mpel_3_0 n3_d1 n3_g n3_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_3_1 n3_d1 n3_g n3_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_3_2 n3_d2 n3_g n3_s VDD pfet_06v0 W=0.5u L=0.55u
+Mpel_3_3 n3_d2 n3_g n3_s VDD pfet_06v0 W=0.5u L=0.55u
+Xsw_4 VDD VSS grp_in idx_4 F1 S1 F2 S2 F3 S3 F4 S4 n4_d1 n4_d1 n4_d2 n4_d2 n4_g n4_g n4_s n4_s yield_mismatch_char_block__kelv_sw8
+Mpel_4_0 n4_d1 n4_g n4_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_4_1 n4_d2 n4_g n4_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_4_2 n4_d2 n4_g n4_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_4_3 n4_d1 n4_g n4_s VDD pfet_06v0 W=1u L=0.55u
+Xsw_5 VDD VSS grp_in idx_5 F1 S1 F2 S2 F3 S3 F4 S4 n5_d1 n5_d1 n5_d2 n5_d2 n5_g n5_g n5_s n5_s yield_mismatch_char_block__kelv_sw8
+Mpel_5_0 n5_d1 n5_g n5_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_5_1 n5_d1 n5_g n5_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_5_2 n5_d2 n5_g n5_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_5_3 n5_d2 n5_g n5_s VDD pfet_06v0 W=1u L=0.55u
+Xsw_6 VDD VSS grp_in idx_6 F1 S1 F2 S2 F3 S3 F4 S4 n6_d1 n6_d1 n6_d2 n6_d2 n6_g n6_g n6_s n6_s yield_mismatch_char_block__kelv_sw8
+Mpel_6_0 n6_d1 n6_g n6_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_6_1 n6_d1 n6_g n6_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_6_2 n6_d2 n6_g n6_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_6_3 n6_d2 n6_g n6_s VDD pfet_06v0 W=1u L=0.55u
+Xsw_7 VDD VSS grp_in idx_7 F1 S1 F2 S2 F3 S3 F4 S4 n7_d1 n7_d1 n7_d2 n7_d2 n7_g n7_g n7_s n7_s yield_mismatch_char_block__kelv_sw8
+Mpel_7_0 n7_d1 n7_g n7_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_7_1 n7_d1 n7_g n7_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_7_2 n7_d2 n7_g n7_s VDD pfet_06v0 W=1u L=0.55u
+Mpel_7_3 n7_d2 n7_g n7_s VDD pfet_06v0 W=1u L=0.55u
+Xsw_8 VDD VSS grp_in idx_8 F1 S1 F2 S2 F3 S3 F4 S4 n8_d1 n8_d1 n8_d2 n8_d2 n8_g n8_g n8_s n8_s yield_mismatch_char_block__kelv_sw8
+Mpel_8_0 n8_d1 n8_g n8_s VDD pfet_06v0 W=2u L=1u
+Mpel_8_1 n8_d2 n8_g n8_s VDD pfet_06v0 W=2u L=1u
+Mpel_8_2 n8_d2 n8_g n8_s VDD pfet_06v0 W=2u L=1u
+Mpel_8_3 n8_d1 n8_g n8_s VDD pfet_06v0 W=2u L=1u
+Xsw_9 VDD VSS grp_in idx_9 F1 S1 F2 S2 F3 S3 F4 S4 n9_d1 n9_d1 n9_d2 n9_d2 n9_g n9_g n9_s n9_s yield_mismatch_char_block__kelv_sw8
+Mpel_9_0 n9_d1 n9_g n9_s VDD pfet_06v0 W=2u L=1u
+Mpel_9_1 n9_d1 n9_g n9_s VDD pfet_06v0 W=2u L=1u
+Mpel_9_2 n9_d2 n9_g n9_s VDD pfet_06v0 W=2u L=1u
+Mpel_9_3 n9_d2 n9_g n9_s VDD pfet_06v0 W=2u L=1u
+Xsw_10 VDD VSS grp_in idx_10 F1 S1 F2 S2 F3 S3 F4 S4 n10_d1 n10_d1 n10_d2 n10_d2 n10_g n10_g n10_s n10_s yield_mismatch_char_block__kelv_sw8
+Mpel_10_0 n10_d1 n10_g n10_s VDD pfet_06v0 W=2u L=1u
+Mpel_10_1 n10_d1 n10_g n10_s VDD pfet_06v0 W=2u L=1u
+Mpel_10_2 n10_d2 n10_g n10_s VDD pfet_06v0 W=2u L=1u
+Mpel_10_3 n10_d2 n10_g n10_s VDD pfet_06v0 W=2u L=1u
+Xsw_11 VDD VSS grp_in idx_11 F1 S1 F2 S2 F3 S3 F4 S4 n11_d1 n11_d1 n11_d2 n11_d2 n11_g n11_g n11_s n11_s yield_mismatch_char_block__kelv_sw8
+Mpel_11_0 n11_d1 n11_g n11_s VDD pfet_06v0 W=2u L=1u
+Mpel_11_1 n11_d1 n11_g n11_s VDD pfet_06v0 W=2u L=1u
+Mpel_11_2 n11_d2 n11_g n11_s VDD pfet_06v0 W=2u L=1u
+Mpel_11_3 n11_d2 n11_g n11_s VDD pfet_06v0 W=2u L=1u
+Xsw_12 VDD VSS grp_in idx_12 F1 S1 F2 S2 F3 S3 F4 S4 n12_d1 n12_d1 n12_d2 n12_d2 n12_g n12_g n12_s n12_s yield_mismatch_char_block__kelv_sw8
+Mpel_12_0 n12_d1 n12_g n12_s VDD pfet_06v0 W=4u L=2u
+Mpel_12_1 n12_d2 n12_g n12_s VDD pfet_06v0 W=4u L=2u
+Mpel_12_2 n12_d2 n12_g n12_s VDD pfet_06v0 W=4u L=2u
+Mpel_12_3 n12_d1 n12_g n12_s VDD pfet_06v0 W=4u L=2u
+Xsw_13 VDD VSS grp_in idx_13 F1 S1 F2 S2 F3 S3 F4 S4 n13_d1 n13_d1 n13_d2 n13_d2 n13_g n13_g n13_s n13_s yield_mismatch_char_block__kelv_sw8
+Mpel_13_0 n13_d1 n13_g n13_s VDD pfet_06v0 W=4u L=2u
+Mpel_13_1 n13_d1 n13_g n13_s VDD pfet_06v0 W=4u L=2u
+Mpel_13_2 n13_d2 n13_g n13_s VDD pfet_06v0 W=4u L=2u
+Mpel_13_3 n13_d2 n13_g n13_s VDD pfet_06v0 W=4u L=2u
+Xsw_14 VDD VSS grp_in idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n14_d1 n14_d1 n14_d2 n14_d2 n14_g n14_g n14_s n14_s yield_mismatch_char_block__kelv_sw8
+Mpel_14_0 n14_d1 n14_g n14_s VDD pfet_06v0 W=4u L=2u
+Mpel_14_1 n14_d1 n14_g n14_s VDD pfet_06v0 W=4u L=2u
+Mpel_14_2 n14_d2 n14_g n14_s VDD pfet_06v0 W=4u L=2u
+Mpel_14_3 n14_d2 n14_g n14_s VDD pfet_06v0 W=4u L=2u
+Xsw_15 VDD VSS grp_in idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n15_d1 n15_d1 n15_d2 n15_d2 n15_g n15_g n15_s n15_s yield_mismatch_char_block__kelv_sw8
+Mpel_15_0 n15_d1 n15_g n15_s VDD pfet_06v0 W=4u L=2u
+Mpel_15_1 n15_d1 n15_g n15_s VDD pfet_06v0 W=4u L=2u
+Mpel_15_2 n15_d2 n15_g n15_s VDD pfet_06v0 W=4u L=2u
+Mpel_15_3 n15_d2 n15_g n15_s VDD pfet_06v0 W=4u L=2u
+.ends
+
+.subckt yield_mismatch_char_block__pelgrom_g8_passive VDD VSS grp_in idx_0 idx_1 idx_2 idx_3 idx_4 idx_5 idx_6 idx_7 idx_8 idx_9 idx_10 idx_11 idx_12 idx_13 idx_14 idx_15 F1 S1 F2 S2 F3 S3 F4 S4
+Xsw_0 VDD VSS grp_in idx_0 F1 S1 F2 S2 F3 S3 F4 S4 n0_a n0_a n0_b n0_b n0_c n0_c n0_c n0_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_0_0 n0_a n0_c VSS ppolyf_u W=1u L=4u
+Rpel_b_0_0 n0_b n0_c VSS ppolyf_u W=1u L=4u
+Rpel_a_0_1 n0_a n0_c VSS ppolyf_u W=1u L=4u
+Rpel_b_0_1 n0_b n0_c VSS ppolyf_u W=1u L=4u
+Xsw_1 VDD VSS grp_in idx_1 F1 S1 F2 S2 F3 S3 F4 S4 n1_a n1_a n1_b n1_b n1_c n1_c n1_c n1_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_1_0 n1_a n1_c VSS ppolyf_u W=1u L=4u
+Rpel_b_1_0 n1_b n1_c VSS ppolyf_u W=1u L=4u
+Rpel_a_1_1 n1_a n1_c VSS ppolyf_u W=1u L=4u
+Rpel_b_1_1 n1_b n1_c VSS ppolyf_u W=1u L=4u
+Xsw_2 VDD VSS grp_in idx_2 F1 S1 F2 S2 F3 S3 F4 S4 n2_a n2_a n2_b n2_b n2_c n2_c n2_c n2_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_2_0 n2_a n2_c VSS ppolyf_u W=1u L=4u
+Rpel_b_2_0 n2_b n2_c VSS ppolyf_u W=1u L=4u
+Rpel_a_2_1 n2_a n2_c VSS ppolyf_u W=1u L=4u
+Rpel_b_2_1 n2_b n2_c VSS ppolyf_u W=1u L=4u
+Xsw_3 VDD VSS grp_in idx_3 F1 S1 F2 S2 F3 S3 F4 S4 n3_a n3_a n3_b n3_b n3_c n3_c n3_c n3_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_3_0 n3_a n3_c VSS ppolyf_u W=1.4u L=16u
+Rpel_b_3_0 n3_b n3_c VSS ppolyf_u W=1.4u L=16u
+Rpel_a_3_1 n3_a n3_c VSS ppolyf_u W=1.4u L=16u
+Rpel_b_3_1 n3_b n3_c VSS ppolyf_u W=1.4u L=16u
+Xsw_4 VDD VSS grp_in idx_4 F1 S1 F2 S2 F3 S3 F4 S4 n4_a n4_a n4_b n4_b n4_c n4_c n4_c n4_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_4_0 n4_a n4_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_b_4_0 n4_b n4_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_a_4_1 n4_a n4_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_b_4_1 n4_b n4_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Xsw_5 VDD VSS grp_in idx_5 F1 S1 F2 S2 F3 S3 F4 S4 n5_a n5_a n5_b n5_b n5_c n5_c n5_c n5_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_5_0 n5_a n5_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_b_5_0 n5_b n5_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_a_5_1 n5_a n5_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_b_5_1 n5_b n5_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Xsw_6 VDD VSS grp_in idx_6 F1 S1 F2 S2 F3 S3 F4 S4 n6_a n6_a n6_b n6_b n6_c n6_c n6_c n6_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_6_0 n6_a n6_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_b_6_0 n6_b n6_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_a_6_1 n6_a n6_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Rpel_b_6_1 n6_b n6_c VSS ppolyf_u_1k_6p0 W=1u L=5u
+Xsw_7 VDD VSS grp_in idx_7 F1 S1 F2 S2 F3 S3 F4 S4 n7_a n7_a n7_b n7_b n7_c n7_c n7_c n7_c yield_mismatch_char_block__kelv_sw8
+Rpel_a_7_0 n7_a n7_c VSS ppolyf_u_1k_6p0 W=1.4u L=18u
+Rpel_b_7_0 n7_b n7_c VSS ppolyf_u_1k_6p0 W=1.4u L=18u
+Rpel_a_7_1 n7_a n7_c VSS ppolyf_u_1k_6p0 W=1.4u L=18u
+Rpel_b_7_1 n7_b n7_c VSS ppolyf_u_1k_6p0 W=1.4u L=18u
+Xsw_8 VDD VSS grp_in idx_8 F1 S1 F2 S2 F3 S3 F4 S4 n8_a n8_a n8_b n8_b n8_c n8_c n8_c n8_c yield_mismatch_char_block__kelv_sw8
+Cpel_mim_8_0 n8_c n8_a cap_mim_2f0fF W=12u L=12u
+Cpel_mim_8_1 n8_c n8_b cap_mim_2f0fF W=12u L=12u
+Xsw_9 VDD VSS grp_in idx_9 F1 S1 F2 S2 F3 S3 F4 S4 n9_a n9_a n9_b n9_b n9_c n9_c n9_c n9_c yield_mismatch_char_block__kelv_sw8
+Cpel_mim_9_0 n9_c n9_a cap_mim_2f0fF W=12u L=12u
+Cpel_mim_9_1 n9_c n9_b cap_mim_2f0fF W=12u L=12u
+Cpel_mim_9_2 n9_c n9_b cap_mim_2f0fF W=12u L=12u
+Cpel_mim_9_3 n9_c n9_a cap_mim_2f0fF W=12u L=12u
+Xsw_10 VDD VSS grp_in idx_10 F1 S1 F2 S2 F3 S3 F4 S4 n10_a n10_a n10_b n10_b n10_c n10_c n10_c n10_c yield_mismatch_char_block__kelv_sw8
+Cpel_mim_10_0 n10_c n10_a cap_mim_2f0fF W=14u L=14u
+Cpel_mim_10_1 n10_c n10_a cap_mim_2f0fF W=14u L=14u
+Cpel_mim_10_2 n10_c n10_b cap_mim_2f0fF W=14u L=14u
+Cpel_mim_10_3 n10_c n10_b cap_mim_2f0fF W=14u L=14u
+Xsw_11 VDD VSS grp_in idx_11 F1 S1 F2 S2 F3 S3 F4 S4 n11_a n11_a n11_b n11_b n11_c n11_c n11_c n11_c yield_mismatch_char_block__kelv_sw8
+Cpel_mim_11_0 n11_c n11_a cap_mim_2f0fF W=14u L=14u
+Cpel_mim_11_1 n11_c n11_b cap_mim_2f0fF W=14u L=14u
+Cpel_mim_11_2 n11_c n11_b cap_mim_2f0fF W=14u L=14u
+Cpel_mim_11_3 n11_c n11_a cap_mim_2f0fF W=14u L=14u
+Xsw_12 VDD VSS grp_in idx_12 F1 S1 F2 S2 F3 S3 F4 S4 n12_a n12_a n12_b n12_b n12_c n12_c n12_c n12_c yield_mismatch_char_block__kelv_sw8
+Cpel_mos_12_0_0 n12_a n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_0_1 n12_a n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_1_0 n12_b n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_1_1 n12_b n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_2_0 n12_b n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_2_1 n12_b n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_3_0 n12_a n12_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_12_3_1 n12_a n12_c cap_nmos_03v3_b W=5u L=2u
+Xsw_13 VDD VSS grp_in idx_13 F1 S1 F2 S2 F3 S3 F4 S4 n13_a n13_a n13_b n13_b n13_c n13_c n13_c n13_c yield_mismatch_char_block__kelv_sw8
+Cpel_mos_13_0_0 n13_a n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_0_1 n13_a n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_1_0 n13_a n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_1_1 n13_a n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_2_0 n13_b n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_2_1 n13_b n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_3_0 n13_b n13_c cap_nmos_03v3_b W=5u L=2u
+Cpel_mos_13_3_1 n13_b n13_c cap_nmos_03v3_b W=5u L=2u
+Xsw_14 VDD VSS grp_in idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n14_a n14_a n14_b n14_b n14_c n14_c n14_c n14_c yield_mismatch_char_block__kelv_sw8
+Cpel_mos_14_0_0 n14_a n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_0_1 n14_a n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_1_0 n14_b n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_1_1 n14_b n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_2_0 n14_b n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_2_1 n14_b n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_3_0 n14_a n14_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_14_3_1 n14_a n14_c cap_nmos_06v0_b W=6u L=3u
+Xsw_15 VDD VSS grp_in idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n15_a n15_a n15_b n15_b n15_c n15_c n15_c n15_c yield_mismatch_char_block__kelv_sw8
+Cpel_mos_15_0_0 n15_a n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_0_1 n15_a n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_1_0 n15_a n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_1_1 n15_a n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_2_0 n15_b n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_2_1 n15_b n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_3_0 n15_b n15_c cap_nmos_06v0_b W=6u L=3u
+Cpel_mos_15_3_1 n15_b n15_c cap_nmos_06v0_b W=6u L=3u
+.ends
+
+.subckt yield_mismatch_char_block__ro_ch7_droop VDD_DROOP VSS en ro_out
+Xg0 n30 en n0 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_nand2_1
+Xg1 n0 n1 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg2 n1 n2 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg3 n2 n3 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg4 n3 n4 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg5 n4 n5 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg6 n5 n6 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg7 n6 n7 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg8 n7 n8 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg9 n8 n9 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg10 n9 n10 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg11 n10 n11 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg12 n11 n12 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg13 n12 n13 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg14 n13 n14 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg15 n14 n15 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg16 n15 n16 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg17 n16 n17 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg18 n17 n18 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg19 n18 n19 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg20 n19 n20 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg21 n20 n21 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg22 n21 n22 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg23 n22 n23 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg24 n23 n24 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg25 n24 n25 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg26 n25 n26 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg27 n26 n27 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg28 n27 n28 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg29 n28 n29 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xg30 n29 n30 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_inv_1
+Xgbuf n30 ro_out VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_buf_2
+Xant_r0_n30 n30 VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r0_ro_out ro_out VDD_DROOP VDD_DROOP VSS VSS yield_mismatch_char_block__sc_antenna
+Xft_r0_0 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_2 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_4 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_6 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_8 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_10 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_12 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_14 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_16 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_18 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_20 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_22 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_24 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_26 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_28 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_30 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_32 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_34 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_36 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_38 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_40 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_42 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_44 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_46 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_48 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_50 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_52 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_54 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_56 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_58 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_60 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_62 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_64 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_66 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+Xft_r0_68 VDD_DROOP VSS yield_mismatch_char_block__sc_filltie
+.ends
+
+.subckt yield_mismatch_char_block__famd_cal VSS VDD VDD_CENTER_REF grp_10 grp_31 F1 S1 F2 S2 F3 S3 F4 S4 idx_0 idx_1 idx_2 idx_3 idx_14 idx_15 pdn_en_0 pdn_en_1 pdn_en_2 pdn_en_3 ro7_en ro7_out
+Xsw_510 VDD VSS grp_31 idx_14 F1 S1 F2 S2 F3 S3 F4 S4 n510_open_0 n510_open_1 n510_open_2 n510_open_3 n510_open_4 n510_open_5 n510_open_6 n510_open_7 yield_mismatch_char_block__kelv_sw8
+Xsw_511 VDD VSS grp_31 idx_15 F1 S1 F2 S2 F3 S3 F4 S4 n511_a n511_a n511_b n511_b n511_c n511_c n511_d n511_d yield_mismatch_char_block__kelv_sw8
+Rcal_511_12 n511_a n511_b rm3 W=1u L=2u
+Rcal_511_34 n511_c n511_d rm3 W=1u L=2u
+Rpdn_src_0 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_1 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_2 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_3 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_4 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_5 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_6 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_7 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_8 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_9 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_10 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_11 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_12 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Rpdn_src_13 VDD VDD_DROOP VSS ppolyf_u W=2u L=2u
+Cpdn_dec_0 VSS VDD_DROOP cap_mim_2f0fF W=20u L=20u
+Cpdn_dec_1 VSS VDD_DROOP cap_mim_2f0fF W=20u L=20u
+Cpdn_dec_2 VSS VDD_DROOP cap_mim_2f0fF W=20u L=20u
+Cpdn_dec_3 VSS VDD_DROOP cap_mim_2f0fF W=20u L=20u
+Mpdn_sw_0 pdn_d_0 pdn_en_0 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_0 pdn_d_0 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_1 pdn_d_1 pdn_en_1 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_1 pdn_d_1 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_2 pdn_d_2 pdn_en_1 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_2 pdn_d_2 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_3 pdn_d_3 pdn_en_2 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_3 pdn_d_3 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_4 pdn_d_4 pdn_en_2 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_4 pdn_d_4 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_5 pdn_d_5 pdn_en_2 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_5 pdn_d_5 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_6 pdn_d_6 pdn_en_2 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_6 pdn_d_6 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_7 pdn_d_7 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_7 pdn_d_7 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_8 pdn_d_8 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_8 pdn_d_8 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_9 pdn_d_9 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_9 pdn_d_9 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_10 pdn_d_10 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_10 pdn_d_10 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_11 pdn_d_11 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_11 pdn_d_11 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_12 pdn_d_12 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_12 pdn_d_12 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_13 pdn_d_13 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_13 pdn_d_13 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Mpdn_sw_14 pdn_d_14 pdn_en_3 VSS VSS nfet_06v0 W=8u L=0.7u
+Rpdn_bal_14 pdn_d_14 VDD_DROOP VSS ppolyf_u W=1u L=8u
+Xro7 VDD_DROOP VSS ro7_en ro7_out yield_mismatch_char_block__ro_ch7_droop
+Xsw_160 VDD VSS grp_10 idx_0 F1 S1 F2 S2 F3 S3 F4 S4 VDD_DROOP VDD_DROOP VDD VDD VSS VSS n160_nc4f n160_nc4s yield_mismatch_char_block__kelv_sw8
+Xsw_161 VDD VSS grp_10 idx_1 F1 S1 F2 S2 F3 S3 F4 S4 VDD_CENTER_REF VDD_CENTER_REF VSS VSS n161_nc3f n161_nc3s n161_nc4f n161_nc4s yield_mismatch_char_block__kelv_sw8
+Rth_heat_0 th_hp th_hm VSS ppolyf_u W=2u L=12u
+Rth_heat_1 th_hp th_hm VSS ppolyf_u W=2u L=12u
+Rth_heat_2 th_hp th_hm VSS ppolyf_u W=2u L=12u
+Rth_heat_3 th_hp th_hm VSS ppolyf_u W=2u L=12u
+Xsw_162 VDD VSS grp_10 idx_2 F1 S1 F2 S2 F3 S3 F4 S4 th_hp th_hp th_hm th_hm th_p_prox th_p_prox th_n_prox th_n_prox yield_mismatch_char_block__kelv_sw8
+Dth_prox th_p_prox th_n_prox diode_pd2nw_06v0 A=100p P=40u
+Xsw_163 VDD VSS grp_10 idx_3 F1 S1 F2 S2 F3 S3 F4 S4 th_hp th_hp th_hm th_hm th_p_dist th_p_dist th_n_dist th_n_dist yield_mismatch_char_block__kelv_sw8
+Dth_dist th_p_dist th_n_dist diode_pd2nw_06v0 A=100p P=40u
+.ends
+
+.subckt yield_mismatch_char_block VDD VSS CLK RST_N MEAS_EN RO_EN RO_READ ADDR[0] ADDR[1] ADDR[2] ADDR[3] ADDR[4] ADDR[5] ADDR[6] ADDR[7] ADDR[8] ADDR[9] PDN_LOAD_EN[0] PDN_LOAD_EN[1] PDN_LOAD_EN[2] PDN_LOAD_EN[3] READY RO_OUT S1 F1 F2 S2 F3 S3 F4 S4 GUARD
+Xctrl VDD VSS CLK RST_N MEAS_EN RO_EN RO_READ ADDR[0] ADDR[1] ADDR[2] ADDR[3] ADDR[4] ADDR[5] ADDR[6] ADDR[7] ADDR[8] ADDR[9] READY RO_OUT idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 grp_sel_1 grp_sel_2 grp_sel_3 grp_sel_4 grp_sel_5 grp_sel_6 grp_sel_7 grp_sel_8 grp_sel_10 grp_sel_31 ro_en_0 ro_en_1 ro_en_2 ro_en_3 ro_en_4 ro_en_5 ro_en_6 ro_en_7 ro_in_0 ro_in_1 ro_in_2 ro_in_3 ro_in_4 ro_in_5 ro_in_6 ro_in_7 yield_mismatch_char_block__ctrl_div
+Xro_0 VDD VSS ro_en_0 ro_in_0 yield_mismatch_char_block__ro_ch0_west
+Xro_1 VDD VSS ro_en_1 ro_in_1 yield_mismatch_char_block__ro_ch1_center
+Xro_2 VDD VSS ro_en_2 ro_in_2 yield_mismatch_char_block__ro_ch2_east
+Xro_3 VDD VSS ro_en_3 ro_in_3 yield_mismatch_char_block__ro_ch3_nand
+Xro_4 VDD VSS ro_en_4 ro_in_4 yield_mismatch_char_block__ro_ch4_nor
+Xro_5 VDD VSS ro_en_5 ro_in_5 yield_mismatch_char_block__ro_ch5_xor
+Xro_6 VDD VSS ro_en_6 ro_in_6 yield_mismatch_char_block__ro_ch6_rcwire
+Xpel_g4 VDD VSS grp_sel_4 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__pelgrom_g4_nfet_03v3
+Xpel_g5 VDD VSS grp_sel_5 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__pelgrom_g5_pfet_03v3
+Xpel_g6 VDD VSS grp_sel_6 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__pelgrom_g6_nfet_06v0
+Xpel_g7 VDD VSS grp_sel_7 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__pelgrom_g7_pfet_06v0
+Xpel_g8 VDD VSS grp_sel_8 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__pelgrom_g8_passive
+Xfamd VSS VDD VDD grp_sel_10 grp_sel_31 F1 S1 F2 S2 F3 S3 F4 S4 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_14 idx_sel_15 PDN_LOAD_EN[0] PDN_LOAD_EN[1] PDN_LOAD_EN[2] PDN_LOAD_EN[3] ro_en_7 ro_in_7 yield_mismatch_char_block__famd_cal
+Xdef_s1 VDD VSS grp_sel_1 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__def_site
+Xdef_s2 VDD VSS grp_sel_2 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__def_site
+Xdef_s3 VDD VSS grp_sel_3 idx_sel_0 idx_sel_1 idx_sel_2 idx_sel_3 idx_sel_4 idx_sel_5 idx_sel_6 idx_sel_7 idx_sel_8 idx_sel_9 idx_sel_10 idx_sel_11 idx_sel_12 idx_sel_13 idx_sel_14 idx_sel_15 F1 S1 F2 S2 F3 S3 F4 S4 yield_mismatch_char_block__def_site
+Rguard_shld GUARD guard_s_shld rm3 W=1u L=2u
+.ends

@@ -85,6 +85,8 @@ IGNORE_DISCONNECTED_MODULES:
 - charge_pump_5v_compact_macro
 - rf_char_block
 - cryo_char_block
+- yield_mismatch_char_block
+- charge_pump_load_macro
 - current_adc_macro
 
 # Above-3.3 V bond pads: VPP on east 3 uses vpp_hv_pad_dw2ps (#14);

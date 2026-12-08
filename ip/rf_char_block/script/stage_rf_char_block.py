@@ -36,19 +36,20 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "0e4ad0fe10452f06cb96d6364e525239324aea8d"
+UPSTREAM_COMMIT = "3153deefbbc8ccbfdb2ff10ca4f3034c82854700"
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "5421529437885cd1c0e4dbcb8679f28f1888fca11309d3dab97dd3014ede8ffa",
-    "rf_char_block.lef": "f0107369ba0a6469660f95c44cdfd98c758ceaa340a3feb72bc7903bccf3d19f",
-    "rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
-    "rf_char_block.spice": "b9998653dc1b698a9f5d8c45b0b2dfbefe4a80ce0141709ec23151593a82db6a",
+    "rf_char_block.gds": "b9bcb1cfcac6844ca4eacebc48af48fd1569b7b84321b654e5ef5f1b4f959ae9",
+    "rf_char_block.lef": "2452a4aa80323a2bbba1af1298216f33d864e0851bdd2266ba6c3d832eb99b6e",
+    "rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
+    "rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
     "rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "rf_sel_reg.sv": "4eaaa9b0abe1cf5b1988111a5c3df99b69e5902cdc9fba2d2dc93ad6cf1c81f2",
+    "rf_char_block.socket.json": "1554fe21273af91baae13fba28f62e421f1478c043f98fc6767468850f452dd8",
+    "rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421",
 }
 
-MACRO_SIZE_UM = (1400.000, 2200.000)
+MACRO_SIZE_UM = (1500.000, 2800.000)
 
 METAL_LAYERS = {
     "Metal1": (34, 0, 34, 4),
@@ -84,6 +85,7 @@ def sha256_bytes(data: bytes) -> str:
 def resolve_input_file(raw_dir: Path, fname: str) -> Path:
     candidates = [
         raw_dir / fname,
+        raw_dir / "layout/rf_char_mvp/build_slot_b" / fname,
         raw_dir / "layout/rf_char_mvp/build" / fname,
         raw_dir / "rtl" / fname,
     ]
@@ -255,12 +257,18 @@ def main() -> None:
     top.shapes(pr_li).clear()
     top.shapes(pr_li).insert(macro_box)
 
-    # Verify West/East VDD/VSS landing columns and 3 horizontal PDN pass-through corridors
+    # Verify West/East VDD/VSS landing columns and 5 horizontal PDN pass-through corridors
     # contain zero active Metal5 (81/0) in GDS.
     m5_pdn_open = db.Region()
-    m5_pdn_open.insert(dbox(0.000, 16.000, 30.000, 2184.000, dbu=ly.dbu))
-    m5_pdn_open.insert(dbox(1370.000, 16.000, 1400.000, 2184.000, dbu=ly.dbu))
-    for y0, y1 in ((440.000, 560.000), (880.000, 1000.000), (1705.000, 1785.000)):
+    m5_pdn_open.insert(dbox(0.000, 16.000, 30.000, 2398.000, dbu=ly.dbu))
+    m5_pdn_open.insert(dbox(1470.000, 16.000, 1500.000, 2784.000, dbu=ly.dbu))
+    for y0, y1 in (
+        (440.000, 735.000),
+        (880.000, 1000.000),
+        (1705.000, 1785.000),
+        (2165.000, 2265.000),
+        (2420.000, 2470.000),
+    ):
         m5_pdn_open.insert(dbox(0.000, y0, MACRO_SIZE_UM[0], y1, dbu=ly.dbu))
     m5_pdn_open.merge()
 
@@ -384,20 +392,22 @@ def main() -> None:
     lef_out = out_dir / "lef" / "rf_char_block.lef"
     lef_out.write_text("\n".join(lef_lines), encoding="utf-8")
 
-    # 3. Copy Liberty, blackbox Verilog, powered Verilog (`__pp.v`), and SPICE byte-for-byte
+    # 3. Copy Liberty, blackbox Verilog, powered Verilog (`__pp.v`), SPICE, and socket.json byte-for-byte
     lib_out = out_dir / "lib" / "rf_char_block.lib"
     vh_out = out_dir / "vh" / "rf_char_block.v"
     pp_out = out_dir / "vh" / "rf_char_block__pp.v"
     spice_out = out_dir / "spice" / "rf_char_block.spice"
+    sock_out = out_dir / "rf_char_block.socket.json"
     shutil.copy2(inputs["rf_char_block.lib"], lib_out)
     shutil.copy2(inputs["rf_char_block.v"], vh_out)
     shutil.copy2(inputs["rf_char_block.pnl.v"], pp_out)
     shutil.copy2(inputs["rf_char_block.spice"], spice_out)
+    shutil.copy2(inputs["rf_char_block.socket.json"], sock_out)
 
     # 4. Write behavioral RTL simulation model for cocotb (`ro3v3_out` = 50 MHz, `ro6v0_out` = 25 MHz,
     #    `rf_osc_out` = 62.5 MHz direct / 15.625 MHz `/4` when `meas_en && !dut_sel[7]`)
     behav_v = f"""// SPDX-License-Identifier: Apache-2.0
-// Behavioral RTL simulation model for P2b `rf_char_block` v2 (`1400.000 x 2200.000 um`).
+// Behavioral RTL simulation model for Slot B `rf_char_block` (`1500.000 x 2800.000 um`).
 // Upstream: {UPSTREAM_REPO}@{args.upstream_commit}.
 `timescale 1ns/1ps
 `default_nettype none
@@ -520,23 +530,25 @@ endmodule
 
     outputs = {
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
-        for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
+        for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out, sock_out)
     }
     outputs["../../src/rf_sel_reg.sv"] = sha256_bytes(rtl_dst.read_bytes())
 
     prov = {
         "macro": "rf_char_block",
+        "variant": "slot_b",
         "companion_rtl": "src/rf_sel_reg.sv",
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": args.upstream_commit,
-        "upstream_pr": 16,
+        "upstream_pr": 31,
         "upstream_inputs": {
-            "layout/rf_char_mvp/build/rf_char_block.gds": UPSTREAM_SHA256["rf_char_block.gds"],
-            "layout/rf_char_mvp/build/rf_char_block.lef": UPSTREAM_SHA256["rf_char_block.lef"],
-            "layout/rf_char_mvp/build/rf_char_block.lib": UPSTREAM_SHA256["rf_char_block.lib"],
-            "layout/rf_char_mvp/build/rf_char_block.spice": UPSTREAM_SHA256["rf_char_block.spice"],
-            "layout/rf_char_mvp/build/rf_char_block.v": UPSTREAM_SHA256["rf_char_block.v"],
-            "layout/rf_char_mvp/build/rf_char_block.pnl.v": UPSTREAM_SHA256["rf_char_block.pnl.v"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.gds": UPSTREAM_SHA256["rf_char_block.gds"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.lef": UPSTREAM_SHA256["rf_char_block.lef"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.lib": UPSTREAM_SHA256["rf_char_block.lib"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.spice": UPSTREAM_SHA256["rf_char_block.spice"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.v": UPSTREAM_SHA256["rf_char_block.v"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.pnl.v": UPSTREAM_SHA256["rf_char_block.pnl.v"],
+            "layout/rf_char_mvp/build_slot_b/rf_char_block.socket.json": UPSTREAM_SHA256["rf_char_block.socket.json"],
             "rtl/rf_sel_reg.sv": UPSTREAM_SHA256["rf_sel_reg.sv"],
         },
         "size_um": list(MACRO_SIZE_UM),
