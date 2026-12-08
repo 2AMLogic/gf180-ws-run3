@@ -1,0 +1,14 @@
+(version 1)
+
+# IPC-2221B >= 20 V provisional maximum clearance (0.50 mm > 2x A6 0.25 mm)
+# Applied everywhere outside the fixed 0.40 mm pitch J1 mezzanine connector land pattern.
+(rule "hv_20v_ipc2221_clearance"
+	(condition "(A.NetName == 'PUMP_DIV_IN' || A.NetName == 'PUMP_OUT' || A.NetName == 'PUMP_PROT' || A.NetName == 'VPP' || A.NetName == 'VPP_PROT' || A.NetName == 'VPP_SRC' || A.NetName == 'VPROG' || A.NetName == 'VPROG_R' || A.NetName == 'VPROG_SRC') && !(A.insideArea('J1_fanout') && B.insideArea('J1_fanout'))")
+	(constraint clearance (min 0.50mm))
+)
+
+# Guarded low-current bus traces stay on F.Cu with >= 0.20 mm clearance to their driven shields.
+(rule "guarded_bus_f_cu_clearance"
+	(condition "(A.NetName == 'S1' || A.NetName == 'F1' || A.NetName == 'F2' || A.NetName == 'S2' || A.NetName == 'F3' || A.NetName == 'S3' || A.NetName == 'F4' || A.NetName == 'S4' || A.NetName == 'GUARD') && !(A.insideArea('J1_fanout') && B.insideArea('J1_fanout'))")
+	(constraint clearance (min 0.20mm))
+)

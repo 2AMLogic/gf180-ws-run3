@@ -106,12 +106,15 @@ header pin.
 
 - **Clock.** The controller generates `CLK`. The template's timing constraint
   is 25 MHz (`CLOCK_PERIOD` in `librelane/config.yaml`). A jumper takes `CLK`
-  from a header pin instead, for an external clock.
+  from a header pin or a parallel 50 Ω SMA coaxial jack instead, for a
+  low-jitter external clock.
 - **Safe defaults without firmware.** The four selects are pulled up to the
   die's I/O supply on the board and `RST_N` is pulled down, so the die sees
   every select high and reset asserted whenever the controller is unpowered,
   held in reset or faulted. #12's safe defaults then hold on the board too.
-- **`RO_OUT`** goes to a timer input of the controller for frequency counting.
+- **`RO_OUT`** goes to a timer input of the controller for frequency counting,
+  and its buffered header branch also feeds a 50 Ω SMA coaxial jack for a
+  bench frequency counter or oscilloscope.
 - **`SPI_MISO`** is driven only by the selected block; the others release it.
 - **Bench drive.** A series jumper on each controller-driven line lets the
   bench drive it instead of the controller. Each line has a series resistor and
@@ -168,7 +171,9 @@ Who must answer: #2.
 
 ## High-voltage program paths
 
-Three paths. Each has its own connector, and none has a 0.1" header pin.
+Three paths. Each has its own screw-terminal connector and a parallel 50 Ω SMA
+coaxial jack (rated ≥ 335 Vrms, well above the 20 V maximum) for shielded bench
+SMU or scope cables, and none has a 0.1" header pin.
 
 | Net | Role | Voltage and current today | Source |
 |---|---|---|---|
@@ -231,13 +236,28 @@ separately and does not replace any of these.
 
 `F1`–`F4`, `S1`–`S4` and `GUARD` carry currents at the fA–pA scale.
 
-- **Connector: triaxial, one per line (open item 4).** Each line needs its own
-  shield conductor. Coax has none, and a separate guard connector per line
-  would double the count. Bench source-measure units with a guard take triax
-  directly. #11 mounts them in PTFE.
+- **Connector: guarded-shell SMT PTFE Gold SMA inside Faraday dark box, mating
+  to 3-lug PTFE triaxial bulkhead (open item 4, #20 operator ruling).** Each line needs its own
+  driven guard conductor (`0 V` potential difference across the insulator). The
+  test board operates inside a grounded Faraday dark box (TOJOIN `MS4345-C` or
+  equivalent), where the enclosure itself is the outer grounded shield
+  (`CHASSIS_GND`). On the test PCB, each of the nine lines (`F1`–`F4`, `S1`–`S4`,
+  `GUARD`) terminates on a vertical gull-wing **SMT Virgin-PTFE Gold SMA jack**
+  (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, `J20`–`J28`, zero
+  through-holes) whose **center contact (pin 1)** carries the `F.Cu`-only
+  signal trace and whose **outer shell (pin 2, 4 SMT legs)** is driven
+  **strictly by that channel's isolated `SHIELD_<net>` guard ring** (never
+  `GND`). Short interior PTFE coaxial jumpers connect `J20`–`J28` to the
+  matching 4-layer ENIG **Modular Faraday Bulkhead PCB**
+  (`board/bulkhead.kicad_pcb`), which transitions each line through a 4-layer
+  stitched `GUARD_k` cylinder to an exterior panel-mount 3-lug PTFE triaxial
+  feedthrough (`Trompeter BJ78` / `Pomona 5218` / `Keithley 7078-TBC`: center =
+  signal, inner lug = driven guard, outer shell = Faraday enclosure
+  `CHASSIS_GND`) for direct connection to bench triax SMU cables.
 - **No controller pin on any of these nets.** Between the mezzanine pin and
-  the triaxial connector a line has only its trace, its guard ring and the
-  connector: no ESD device, no test point, no header.
+  the guarded-shell SMT PTFE SMA connector a line has only its `F.Cu` trace, its
+  4-layer guard ring and the connector center pad: no grounded bench SMA, no ESD
+  device, no test point, no header.
 - **Guarded routing.** A guard trace on every layer around each line, tied to
   that line's shield. No solder mask over the guarded area. Keep-out for other
   signals and for power planes.
@@ -275,8 +295,38 @@ separately and does not replace any of these.
 - Silkscreen names are the pad table's net names. A spare is labelled with its
   mezzanine pin number until the pad table names it.
 - Test points on each supply net, on ground and on each program path.
-- The guarded bus has no header (leakage). The program paths have no header
-  (voltage).
+- Analog reference and bias lines on the antifuse/analog header (`IREF`,
+  `VCLAMP`, and named external current/bias inputs when assigned) may carry a
+  parallel 50 Ω SMA coaxial jack for shielded bench SMU drive.
+- The guarded bus has no 0.1" header and no grounded bench SMA connector
+  (leakage; guarded-shell SMT Virgin-PTFE Gold SMA jacks `J20`–`J28` inside the
+  Faraday box mating to 3-lug PTFE triaxial bulkhead feedthroughs only). The
+  program paths have no 0.1" header (voltage).
+
+### Coaxial bench ports (50 Ω SMA)
+
+Where bench instruments connect over shielded 50 Ω coaxial cable rather than
+0.1" jumper leads or screw terminals, the board provides vertical 50 Ω SMA
+coaxial jacks (`J30`–`J36`, outer shell on `GND`, rated ≥ 335 Vrms — well above
+the 20 V provisional maximum) in parallel with the existing headers and program
+terminals:
+
+- **Clock and ring-oscillator readout (`J30` on `CLK_H`, `J31` on `RO_OUT_H`).**
+  Placed on the header side of the 100 Ω series resistor and `PESD5V0S1BA` ESD
+  diode so an external low-jitter clock source can drive `CLK_H` over 50 Ω coax
+  and a bench frequency counter or oscilloscope can measure `RO_OUT_H` cleanly.
+- **High-voltage program inputs and pump monitor (`J32` on `VPP_SRC`, `J33` on
+  `VPROG_SRC`, `J34` on `PUMP_PROT`).** Placed in parallel with screw terminals
+  `J3`–`J5`, behind the `K1`–`K3` changeover relays and die-side series
+  resistors, for direct coaxial SMU and oscilloscope cabling without flying
+  leads.
+- **Analog reference and bias lines (`J35` on `IREF`, `J36` on `VCLAMP`).**
+  Placed in parallel with the antifuse/analog header `J11` (and extended to any
+  additional named external current/bias nets assigned in the pad table).
+- **Never on the guarded bus.** Grounded 50 Ω bench SMA jacks are strictly
+  excluded from `F1`–`F4`, `S1`–`S4`, and `GUARD`, which use only the
+  driven-guard SMT Virgin-PTFE Gold SMA jacks `J20`–`J28` inside the Faraday
+  enclosure.
 
 ## Environment
 
@@ -324,7 +374,7 @@ This bears on the die before the 2026-12-16 submission, so it is settled first.
 | 1 | Bonding of bare high-voltage pads | Open | Q1 below; finding in the previous section | wafer.space |
 | 2 | I/O voltage and level translation | Open | Which I/O supply the die is built for. Board: 3.3 V by default, 5 V capable | #2 with the blocks |
 | 3 | Controller alone or Pi as well; which controller | Decided | Teensy 4.1 alone, socketed. Pi over USB or UART. No HAT outline, no 40-pin header | review of this document |
-| 4 | Connector for the guarded low-current bus | Decided | Triaxial, one per line, in PTFE | review of this document |
+| 4 | Connector for the guarded low-current bus | Decided | Guarded-shell vertical SMT Virgin-PTFE Gold SMA on test PCB (`J20`–`J28`, shell = driven `SHIELD_<net>`, never `GND`) inside Faraday dark box, mating to `BJ78` 3-lug PTFE triaxial feedthroughs on `board/bulkhead.kicad_pcb` | #20 operator ruling (issuecomment-7502811482, #56) |
 | 5 | Operating temperature range | Open | Q4 below | measurement plan; wafer.space |
 
 Other open inputs: the maximum program voltage, series resistor and current
