@@ -80,10 +80,16 @@ ARTWORK_ONLY_MASTERS: frozenset[str] = frozenset(
         "gf180mcu_ws_ip__qrcode_id",
         "gf180mcu_ws_ip__shuttle_id",
         "gf180_chip_art__wafer_space_140",
+        "gf180_chip_art__wafer_space_171",
         "gf180_chip_art__corner_swatch",
         "gf180_chip_art__owl_140",
+        "gf180_chip_art__owl_166",
     }
 )
+
+
+def is_artwork_only_master(name: str) -> bool:
+    return name in ARTWORK_ONLY_MASTERS or name.startswith("gf180_chip_art__")
 
 # CMP planarization dummy-fill `(layer, 4)` -> corresponding drawn `(layer, 0)` pairs
 CMP_DUMMY_TO_DRAWN_LAYERS: tuple[tuple[tuple[int, int], tuple[int, int]], ...] = (
@@ -2721,7 +2727,9 @@ def stitch_whole_die_spice(
         for name, sdef in all_subckts.items():
             lef_pins.setdefault(name, list(sdef.ports))
         defn = read_routed_def_streaming(def_path)
-        skip_in_def: set[str] = set(ARTWORK_ONLY_MASTERS)
+        skip_in_def: set[str] = {
+            m for m in set(defn["components"].values()) if is_artwork_only_master(m)
+        }
         if not keep_empty_fillers:
             for m_name in set(defn["components"].values()):
                 if m_name in all_subckts and m_name not in non_empty_subckts:
@@ -2730,7 +2738,7 @@ def stitch_whole_die_spice(
                         1 for v in defn["components"].values() if v == m_name
                     )
         stats["pruned_artwork_instances"] += sum(
-            1 for v in defn["components"].values() if v in ARTWORK_ONLY_MASTERS
+            1 for v in defn["components"].values() if is_artwork_only_master(v)
         )
         pnl_text = def_to_powered_verilog(
             defn,
@@ -2800,7 +2808,7 @@ def stitch_whole_die_spice(
 
     for idx, inst in enumerate(pnl_mod.instances):
         master = inst.master
-        if master in ARTWORK_ONLY_MASTERS:
+        if is_artwork_only_master(master):
             stats["pruned_artwork_instances"] += 1
             continue
         sdef = all_subckts.get(master)
