@@ -3,7 +3,7 @@
 """Stage pinned P4 `gf180-efuse-otp` (`macro-32x8`, 256-bit) views under `ip/efuse_otp_{array,ctrl}/`.
 
 Source repository: https://github.com/2AMLogic/gf180-efuse-otp
-Pinned commit:     10b0102477f95e43ea81eb2a7f7223b81879d627 (PR #554 merged to main)
+Pinned commit:     a5b59fbdff79b74d90af125a33e0947f120a361c (PR #556 merged to main)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all upstream `macro-32x8` macro & RTL files.
@@ -34,7 +34,8 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import verify_whole_die as vwd  # noqa: E402
 
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-efuse-otp"
-UPSTREAM_COMMIT = "10b0102477f95e43ea81eb2a7f7223b81879d627"
+UPSTREAM_COMMIT = "a5b59fbdff79b74d90af125a33e0947f120a361c"
+UPSTREAM_PR = 556
 
 ARRAY_SIZE_UM = (1131.200, 850.640)
 CTRL_SIZE_UM = (165.355, 165.355)
@@ -221,8 +222,8 @@ def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: 
 
 
 UPSTREAM_SHA256 = {
-    "layout/macro-32x8/efuse_otp_array.gds": "d3117694572731d3f145f3b8832c742e0ca0b49ee7947e4e692db3867ed42517",
-    "layout/macro-32x8/efuse_otp_array.lef": "0ff9dd5c1835e05538244408492a2db0faa5549f64977dc2afd287c960a47f92",
+    "layout/macro-32x8/efuse_otp_array.gds": "9483e301f416181a0996259062b46e45554d08e28e80a4ce4260485aaa556b63",
+    "layout/macro-32x8/efuse_otp_array.lef": "2891941d3f7e5b0be3ddc332c09362ddc8ddda370614a97fcc60f9cb31f64bed",
     "layout/macro-32x8/efuse_otp_array.lib": "37892a6b65ff2ee44b5ccb7b26d549f97d3f44dd176d21cbe154435b94f45e82",
     "layout/macro-32x8/efuse_otp_array.v": "189fb29e839ee36c45731a0e51a9e40c3c70bd5de6533285179363ed351332c5",
     "layout/macro-32x8/efuse_otp_array.spice": "61a27e37977f68e8e3e3ee33306ecedce8e6c755aa7dc2c54d1f63c81acf667c",
@@ -281,17 +282,17 @@ def normalize_array_lef(raw_lef: str, size_um: tuple[float, float]) -> str:
             if rm:
                 obs_by_layer[cur_layer].insert(dbox(*(float(v) for v in rm.groups()), dbu=dbu))
 
-    # 1. Open empty North Metal5 band (`x = 0..1110.0, y = 835.50..850.64`) over Metal4 PIN VDD/VSS
-    #    (`y = 837.64..841.64` and `844.64..848.64`) so Metal5 PDN straps drop Via4 onto Metal4 PG bars.
+    # 1. Open empty North Metal5 band (`x = 20.0..1110.2, y = 835.50..850.64`) over 1.600 um corner-cleared
+    #    Metal4 PIN VDD/VSS (`y = 838.84..840.44` and `845.84..847.44`) so Metal5 PDN straps drop Via4 cleanly.
     obs_by_layer["Metal5"] = (
-        obs_by_layer["Metal5"] - db.Region(dbox(0.000, 835.500, 1110.000, size_um[1], dbu=dbu))
+        obs_by_layer["Metal5"] - db.Region(dbox(20.000, 835.500, 1110.200, size_um[1], dbu=dbu))
     ).merged()
 
-    # 2. Open empty East Metal4 band (`x = 1114.50..1131.20, y = 68.00..835.00`) under Metal5 PIN VDD/VSS
-    #    (`x = 1115.20..1120.20` and `1123.20..1128.20`) so Metal4 PDN straps drop Via4 onto Metal5 PG bars
-    #    in BOTH `N` and `E`/`W` (`R90`) macro orientations.
+    # 2. Open empty East Metal4 band (`x = 1114.50..1131.20, y = 64.00..832.64`) under 1.600 um corner-cleared
+    #    Metal5 PIN VDD/VSS (`x = 1116.90..1118.50` and `1124.90..1126.50`) so Metal4 PDN straps drop Via4
+    #    in BOTH `N` and `E`/`W` (`R90`) macro orientations without touching corner Via4 cuts (`y >= 838.55`).
     obs_by_layer["Metal4"] = (
-        obs_by_layer["Metal4"] - db.Region(dbox(1114.500, 68.000, size_um[0], 835.000, dbu=dbu))
+        obs_by_layer["Metal4"] - db.Region(dbox(1114.500, 64.000, size_um[0], 832.640, dbu=dbu))
     ).merged()
 
     obs_lines: list[str] = []
@@ -536,7 +537,7 @@ endmodule
         "bits": 256,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
-        "upstream_pr": 554,
+        "upstream_pr": UPSTREAM_PR,
         "upstream_inputs": {
             k: UPSTREAM_SHA256[k]
             for k in (
@@ -624,7 +625,7 @@ endmodule
         "address_width": 8,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
-        "upstream_pr": 554,
+        "upstream_pr": UPSTREAM_PR,
         "upstream_inputs": {
             k: UPSTREAM_SHA256[k]
             for k in (

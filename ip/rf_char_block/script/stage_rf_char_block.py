@@ -36,10 +36,11 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
-UPSTREAM_COMMIT = "3153deefbbc8ccbfdb2ff10ca4f3034c82854700"
+UPSTREAM_COMMIT = "7eb70fcb71285febb8de159864a03df49e49ae3b"
+UPSTREAM_PR = 32
 
 UPSTREAM_SHA256 = {
-    "rf_char_block.gds": "b9bcb1cfcac6844ca4eacebc48af48fd1569b7b84321b654e5ef5f1b4f959ae9",
+    "rf_char_block.gds": "dc7c3827dca31b0821673b82f9dede4816c4226650bcdc55f9bad13be2019b24",
     "rf_char_block.lef": "2452a4aa80323a2bbba1af1298216f33d864e0851bdd2266ba6c3d832eb99b6e",
     "rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
     "rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
@@ -540,7 +541,7 @@ endmodule
         "companion_rtl": "src/rf_sel_reg.sv",
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": args.upstream_commit,
-        "upstream_pr": 31,
+        "upstream_pr": UPSTREAM_PR,
         "upstream_inputs": {
             "layout/rf_char_mvp/build_slot_b/rf_char_block.gds": UPSTREAM_SHA256["rf_char_block.gds"],
             "layout/rf_char_mvp/build_slot_b/rf_char_block.lef": UPSTREAM_SHA256["rf_char_block.lef"],

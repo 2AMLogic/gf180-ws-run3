@@ -5,11 +5,11 @@
   "cols": 8,
   "bits": 256,
   "upstream_repo": "https://github.com/2AMLogic/gf180-efuse-otp",
-  "upstream_commit": "10b0102477f95e43ea81eb2a7f7223b81879d627",
-  "upstream_pr": 554,
+  "upstream_commit": "a5b59fbdff79b74d90af125a33e0947f120a361c",
+  "upstream_pr": 556,
   "upstream_inputs": {
-    "layout/macro-32x8/efuse_otp_array.gds": "d3117694572731d3f145f3b8832c742e0ca0b49ee7947e4e692db3867ed42517",
-    "layout/macro-32x8/efuse_otp_array.lef": "0ff9dd5c1835e05538244408492a2db0faa5549f64977dc2afd287c960a47f92",
+    "layout/macro-32x8/efuse_otp_array.gds": "9483e301f416181a0996259062b46e45554d08e28e80a4ce4260485aaa556b63",
+    "layout/macro-32x8/efuse_otp_array.lef": "2891941d3f7e5b0be3ddc332c09362ddc8ddda370614a97fcc60f9cb31f64bed",
     "layout/macro-32x8/efuse_otp_array.lib": "37892a6b65ff2ee44b5ccb7b26d549f97d3f44dd176d21cbe154435b94f45e82",
     "layout/macro-32x8/efuse_otp_array.v": "189fb29e839ee36c45731a0e51a9e40c3c70bd5de6533285179363ed351332c5",
     "layout/macro-32x8/efuse_otp_array.spice": "61a27e37977f68e8e3e3ee33306ecedce8e6c755aa7dc2c54d1f63c81acf667c"
@@ -24,8 +24,8 @@
   ],
   "gds_subcell_prefix": "efuse_otp_array__",
   "generated_outputs_sha256": {
-    "gds/efuse_otp_array.gds": "9a58215e5f27bd737ad4af44da306735ff372099881666f0476282094b292a59",
-    "lef/efuse_otp_array.lef": "eeab9194ace134762d3f7157c5b0553dee1093fb2ded64b1fe3be7c2b1b2a263",
+    "gds/efuse_otp_array.gds": "397cf710dfcdf81a96646054a014c977a974d3f3d2b0bca1421d247d33529e1c",
+    "lef/efuse_otp_array.lef": "d9d80a8d3a93fc66edd3b43207f9e4e0f5cee22a1a0f6cddb22279ce069a937e",
     "lib/efuse_otp_array.lib": "37892a6b65ff2ee44b5ccb7b26d549f97d3f44dd176d21cbe154435b94f45e82",
     "vh/efuse_otp_array.v": "3d88e95f487f2820da0c26693c8b1620bb9081376742cab898302a50bd6955ec",
     "vh/efuse_otp_array__pp.v": "93704c5de653331a8a23d30b5488d777bcac5a5b58332d496b1dcae256483347",

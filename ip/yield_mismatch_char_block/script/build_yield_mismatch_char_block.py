@@ -567,7 +567,7 @@ def build_ctrl_div_subcell(
     b.add_gate(0, "rdy_b", "buf_4", {"I": "rdy_raw", "Z": "READY"})
 
     # Row 1: Predecoder for `idx_sel[0..15]`, `grp_sel` (`1..8, 10, 31`), `valid_kelv`, and `ro_en_ch[0..7]`
-    for i in range(10):
+    for i in range(4):
         b.add_gate(1, f"inv_aq{i}", "inv_2", {"I": f"aq_{i}", "ZN": f"aqn_{i}"})
 
     for v in range(4):
@@ -581,7 +581,11 @@ def build_ctrl_div_subcell(
     for idx in range(16):
         b.add_gate(1, f"idx_{idx}", "and2_1", {"A1": f"d01_{idx & 3}", "A2": f"d23_{idx >> 2}", "Z": f"idx_sel_{idx}"})
 
+    for i in range(4, 10):
+        b.add_gate(1, f"inv_aq{i}", "inv_2", {"I": f"aq_{i}", "ZN": f"aqn_{i}"})
+
     b.add_gate(1, "g_hi89", "and2_1", {"A1": "aqn_8", "A2": "aqn_9", "Z": "hi89_0"})
+    b.add_gate(1, "g_hi89_1", "and2_1", {"A1": "aq_8", "A2": "aqn_9", "Z": "hi89_1"})
     for v in range(4):
         b4 = "aq_4" if (v & 1) else "aqn_4"
         b5 = "aq_5" if (v & 2) else "aqn_5"
@@ -589,7 +593,8 @@ def build_ctrl_div_subcell(
         b6 = "aq_6" if (v & 1) else "aqn_6"
         b7 = "aq_7" if (v & 2) else "aqn_7"
         b.add_gate(1, f"p67_{v}", "and2_1", {"A1": b6, "A2": b7, "Z": f"d67_{v}"})
-        b.add_gate(1, f"p67h_{v}", "and2_1", {"A1": f"d67_{v}", "A2": "hi89_0", "Z": f"d679_{v}"})
+        hi_sel = "hi89_1" if v == 3 else "hi89_0"
+        b.add_gate(1, f"p67h_{v}", "and2_1", {"A1": f"d67_{v}", "A2": hi_sel, "Z": f"d679_{v}"})
 
     for g in KELV_GROUPS:
         b.add_gate(1, f"gu_{g}", "and2_1", {"A1": f"d45_{g & 3}", "A2": f"d679_{(g >> 2) & 3}", "Z": f"g_raw_{g}"})
@@ -2488,6 +2493,87 @@ def verify_drc_and_lvs(out_dir: Path, pdk_root: Path, docker_image: str = "klayo
             summary = {k: (len(v), v[:3]) for k, v in sorted(by_cat.items())}
             raise AssertionError(f"DRC/Antenna/Density reported {len(items)} violations: {summary}")
 
+        # 1b. Precheck `read_layout.py` dummy-to-active layer remap + open_pdks 90e033b `DCF.1a` check
+        ly_chk = db.Layout()
+        ly_chk.read(str(gds_path))
+        top_chk = ly_chk.cell(MACRO)
+
+        def _reg(layer: int, dtype: int) -> db.Region:
+            li = ly_chk.find_layer(layer, dtype)
+            return db.Region() if li is None else db.Region(top_chk.begin_shapes_rec(li))
+
+        nwell_r = _reg(21, 0)
+        dnwell_r = _reg(12, 0)
+        lvpwell_r = _reg(204, 0)
+        dualgate_r = _reg(55, 0)
+        dcf1a_l1 = (
+            _reg(111, 5)
+            + _reg(110, 5)
+            + _reg(37, 0)
+            + _reg(151, 5)
+            + (nwell_r.sized(1_000) - nwell_r.sized(-1_000))
+            + (dnwell_r.sized(2_000) - dnwell_r.sized(-2_000))
+            + (lvpwell_r.sized(1_000) - lvpwell_r.sized(-1_000))
+            + (dualgate_r.sized(1_000) - dualgate_r.sized(-1_000))
+        )
+        dcf1a_l2 = (
+            db.Region(db.Box(0, 0, MACRO_W, MACRO_H)) - (_reg(22, 0) + _reg(22, 4)) - dcf1a_l1
+        ).sized(-10_000).sized(10_000)
+        if not dcf1a_l2.is_empty():
+            raise AssertionError(f"DCF.1a reported {dcf1a_l2.count()} active-gap polygons")
+
+        for lay_num in (30, 34, 36, 42, 46, 81):
+            src_li = ly_chk.find_layer(lay_num, 4)
+            if src_li is not None:
+                dst_li = ly_chk.layer(lay_num, 0)
+                ly_chk.move_layer(src_li, dst_li)
+        remapped_gds = tdp / f"{MACRO}_precheck_remapped.gds"
+        ly_chk.write(str(remapped_gds))
+        remap_drc_cmd = [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{pdk_gf}:/pdk:ro",
+            "-v",
+            f"{tdp}:/work",
+            docker_image,
+            "klayout",
+            "-b",
+            "-r",
+            "/pdk/libs.tech/klayout/tech/drc/gf180mcu.drc",
+            "-rd",
+            f"input=/work/{remapped_gds.name}",
+            "-rd",
+            "report=/work/drc_remapped.lyrdb",
+            "-rd",
+            f"topcell={MACRO}",
+            "-rd",
+            "variant=gf180mcuD",
+            "-rd",
+            "decks=all,-cup,-antenna",
+            "-rd",
+            "run_mode=deep",
+            "-rd",
+            "workers=4",
+            "-rd",
+            "threads=2",
+        ]
+        remap_proc = subprocess.run(remap_drc_cmd, capture_output=True, text=True)
+        if remap_proc.returncode != 0:
+            raise RuntimeError(
+                f"Precheck-remapped DRC failed (rc={remap_proc.returncode}):\n{remap_proc.stdout[-1500:]}\n{remap_proc.stderr[-1000:]}"
+            )
+        remap_items = ET.parse(tdp / "drc_remapped.lyrdb").getroot().findall(".//items/item")
+        if remap_items:
+            by_cat_r: dict[str, list[str]] = {}
+            for it in remap_items:
+                cat = (it.findtext("category") or "?").strip()
+                val = (it.findtext("values/value") or "").strip()
+                by_cat_r.setdefault(cat, []).append(val)
+            summary_r = {k: (len(v), v[:3]) for k, v in sorted(by_cat_r.items())}
+            raise AssertionError(f"Precheck-remapped DRC reported {len(remap_items)} violations: {summary_r}")
+
         # 2. Deep Foundry gf180mcu.lvs (+ negative fault control)
         def run_lvs(sp_name: str, tag: str) -> tuple[bool, str]:
             lvs_cmd = [
@@ -2550,7 +2636,13 @@ def verify_drc_and_lvs(out_dir: Path, pdk_root: Path, docker_image: str = "klayo
         if neg_matched:
             raise AssertionError("Negative fault control falsely matched LVS!")
 
-    return {"drc_antenna_density_violations": 0, "foundry_lvs": "match", "negative_control": "rejected"}
+    return {
+        "drc_antenna_density_violations": 0,
+        "precheck_remapped_drc_violations": 0,
+        "dcf1a_violations": 0,
+        "foundry_lvs": "match",
+        "negative_control": "rejected",
+    }
 
 
 def main() -> None:

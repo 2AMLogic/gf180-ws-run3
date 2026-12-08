@@ -174,22 +174,28 @@ module chip_core #(
     );
 
     // 3b. Slot B wafer-level characterization block (`yield_mismatch_char_block`, 3048 x 1300 um)
-    //     + `PDN step-load` step-load controller (`CS_N_AUX` `0x50..0x52`)
+    //     + `PDN step-load` controller (`CS_N_AUX` `0x50..0x52`):
+    //       - `0x50` `[3:0]` = 4-bit binary step-load mask (`1, 2, 4, 8` unit legs)
+    //       - `0x50` `[5:4]` = mode (`2'b00` static DC, `2'b01` `2^div` square-wave,
+    //                                `2'b10` `2^div` 16-bit maximal-length Galois LFSR PRBS)
+    //       - `0x51` `[3:0]` = divider exponent `div` (`2^div` `CLK` cycles per step)
+    //       - `0x52` `[3:0]` = live modulated `pdn_load_en` driven into `yield_mismatch_char_block`
     logic [3:0]  pdn_mask;
-    logic        pdn_mod_en;
+    logic [1:0]  pdn_mode_q;
     logic [3:0]  pdn_div_sel;
     logic [15:0] pdn_cnt_q;
     logic        pdn_phase_q;
+    logic [15:0] pdn_lfsr_q;
 
     always_ff @(posedge clk or negedge rst_n_sync) begin
         if (!rst_n_sync) begin
             pdn_mask    <= 4'h0;
-            pdn_mod_en  <= 1'b0;
+            pdn_mode_q  <= 2'b00;
             pdn_div_sel <= 4'h0;
         end else if (aux_we && pdn_sel) begin
             if (aux_addr[3:0] == 4'h0) begin
                 pdn_mask   <= aux_wdata[3:0];
-                pdn_mod_en <= aux_wdata[4];
+                pdn_mode_q <= aux_wdata[5:4];
             end else if (aux_addr[3:0] == 4'h1) begin
                 pdn_div_sel <= aux_wdata[3:0];
             end
@@ -197,22 +203,47 @@ module chip_core #(
     end
 
     wire [15:0] pdn_half_period = (16'd1 << pdn_div_sel) - 16'd1;
+    // Maximal-length 16-bit Galois LFSR (`x^16 + x^14 + x^13 + x^11 + 1`, period `65,535`, mask `16'hB400`)
+    wire        pdn_lfsr_bit  = pdn_lfsr_q[0];
+    wire [15:0] pdn_lfsr_next = (pdn_lfsr_q == 16'h0000)
+        ? 16'hACE1
+        : ((pdn_lfsr_q >> 1) ^ (pdn_lfsr_bit ? 16'hB400 : 16'h0000));
+
     always_ff @(posedge clk or negedge rst_n_sync) begin
         if (!rst_n_sync) begin
             pdn_cnt_q   <= 16'd0;
             pdn_phase_q <= 1'b0;
-        end else if (!pdn_mod_en) begin
+            pdn_lfsr_q  <= 16'hACE1;
+        end else if (aux_we && pdn_sel && (aux_addr[3:0] == 4'h0)) begin
             pdn_cnt_q   <= 16'd0;
             pdn_phase_q <= 1'b0;
-        end else if (pdn_cnt_q >= pdn_half_period) begin
-            pdn_cnt_q   <= 16'd0;
-            pdn_phase_q <= ~pdn_phase_q;
+            pdn_lfsr_q  <= 16'hACE1;
+        end else if (pdn_mode_q == 2'b01) begin
+            pdn_lfsr_q <= 16'hACE1;
+            if (pdn_cnt_q >= pdn_half_period) begin
+                pdn_cnt_q   <= 16'd0;
+                pdn_phase_q <= ~pdn_phase_q;
+            end else begin
+                pdn_cnt_q   <= pdn_cnt_q + 16'd1;
+            end
+        end else if (pdn_mode_q == 2'b10) begin
+            pdn_phase_q <= 1'b0;
+            if (pdn_cnt_q >= pdn_half_period) begin
+                pdn_cnt_q  <= 16'd0;
+                pdn_lfsr_q <= pdn_lfsr_next;
+            end else begin
+                pdn_cnt_q  <= pdn_cnt_q + 16'd1;
+            end
         end else begin
-            pdn_cnt_q   <= pdn_cnt_q + 16'd1;
+            pdn_cnt_q   <= 16'd0;
+            pdn_phase_q <= 1'b0;
+            pdn_lfsr_q  <= 16'hACE1;
         end
     end
 
-    wire [3:0] pdn_load_en = pdn_mod_en ? (pdn_phase_q ? pdn_mask : 4'h0) : pdn_mask;
+    wire [3:0] pdn_load_en = (pdn_mode_q == 2'b00) ? pdn_mask :
+                             (pdn_mode_q == 2'b01) ? (pdn_phase_q  ? pdn_mask : 4'h0) :
+                             (pdn_mode_q == 2'b10) ? (pdn_lfsr_bit ? pdn_mask : 4'h0) : 4'h0;
 
     wire cryo_ro_out;
     wire cryo_ready;
@@ -667,7 +698,7 @@ module chip_core #(
     wire [7:0] pump_ctrl = {7'b000_0000, pump_en};
     wire [7:0] pump_stat = {6'b00_0000, pump_en, pump_pgood_sync};
     wire [7:0] pump_load = {2'b00, pump_load_sel};
-    wire [7:0] pdn_ctrl  = {2'b00, pdn_phase_q, pdn_mod_en, pdn_mask};
+    wire [7:0] pdn_ctrl  = {2'b00, pdn_mode_q, pdn_mask};
     wire [7:0] pdn_div   = {4'b0000, pdn_div_sel};
     wire [7:0] pdn_live  = {4'b0000, pdn_load_en};
 

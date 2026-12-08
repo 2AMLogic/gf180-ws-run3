@@ -214,10 +214,23 @@ async def test_release_a0_padring_and_digital_spine(dut):
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected yield_mismatch_char_block READY=='1' on ADDR=16"
     assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x01
 
-    # Switch to `ADDR = 511` (`CAL-SHORT`: `SEL0 = 0xFF, SEL1 = 0x05`) and verify `READY == '1'`
+    # Switch to `ADDR = 510` (`CAL-OPEN`: `SEL0 = 0xFE, SEL1 = 0x05`) and `ADDR = 511` (`CAL-SHORT`: `SEL0 = 0xFF, SEL1 = 0x05`)
+    # and verify `READY == '1'`, while unpopulated `ADDR = 254 / 255` (`SEL1 = 0x04`) keep `READY == '0'`!
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0xFE)
+    await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x05)
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected yield_mismatch_char_block READY=='1' on ADDR=510"
+    assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x01
+
     await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=0xFF)
     await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x05)
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected yield_mismatch_char_block READY=='1' on ADDR=511"
+    assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x01
+
+    for unpop_low in (0xFE, 0xFF):
+        await spi_xfer(dut, target="sel", rw_write=True, addr=0x00, data=unpop_low)
+        await spi_xfer(dut, target="sel", rw_write=True, addr=0x01, data=0x04)
+        assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "0", f"Expected READY=='0' on unpopulated ADDR={unpop_low}"
+        assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x00
 
     # Switch to `ADDR = 480` (`Family C RO_CH0 West`: `SEL0 = 0xE0, SEL1 = 0x19` `RO_READ=1, RO_EN=1, ADDR[9:8]=2'b01`)
     # and count `yield_mismatch_char_block.RO_OUT` on `freq_counter` channel 4 (`IN_SEL = 4`)!
@@ -392,6 +405,19 @@ async def test_release_a0_padring_and_digital_spine(dut):
         seen_phases.add(await spi_xfer(dut, target="aux", rw_write=False, addr=0x52))
         await ClockCycles(dut.clk_PAD, 300)
     assert seen_phases == {0x00, 0x0F}, f"Expected PDN step-load square-wave modulation between 0x00 and 0x0F, saw {seen_phases}"
+
+    # Exercise 16-bit maximal-length Galois LFSR PRBS mode (`0x50` `[5:4] == 2'b10`, `mask = 4'hA` -> `0x2A`):
+    # Seed `16'hACE1` starts with `lfsr_q[0] == 1` (`0x0A`), followed by `0xE270, 0x7138, 0x389C, 0x1C4E` (`0x00`)
+    # and `0x0E27, 0xB313, 0xED89` (`0x0A`), stepping every `2^9 = 512` `CLK` cycles!
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x50, data=0x2A)
+    seen_prbs = []
+    for _ in range(10):
+        seen_prbs.append(await spi_xfer(dut, target="aux", rw_write=False, addr=0x52))
+        await ClockCycles(dut.clk_PAD, 350)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x50)) == 0x2A
+    assert set(seen_prbs) == {0x00, 0x0A}, f"Expected PDN PRBS modulation between 0x00 and 0x0A, saw {seen_prbs}"
+    assert seen_prbs[0] == 0x0A, f"Expected initial PRBS seed 16'hACE1 bit[0]==1 (0x0A), got 0x{seen_prbs[0]:02x}"
+
     await spi_xfer(dut, target="aux", rw_write=True, addr=0x50, data=0x00)
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x52)) == 0x00
 

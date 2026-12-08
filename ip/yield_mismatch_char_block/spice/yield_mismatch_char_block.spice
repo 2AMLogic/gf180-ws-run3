@@ -496,12 +496,6 @@ Xinv_aq0 aq_0 aqn_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
 Xinv_aq1 aq_1 aqn_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
 Xinv_aq2 aq_2 aqn_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
 Xinv_aq3 aq_3 aqn_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
-Xinv_aq4 aq_4 aqn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
-Xinv_aq5 aq_5 aqn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
-Xinv_aq6 aq_6 aqn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
-Xinv_aq7 aq_7 aqn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
-Xinv_aq8 aq_8 aqn_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
-Xinv_aq9 aq_9 aqn_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
 Xp01_0 aqn_0 aqn_1 d01_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp23_0 aqn_2 aqn_3 d23_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp01_1 aq_0 aqn_1 d01_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
@@ -526,7 +520,14 @@ Xidx_12 d01_0 d23_3 idx_sel_12 VDD VDD VSS VSS yield_mismatch_char_block__sc_and
 Xidx_13 d01_1 d23_3 idx_sel_13 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xidx_14 d01_2 d23_3 idx_sel_14 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xidx_15 d01_3 d23_3 idx_sel_15 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xinv_aq4 aq_4 aqn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq5 aq_5 aqn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq6 aq_6 aqn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq7 aq_7 aqn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq8 aq_8 aqn_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
+Xinv_aq9 aq_9 aqn_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_inv_2
 Xg_hi89 aqn_8 aqn_9 hi89_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xg_hi89_1 aq_8 aqn_9 hi89_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp45_0 aqn_4 aqn_5 d45_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp67_0 aqn_6 aqn_7 d67_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp67h_0 d67_0 hi89_0 d679_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
@@ -538,7 +539,7 @@ Xp67_2 aqn_6 aq_7 d67_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp67h_2 d67_2 hi89_0 d679_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp45_3 aq_4 aq_5 d45_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xp67_3 aq_6 aq_7 d67_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
-Xp67h_3 d67_3 hi89_0 d679_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
+Xp67h_3 d67_3 hi89_1 d679_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xgu_1 d45_1 d679_0 g_raw_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xge_1 g_raw_1 kelv_en_q grp_sel_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
 Xgu_2 d45_2 d679_0 g_raw_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_and2_1
@@ -690,19 +691,6 @@ Xant_r1_aqn_1 aqn_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_aq_2 aq_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_aqn_2 aqn_2 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_aq_3 aq_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_3 aqn_3 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aq_4 aq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_4 aqn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aq_5 aq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_5 aqn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aq_6 aq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_6 aqn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aq_7 aq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_7 aqn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aq_8 aq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_8 aqn_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aq_9 aq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
-Xant_r1_aqn_9 aqn_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_d01_0 d01_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_d23_0 d23_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_d01_1 d01_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
@@ -727,7 +715,18 @@ Xant_r1_idx_sel_12 idx_sel_12 VDD VDD VSS VSS yield_mismatch_char_block__sc_ante
 Xant_r1_idx_sel_13 idx_sel_13 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_idx_sel_14 idx_sel_14 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_idx_sel_15 idx_sel_15 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_4 aq_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_4 aqn_4 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_5 aq_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_5 aqn_5 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_6 aq_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_6 aqn_6 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_7 aq_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aqn_7 aqn_7 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_8 aq_8 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_aq_9 aq_9 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_hi89_0 hi89_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
+Xant_r1_hi89_1 hi89_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_d45_0 d45_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_d679_0 d679_0 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
 Xant_r1_d45_1 d45_1 VDD VDD VSS VSS yield_mismatch_char_block__sc_antenna
@@ -1108,7 +1107,6 @@ Xft_r1_436 VDD VSS yield_mismatch_char_block__sc_filltie
 Xft_r1_438 VDD VSS yield_mismatch_char_block__sc_filltie
 Xft_r1_440 VDD VSS yield_mismatch_char_block__sc_filltie
 Xft_r1_442 VDD VSS yield_mismatch_char_block__sc_filltie
-Xft_r1_444 VDD VSS yield_mismatch_char_block__sc_filltie
 Xft_r2_0 VDD VSS yield_mismatch_char_block__sc_filltie
 Xft_r2_2 VDD VSS yield_mismatch_char_block__sc_filltie
 Xft_r2_4 VDD VSS yield_mismatch_char_block__sc_filltie

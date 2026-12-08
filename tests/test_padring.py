@@ -370,7 +370,7 @@ class EfuseOtp2x2MacroAndBridgeTest(unittest.TestCase):
             self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
             prov = json.loads(prov_path.read_text(encoding="utf-8"))
             self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-efuse-otp")
-            self.assertEqual(prov["upstream_commit"], "10b0102477f95e43ea81eb2a7f7223b81879d627")
+            self.assertEqual(prov["upstream_commit"], "a5b59fbdff79b74d90af125a33e0947f120a361c")
 
             for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
                 fpath = mdir / rel_path
@@ -485,10 +485,10 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-rf-char")
-        self.assertEqual(prov["upstream_commit"], "3153deefbbc8ccbfdb2ff10ca4f3034c82854700")
+        self.assertEqual(prov["upstream_commit"], "7eb70fcb71285febb8de159864a03df49e49ae3b")
         self.assertEqual(
             prov["upstream_inputs"]["layout/rf_char_mvp/build_slot_b/rf_char_block.gds"],
-            "b9bcb1cfcac6844ca4eacebc48af48fd1569b7b84321b654e5ef5f1b4f959ae9",
+            "dc7c3827dca31b0821673b82f9dede4816c4226650bcdc55f9bad13be2019b24",
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():

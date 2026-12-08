@@ -3,10 +3,10 @@
   "variant": "slot_b",
   "companion_rtl": "src/rf_sel_reg.sv",
   "upstream_repo": "https://github.com/2AMLogic/gf180-rf-char",
-  "upstream_commit": "3153deefbbc8ccbfdb2ff10ca4f3034c82854700",
-  "upstream_pr": 31,
+  "upstream_commit": "7eb70fcb71285febb8de159864a03df49e49ae3b",
+  "upstream_pr": 32,
   "upstream_inputs": {
-    "layout/rf_char_mvp/build_slot_b/rf_char_block.gds": "b9bcb1cfcac6844ca4eacebc48af48fd1569b7b84321b654e5ef5f1b4f959ae9",
+    "layout/rf_char_mvp/build_slot_b/rf_char_block.gds": "dc7c3827dca31b0821673b82f9dede4816c4226650bcdc55f9bad13be2019b24",
     "layout/rf_char_mvp/build_slot_b/rf_char_block.lef": "2452a4aa80323a2bbba1af1298216f33d864e0851bdd2266ba6c3d832eb99b6e",
     "layout/rf_char_mvp/build_slot_b/rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
     "layout/rf_char_mvp/build_slot_b/rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
@@ -25,12 +25,12 @@
   ],
   "gds_subcell_prefix": "rf_char_block__",
   "generated_outputs_sha256": {
-    "gds/rf_char_block.gds": "ef4b2106acf5cae8367939ed8c4915224d4340df51e14b5d0dfa341264a3e75d",
+    "gds/rf_char_block.gds": "8d47f358d03edff478f3ca7f6477b27ea91a5a3832fadea36daf180a0a5ac626",
     "lef/rf_char_block.lef": "e2e0a04bd5583eb8c8c978f56abd29d9cf6607a2e7889dab05124e0ebf767493",
     "lib/rf_char_block.lib": "100d520a88306f391d703f119ab7f9b20aadbe211f1402a7f6dbe1b8fcaea081",
     "vh/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
     "vh/rf_char_block__pp.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
-    "vh/rf_char_block_behav.v": "15f9b196441ea11de29e451df7ad4b706e381fcc0e23c7a3ca6be3358f7ccc7b",
+    "vh/rf_char_block_behav.v": "c1867a57f69ded34444e6dc8721e340f96759c95e3b862252b3c0e95f7c153bd",
     "spice/rf_char_block.spice": "0f3fc320a9ee47d037fa54666f598866cd1485e3c7937f546b222a1dd1bfb80f",
     "rf_char_block.socket.json": "1554fe21273af91baae13fba28f62e421f1478c043f98fc6767468850f452dd8",
     "../../src/rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421"

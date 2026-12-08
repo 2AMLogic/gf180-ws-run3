@@ -1,5 +1,5 @@
 * SPDX-License-Identifier: Apache-2.0
-* Derived from https://github.com/2AMLogic/gf180-efuse-otp@10b0102477f95e43ea81eb2a7f7223b81879d627 layout/efuse_otp_ctrl.asbuilt.v
+* Derived from https://github.com/2AMLogic/gf180-efuse-otp@a5b59fbdff79b74d90af125a33e0947f120a361c layout/efuse_otp_ctrl.asbuilt.v
 .subckt efuse_otp_ctrl VDD VSS busy clk dout prog_en prog_strobe rd_en rst sense_en sense_in addr[7] addr[6] addr[5] addr[4] addr[3] addr[2] addr[1] addr[0] col_sel[7] col_sel[6] col_sel[5] col_sel[4] col_sel[3] col_sel[2] col_sel[1] col_sel[0] row_sel[31] row_sel[30] row_sel[29] row_sel[28] row_sel[27] row_sel[26] row_sel[25] row_sel[24] row_sel[23] row_sel[22] row_sel[21] row_sel[20] row_sel[19] row_sel[18] row_sel[17] row_sel[16] row_sel[15] row_sel[14] row_sel[13] row_sel[12] row_sel[11] row_sel[10] row_sel[9] row_sel[8] row_sel[7] row_sel[6] row_sel[5] row_sel[4] row_sel[3] row_sel[2] row_sel[1] row_sel[0]
 X_211_ rst _056_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
 X_214_ col_q[3] net3 col_sel[3] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1

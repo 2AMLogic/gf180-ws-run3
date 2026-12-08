@@ -63,21 +63,21 @@
     }
   },
   "density_pct": {
-    "COMP": 39.936,
-    "Poly2": 45.703,
+    "COMP": 39.909,
+    "Poly2": 45.702,
     "Metal1": 55.307,
-    "Metal2": 54.281,
-    "Metal3": 47.434,
-    "Metal4": 57.512,
+    "Metal2": 54.321,
+    "Metal3": 47.452,
+    "Metal4": 57.513,
     "Metal5": 64.224
   },
   "generated_outputs_sha256": {
-    "gds/yield_mismatch_char_block.gds": "b182e646a4317f7c6f6e70f0419d766de2b22e2d22b2bcf29a60fd012b97c65c",
-    "lef/yield_mismatch_char_block.lef": "21719707dfb27d5bf261093217edc1230269c11fd168635d80dbc67078e5e8bc",
+    "gds/yield_mismatch_char_block.gds": "7325f44c2922892e070bd2956f63f0c389d6048264cf5489dd08365a1346889f",
+    "lef/yield_mismatch_char_block.lef": "4b03d49a2090825b117ccad1c4e6436662c8f2cb96653abe99ad51047727d1df",
     "lib/yield_mismatch_char_block.lib": "9236d045b94794e07bde6734c5b7acf8d05361a7272dbe80cc095c0a54d6a961",
     "vh/yield_mismatch_char_block.v": "7bba24d31c611fb02f03689fe63ced810215b7d7e600336f66c1ba01761ff539",
     "vh/yield_mismatch_char_block__pp.v": "e3a98c153024b9b28800fd004b4e6c5e21af8566c3b2d5c2908d374670a47f23",
     "vh/yield_mismatch_char_block_behav.v": "58e3bb6f8cafbd15c7052ca22636f3cf5783794dc192c447e40f8b76e7920519",
-    "spice/yield_mismatch_char_block.spice": "aa9ecbc244fd0dce8d7b186540e253105c002f5f3c28c5989bda5648af126f9a"
+    "spice/yield_mismatch_char_block.spice": "f2dc614e82b3e0ded6fab16ae6fae0d17f05b1e097aae1ca67513ab7ee72b012"
   }
 }

@@ -5,8 +5,8 @@
   "cols": 8,
   "address_width": 8,
   "upstream_repo": "https://github.com/2AMLogic/gf180-efuse-otp",
-  "upstream_commit": "10b0102477f95e43ea81eb2a7f7223b81879d627",
-  "upstream_pr": 554,
+  "upstream_commit": "a5b59fbdff79b74d90af125a33e0947f120a361c",
+  "upstream_pr": 556,
   "upstream_inputs": {
     "layout/efuse_otp_ctrl.gds": "b80bfb50d000e21b7816da70e221111c7a7d0ef67d21d3379e60022fd70cbf5f",
     "layout/efuse_otp_ctrl.asbuilt.v": "921a3d477c8b10a67554b086d478bcd9a360b1a961fcd3c893bcde01c9da1628",
@@ -30,7 +30,7 @@
     "lib/efuse_otp_ctrl.lib": "7a542c9a3d3afa40d318d064d1be993b2ef4b61284fc27943b2be75fbb962093",
     "vh/efuse_otp_ctrl.v": "77e296587a1527df2ca11b645ea968c99d288046da1c5fe2b99958e886965f53",
     "vh/efuse_otp_ctrl__pp.v": "d8917429b687b04abc15867e653a64f50720f51f020881d67b6554e61c86215e",
-    "vh/efuse_otp_ctrl_behav.v": "436aef39bd57b02808dbf3f4ba5208429bda863bb39296453506b0789454cc8a",
-    "spice/efuse_otp_ctrl.spice": "9b9e1e573b86f71fe69c0d623eeaae8b0c39c3bd165759d9d974a2743a453a3f"
+    "vh/efuse_otp_ctrl_behav.v": "7e4ef8f0e3dfaa83e92ca7c7ee5c661447836709a63676886c4cf8ffaba12c82",
+    "spice/efuse_otp_ctrl.spice": "c3fe81078f0d67fb9b039fbc8655eb5b622955ff19582241e7c3c67ac1e12e66"
   }
 }

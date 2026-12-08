@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Upstream: https://github.com/2AMLogic/gf180-efuse-otp@10b0102477f95e43ea81eb2a7f7223b81879d627 rtl/efuse_otp_ctrl.v (ROWS=32, COLS=8, AW=8)
+// Upstream: https://github.com/2AMLogic/gf180-efuse-otp@a5b59fbdff79b74d90af125a33e0947f120a361c rtl/efuse_otp_ctrl.v (ROWS=32, COLS=8, AW=8)
 // efuse_otp_ctrl -- synchronous controller for the eFuse OTP array.
 //
 // Spec: spec/efuse-otp.md section 2 ("Controller interface", "Controller
