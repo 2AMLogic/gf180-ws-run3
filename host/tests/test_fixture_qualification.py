@@ -43,6 +43,12 @@ from wsboard import (
     qualify_fixture,
 )
 from wsboard.safety import (
+    CAL_COB_C3_4TP_10PF,
+    CAL_COB_C4_4TP_100PF,
+    CAL_COB_C5_F4_10PF,
+    CAL_COB_DRV1,
+    CAL_COB_DRV2,
+    CAL_COB_DRV4,
     CAL_COB_R1_100G_OHMS,
     CAL_COB_R2_MUX_OHMS,
     CAL_COB_R3_KELVIN_OHMS,
@@ -52,10 +58,16 @@ from wsboard.safety import (
     CAL_COB_R7_VPROG_OHMS,
     CAL_COB_R8_PUMP_PULLUP_OHMS,
     CAL_COB_R9_QUIESCENT_OHMS,
-    CAL_COB_R10_CLK_RO_OHMS,
-    CAL_COB_R11_SPI_OHMS,
-    CAL_COB_R12_CS_READY_OHMS,
+    CAL_COB_R13_VDD_OHMS,
+    CAL_COB_R14_VDDH1_OHMS,
+    CAL_COB_R15_VDDH2_OHMS,
+    CAL_COB_R16_VDDH3_OHMS,
+    CAL_COB_R17_IREF_OHMS,
+    CAL_COB_R18_VCLAMP_OHMS,
+    CAL_COB_R19_SWD_NRST_OHMS,
+    CAL_COB_V2_SLOT_ID,
 )
+from wsboard.sweeps import DutDescriptor, GuardedDutSweepRunner
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -86,16 +98,30 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
 
     assert bom["R1"] == "100G" and CAL_COB_R1_100G_OHMS == 100.0e9
     assert bom["R2"] == "22R" and CAL_COB_R2_MUX_OHMS == 22.0
-    assert bom["R3"] == "1.000k_0.1%" and CAL_COB_R3_KELVIN_OHMS == 1000.0
+    assert bom["R3"] == "1.000k_0.05%" and CAL_COB_R3_KELVIN_OHMS == 1000.0
     assert bom["R4"] == "22R" and CAL_COB_R4_MUX_OHMS == 22.0
     assert bom["R5"] == "1G" and CAL_COB_R5_1G_OHMS == 1.0e9
     assert bom["R6"] == "100k" and CAL_COB_R6_VPP_OHMS == 100.0e3
     assert bom["R7"] == "220R" and CAL_COB_R7_VPROG_OHMS == 220.0
     assert bom["R8"] == "100k" and CAL_COB_R8_PUMP_PULLUP_OHMS == 100.0e3
     assert bom["R9"] == "3.3k" and CAL_COB_R9_QUIESCENT_OHMS == 3.30e3
-    assert bom["R10"] == "100R" and CAL_COB_R10_CLK_RO_OHMS == 100.0
-    assert bom["R11"] == "100R" and CAL_COB_R11_SPI_OHMS == 100.0
-    assert bom["R12"] == "1k" and CAL_COB_R12_CS_READY_OHMS == 1.00e3
+    assert bom["R13"] == "10.0k_0.1%" and CAL_COB_R13_VDD_OHMS == 10.0e3
+    assert bom["R14"] == "10.0k_0.1%" and CAL_COB_R14_VDDH1_OHMS == 10.0e3
+    assert bom["R15"] == "20.0k_0.1%" and CAL_COB_R15_VDDH2_OHMS == 20.0e3
+    assert bom["R16"] == "49.9k_0.1%" and CAL_COB_R16_VDDH3_OHMS == 49.9e3
+    assert bom["R17"] == "100.0k_0.1%" and CAL_COB_R17_IREF_OHMS == 100.0e3
+    assert bom["R18"] == "10.00k_0.1%" and CAL_COB_R18_VCLAMP_OHMS == 10.0e3
+    assert bom["R19"] == "10k" and CAL_COB_R19_SWD_NRST_OHMS == 10.0e3
+    assert bom["C3"] == "10.0p_0.05pF_C0G" and CAL_COB_C3_4TP_10PF == 10.0e-12
+    assert bom["C4"] == "100.0p_1%_C0G" and CAL_COB_C4_4TP_100PF == 100.0e-12
+    assert bom["C5"] == "10.0p_0.05pF_C0G" and CAL_COB_C5_F4_10PF == 10.0e-12
+    assert bom["U1"] == "STM32G031G8U6"
+    assert bom["U2"] == "ULN2003LVPWR" and bom["U3"] == "ULN2003LVPWR"
+    assert bom["Q1"] == "BSS138"
+    assert bom["J1"] == "HC-PBB40C-70DP-0.4V-02"
+    assert bom["J2"] == "PZ1.27-2x5P"
+    for idx in range(1, 19):
+        assert bom[f"K{idx}"] == "CRF03-1A"
 
 
 def test_step0_cold_screen_envelope_validation_and_healthy_pass():
@@ -241,26 +267,30 @@ def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
     assert rep_2636.aborted is False
     assert rep_2636.fail_count == 0
     assert rep_2636.skip_count == 0
-    assert rep_2636.pass_count == 14
+    assert rep_2636.pass_count == 16
 
     by_name = {c.name: c for c in rep_2636.checks}
     assert "100.00 fA" in by_name["femtoamp_100g_r1_100fa_at_10mv"].measured
     assert "3.50 fA" in by_name["guarded_open_s4_leakage_floor"].measured
-    assert "R_meas=1000.00 ohm (2-wire=1044.00 ohm)" in by_name["kelvin_4wire_r2_r3_r4"].measured
+    assert "4.50 fA" in by_name["guarded_c5_10pf_f4_dc_insulation"].measured
+    assert "SLOT=0xC2" in by_name["spi_4cs_id_and_sha256_kat"].measured
+    assert "R_meas=1000.00 ohm (2-wire=1044.07 ohm)" in by_name["kelvin_4wire_r2_r3_r4"].measured
+    assert by_name["switched_kelvin_short_addr511"].status == "PASS"
+    assert by_name["reference_nmos_q1_addr256"].status == "PASS"
 
     # Markdown and JSON serialization round-trip cleanly
     md = rep_2636.to_markdown()
     assert "Fixture Qualification Scorecard: **PASS**" in md
     parsed = json.loads(rep_2636.to_json())
     assert parsed["passed"] is True
-    assert parsed["summary"] == {"pass": 14, "fail": 0, "skip": 0, "total": 14}
+    assert parsed["summary"] == {"pass": 16, "fail": 0, "skip": 0, "total": 16}
 
     # Pre-silicon Keithley 2602B-only mode
     rep_2602 = qualify_fixture(smu_mode="2602b")
     assert rep_2602.passed is True
     assert rep_2602.fail_count == 0
     assert rep_2602.skip_count == 1
-    assert rep_2602.pass_count == 13
+    assert rep_2602.pass_count == 15
     by_name_2602 = {c.name: c for c in rep_2602.checks}
     assert by_name_2602["femtoamp_100g_r1_100fa_at_10mv"].status == "SKIP"
 
@@ -280,13 +310,13 @@ def test_fault_injection_open_guard_or_triaxial_leak_above_20fa_on_s4():
 
 
 def test_fault_injection_two_wire_vs_four_wire_22_ohm_kelvin_lead_error():
-    """Fault Injection: 2-wire sense reads 1044 ohm (+4.4% mux Ron error) and fails."""
+    """Fault Injection: 2-wire sense reads 1044.07 ohm (+4.4% mux+reed Ron error) and fails."""
     report = qualify_fixture(smu_mode="2636b", kelvin_four_wire=False)
     assert report.passed is False
     by_name = {c.name: c for c in report.checks}
     kelvin = by_name["kelvin_4wire_r2_r3_r4"]
     assert kelvin.status == "FAIL"
-    assert "R_meas=1044.00 ohm" in kelvin.measured
+    assert "R_meas=1044.07 ohm" in kelvin.measured
     # Every other unrelated check on the healthy coupon still passes
     other_fails = [c.name for c in report.checks if c.status == "FAIL" and c.name != kelvin.name]
     assert other_fails == []
@@ -302,19 +332,129 @@ def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
         "pump_out_k3_r8_100k",
         "vpp_k1_r6_100k",
         "vprog_k2_r7_220r",
+        "spi_4cs_id_and_sha256_kat",
+        "digital_ro_divider_and_freq_counter",
+        "guarded_open_s4_leakage_floor",
+        "switched_kelvin_short_addr511",
         "kelvin_4wire_r2_r3_r4",
-        "antifuse_1g_r5_f4",
+        "antifuse_1g_r5_addr3",
         "high_z_100g_r1_10pa_at_1v",
         "femtoamp_100g_r1_100fa_at_10mv",
-        "guarded_open_s4_leakage_floor",
-        "digital_clk_ro_loopback_r10",
-        "digital_spi_loopback_r11",
-        "digital_cs_ready_loopback_r12",
+        "reference_nmos_q1_addr256",
     }
     assert expected_failures.issubset(failed_names)
     # Sequencer still powered down cleanly with zero back-powering!
     by_name = {c.name: c for c in report.checks}
     assert by_name["safe_power_down_zero_backpower"].status == "PASS"
+
+
+def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep():
+    """Verify native C++17 break-before-make READY timing and GuardedDutSweepRunner on ADDR=256 BSS138."""
+    # 1. Explicit microsecond break-before-make relay timing (500 us all-open + 2000 us settle)
+    bbm_bench = SimulatedCalCobBench(auto_settle_relays=False, enforce_break_before_make=True)
+    bbm_transport = bbm_bench.create_firmware_transport()
+    bbm_board = Board(bbm_transport)
+    try:
+        ColdCobSafetySequencer(bbm_bench).safe_power_up(bbm_board)
+        die = bbm_bench.cal_cob_die
+        assert die is not None
+        assert bbm_board.ready() is True
+        assert die.active_relay_mask == 0
+
+        bbm_board.select_register.commit(addr=1, meas_en=True, ro_en=False, ro_read=False)
+        assert bbm_board.ready() is False
+        assert die.active_relay_mask == 0
+
+        die.advance_us(499)
+        assert bbm_board.ready() is False
+        assert die.active_relay_mask == 0
+
+        die.advance_us(10)
+        assert bbm_board.ready() is False
+        assert die.active_relay_mask == CAL_COB_DRV4
+
+        die.advance_us(2000)
+        assert bbm_board.ready() is True
+        assert die.active_relay_mask == CAL_COB_DRV4
+
+        # Transition ADDR=1 -> ADDR=511 strictly breaks kDrv4 -> 0x000 before making kDrv1|kDrv2
+        bbm_board.select_register.commit(addr=511, meas_en=True, ro_en=False, ro_read=False)
+        assert bbm_board.ready() is False
+        assert die.active_relay_mask == 0
+        die.advance_us(2500)
+        assert bbm_board.ready() is True
+        assert die.active_relay_mask == (CAL_COB_DRV1 | CAL_COB_DRV2)
+        assert die.bbm_count == 2
+        ColdCobSafetySequencer(bbm_bench).safe_power_down(bbm_board)
+    finally:
+        bbm_transport.close()
+
+    # 2. Full GuardedDutSweepRunner 2D (V_G x V_D) sweep on ADDR=256 BSS138 with 510 Open + 511 Short de-embedding
+    sweep_bench = SimulatedCalCobBench(enforce_break_before_make=True)
+    sweep_transport = sweep_bench.create_firmware_transport()
+    sweep_board = Board(sweep_transport)
+    try:
+        ColdCobSafetySequencer(sweep_bench).safe_power_up(sweep_board)
+        sweep_board.aux.write_register(0x30, 0x31)  # enable RO_OUT before sweep to verify quiet_digital freeze
+        runner = GuardedDutSweepRunner(sweep_board, sweep_bench, verify_mux_readback=True)
+        vds_grid = [0.0, 0.25, 0.50, 1.00]
+        vgs_grid = [0.0, 1.50, 2.50]
+
+        open_cal = runner.capture_open_calibration(
+            vds_grid,
+            channel="F1",
+            gate_channel="F2",
+            step_voltages_v=vgs_grid,
+            return_channel="F3",
+            four_wire_sense=True,
+        )
+        short_cal = runner.capture_short_calibration(
+            [-0.0002, -0.0001, 0.0001, 0.0002],
+            channel="F1",
+            return_channel="F2",
+            sense_hi_channel="S1",
+            sense_lo_channel="S2",
+            four_wire_sense=True,
+        )
+        assert short_cal.r_short_2wire_ohms == pytest.approx(0.0702, rel=1e-2)
+        assert short_cal.r_short_4wire_ohms == pytest.approx(0.0002, abs=1e-4)
+
+        q1_dut = DutDescriptor(
+            name="cal_cob_q1_bss138",
+            mux_addr=256,
+            voltage_domain="06v0",
+            force_channel="F1",
+            gate_channel="F2",
+            return_channel="F3",
+            sense_hi_channel="S1",
+            sense_lo_channel="S3",
+            four_wire_sense=True,
+        )
+        res = runner.sweep_2d(
+            q1_dut,
+            step_voltages_v=vgs_grid,
+            sweep_voltages_v=vds_grid,
+            open_cal=open_cal,
+            short_cal=short_cal,
+        )
+        assert res.slot == "cal_cob"
+        assert res.slot_id_raw == CAL_COB_V2_SLOT_ID
+        assert res.slot_id_hex == "0xC2"
+        assert res.clock_stopped_during_sweep is True
+        assert res.ro_disabled_during_sweep is True
+        assert len(res.points_2d) == 12
+        # At Vds=1.0 V: Id(Vgs=0) < 50 pA < Id(Vgs=1.5 V) < Id(Vgs=2.5 V)
+        id_vg0 = res.points_2d[3].i_corr_a
+        id_vg15 = res.points_2d[7].i_corr_a
+        id_vg25 = res.points_2d[11].i_corr_a
+        assert abs(id_vg0) < 50.0e-12
+        assert 50.0e-6 < id_vg15 < id_vg25
+        assert sweep_bench.hot_switch_violations == []
+        assert sweep_bench.backpower_violations == []
+        # Confirm quiet_digital restored RO_CTRL (0x30) after sweep
+        assert sweep_board.aux.read_register(0x30) == 0x31
+    finally:
+        sweep_transport.close()
 
 
 class _MockTcpInstrumentServer:

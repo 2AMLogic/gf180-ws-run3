@@ -35,12 +35,16 @@ Verification scope (``SimulatedCalCobBench`` vs. live hardware):
 
 from __future__ import annotations
 
+import ctypes
 import json
 import math
+import os
 import socket
+import subprocess
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from .die_model import (
@@ -121,6 +125,109 @@ CAL_COB_R10_CLK_RO_OHMS: float = 100.0
 CAL_COB_R11_SPI_OHMS: float = 100.0
 CAL_COB_R12_CS_READY_OHMS: float = 1.00e3
 CAL_COB_S4_BASELINE_LEAKAGE_A: float = 3.5e-15  # 3.5 fA Virgin-PTFE / bare-ENIG guarded floor
+
+# cal_cob v2 ("Surrogate Silicon Metrology Mezzanine") active & coaxial reed-relay constants
+CAL_COB_V2_SLOT_ID: int = 0xC2
+CAL_COB_R13_VDD_OHMS: float = 10.0e3
+CAL_COB_R14_VDDH1_OHMS: float = 10.0e3
+CAL_COB_R15_VDDH2_OHMS: float = 20.0e3
+CAL_COB_R16_VDDH3_OHMS: float = 49.9e3
+CAL_COB_R17_IREF_OHMS: float = 100.0e3
+CAL_COB_R18_VCLAMP_OHMS: float = 10.0e3
+CAL_COB_R19_SWD_NRST_OHMS: float = 10.0e3
+CAL_COB_C3_4TP_10PF: float = 10.0e-12
+CAL_COB_C4_4TP_100PF: float = 100.0e-12
+CAL_COB_C5_F4_10PF: float = 10.0e-12
+CAL_COB_C5_DC_IR_OHMS: float = 1.0e15
+CAL_COB_REED_RON_OHMS: float = 0.035
+CAL_COB_KELVIN_STAR_OHMS: float = 0.0002
+CAL_COB_CRF03_MIN_PULLIN_V: float = 2.25
+
+CAL_COB_DRV1: int = 1 << 0
+CAL_COB_DRV2: int = 1 << 1
+CAL_COB_DRV3: int = 1 << 2
+CAL_COB_DRV4: int = 1 << 3
+CAL_COB_DRV5: int = 1 << 4
+CAL_COB_DRV6: int = 1 << 5
+CAL_COB_DRV7: int = 1 << 6
+CAL_COB_DRV8: int = 1 << 7
+CAL_COB_DRV9: int = 1 << 8
+
+_CAL_COB_LIB_CACHE: dict[Path, ctypes.CDLL] = {}
+
+
+def cal_cob_firmware_library_path() -> Path:
+    """Path to ``libcal_cob_fw.so`` built by ``make -C firmware/cal_cob native``."""
+    if "WSBOARD_CAL_COB_FW_LIB" in os.environ:
+        return Path(os.environ["WSBOARD_CAL_COB_FW_LIB"])
+    return (
+        Path(__file__).resolve().parents[3]
+        / "firmware"
+        / "cal_cob"
+        / "build"
+        / "native"
+        / "libcal_cob_fw.so"
+    )
+
+
+def load_cal_cob_library(path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
+    """Load and bind the native C++17 ``cal_cob`` v2 firmware shared library."""
+    resolved = (Path(path) if path is not None else cal_cob_firmware_library_path()).resolve()
+    cached = _CAL_COB_LIB_CACHE.get(resolved)
+    if cached is not None:
+        return cached
+    if not resolved.is_file():
+        fw_dir = Path(__file__).resolve().parents[3] / "firmware" / "cal_cob"
+        if path is None and (fw_dir / "Makefile").is_file():
+            subprocess.run(
+                ["make", "-C", str(fw_dir), "native"],
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        if not resolved.is_file():
+            raise RuntimeError(
+                f"cal_cob firmware library not found at {resolved}; "
+                "build it with: make -C firmware native"
+            )
+    lib = ctypes.CDLL(str(resolved))
+    u8p = ctypes.POINTER(ctypes.c_uint8)
+    lib.cal_cob_create.argtypes = []
+    lib.cal_cob_create.restype = ctypes.c_void_p
+    lib.cal_cob_destroy.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_destroy.restype = None
+    lib.cal_cob_reset.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_reset.restype = None
+    lib.cal_cob_set_clock_hz.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    lib.cal_cob_set_clock_hz.restype = None
+    lib.cal_cob_clock_hz.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_clock_hz.restype = ctypes.c_uint32
+    lib.cal_cob_advance_us.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    lib.cal_cob_advance_us.restype = None
+    lib.cal_cob_spi_transfer.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_uint8,
+        u8p,
+        u8p,
+        ctypes.c_size_t,
+    ]
+    lib.cal_cob_spi_transfer.restype = None
+    lib.cal_cob_ready.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_ready.restype = ctypes.c_uint8
+    lib.cal_cob_active_relay_mask.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_active_relay_mask.restype = ctypes.c_uint16
+    lib.cal_cob_target_relay_mask.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_target_relay_mask.restype = ctypes.c_uint16
+    lib.cal_cob_ro_out_hz.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_ro_out_hz.restype = ctypes.c_uint32
+    lib.cal_cob_sel_outputs.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_sel_outputs.restype = ctypes.c_uint16
+    lib.cal_cob_bbm_count.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_bbm_count.restype = ctypes.c_uint32
+    lib.cal_cob_peek_aux.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
+    lib.cal_cob_peek_aux.restype = ctypes.c_uint8
+    _CAL_COB_LIB_CACHE[resolved] = lib
+    return lib
 
 
 class SafetyError(RuntimeError):
@@ -1287,13 +1394,22 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
 
 
 class CalCobCouponDieInterface(DieInterface):
-    """DieInterface emulating the passive ``board/cal_cob.kicad_pcb`` qualification coupon.
+    """DieInterface running the native C++17 ``firmware/cal_cob`` protocol core (``STM32G031G8U6``).
 
-    Wires ``R10`` (`CLK -> RO_OUT`), ``R11`` (`SPI_MOSI -> SPI_MISO`), and ``R12``
-    (`CS_N_AF -> READY`) directly into :class:`~wsboard.firmware_sim.FirmwareSimTransport`,
-    and propagates ``reversed_pin_mating`` (`cob_pin = mb_pin` instead of ``71 - mb_pin``)
-    plus ``diode_pd2nw_06v0`` back-powering checks whenever ``bench`` is attached.
+    Executes the exact C++17 4-CS SPI surrogate firmware (``CS_N_SEL``, ``CS_N_AUX``,
+    ``CS_N_AF``, ``CS_N_EF``), ``500 us + 2000 us`` break-before-make ``CRF03-1A`` reed-relay
+    sequencing + ``READY`` handshake, programmable ``CLK / 2^N`` ``RO_OUT`` divider, and
+    FIPS 180-4 ``SHA-256("abc")`` KAT, while propagating ``reversed_pin_mating`` and
+    ``diode_pd2nw_06v0`` back-powering checks to :class:`SimulatedCalCobBench`.
     """
+
+    _SELECT_TO_IDX: Mapping[str, int] = {
+        "SEL": 0,
+        "AUX": 1,
+        "AF": 2,
+        "EF": 3,
+        "RF": 4,
+    }
 
     def __init__(self, bench: SimulatedCalCobBench) -> None:
         self.bench = bench
@@ -1302,6 +1418,61 @@ class CalCobCouponDieInterface(DieInterface):
         self.clock_hz = 0
         self.selects = dict.fromkeys(SELECTS, True)
         self.default_ro_gate_ms = 100
+        self._lib = load_cal_cob_library()
+        self._handle: int | None = int(self._lib.cal_cob_create())
+
+    def close(self) -> None:
+        if self._handle is not None:
+            self._lib.cal_cob_destroy(self._handle)
+            self._handle = None
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+    @property
+    def ready(self) -> bool:
+        return bool(self._handle and self._lib.cal_cob_ready(self._handle))
+
+    @property
+    def active_relay_mask(self) -> int:
+        return int(self._lib.cal_cob_active_relay_mask(self._handle)) if self._handle else 0
+
+    @property
+    def target_relay_mask(self) -> int:
+        return int(self._lib.cal_cob_target_relay_mask(self._handle)) if self._handle else 0
+
+    @property
+    def ro_out_hz(self) -> int:
+        return int(self._lib.cal_cob_ro_out_hz(self._handle)) if self._handle else 0
+
+    @property
+    def sel_outputs(self) -> int:
+        return int(self._lib.cal_cob_sel_outputs(self._handle)) if self._handle else 0
+
+    @property
+    def sel_addr(self) -> int:
+        return self.sel_outputs & 0x03FF
+
+    @property
+    def sel_meas_en(self) -> bool:
+        return bool((self.sel_outputs >> 10) & 1)
+
+    @property
+    def bbm_count(self) -> int:
+        return int(self._lib.cal_cob_bbm_count(self._handle)) if self._handle else 0
+
+    def peek_aux(self, addr: int) -> int:
+        if not self._handle:
+            return 0
+        return int(self._lib.cal_cob_peek_aux(self._handle, addr & 0x7F))
+
+    def advance_us(self, dt_us: int) -> None:
+        if self._handle and dt_us > 0:
+            self._lib.cal_cob_advance_us(self._handle, int(dt_us))
+            self.bench.sync_firmware_monitors()
 
     def transfer(
         self,
@@ -1313,12 +1484,32 @@ class CalCobCouponDieInterface(DieInterface):
         time_us: int = 0,
     ) -> bytes:
         self.bench.record_digital_activity(f"SPI_XFER_{select}", 3.3 if mosi else 0.0)
-        if self.bench.reversed_pin_mating:
-            # Under un-mirrored mating, MB pins 68/69 (SPI_MOSI/SPI_MISO) land on COB pins
-            # 68/69 (CS_N_SEL / CS_N_AUX, open on cal_cob) instead of COB pins 3/2 (R11)!
+        if (
+            self.bench.reversed_pin_mating
+            or not self._handle
+            or self.bench.effective_dvdd_v < DVDD_MIN_POWERED_V
+        ):
             return bytes(len(mosi))
-        # Healthy cal_cob R11 (100 ohm) echoes SPI_MOSI -> SPI_MISO byte-for-byte.
-        return bytes(mosi)
+        sel_idx = self._SELECT_TO_IDX.get(select)
+        if sel_idx is None or not mosi:
+            return bytes(len(mosi))
+
+        prev_sel = self.sel_outputs
+        n = len(mosi)
+        tx_buf = (ctypes.c_uint8 * n).from_buffer_copy(mosi)
+        rx_buf = (ctypes.c_uint8 * n)()
+        self._lib.cal_cob_spi_transfer(self._handle, sel_idx, tx_buf, rx_buf, n)
+        new_sel = self.sel_outputs
+
+        if select == "SEL" and n == 2 and (mosi[0] == 0x81 or prev_sel != new_sel):
+            self.bench.on_mux_selection_commit(prev_sel, new_sel)
+        if self.bench.auto_settle_relays and not self.ready:
+            self._lib.cal_cob_advance_us(self._handle, 2600)
+        self.bench.sync_firmware_monitors()
+
+        if select == "SEL" and self.bench.sel_readback_corrupt and n == 2 and (mosi[0] & 0x80) == 0:
+            return bytes((0x00, 0x00))
+        return bytes(rx_buf)
 
     def set_select(self, select: str, level: bool) -> None:
         self.selects[select] = level
@@ -1327,15 +1518,25 @@ class CalCobCouponDieInterface(DieInterface):
     def set_clock(self, on: bool, hz: int) -> None:
         self.clock_on = on
         self.clock_hz = hz if on else 0
+        if self._handle:
+            self._lib.cal_cob_set_clock_hz(self._handle, self.clock_hz)
         if on and hz > 0:
             self.bench.record_digital_activity("CLK", 3.3)
         self.bench.sync_firmware_monitors()
 
     def set_power(self, on: bool) -> None:
         self.powered = on
+        if not on and self._handle:
+            self._lib.cal_cob_reset(self._handle)
+            self._lib.cal_cob_set_clock_hz(self._handle, 0)
         self.bench.on_board_die_enable(on)
 
     def reset(self) -> None:
+        if self._handle:
+            self._lib.cal_cob_reset(self._handle)
+            self._lib.cal_cob_set_clock_hz(
+                self._handle, self.clock_hz if self.clock_on else 0
+            )
         self.bench.sync_firmware_monitors()
 
 
@@ -1453,11 +1654,10 @@ class SiliconBenchDieInterface(DieInterfaceModel):
         sel = WatchedSelectRegisterModel(bench)
         aux = AuxSpineRegisterModel(sel, slot_id=slot_id)
         blocks: dict[str, SerialBusBlock] = {
-            "AF": SerialBusBlock(),
-            "EF": SerialBusBlock(),
-            "AUX": aux,
-            "SEL": sel,
+            sel_name: SerialBusBlock() for sel_name in SELECTS if sel_name not in ("AUX", "SEL")
         }
+        blocks["AUX"] = aux
+        blocks["SEL"] = sel
         super().__init__(blocks=blocks)
         self.bench = bench
         self.sel_model = sel
@@ -1536,6 +1736,8 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         dut_models: Mapping[int, object] | None = None,
         enforce_break_before_make: bool = False,
         ready_stuck_low: bool = False,
+        auto_settle_relays: bool = True,
+        sel_readback_corrupt: bool = False,
     ) -> None:
         self.rail_shunt_ohms: dict[str, float] = dict(rail_shunt_ohms or {})
         self.open_guard = open_guard
@@ -1547,6 +1749,8 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self.dut_models: dict[int, object] = dict(dut_models or {})
         self.enforce_break_before_make = enforce_break_before_make
         self.ready_stuck_low = ready_stuck_low
+        self.auto_settle_relays = auto_settle_relays
+        self.sel_readback_corrupt = sel_readback_corrupt
 
         self.supplies: dict[str, _ChannelSetting] = {
             r: _ChannelSetting() for r in SUPPLY_RAILS
@@ -1569,6 +1773,12 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
     @property
     def silicon_die(self) -> SiliconBenchDieInterface | None:
         if self._transport is not None and isinstance(self._transport.die, SiliconBenchDieInterface):
+            return self._transport.die
+        return None
+
+    @property
+    def cal_cob_die(self) -> CalCobCouponDieInterface | None:
+        if self._transport is not None and isinstance(self._transport.die, CalCobCouponDieInterface):
             return self._transport.die
         return None
 
@@ -1698,12 +1908,22 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
     def _record_sweep_digital_snapshot(self) -> None:
         hw = self._transport.hardware if self._transport is not None else None
         si = self.silicon_die
+        cc = self.cal_cob_die
+        if si is not None:
+            ro_ctrl = int(si.aux_model.read(0x30))
+            cbcm_ctrl = int(si.aux_model.read(0x10))
+        elif cc is not None:
+            ro_ctrl = cc.peek_aux(0x30)
+            cbcm_ctrl = cc.peek_aux(0x10)
+        else:
+            ro_ctrl = 0
+            cbcm_ctrl = 0
         self.sweep_digital_states.append(
             {
                 "clock_on": bool(hw.clock_on) if hw is not None else False,
                 "clock_hz": int(hw.clock_hz if (hw is not None and hw.clock_on) else 0),
-                "ro_ctrl": int(si.aux_model.read(0x30)) if si is not None else 0,
-                "cbcm_ctrl": int(si.aux_model.read(0x10)) if si is not None else 0,
+                "ro_ctrl": ro_ctrl,
+                "cbcm_ctrl": cbcm_ctrl,
             }
         )
 
@@ -1753,24 +1973,23 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 + 1.0 / (CAL_COB_R8_PUMP_PULLUP_OHMS + BOARD_R_PUMP_SERIES_OHMS)
             )
         if rail == "VDD":
-            # C2 = 1 uF MLCC decoupling capacitor only -> > 100 Mohm DC insulation
-            return 1.0e9
+            # R13 = 10.00 kohm 0.1% quiescent VDD signature on cal_cob v2
+            return CAL_COB_R13_VDD_OHMS
         if rail == "VPP":
             # R6 = 100 kohm on cal_cob (+ 10 kohm series when probed from VPP_PROT)
             return CAL_COB_R6_VPP_OHMS
         if rail == "VPROG":
-            # R7 = 220 ohm on cal_cob — note: wait! Look at R7 = 220 ohm vs 500 ohm cold screen!
-            # When K2 relay is DISARMED (cold state!), VPROG_SRC is OPEN at K2 NO contact (>1e9 ohm),
-            # while on a real silicon die VPROG pad itself is >10 Mohm cold! On cal_cob, R7 is 220 ohm
-            # behind K2, so probing VPROG_SRC with K2 open sees >1e9 ohm; probing the COB rail via
-            # E36312A/SMU on real silicon sees >10 Mohm. For cal_cob VPROG_SRC cold check (K2 disarmed),
-            # K2 open-circuits VPROG_SRC (>1e9 ohm) unless a board/COB short exists in rail_shunt_ohms!
+            # K2 relay is DISARMED in the cold state -> VPROG_SRC contact is open (>1e9 ohm)
             return 1.0e9
         if rail == "PUMP_OUT":
             # Behind R8 (100 kohm) to unpowered DVDD
             return CAL_COB_R8_PUMP_PULLUP_OHMS
-        if rail in ("VDDH_I", "VDDH_II", "VDDH_III"):
-            return 1.0e9
+        if rail == "VDDH_I":
+            return CAL_COB_R14_VDDH1_OHMS
+        if rail == "VDDH_II":
+            return CAL_COB_R15_VDDH2_OHMS
+        if rail == "VDDH_III":
+            return CAL_COB_R16_VDDH3_OHMS
         return 1.0e9
 
     def _check_backpower(self, source_name: str, driven_v: float) -> None:
@@ -1797,6 +2016,11 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         if self.reversed_pin_mating:
             # MB pin 63 (CLK) lands on COB pin 63 (unassigned spare) -> 0 edges on RO_OUT!
             return 0
+        cc = self.cal_cob_die
+        if cc is not None:
+            cc.set_clock(hw.clock_on, hw.clock_hz)
+            cc.advance_us(self.ro_gate_ms * 1000)
+            return round(cc.ro_out_hz * self.ro_gate_ms / 1000.0)
         return round(hw.clock_hz * self.ro_gate_ms / 1000.0)
 
     def _compute_dvdd_current_a(self) -> float:
@@ -1884,8 +2108,13 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             hw.inputs["READY"] = False
         elif self.silicon_die is not None:
             hw.inputs["READY"] = bool(v_dvdd >= DVDD_MIN_POWERED_V and not self.reversed_pin_mating)
+        elif self.cal_cob_die is not None:
+            hw.inputs["READY"] = bool(
+                v_dvdd >= DVDD_MIN_POWERED_V
+                and not self.reversed_pin_mating
+                and self.cal_cob_die.ready
+            )
         else:
-            # R12 (1 kohm CS_N_AF <-> READY): READY follows CS_N_AF when powered & properly mated
             cs_af_high = hw.levels.get("CS_N_AF", True)
             hw.inputs["READY"] = bool(
                 v_dvdd >= DVDD_MIN_POWERED_V and not self.reversed_pin_mating and cs_af_high
@@ -1919,15 +2148,20 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             return self.effective_dvdd_v, self._compute_dvdd_current_a()
         if rail == "VDD":
             v = self.effective_vdd_v
-            if "VDD" in self.rail_shunt_ohms and v > 0:
+            if v <= 0.0:
+                return 0.0, 0.0
+            ilim = (
+                self.supplies["VDD"].current_limit_a
+                if self.supplies["VDD"].enabled
+                else DEFAULT_SUPPLY_CURRENT_LIMIT_A
+            )
+            if "VDD" in self.rail_shunt_ohms:
                 r_s = max(self.rail_shunt_ohms["VDD"], 1e-6)
-                ilim = (
-                    self.supplies["VDD"].current_limit_a
-                    if self.supplies["VDD"].enabled
-                    else DEFAULT_SUPPLY_CURRENT_LIMIT_A
-                )
                 return v, min(v / r_s, ilim)
-            return v, 0.0
+            if self.reversed_pin_mating:
+                return v, 0.0
+            i_r13 = v / CAL_COB_R13_VDD_OHMS
+            return v, min(i_r13, ilim)
         raise KeyError(f"unknown supply rail {rail!r}")
 
     def set_hv_channel(
@@ -2062,45 +2296,215 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 return GuardedSmuSample(channel, v_force, v_force, i_mismated, guard_ok, four_wire_sense)
             return GuardedSmuSample(channel, v_force, v_force, 0.0, guard_ok, four_wire_sense)
 
-        if channel in ("F1", "S1"):
-            # R1 = 100 Gohm to GND (10.0 pA @ 1.0 V, 100.0 fA @ 10.0 mV)
-            leak = 0.0 if guard_ok else self.open_guard_leakage_a
-            i_meas = v_force / CAL_COB_R1_100G_OHMS + leak
-            return GuardedSmuSample(
-                channel,
-                v_force,
-                v_force,
-                self._clamp_compliance(i_meas, ch.current_limit_a),
-                guard_ok,
-                four_wire_sense,
-            )
-
-        if channel == "F2":
-            # True 4-wire Kelvin bridge: F2 -> R2 (22 ohm) -> S2 -> R3 (1.000 kohm) -> S3 -> R4 (22 ohm) -> F3
-            r_total = CAL_COB_R2_MUX_OHMS + CAL_COB_R3_KELVIN_OHMS + CAL_COB_R4_MUX_OHMS
-            i_meas = self._clamp_compliance(v_force / r_total, ch.current_limit_a)
-            use_4w_f2 = four_wire_sense or (
-                sense_hi_channel == "S2" and sense_lo_channel == "S3"
-            )
-            v_sensed = i_meas * CAL_COB_R3_KELVIN_OHMS if use_4w_f2 else v_force
-            return GuardedSmuSample(
-                channel, v_force, v_sensed, i_meas, guard_ok, use_4w_f2
-            )
-
-        if channel == "F4":
-            # R5 = 1 Gohm to GND (1.00 nA @ 1.0 V)
-            i_meas = self._clamp_compliance(v_force / CAL_COB_R5_1G_OHMS, ch.current_limit_a)
-            return GuardedSmuSample(channel, v_force, v_force, i_meas, guard_ok, four_wire_sense)
-
+        # Permanent unswitched guarded witnesses on cal_cob v2 (independent of relay matrix):
         if channel == "S4":
-            # Intentionally OPEN inside driven GUARD ring (< 20 fA system leakage floor)
+            # Intentionally OPEN inside bare-ENIG driven GUARD ring (< 20 fA system leakage floor)
             leak = CAL_COB_S4_BASELINE_LEAKAGE_A + self.s4_extra_leakage_a
             if not guard_ok:
                 leak += self.open_guard_leakage_a
             i_meas = math.copysign(leak, v_force) if v_force != 0.0 else 0.0
             return GuardedSmuSample(channel, v_force, v_force, i_meas, guard_ok, four_wire_sense)
 
-        return GuardedSmuSample(channel, v_force, v_force, 0.0, guard_ok, four_wire_sense)
+        if channel == "F4":
+            # Permanent C5 = 10.0 pF +/-0.05 pF High-Q C0G/NP0 witness (F4 -> C5 -> GND, >= 5 Tohm DC IR)
+            leak = CAL_COB_S4_BASELINE_LEAKAGE_A + (0.0 if guard_ok else self.open_guard_leakage_a)
+            i_dc = v_force / CAL_COB_C5_DC_IR_OHMS + (math.copysign(leak, v_force) if v_force != 0.0 else 0.0)
+            return GuardedSmuSample(
+                channel,
+                v_force,
+                v_force,
+                self._clamp_compliance(i_dc, ch.current_limit_a),
+                guard_ok,
+                four_wire_sense,
+            )
+
+        # Switched coaxial reed-relay matrix K1..K18 (CRF03-1A 3.0 V coils powered from VDD):
+        cc = self.cal_cob_die
+        active_mask = (
+            cc.active_relay_mask
+            if (cc is not None and self.effective_vdd_v >= CAL_COB_CRF03_MIN_PULLIN_V)
+            else 0
+        )
+        open_leak = CAL_COB_S4_BASELINE_LEAKAGE_A + (0.0 if guard_ok else self.open_guard_leakage_a)
+
+        # ADDR=511: True 4-wire Kelvin Short (K1..K4 -> solid-copper KELVIN_STAR across F1/S1/S2/F2)
+        if active_mask == (CAL_COB_DRV1 | CAL_COB_DRV2) and channel in ("F1", "F2", "S1", "S2"):
+            v_ret = (
+                self.guarded_smus[ch.return_channel].voltage_v
+                if (ch.return_channel and self.guarded_smus[ch.return_channel].enabled)
+                else 0.0
+            )
+            v_diff = v_force - v_ret
+            r_2w = 2.0 * CAL_COB_REED_RON_OHMS + CAL_COB_KELVIN_STAR_OHMS
+            i_raw = v_diff / r_2w
+            i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
+            use_4w_511 = four_wire_sense or (
+                {sense_hi_channel, sense_lo_channel} == {"S1", "S2"}
+            )
+            v_sensed = (
+                (v_ret + i_clamped * CAL_COB_KELVIN_STAR_OHMS)
+                if use_4w_511
+                else (v_ret + i_clamped * r_2w)
+            )
+            return GuardedSmuSample(channel, v_force, v_sensed, i_clamped, guard_ok, use_4w_511)
+
+        # ADDR=1: True 4-wire Kelvin Bridge (F1 -> K7 -> R2 22R -> S1/R3 1.000k -> S2/R4 22R -> K10 -> F2)
+        if active_mask == CAL_COB_DRV4 and channel in ("F1", "F2"):
+            v_ret = (
+                self.guarded_smus[ch.return_channel].voltage_v
+                if (ch.return_channel and self.guarded_smus[ch.return_channel].enabled)
+                else 0.0
+            )
+            v_diff = v_force - v_ret
+            r_total = (
+                CAL_COB_R2_MUX_OHMS
+                + CAL_COB_R3_KELVIN_OHMS
+                + CAL_COB_R4_MUX_OHMS
+                + 2.0 * CAL_COB_REED_RON_OHMS
+            )
+            i_raw = v_diff / r_total
+            i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
+            use_4w_k = four_wire_sense or (
+                {sense_hi_channel, sense_lo_channel} == {"S1", "S2"}
+            )
+            v_sensed = (
+                (v_ret + i_clamped * CAL_COB_R3_KELVIN_OHMS)
+                if use_4w_k
+                else (v_ret + i_clamped * r_total)
+            )
+            return GuardedSmuSample(channel, v_force, v_sensed, i_clamped, guard_ok, use_4w_k)
+
+        # ADDR=2: R1 = 100 Gohm Ohmite HVC1206 electrometer standard (F1/S1 -> K1/K2 -> K11 -> R1 -> GND)
+        if active_mask == (CAL_COB_DRV1 | CAL_COB_DRV5) and channel in ("F1", "S1"):
+            leak = 0.0 if guard_ok else self.open_guard_leakage_a
+            i_meas = v_force / CAL_COB_R1_100G_OHMS + (math.copysign(leak, v_force) if v_force != 0.0 else 0.0)
+            return GuardedSmuSample(
+                channel,
+                v_force,
+                v_force,
+                self._clamp_compliance(i_meas, ch.current_limit_a),
+                guard_ok,
+                use_4w,
+            )
+
+        # ADDR=3: R5 = 1.00 Gohm Ohmite HVC0805 high-Z standard (F1/S1 -> K1/K2 -> K12 -> R5 -> GND)
+        if active_mask == (CAL_COB_DRV1 | CAL_COB_DRV6) and channel in ("F1", "S1"):
+            leak = 0.0 if guard_ok else self.open_guard_leakage_a
+            i_meas = v_force / CAL_COB_R5_1G_OHMS + (math.copysign(leak, v_force) if v_force != 0.0 else 0.0)
+            return GuardedSmuSample(
+                channel,
+                v_force,
+                v_force,
+                self._clamp_compliance(i_meas, ch.current_limit_a),
+                guard_ok,
+                use_4w,
+            )
+
+        # ADDR=452 (C3 = 10.0 pF 4TP) & ADDR=454 (C4 = 100.0 pF 4TP) floating C0G standards across F1/S1 <-> F2/S2
+        if active_mask in (
+            CAL_COB_DRV1 | CAL_COB_DRV3 | CAL_COB_DRV7,
+            CAL_COB_DRV1 | CAL_COB_DRV3 | CAL_COB_DRV8,
+        ) and channel in ("F1", "S1", "F2", "S2"):
+            other_v = 0.0
+            if channel in ("F1", "S1") and self.guarded_smus["F2"].enabled:
+                other_v = self.guarded_smus["F2"].voltage_v
+            elif channel in ("F2", "S2") and self.guarded_smus["F1"].enabled:
+                other_v = self.guarded_smus["F1"].voltage_v
+            v_diff = v_force - other_v
+            i_dc = v_diff / CAL_COB_C5_DC_IR_OHMS + (
+                math.copysign(open_leak, v_diff) if v_diff != 0.0 else 0.0
+            )
+            return GuardedSmuSample(
+                channel,
+                v_force,
+                v_force,
+                self._clamp_compliance(i_dc, ch.current_limit_a),
+                guard_ok,
+                use_4w,
+            )
+
+        # ADDR=256: Discrete reference NMOS Q1 (BSS138: Drain=F1/S1, Gate=F2/S2, Source=F3/S3)
+        if active_mask == (CAL_COB_DRV1 | CAL_COB_DRV3 | CAL_COB_DRV9) and channel in (
+            "F1",
+            "S1",
+            "F2",
+            "S2",
+            "F3",
+            "S3",
+        ):
+            v_d = self.guarded_smus["F1"].voltage_v if self.guarded_smus["F1"].enabled else (
+                v_force if channel in ("F1", "S1") else 0.0
+            )
+            v_g = self.guarded_smus["F2"].voltage_v if self.guarded_smus["F2"].enabled else (
+                v_force if channel in ("F2", "S2") else 0.0
+            )
+            v_s = self.guarded_smus["F3"].voltage_v if self.guarded_smus["F3"].enabled else (
+                v_force if channel in ("F3", "S3") else 0.0
+            )
+            vgs = v_g - v_s
+            vds_ext = v_d - v_s
+            r_ser = 2.0 * CAL_COB_REED_RON_OHMS + CAL_COB_KELVIN_STAR_OHMS
+            vth_q1 = 1.15
+            beta_q1 = 2.4e-3
+            n_vt_q1 = 0.085 / math.log(10.0)
+            i_sub0_q1 = 1.0e-7
+            lam_q1 = 0.02
+
+            def _bss138_id(vgs_val: float, vds_val: float) -> float:
+                if vds_val <= 0.0:
+                    return 0.0
+                vds_f = 1.0 - math.exp(-vds_val / n_vt_q1)
+                x_val = (vgs_val - vth_q1) / n_vt_q1
+                if x_val < 0.0:
+                    return i_sub0_q1 * math.exp(x_val) * vds_f * (1.0 + lam_q1 * vds_val)
+                v_ov_val = n_vt_q1 * math.log1p(math.exp(min(x_val, 60.0)))
+                if vds_val < v_ov_val:
+                    i_str = beta_q1 * (v_ov_val * vds_val - 0.5 * vds_val * vds_val)
+                else:
+                    i_str = 0.5 * beta_q1 * v_ov_val * v_ov_val
+                return (i_sub0_q1 * vds_f + i_str) * (1.0 + lam_q1 * vds_val)
+
+            sign_d = 1.0 if vds_ext >= 0.0 else -1.0
+            vds_abs = abs(vds_ext)
+            vds_int = vds_abs
+            for _ in range(6):
+                i_est = _bss138_id(vgs, max(vds_int, 0.0))
+                vds_int = 0.5 * vds_int + 0.5 * max(vds_abs - i_est * r_ser, 0.0)
+            i_ch = sign_d * _bss138_id(vgs, max(vds_int, 0.0))
+
+            if channel in ("F2", "S2"):
+                i_gate = 1.0e-15 * vgs + (math.copysign(open_leak, v_force) if v_force != 0.0 else 0.0)
+                return GuardedSmuSample(
+                    channel,
+                    v_force,
+                    v_force,
+                    self._clamp_compliance(i_gate, ch.current_limit_a),
+                    guard_ok,
+                    use_4w,
+                )
+            if channel in ("F1", "S1"):
+                i_drain = i_ch + (math.copysign(open_leak, v_force) if v_force != 0.0 else 0.0)
+                i_clamped = self._clamp_compliance(i_drain, ch.current_limit_a)
+                vd_sensed = (
+                    (v_force - i_clamped * 2.0 * CAL_COB_REED_RON_OHMS)
+                    if use_4w
+                    else v_force
+                )
+                return GuardedSmuSample(channel, v_force, vd_sensed, i_clamped, guard_ok, use_4w)
+            # Source return channel F3 / S3
+            i_src = -i_ch
+            return GuardedSmuSample(
+                channel,
+                v_force,
+                v_force,
+                self._clamp_compliance(i_src, ch.current_limit_a),
+                guard_ok,
+                use_4w,
+            )
+
+        # Default (ADDR=510 Open, MEAS_EN=0, or unassigned ADDR): >= 10 Tohm coaxial reed open floor
+        i_open = math.copysign(open_leak, v_force) if v_force != 0.0 else 0.0
+        return GuardedSmuSample(channel, v_force, v_force, i_open, guard_ok, use_4w)
 
     def list_sweep_guarded_smu(
         self,

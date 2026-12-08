@@ -21,7 +21,7 @@ or the library files under `lib/`, and regenerate.
 
 ![3-Board Guarded Kelvin Test Fixture](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/fixture-overview.png)
 
-| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Faraday Triaxial Bulkhead (`220 × 90 mm`) | 3. Surrogate Calibration COB (`14 × 16 mm`) |
+| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Faraday Triaxial Bulkhead (`220 × 90 mm`) | 3. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
 | :---: | :---: | :---: |
 | [![Motherboard Top Render (F.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) | [![Bulkhead Exterior Render (BJ78 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) | [![Calibration COB Top Render (F.Cu Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) |
 | [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
@@ -34,7 +34,7 @@ or the library files under `lib/`, and regenerate.
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
 | `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` Modular Faraday Bulkhead PCB (`220 × 90 mm` parameterized) transitioning 9 exterior `BJ78` 3-lug PTFE triaxials to 9 interior Guarded-Shell SMT PTFE Gold SMAs + 7 coax SMA pass-throughs + lid interlock |
-| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `14.0 × 16.0 mm` Surrogate Calibration COB ("Golden Qualification Coupon") with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`) and `F.Cu` precision fA/pA/4-wire-Kelvin, HV/supply, and digital-loopback networks |
+| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers, test points, and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
@@ -45,7 +45,7 @@ or the library files under `lib/`, and regenerate.
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
 | `lib/Connector_Mezzanine.pretty/` | The `70DS` receptacle footprint (and `70DP` COB plug footprint) |
 | `lib/board.pretty/` | The Teensy 4.1 socket and `Triax_Bulkhead_BJ78` 3-lug triaxial bulkhead footprints |
-| `lib/kicad/` | Vendored copies of the 42 KiCad 10.0.8 + Samtec SMT PTFE SMA footprints used by the boards so generators run offline in CI without KiCad installed |
+| `lib/kicad/` | Vendored copies of the 46 KiCad 10.0.8 + Samtec SMT PTFE SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -57,7 +57,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 | `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
-| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 14 SMD passives on top), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
+| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 51 SMD parts on top), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
 The schematic netlist has 186 electrical components (`173` fitted plus the `13`
 unpopulated `SN74LVC1T45` translators `U10`–`U22`) on 178 nets; `board.kicad_pcb` adds 8
@@ -787,39 +787,78 @@ release:
   defines a grounded `MP` pin that the physical HCTL `70DS` receptacle footprint
   does not have.
 
-## Surrogate Calibration COB (`cal_cob.kicad_pcb`, `14.0 × 16.0 mm`)
+## Surrogate Silicon Metrology Mezzanine (`cal_cob.kicad_pcb`, `43.0 × 46.75 mm`)
 
-`scripts/cal_cob_pcb.py` deterministically generates a 4-layer `1.6 mm` ENIG
-`14.0 × 16.0 mm` qualification coupon matching the wafer.space `1x1-cob`
-form factor so the entire mated bench chain (`SMU / Pulser / Counter` →
-`bulkhead.kicad_pcb` → `board.kicad_pcb` → `70DS/70DP` mezzanine) can be
-calibrated and verified before silicon arrives:
+`scripts/cal_cob_pcb.py` deterministically generates the 4-layer `1.6 mm` ENIG
+`43.0 × 46.75 mm` **Surrogate Silicon Metrology Mezzanine (`cal_cob` v2)** so
+the entire mated bench chain (`SMU / LCR / Pulser / Counter` →
+`bulkhead.kicad_pcb` → `board.kicad_pcb` → `70DS/70DP` mezzanine → active 4-CS
+SPI protocol + zero-hot-switching DUT sweeps) can be qualified and calibrated
+end-to-end before silicon arrives:
 
-- **Exact COB-side `70DP` mating plug (`71 − n` 3D alignment proof).** Mounts
+- **Exact COB-side `70DP` mating plug (`71 − n` 3D alignment & mechanical
+  Z-clearance proof).** Mounts
   `Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02` (LCSC
-  `C19089236`) on `B.Cu` at `(7.0, 8.0, 90°)`. `tests/test_cal_cob_pcb.py`
-  verifies under the pure 3D `SO(3)` horizontal mating rotation (`det = +1`,
-  zero reflection) against both `board.kicad_pcb` and KiCad's exported
-  `cal_cob.d356` / `board.d356` netlists that every COB pin `71 − n` aligns to
-  `< 1 µm` with motherboard `J1` pin `n` and matches its exact electrical net.
-- **Guarded fA / pA / 4-Wire Kelvin networks (`F1`–`F4`, `S1`–`S4`, `GUARD`):**
-  enclosed inside a 4-layer stitched bare-ENIG `GUARD` ring (`F.Mask` and
-  `B.Mask` opened, zero `In1.Cu` `GND` plane underneath):
-  - `F1`/`S1` (locally tied) → `R1` (`100 GΩ` 1206 Ohmite `HVC1206`) → `GND`
-    (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`).
-  - True 4-wire Kelvin bridge: `F2` → `R2` (`22 Ω` mux $R_{\text{on}}$
-    emulator) → `S2` sense tap → `R3` (`1.000 kΩ` `0.1%` thin-film reference) →
-    `S3` sense tap → `R4` (`22 Ω`) → `F3`.
-  - `F4` → `R5` (`1 GΩ` 0805 Ohmite `HVC0805`) → `GND` (`1.0 nA/V` programmed
-    antifuse signature).
-  - `S4` intentionally left **OPEN** inside the driven `GUARD` ring to verify
-    the `< 20 fA` open-circuit leakage floor of the complete mated system.
-- **HV & supply qualification loads (`VPP`, `VPROG`, `PUMP_OUT`, `DVDD`, `VDD`):**
-  `R6` (`100 kΩ` 0805 on `VPP → GND`, `160 µA @ 16 V`), `R7` (`220 Ω` 1206 on
-  `VPROG → GND`, `22.7 mA @ 5 V`), `R8` (`100 kΩ` 0603 pull-up from `DVDD` to
-  `PUMP_OUT`), `C1`/`C2` (`1 µF` 0603 decoupling on `DVDD`/`VDD`), and `R9`
-  (`3.3 kΩ` `0.1%` 0603 on `DVDD → GND`, `1.000 mA @ 3.300 V` `INA228`
-  quiescent signature).
-- **Digital spine loopbacks + asymmetric fiducials:** `R10` (`100 Ω` `CLK ↔
-  RO_OUT`), `R11` (`100 Ω` `SPI_MOSI ↔ SPI_MISO`), `R12` (`1 kΩ` `CS_N_AF ↔
-  READY`), plus asymmetric `F.Cu` optical fiducials `FID1` and `FID2`.
+  `C19089236`) as the **sole** `B.Cu` component at `(27.00, 30.70, 90°)`, leaving
+  the overhanging `B.Cu` plane `100 %` bare so the mezzanine clears every
+  motherboard component even at the worst-case `2.00 mm` mated stack height
+  (and by an extra `+1.00 mm` with the `3.00 mm` `C19089292` receptacle).
+  `tests/test_cal_cob_pcb.py` proves under the pure 3D `SO(3)` horizontal mating
+  rotation (`det = +1`, zero reflection) against `board.kicad_pcb` and KiCad's
+  exported `cal_cob.d356` / `board.d356` netlists that every COB pin `71 − n`
+  aligns to `< 1 µm` with motherboard `J1` pin `n`, matches its exact net, and
+  satisfies `≥ 0.50 mm` different-net via drill-to-drill spacing with zero
+  via-in-pad on SMD pads.
+- **Active 4-CS SPI surrogate MCU (`U1`, `STM32G031G8U6`, LCSC `C432211`) &
+  portable C++17 firmware (`firmware/cal_cob/`):**
+  - Powered from `DVDD` (`3.3 V`) with SWD programming header `J2` (`PZ1.27-2x5P`,
+    LCSC `C41376037`); drives `2 × ULN2003LVPWR` (`U2`, `U3`, LCSC `C2870605`,
+    `TSSOP-16` with `COM` flyback clamps to `VDD`) to sequence `18 × CRF03-1A`
+    (`3.0 V` coil, `2.25 V` pull-in) coaxial-shielded reed relays with strict
+    hardware break-before-make (`500 µs` all-open break + `2.0 ms` contact-bounce
+    settle before asserting `READY = 1`).
+  - Implements the four digital-spine chip-selects on `U1` (`SPI_MISO` tri-stated
+    whenever all `CS_N_*` lines are high): `CS_N_SEL` (`SEL0`/`SEL1` `ADDR[9:0]`,
+    `MEAS_EN`, `RO_EN`, `RO_READ`), `CS_N_AUX` (`0x22 = 'W'`, `0x23 = 0xC2`
+    `SLOT_ID`, `0x20`/`0x21` `SEL` readback, `0x00`–`0x08` gated `freq_counter`,
+    `0x30` programmable `CLK / 2^N` `RO_OUT` divider, and `0x6F`/`0x70`–`0x7F`
+    live FIPS 180-4 `SHA-256("abc")` KAT), plus `CS_N_AF` (`0x00 = 0xAF`) and
+    `CS_N_EF` (`0x00 = 0xEF`) non-destructive shadow banks (with `CS_N_RF` also
+    modeled in `libcal_cob_fw.so` for offline 5-CS simulation).
+  - `make -C firmware native` builds `firmware/cal_cob/build/native/libcal_cob_fw.so`,
+    which `wsboard.safety.CalCobCouponDieInterface` loads directly via `ctypes`.
+- **Coaxial-guarded `10 TΩ` reed-relay metrology bay (`K1`–`K18` `CRF03-1A`,
+  `F1`–`F4`, `S1`–`S4`, `GUARD`):** all 18 relays straddle the 4-layer stitched
+  bare-ENIG `GUARD` boundary (`In1.Cu`/`In2.Cu` copper completely cutout under
+  the guarded bay; relay coaxial shields `Pads 3 & 4` soldered directly onto
+  `GUARD`, keeping all `3.3 V` coil leads `Pads 5 & 6` outside the guard ring):
+  - **Permanent unswitched witnesses:** `S4` open pad inside bare-ENIG `GUARD`
+    (`< 20 fA` open-circuit system leakage floor) and `F4 → C5` (`10.0 pF ±0.05 pF`
+    Murata `GJM1885C1H100WB01D` Hi-Q C0G witness to `GND`).
+  - **`ADDR = 510` (or `MEAS_EN = 0`):** all 18 coaxial reed switches open
+    (`≥ 10 TΩ` switch insulation baseline for Open de-embedding).
+  - **`ADDR = 511` (`K1`–`K4`):** true 4-wire Kelvin solid-copper `KELVIN_STAR`
+    short across `F1`/`S1`/`S2`/`F2` (`< 0.5 mΩ` 4-wire residual, `~70 mΩ`
+    2-wire reed $R_{\text{on}}$).
+  - **`ADDR = 1` (`K7`–`K10`):** true 4-wire Kelvin bridge `F1 → R2 (22 Ω) → S1
+    tap → R3 (1.000 kΩ ±0.05 % 10 ppm/°C Panasonic ERA-3VRW1001V, C1863024) →
+    S2 tap → R4 (22 Ω) → F2`.
+  - **`ADDR = 2` (`K1/K2 + K11`):** `F1`/`S1 → R1` (`100 GΩ` Ohmite
+    `HVC1206T1009JET`) `→ GND` (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`).
+  - **`ADDR = 3` (`K1/K2 + K12`):** `F1`/`S1 → R5` (`1.00 GΩ` Ohmite
+    `HVC0805T1007FET`) `→ GND` (`1.00 nA @ 1.0 V`).
+  - **`ADDR = 452` (`K1/K2 + K5/K6 + K13`) & `ADDR = 454` (`+ K14`):** floating
+    4-terminal-pair C0G capacitance standards `C3` (`10.0 pF ±0.05 pF`
+    `GJM1885C`) and `C4` (`100.0 pF ±1 %` `CC0603FRNPO9BN101`, `C513648`)
+    between `F1`/`S1` and `F2`/`S2`.
+  - **`ADDR = 256` (`K1/K2 + K5/K6 + K15`–`K18`):** discrete reference N-channel
+    MOSFET `Q1` (`BSS138`, `C52895`) with 4-wire Kelvin Drain (`F1`/`S1`), Gate
+    (`F2`/`S2`), and Source (`F3`/`S3`) for end-to-end 2D `(V_G × V_D)` `LIST`
+    sweep + Open/Short de-embedding verification.
+- **HV, supply & analog-SMA qualification loads:** `R6` (`100 kΩ` 0805 on
+  `VPP → GND`), `R7` (`220 Ω` 1206 on `VPROG → GND`), `R8` (`100 kΩ` `DVDD →
+  PUMP_OUT`), `R9` (`3.3 kΩ` `0.1 %` on `DVDD → GND`), `R13` (`10.0 kΩ` `0.1 %`
+  on `VDD → GND`), `R14`/`R15`/`R16` (`10.0 kΩ` / `20.0 kΩ` / `49.9 kΩ` `0.1 %`
+  pin-unique cold-screen signatures on `VDDH_I`–`VDDH_III`), `R17` (`100.0 kΩ`
+  `0.1 %` on `IREF`), `R18` (`10.00 kΩ` `0.1 %` on `VCLAMP`), plus three
+  asymmetric `F.Cu` optical fiducials `FID1`–`FID3`.

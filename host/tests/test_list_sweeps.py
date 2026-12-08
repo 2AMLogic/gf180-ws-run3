@@ -55,6 +55,7 @@ from wsboard import (
     cli,
     default_silicon_dut_models,
 )
+from wsboard.sweeps import classify_slot_id
 
 
 def _run_cli(*argv: str) -> tuple[int, str]:
@@ -725,8 +726,8 @@ def test_slot_auto_identification_tags_json_and_csv_exports(raw_id: int, expecte
 
 def test_mux_readback_mismatch_and_not_ready_abort_before_smu_sweep():
     """Verify CS_N_SEL readback mismatch or stuck-low READY aborts safely before arming SMUs."""
-    # 1. Passive cal_cob coupon echoes 0x00 on SEL readback -> MuxReadbackError when verify_mux_readback=True
-    cal_bench = SimulatedCalCobBench()
+    # 1. Corrupted SEL readback -> MuxReadbackError when verify_mux_readback=True
+    cal_bench = SimulatedCalCobBench(sel_readback_corrupt=True)
     cal_transport = cal_bench.create_firmware_transport()
     cal_board = Board(cal_transport)
     try:
@@ -897,20 +898,24 @@ def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Pa
 
 
 def test_passive_cal_cob_list_sweeps_and_cal_cob_slot_tag():
-    """Verify SimulatedCalCobBench passive cal_cob 1D/2D sweeps and cal_cob (0x00) slot tag."""
+    """Verify SimulatedCalCobBench active cal_cob v2 1D Kelvin sweeps and cal_cob (0xC2 / 0x00) slot tag."""
+    assert classify_slot_id(0x00) == "cal_cob"
+    assert classify_slot_id(0xC2) == "cal_cob"
+
     bench = SimulatedCalCobBench()
     transport = bench.create_firmware_transport()
     board = Board(transport)
     try:
         ColdCobSafetySequencer(bench).safe_power_up(board)
-        # 4-wire Kelvin sweep on cal_cob F2 (R3 = 1000.0 ohm behind 2x22 ohm)
+        # Latch ADDR=1 (4-wire Kelvin bridge on F1/S1..S2/F2, R3 = 1000.0 ohm behind 2x22R + 2xCRF03-1A)
+        board.select_register.commit(addr=1, meas_en=True, ro_en=False, ro_read=False)
         kelvin_pts = bench.list_sweep_guarded_smu(
-            "F2",
+            "F1",
             [0.1, 0.5, 1.0],
             four_wire_sense=True,
-            return_channel="F3",
-            sense_hi_channel="S2",
-            sense_lo_channel="S3",
+            return_channel="F2",
+            sense_hi_channel="S1",
+            sense_lo_channel="S2",
         )
         assert len(kelvin_pts) == 3
         assert kelvin_pts[-1].sensed_v / kelvin_pts[-1].current_a == pytest.approx(1000.0, rel=1e-6)
@@ -921,7 +926,11 @@ def test_passive_cal_cob_list_sweeps_and_cal_cob_slot_tag():
             "--simulate",
             "--sim-slot",
             "cal_cob",
+            "--mux-addr",
+            "1",
             "--channel",
+            "F1",
+            "--return-channel",
             "F2",
             "--four-wire",
             "--voltages",
@@ -930,7 +939,7 @@ def test_passive_cal_cob_list_sweeps_and_cal_cob_slot_tag():
         assert code == 0, out
         payload = json.loads(out)
         assert payload["slot"] == "cal_cob"
-        assert payload["slot_id_hex"] == "0x00"
+        assert payload["slot_id_hex"] == "0xC2"
     finally:
         transport.close()
 

@@ -107,3 +107,6 @@ layout/_work/
 
 # formal/: Lean 4 Lake build outputs
 formal/lean/.lake/
+
+# firmware/cal_cob/: native C++17 build outputs
+firmware/cal_cob/build/

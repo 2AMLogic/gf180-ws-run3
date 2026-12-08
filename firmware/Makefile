@@ -17,6 +17,7 @@ teensy: $(PINS) ## Build the controller firmware for the Teensy 4.1 with Platfor
 	$(PIO) run
 
 native: $(NATIVE) ## Build the protocol core as a shared library for the host-library tests
+	$(MAKE) -C cal_cob native
 
 pins: $(PINS) ## Regenerate the pin header from the pin map and the board
 
@@ -32,3 +33,4 @@ $(NATIVE): $(CORE) native/sim_api.cpp $(HEADERS)
 
 clean: ## Remove the build outputs
 	rm -rf build .pio
+	$(MAKE) -C cal_cob clean

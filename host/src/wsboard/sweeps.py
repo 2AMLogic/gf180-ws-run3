@@ -672,7 +672,7 @@ class DutSweepResult:
 def classify_slot_id(raw_slot_id: int) -> SlotTag:
     """Map ``CS_N_AUX`` ``0x23`` (``SLOT_ID``) byte to ``slot_a``, ``slot_b``, or ``cal_cob``."""
     val = raw_slot_id & 0xFF
-    if val == 0x00:
+    if val in (0x00, 0xC2):
         return "cal_cob"
     if (val & 0xF0) in (0xA0, 0x90):
         return "slot_a"

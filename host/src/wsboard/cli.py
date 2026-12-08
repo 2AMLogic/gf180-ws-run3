@@ -570,7 +570,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             else:
                 sim_bench.attach_firmware_transport(board.transport)
         bench = sim_bench
-        verify_readback = sim_slot_id is not None
+        verify_readback = True
 
     voltages = _parse_voltage_list(
         args.voltages, start=args.v_start, stop=args.v_stop, points=args.v_points
