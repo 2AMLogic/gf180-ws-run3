@@ -91,11 +91,6 @@ EXTRA_LIBS:
 EXTRA_SPICE_MODELS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/spice/gf180mcu_ws_ip__bare_hv_pad.spice
 - dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/spice/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.spice
-- dir::../ip/efuse_otp_ctrl/spice/efuse_otp_ctrl.spice
-- dir::../ip/efuse_otp_array/spice/efuse_otp_array.spice
-- dir::../ip/antifuse_macro/spice/antifuse_macro.spice
-- dir::../ip/charge_pump_5v_compact_macro/spice/charge_pump_5v_compact_macro.spice
-- dir::../ip/rf_char_block/spice/rf_char_block.spice
 
 PAD_PLACE_IO_TERMINALS:
 - gf180mcu_fd_io__asig_5p0/ASIG5V

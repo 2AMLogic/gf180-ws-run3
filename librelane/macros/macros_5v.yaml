@@ -86,6 +86,8 @@ MACROS:
       - dir::../ip/efuse_otp_ctrl/lef/efuse_otp_ctrl.lef
     vh:
       - dir::../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl.v
+    pnl:
+      - dir::../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl__pp.v
     lib:
       "*":
         - dir::../ip/efuse_otp_ctrl/lib/efuse_otp_ctrl.lib
@@ -101,6 +103,8 @@ MACROS:
       - dir::../ip/efuse_otp_array/lef/efuse_otp_array.lef
     vh:
       - dir::../ip/efuse_otp_array/vh/efuse_otp_array.v
+    pnl:
+      - dir::../ip/efuse_otp_array/vh/efuse_otp_array__pp.v
     lib:
       "*":
         - dir::../ip/efuse_otp_array/lib/efuse_otp_array.lib
@@ -117,6 +121,8 @@ MACROS:
       - dir::../ip/antifuse_macro/lef/antifuse_macro.lef
     vh:
       - dir::../ip/antifuse_macro/vh/antifuse_macro.v
+    pnl:
+      - dir::../ip/antifuse_macro/vh/antifuse_macro__pp.v
     lib:
       "*":
         - dir::../ip/antifuse_macro/lib/antifuse_macro.lib
@@ -133,6 +139,8 @@ MACROS:
       - dir::../ip/charge_pump_5v_compact_macro/lef/charge_pump_5v_compact_macro.lef
     vh:
       - dir::../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro.v
+    pnl:
+      - dir::../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro__pp.v
     lib:
       "*":
         - dir::../ip/charge_pump_5v_compact_macro/lib/charge_pump_5v_compact_macro.lib
@@ -149,6 +157,8 @@ MACROS:
       - dir::../ip/rf_char_block/lef/rf_char_block.lef
     vh:
       - dir::../ip/rf_char_block/vh/rf_char_block.v
+    pnl:
+      - dir::../ip/rf_char_block/vh/rf_char_block__pp.v
     lib:
       "*":
         - dir::../ip/rf_char_block/lib/rf_char_block.lib
