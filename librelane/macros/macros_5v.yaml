@@ -235,7 +235,7 @@ MACROS:
 
 PDN_MACRO_CONNECTIONS:
 - "i_chip_core.i_efuse_ctrl VDD VSS VDD VSS"
-- "i_chip_core.i_efuse_array VDD VSS vdd33 vss"
+- "i_chip_core.i_efuse_array VDD VSS VDD VSS"
 - "i_chip_core.i_antifuse VDD VSS VDD VSS"
 - "i_chip_core.i_charge_pump VDD VSS vdd vss"
 - "i_chip_core.i_rf_char VDD VSS VDD VSS"

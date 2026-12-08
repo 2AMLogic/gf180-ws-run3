@@ -295,7 +295,7 @@ SMT_SUITES: tuple[SmtSuite, ...] = (
             "efuse_prog_and_rd_single_pulse_and_mutex",
             "efuse_cs_high_tristate_and_no_cs_fall_glitch",
             "efuse_sclk_high_on_cs_fall_no_spurious_edge",
-            "efuse_register_readback_and_id_e2",
+            "efuse_register_readback_and_id_e8",
         ),
     ),
     SmtSuite(

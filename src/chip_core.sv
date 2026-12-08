@@ -221,18 +221,18 @@ module chip_core #(
         .done   (freq_done)
     );
 
-    // 5. P4 eFuse OTP 2x2 demonstrator (`CS_N_EF` + `east 11` bare 5 V `VPROG` pad)
+    // 5. P4 eFuse OTP 8x8 64-bit statistical array (`CS_N_EF` + `east 11` bare 5 V `VPROG` pad)
     wire       ef_miso;
     wire       ef_miso_oe;
     wire       ef_ctrl_rst;
-    wire [1:0] ef_ctrl_addr;
+    wire [5:0] ef_ctrl_addr;
     wire       ef_ctrl_prog_en;
     wire       ef_ctrl_rd_en;
     wire       ef_ctrl_dout;
     wire       ef_ctrl_busy;
     wire       ef_prog_strobe;
-    wire [1:0] ef_row_sel;
-    wire [1:0] ef_col_sel;
+    wire [7:0] ef_row_sel;
+    wire [7:0] ef_col_sel;
     wire       ef_sense_en;
     wire       ef_sense_out;
 
@@ -277,13 +277,13 @@ module chip_core #(
 
     efuse_otp_array i_efuse_array (
         `ifdef USE_POWER_PINS
-        .vdd33       (VDD),
-        .vss         (VSS),
+        .VDD         (VDD),
+        .VSS         (VSS),
         `endif
         `ifdef SLOT_1X1
-        .vprog       (hv[4]),
+        .VPROG       (hv[4]),
         `else
-        .vprog       (ef_vprog_unconn),
+        .VPROG       (ef_vprog_unconn),
         `endif
         .clk         (clk),
         .sense_en    (ef_sense_en),

@@ -1,28 +1,36 @@
 {
   "macro": "efuse_otp_ctrl",
-  "variant": "variant-2x2",
+  "variant": "variant-8x8",
+  "rows": 8,
+  "cols": 8,
+  "address_width": 6,
   "upstream_repo": "https://github.com/2AMLogic/gf180-efuse-otp",
-  "upstream_commit": "5f674e02f81078c5f20fbd7d010132b0d686131c",
+  "upstream_commit": "10b0102477f95e43ea81eb2a7f7223b81879d627",
+  "upstream_pr": 554,
   "upstream_inputs": {
-    "layout/variant-2x2/efuse_otp_ctrl.gds": "a704dc6907d47cff9a7a8404b19071eebee81a0ee7431a51b1f70a06ea926b2d",
-    "layout/variant-2x2/efuse_otp_ctrl.def": "b4b4af5120bf06cd7724f386f70b1e5af1f2bf58e2754ddd953b64d1a745ccd0",
-    "layout/variant-2x2/efuse_otp_ctrl.asbuilt.v": "ee9c3ac5b7660b35c9c037c479b77302e8fd14ec6547c6b5c917b460b722e225",
+    "layout/variant-8x8/efuse_otp_ctrl.gds": "67630dfd4605157602678e7577eadd4f46d76fa195cc5efb7e350b8c1973bdaf",
+    "layout/variant-8x8/efuse_otp_ctrl.asbuilt.v": "657407bbc3a148a381973f96f33b3ce33a460357dc4e40f27f2e9250e5bca467",
+    "layout/variant-8x8/macro/efuse_otp_ctrl.lef": "1ab2e8a07b20d1b26e7c0d7b18f84403601678558d87cbc90ff8a4bceed68d46",
+    "layout/variant-8x8/macro/efuse_otp_ctrl.lib": "03829920e8e189a8eaa9ef14da35a8d69091f2a1241fdef2bfce9b3fb3ac365f",
+    "layout/variant-8x8/macro/efuse_otp_ctrl.v": "89b6a86042f5b50804a934b02c4f9600534284600066e3c134b018e47361ce22",
     "rtl/efuse_otp_ctrl.v": "812f696e79b2e7585f59575ebf8dc7e771460fddbe73421f655804d67caac58e"
   },
   "size_um": [
-    121.43,
-    121.43
+    139.4,
+    139.4
   ],
   "origin_shift_um": [
     0.0,
     0.0
   ],
+  "gds_subcell_prefix": "efuse_otp_ctrl__",
   "generated_outputs_sha256": {
-    "gds/efuse_otp_ctrl.gds": "bbe76ce68e2c8da313391852a531ca9da50724c387518172d9bc7b36d0c64fa5",
-    "lef/efuse_otp_ctrl.lef": "ad7a708620c44fcc331702ff13075a451e3816a61d98080f8423a57c1783c50b",
-    "lib/efuse_otp_ctrl.lib": "bfce24e2f527c08b3851f05552af1e0ebb881a82140bdaa2498e6ea3a9b80bc5",
-    "vh/efuse_otp_ctrl.v": "0d587815ede0961ada31368f74bab21f92cfa003332abb01701a19299e2c583f",
-    "vh/efuse_otp_ctrl_behav.v": "1fa7db0784e7768a452dcb254c4e6b80086672d338521783a5bd6d7a62e779f6",
-    "spice/efuse_otp_ctrl.spice": "1c6fdd42d5715b2f9c85eaa828a47ec3c192ebb4963dd189f6cf8045ffabcfcd"
+    "gds/efuse_otp_ctrl.gds": "275ac32cd420ec6356b988e32fce9a59d35cc0db883ccb198b19080cd72ff237",
+    "lef/efuse_otp_ctrl.lef": "174ca74c0d10cb365f2e75a348c36cc04282b6855054b6e8cab01f12c7db3e75",
+    "lib/efuse_otp_ctrl.lib": "03829920e8e189a8eaa9ef14da35a8d69091f2a1241fdef2bfce9b3fb3ac365f",
+    "vh/efuse_otp_ctrl.v": "89b6a86042f5b50804a934b02c4f9600534284600066e3c134b018e47361ce22",
+    "vh/efuse_otp_ctrl__pp.v": "fb91e2415abf63e59650eddd3e7f43edeec41f98616c5a395359e7c2bdc61996",
+    "vh/efuse_otp_ctrl_behav.v": "bd7ad589b6f278d7f3afdb8d0ad931d6acaa4bd4667011aa702e6efce88b80c3",
+    "spice/efuse_otp_ctrl.spice": "a54591bc841cebb36e210dd0de3243d107a43db242e80e0598e2b0a9161cdc2e"
   }
 }

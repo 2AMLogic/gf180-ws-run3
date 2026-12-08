@@ -362,15 +362,15 @@ class BareHvPadMacroAndConfigTest(unittest.TestCase):
 class EfuseOtp2x2MacroAndBridgeTest(unittest.TestCase):
     def test_efuse_ctrl_and_array_views_provenance_and_subcell_prefixing(self):
         for macro, expected_size in (
-            ("efuse_otp_ctrl", "SIZE 121.430 BY 121.430 ;"),
-            ("efuse_otp_array", "SIZE 294.230 BY 163.840 ;"),
+            ("efuse_otp_ctrl", "SIZE 139.400 BY 139.400 ;"),
+            ("efuse_otp_array", "SIZE 1131.200 BY 321.440 ;"),
         ):
             mdir = REPO_ROOT / "ip" / macro
             prov_path = mdir / "provenance.json"
             self.assertTrue(prov_path.is_file(), f"Missing provenance manifest: {prov_path}")
             prov = json.loads(prov_path.read_text(encoding="utf-8"))
             self.assertEqual(prov["upstream_repo"], "https://github.com/2AMLogic/gf180-efuse-otp")
-            self.assertEqual(prov["upstream_commit"], "5f674e02f81078c5f20fbd7d010132b0d686131c")
+            self.assertEqual(prov["upstream_commit"], "10b0102477f95e43ea81eb2a7f7223b81879d627")
 
             for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
                 fpath = mdir / rel_path

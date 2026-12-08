@@ -254,18 +254,19 @@ async def test_release_a0_padring_and_digital_spine(dut):
     count2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
     assert 19 <= count2 <= 21, f"Expected ~20 phi1 edges in 200 CLK cycles (DIV=5), got {count2}"
 
-    # 5. Exercise P4 `efuse_otp` (2x2) over `CS_N_EF` (`bidir[6]`):
-    #    - Read ID (`0x04` -> `0xE2`), read unblown fuse 2 (`0`), arm + blow fuse 2,
-    #      verify fuse 2 reads `1` (and `CS_N_AUX` `0x22` bit [3] mirrors `ef_ctrl_dout == 1`),
-    #      and verify fuse 0 remains `0`.
+    # 5. Exercise P4 `efuse_otp` (8x8 = 64-bit statistical array) over `CS_N_EF` (`bidir[6]`):
+    #    - Read ID (`0x04` -> `0xE8`), read unblown fuse 57 (`row 7, col 1`, `0x39` -> `0`),
+    #      arm + blow fuse 57, verify fuse 57 reads `1` (and `CS_N_AUX` `0x22` bit [3] mirrors
+    #      `ef_ctrl_dout == 1`), and verify fuse 2 and fuse 0 remain `0`.
     ef_id = await spi_xfer(dut, target="ef", rw_write=False, addr=0x04)
-    assert ef_id == 0xE2, f"Expected eFuse bridge ID 0xE2, got 0x{ef_id:02x}"
+    assert ef_id == 0xE8, f"Expected eFuse 8x8 bridge ID 0xE8, got 0x{ef_id:02x}"
 
-    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x02)  # ADDR = 2
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x39)  # ADDR = 57 (row 7, col 1)
+    assert (await spi_xfer(dut, target="ef", rw_write=False, addr=0x00)) == 0x39
     await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
     await ClockCycles(dut.clk_PAD, 12)
     ef_st = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
-    assert (ef_st & 0x03) == 0x00, f"Expected unblown fuse 2 BUSY=0, DOUT=0, got 0x{ef_st:02x}"
+    assert (ef_st & 0x03) == 0x00, f"Expected unblown fuse 57 BUSY=0, DOUT=0, got 0x{ef_st:02x}"
 
     # Arm (`0x02 = 0x01`) + keyed `PROG_REQ` (`0x01 = 0xA2`), wait past blow pulse
     await spi_xfer(dut, target="ef", rw_write=True, addr=0x02, data=0x01)
@@ -274,16 +275,17 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
     await ClockCycles(dut.clk_PAD, 12)
     ef_st_blown = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
-    assert (ef_st_blown & 0x03) == 0x01, f"Expected blown fuse 2 BUSY=0, DOUT=1, got 0x{ef_st_blown:02x}"
+    assert (ef_st_blown & 0x03) == 0x01, f"Expected blown fuse 57 BUSY=0, DOUT=1, got 0x{ef_st_blown:02x}"
 
     obs_stat = await spi_xfer(dut, target="aux", rw_write=False, addr=0x22)
     assert (obs_stat & 0x08) == 0x08, f"Expected AUX 0x22 bit[3] (ef_ctrl_dout) == 1, got 0x{obs_stat:02x}"
 
-    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x00)  # ADDR = 0 (unblown)
-    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
-    await ClockCycles(dut.clk_PAD, 12)
-    ef_st_zero = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
-    assert (ef_st_zero & 0x03) == 0x00, f"Expected unblown fuse 0 BUSY=0, DOUT=0, got 0x{ef_st_zero:02x}"
+    for unblown_addr in (0x02, 0x00):
+        await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=unblown_addr)
+        await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+        await ClockCycles(dut.clk_PAD, 12)
+        ef_st_zero = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+        assert (ef_st_zero & 0x03) == 0x00, f"Expected unblown fuse {unblown_addr} BUSY=0, DOUT=0, got 0x{ef_st_zero:02x}"
 
     # 6. Exercise P1a `antifuse_macro` (352-cell `region_i`) over `CS_N_AF` (`bidir[5]`) + `BUSY_AF` (`bidir[10]`):
     await spi_xfer(dut, target="af", rw_write=True, addr=0x00, data=5)     # ROW = 5

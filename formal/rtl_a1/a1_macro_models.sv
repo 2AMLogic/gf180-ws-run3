@@ -69,49 +69,49 @@ endmodule
 module efuse_otp_ctrl (
     input  wire       clk,
     input  wire       rst,
-    input  wire [1:0] addr,
+    input  wire [5:0] addr,
     input  wire       prog_en,
     input  wire       rd_en,
     input  wire       sense_in,
     output wire       prog_strobe,
-    output wire [1:0] row_sel,
-    output wire [1:0] col_sel,
+    output wire [7:0] row_sel,
+    output wire [7:0] col_sel,
     output wire       sense_en,
     output wire       dout,
     output wire       busy
 );
     logic prog_q, sense_q, dout_q;
-    logic [1:0] row_q, col_q;
+    logic [7:0] row_q, col_q;
     always_ff @(posedge clk) begin
         if (rst) begin
             prog_q  <= 1'b0;
             sense_q <= 1'b0;
             dout_q  <= 1'b0;
-            row_q   <= 2'b00;
-            col_q   <= 2'b00;
+            row_q   <= 8'h00;
+            col_q   <= 8'h00;
         end else begin
             prog_q  <= prog_en & ~rd_en;
             sense_q <= rd_en;
             dout_q  <= sense_in;
-            row_q   <= {addr[1], ~addr[1]};
-            col_q   <= {addr[0], ~addr[0]};
+            row_q   <= (8'h01 << addr[5:3]);
+            col_q   <= (8'h01 << addr[2:0]);
         end
     end
     assign prog_strobe = prog_q  & ~rst;
-    assign row_sel     = row_q   & {2{~rst}};
-    assign col_sel     = col_q   & {2{~rst}};
+    assign row_sel     = row_q   & {8{~rst}};
+    assign col_sel     = col_q   & {8{~rst}};
     assign sense_en    = sense_q & ~rst;
     assign dout        = dout_q;
     assign busy        = (prog_q | sense_q) & ~rst;
 endmodule
 
 module efuse_otp_array (
-    input  wire       vprog,
+    input  wire       VPROG,
     input  wire       clk,
     input  wire       sense_en,
     input  wire       prog_strobe,
-    input  wire [1:0] row_sel,
-    input  wire [1:0] col_sel,
+    input  wire [7:0] row_sel,
+    input  wire [7:0] col_sel,
     output wire       sense_out
 );
     assign sense_out = sense_en & row_sel[0] & col_sel[0];

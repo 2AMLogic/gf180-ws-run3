@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+// Blackbox Verilog macro model for `efuse_otp_array` (8 rows x 8 cols = 64 bits).
+`default_nettype none
 (* blackbox *)
 module efuse_otp_array (
 `ifdef USE_POWER_PINS
-    inout  wire       vdd33,
-    inout  wire       vss,
+    inout  wire       VDD,
+    inout  wire       VSS,
 `endif
-    inout  wire       vprog,
-    input  wire       clk,
-    input  wire       sense_en,
+    inout  wire       VPROG,
+    input  wire [7:0] row_sel,
+    input  wire [7:0] col_sel,
     input  wire       prog_strobe,
-    input  wire [1:0] row_sel,
-    input  wire [1:0] col_sel,
+    input  wire       sense_en,
+    input  wire       clk,
     output wire       sense_out
 );
 endmodule
+`default_nettype wire

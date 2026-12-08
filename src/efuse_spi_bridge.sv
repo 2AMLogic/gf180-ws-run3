@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // efuse_spi_bridge: Mode-0 (CPOL = 0, CPHA = 0) 16-bit SPI-to-parallel bridge
-// for P4 `gf180-efuse-otp` (`variant-2x2`, `CS_N_EF`).
+// for P4 `gf180-efuse-otp` (`variant-8x8`, 64-bit statistical array, `CS_N_EF`).
 //
 // Bridges the shared 16-bit `{RW, REG_ADDR[6:0], DATA[7:0]}` serial protocol
 // onto `efuse_otp_ctrl`'s synchronous parallel ports (`rst` active-high,
-// `addr[1:0]`, rising-edge `prog_en` and `rd_en`, `dout`, `busy`):
+// `addr[5:0]`, rising-edge `prog_en` and `rd_en`, `dout`, `busy`):
 //
-//   0x00 ADDR   (RW): [1:0] = target fuse bit address (row*2 + col, 0..3)
+//   0x00 ADDR   (RW): [5:0] = target fuse bit address (row*8 + col, 0..63)
 //   0x01 CMD    (WO): self-clearing 1-CLK request strobes (reads as 0x00):
 //                       - 0x01 (bit 0 = RD_REQ): pulse `ctrl_rd_en` for 1 CLK
 //                       - 0xA2 (DATA[7:4] == 4'hA, bit 1 = PROG_REQ, bit 0 == 0):
@@ -15,8 +15,8 @@
 //                         and `!ctrl_busy` (prevents accidental fuse blow)
 //   0x02 CTRL   (RW): [0] = ARM (program-enable gate, reset 0),
 //                     [1] = SOFT_RST (holds `ctrl_rst` high while set, reset 0)
-//   0x03 STATUS (RO): {2'b00, addr[1:0], 1'b0, arm, ctrl_busy, ctrl_dout}
-//   0x04 ID     (RO): 8'hE2 (eFuse 2x2 block signature)
+//   0x03 STATUS (RO): {4'b0000, soft_rst, arm, ctrl_busy, ctrl_dout}
+//   0x04 ID     (RO): 8'hE8 (eFuse 8x8 64-bit block signature)
 
 `default_nettype none
 
@@ -31,7 +31,7 @@ module efuse_spi_bridge (
     output wire       miso_oe,      // SPI_MISO output enable (1 while CS_N_EF low)
 
     output wire       ctrl_rst,     // active-high synchronous reset to efuse_otp_ctrl
-    output wire [1:0] ctrl_addr,    // 2-bit fuse address to efuse_otp_ctrl
+    output wire [5:0] ctrl_addr,    // 6-bit fuse address (0..63) to efuse_otp_ctrl
     output wire       ctrl_prog_en, // 1-CLK rising-edge program request
     output wire       ctrl_rd_en,   // 1-CLK rising-edge read request
     input  wire       ctrl_dout,    // latched sense bit from efuse_otp_ctrl
@@ -45,7 +45,7 @@ module efuse_spi_bridge (
     localparam [6:0] REG_ID     = 7'h04;
 
     localparam [3:0] PROG_UNLOCK_KEY = 4'hA;
-    localparam [7:0] EFUSE_ID_BYTE   = 8'hE2;
+    localparam [7:0] EFUSE_ID_BYTE   = 8'hE8;
 
     wire reg_we;
     wire [6:0] reg_addr;
@@ -66,7 +66,7 @@ module efuse_spi_bridge (
         .reg_rdata (reg_rdata)
     );
 
-    logic [1:0] addr_q;
+    logic [5:0] addr_q;
     logic       arm_q;
     logic       soft_rst_q;
     logic       rd_pulse_q;
@@ -80,7 +80,7 @@ module efuse_spi_bridge (
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
-            addr_q       <= 2'b00;
+            addr_q       <= 6'd0;
             arm_q        <= 1'b0;
             soft_rst_q   <= 1'b0;
             rd_pulse_q   <= 1'b0;
@@ -92,7 +92,7 @@ module efuse_spi_bridge (
 
             if (reg_we) begin
                 case (reg_addr)
-                    REG_ADDR: addr_q <= reg_wdata[1:0];
+                    REG_ADDR: addr_q <= reg_wdata[5:0];
                     REG_CTRL: begin
                         arm_q      <= reg_wdata[0];
                         soft_rst_q <= reg_wdata[1];
@@ -105,10 +105,10 @@ module efuse_spi_bridge (
 
     always_comb begin
         case (reg_addr)
-            REG_ADDR:   reg_rdata = {6'b00_0000, addr_q};
+            REG_ADDR:   reg_rdata = {2'b00, addr_q};
             REG_CMD:    reg_rdata = 8'h00;
             REG_CTRL:   reg_rdata = {6'b00_0000, soft_rst_q, arm_q};
-            REG_STATUS: reg_rdata = {2'b00, addr_q, 1'b0, arm_q, ctrl_busy, ctrl_dout};
+            REG_STATUS: reg_rdata = {4'b0000, soft_rst_q, arm_q, ctrl_busy, ctrl_dout};
             REG_ID:     reg_rdata = EFUSE_ID_BYTE;
             default:    reg_rdata = 8'h00;
         endcase
@@ -118,8 +118,6 @@ module efuse_spi_bridge (
     assign ctrl_addr    = addr_q;
     assign ctrl_rd_en   = rd_pulse_q;
     assign ctrl_prog_en = prog_pulse_q;
-
-    wire _unused = &{1'b0, reg_wdata[3:2]};
 
 endmodule
 

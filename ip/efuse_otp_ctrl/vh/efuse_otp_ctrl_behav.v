@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Upstream: https://github.com/2AMLogic/gf180-efuse-otp@5f674e02f81078c5f20fbd7d010132b0d686131c rtl/efuse_otp_ctrl.v (ROWS=2, COLS=2, AW=2)
+// Upstream: https://github.com/2AMLogic/gf180-efuse-otp@10b0102477f95e43ea81eb2a7f7223b81879d627 rtl/efuse_otp_ctrl.v (ROWS=8, COLS=8, AW=6)
 // efuse_otp_ctrl -- synchronous controller for the eFuse OTP array.
 //
 // Spec: spec/efuse-otp.md section 2 ("Controller interface", "Controller
@@ -17,9 +17,9 @@
 //   * a request needs a rising edge of prog_en, so an enable stuck high from
 //     reset or power-up never programs anything.
 module efuse_otp_ctrl #(
-    parameter ROWS          = 2,        // array rows
-    parameter COLS          = 2,         // array columns
-    parameter AW            = 2,         // address bits = clog2(ROWS*COLS)
+    parameter ROWS          = 8,        // array rows
+    parameter COLS          = 8,         // array columns
+    parameter AW            = 6,         // address bits = clog2(ROWS*COLS)
     parameter CLK_HZ        = 10000000,  // clock frequency
     parameter PULSE_US      = 10,        // program pulse width, clamped to 1..100 us (A3)
     parameter SETTLE_CYCLES = 4          // sense-settle count, clamped to >= 1
