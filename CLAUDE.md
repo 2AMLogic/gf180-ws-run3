@@ -1,8 +1,9 @@
 # gf180-ws-run3 — agent instructions
 
-The shared die for the wafer.space GF180MCU Run 3 shuttle: one full `1x1` slot
-(die 3932 × 5122 µm, core 3048 × 4238 µm, 74 pads) on the wafer.space project
-template. GDS is due **2026-12-16**; we submit it.
+The shared characterization campaign for the wafer.space GF180MCU Run 3 shuttle:
+two pin-compatible full `1x1` slots (`Slot A` and `Slot B`, each die 3932 × 5122 µm,
+core 3048 × 4238 µm, sharing the same 74-pad ring) on the wafer.space project
+template. GDS is due **2026-12-16**; we submit both dies.
 
 - **Assemble, don't design.** Blocks are designed in their own repositories
   and arrive here as pinned macros (GDS, LEF, netlist, and the commit they came

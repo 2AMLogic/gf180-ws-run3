@@ -1,67 +1,97 @@
-# gf180-ws-run3
+# gf180-ws-run3 — Two-Slot GF180MCU Automated Silicon Characterization Campaign
 
-The die 2AM Logic submits to the wafer.space GF180MCU Run 3 shuttle: one full
-`1x1` slot (die 3932 × 5122 µm, core 3048 × 4238 µm, 74 pads), shared by
-several test structures that are each designed in their own repository and
-assembled here.
+![Two-Slot Layout Overview — Slot A (A.4) & Slot B (B.0)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/overview.png)
 
-This repository was created from the
-[wafer.space project template](https://github.com/wafer-space/gf180mcu-project-template)
-(Apache-2.0, upstream commit `64eb55cdb145`). The template's own instructions
-are kept in [`docs/TEMPLATE-README.md`](docs/TEMPLATE-README.md).
+2AM Logic's open-silicon characterization campaign on the **wafer.space GF180MCU Run 3** shuttle (`180 nm` CMOS, `gf180mcuD`, 5-metal `11 kÅ` `Metal5`, Option-B MIM, 3.3 V / 5 V / 10 V devices; GDS due **2026-12-16**).
 
-## Status
+Instead of treating an open-source shuttle tapeout as an isolated demonstrator, this repository pairs **two 100%-pin-compatible full `1x1` dies** (**`25.83 mm²` combined core area**) with a **calibrated 3-board guarded Kelvin chip-on-board (COB) test fixture** and an **unattended Python/SCPI/TSP measurement stack (`wsboard`)** — closing the quantitative loop between unvalidated open-PDK models (`sm141064.ngspice`, `OpenRCX`, `mcu7t5v0` Liberty, and unstated MPW defect/reliability parameters) and automated silicon data with **zero flying wafer probes**.
 
+- **Full Scientific Program, Procurement & Experiment Plan:** [`docs/scientific-goals.md`](docs/scientific-goals.md)
+- **Live Die Layout Releases (`Slot A (A.4)`, `Slot B (B.0)`, and Rolling 2-Up Showcase):** [GitHub Releases](https://github.com/2AMLogic/gf180-ws-run3/releases)
+- **3-Board Guarded Kelvin Test Fixture (`board`, `bulkhead`, `cal_cob`):** [`board/README.md`](board/README.md)
+- **Automated Host Library, Safety Sequencer & Hardware `LIST`-Sweep CLI (`wsboard`):** [`host/README.md`](host/README.md) and [`firmware/README.md`](firmware/README.md)
+
+This repository was created from the [wafer.space project template](https://github.com/wafer-space/gf180mcu-project-template) (Apache-2.0, upstream commit `64eb55cdb145`). The template's own instructions are preserved in [`docs/TEMPLATE-README.md`](docs/TEMPLATE-README.md), and the LibreLane + precheck build harness lives under [`layout/`](layout/README.md) (adapted from `gf180-cryo-char`).
+
+---
+
+## 1. The Two-Die Concept (`Slot A` + `Slot B` on One Shared 74-Pad Ring)
+
+Each `1x1` slot measures **`3,932 × 5,122 µm`** (`20.14 mm²` die) with a **`3,048 × 4,238 µm`** (`12.92 mm²`) core inside a **74-pad** COB frame (`56` signal + `18` power/ground: `17` south, `20` east, `17` north, `20` west in `librelane/slots/slot_1x1.yaml`; `NUM_*_PADS` in `src/slot_defines.svh` sums to `72` only because `src/chip_top.sv` instantiates clock and reset separately).
+
+Both **Slot A** and **Slot B** use the **exact same 74-pad assignment** ([`docs/pad-table.md`](docs/pad-table.md) / `docs/board/pinmap.csv`), so **one** physical test motherboard, **one** Faraday triaxial bulkhead, **one** Teensy 4.1 firmware image, and **one** `wsboard` host driver characterize both chips automatically (identifying the mated COB via `CS_N_AUX` `SLOT_ID`):
+
+| Asset | Current Status | Core Footprint & Blocks | Primary Scientific Role |
+| :--- | :--- | :--- | :--- |
+| **3-Board COB Fixture + `wsboard`** | **Committed on `main`** ([`board/`](board/README.md), [`firmware/`](firmware/README.md), [`host/`](host/README.md)) | `board.kicad_pcb` (`240 × 180 mm`), `bulkhead.kicad_pcb` (`220 × 90 mm`), `cal_cob.kicad_pcb` qualification coupon (active SPI + `10 TΩ` reed-relay `cal_cob` v2 upgrade in progress), `Teensy 4.1` USB bridge, `wsboard` Keithley-TSP & SCPI `LIST` sweep engine | Establishes the `< 20 fA` guarded open leakage floor ($F_{95}$), 4-wire Kelvin lead compensation, `<= 20 µW` cold-COB short protection, and `~21 ms/point` unattended hardware-timed sweeps |
+| **Slot A (`Release A.4` candidate)** | **Pre-release candidate built** ([`tag A.4`](https://github.com/2AMLogic/gf180-ws-run3/releases/tag/A.4) on `feature/release-a4`: `90.28%` core util, `0` `Netgen.LVS`, `0` route DRC, `0.000 ns` 9-corner WNS, `0/24` deep antenna rules; pending final `--cob` precheck before `main` promotion) | `10.42 mm²` across 8 hard macros + `38,498` stdcells: `cryo-char` v2 (`45/45` macros, `386` DUTs), `rf-char` v2.1 (`3.08 mm²`), `1,024c` `antifuse` (`12` splits), `64b` `efuse-otp`, `charge-pump`, `current-adc`, and **NIST SP 800-90B `SHA-256` `TRNG`** | **Broad device & statistical physics (`Q1`, `Q2`, `Q5`–`Q7`):** 5-flavor MOSFET $g_m/I_D$ & subthreshold surfaces, areal-vs-perimeter MIM/MOS $C(V)$, baseline GHz spirals/T-lines/substrate crosstalk, `1,024`-cell gate-oxide breakdown, sub-nA current digitization, and physical jitter min-entropy |
+| **Slot B (`Release B.0` candidate)** | **Pre-release candidate built** ([`tag B.0`](https://github.com/2AMLogic/gf180-ws-run3/releases/tag/B.0) on `feature/release-b0`: `91.45%` core util, `0` `Netgen.LVS`, `0` route DRC, `0.000 ns` 9-corner WNS, `0/24` deep antenna rules; pending final `--cob` precheck before `main` promotion) | `10.92 mm²` across 8 hard macros + `21,870` stdcells: expanded `rf-char` v3 (`4.20 mm²`, `146` DUTs), `yield-mismatch-char` (`3.96 mm²`: 3-site `DEF-*` yield & `28,800` vias, `80` Pelgrom pairs, Liberty/PDN/$R_\theta$), `256b` `efuse-otp`, `1,024c` `antifuse`, `charge-pump` + **64-step SPI HV load**, `current-adc` | **RF scaling, MPW yield ($D_0$), Pelgrom mismatch & PDN science (`Q1`, `Q3`–`Q6`, `Q8`):** `d_in = 80..180 µm` + PGS + differential spirals, 1- vs. 2-sided gate-$R_g$, stacked `M4+M5` T-lines, `OpenRCX` coupled-wire benchmarks, Pelgrom `ABBA`/`AB` slopes, shuttle $D_0$ bounds, Liberty derating, dynamic PDN droop, and lateral thermal $R_\theta$ |
+
+> **Baseline discipline on `main`:** `main` (`layout/die.json`, `src/chip_core.sv`) currently holds the precheck-verified `Release A.0` single-slot frame & shared digital-spine baseline ([`docs/floorplan.md`](docs/floorplan.md), [`docs/pad-table.md`](docs/pad-table.md)). Per repository policy, `main` advances to the populated `A.4` / `B.0` tapeout streams strictly once the final whole-die `wafer-space/gf180mcu-precheck --cob` signoff record is committed.
+
+### Upstream Block Repositories & Priority Order
+
+Each silicon macro is designed and DRC/LVS-verified in its own repository and arrives here at a pinned commit (`Assemble, don't design`). Space and pads follow a strict priority order so a lower-priority block is cut before a higher-priority block is reduced:
+
+| Priority | Measurement Domain | Upstream Repository |
+| :---: | :--- | :--- |
+| **1** | Gate-oxide antifuse breakdown array (`32×32`, `1,024` cells across `12` splits) + sub-nA current-to-frequency converter | [gf180-antifuse](https://github.com/2AMLogic/gf180-antifuse) & [gf180-current-adc](https://github.com/2AMLogic/gf180-current-adc) |
+| **2** | 5-flavor DC/CV device characterization catalog (`386` specimens, `gf180mcuD` port of a published SKY130 test tile) | [gf180-cryo-char](https://github.com/2AMLogic/gf180-cryo-char) |
+| **2** | Self-instrumented GHz RF passives/actives (`LC` spirals, gate-$R_g$, `1–3 mm` T-lines, `OpenRCX` combs, substrate isolation) | [gf180-rf-char](https://github.com/2AMLogic/gf180-rf-char) |
+| **2 (Slot B)** | 3-site BEOL/oxide defect-density arrays (`DEF-*`), `80` Pelgrom `ABBA`/`AB` matched pairs, Liberty/gradient ROs, dynamic PDN & thermal-$R_\theta$ sensors *(candidate on `feature/release-b0`)* | Assembled in Slot B candidate branch |
+| **3** | `10v0` high-voltage Dickson charge pump (+ candidate 64-step SPI resistive load on Slot B, `if-room`) | [gf180-charge-pump](https://github.com/2AMLogic/gf180-charge-pump) |
+| **4** | Poly-silicide statistical eFuse OTP arrays (`64`-bit `8×8` on Slot A, `256`-bit `32×8` on Slot B, `if-room`) | [gf180-efuse-otp](https://github.com/2AMLogic/gf180-efuse-otp) |
+| **5 (Slot A)** | Coprime starved-ring stochastic entropy macro + 2-block FIPS 180-4 `SHA-256` NIST SP 800-90B conditioner *(candidate on `feature/release-a4`)* | Assembled in Slot A candidate branch |
+| **Padring** | Three bevel-safe padring-corner optical artworks (`0.00 mm²` core area consumed) | [gf180-chip-art](https://github.com/2AMLogic/gf180-chip-art) |
+
+---
+
+## 2. What Data We Expect to Collect (`Q1`–`Q8`)
+
+Every structure across both dies is electronically addressed over SPI (`CS_N_SEL`, `CS_N_AUX`, `CS_N_AF`, `CS_N_EF`) and read out through either the on-die `250 MHz` frequency counter / `RO_OUT` or the 9-wire triaxial guarded Kelvin bus (`F1`–`F4`, `S1`–`S4`, driven `GUARD`):
+
+1. **`Q1` — Probe-Free GHz RF Passive & Active Correlation:** Spiral inductance $L$ and tank startup across `d_in = 80..180 µm`, turns/width splits, center-tapped differential, and **Patterned Ground Shield (`PGS`) vs. unshielded** `Metal5` inductors (separating $L$ from $C_{\text{tank}}$ via co-located `1:1` CBCM + $\Delta C_{\text{ref}}$ frequency shift); `1`-sided vs. `2`-sided poly gate-contact resistance $R_g$ (`4×` theoretical reduction); `1 mm` & `3 mm` `M4`, `M5`, and stacked `M4+M5` transmission-line delay/R/C per mm; and `p+` guard-ring substrate crosstalk attenuation across `50..500 µm`.
+2. **`Q2` — Empirical Analog Sizing Laws & Areal-vs-Perimeter Capacitance:** Full $I_D(V_G, V_D, V_B)$ and $g_m/I_D$ lookup tables across `328` geometries of `nfet_03v3`, `pfet_03v3`, `nfet_06v0`, `pfet_06v0`, and zero-$V_T$ native `nfet_06v0_nvt`; exact $C_A$ (areal) vs. $C_P$ (fringe) MIM/MOScap decomposition; and 4-wire Kelvin sheet/contact resistances across every unsalicided/salicided poly, diffusion, metal, and via flavor.
+3. **`Q3` — Pelgrom Local Mismatch Slopes & Common-Centroid Efficacy:** $\sigma(\Delta V_{TH}) = A_{V_T}/\sqrt{WL}$ and $\sigma(\Delta \beta/\beta) = A_\beta/\sqrt{WL}$ across 4 device areas (`8×` $1/\sqrt{WL}$ lever arm) and 4 layout topologies (`ABBA` common-centroid vs. `AB` at `2, 10, 50 µm` spacing), plus matched poly-resistor $\sigma(\Delta R/R)$ and MIM/MOScap $\sigma(\Delta C/C)$.
+4. **`Q4` — Shuttle Defect Density ($D_0$), Via Yield & Decap Fault Containment:** Empirical confidence bounds on MPW $D_0$ (`defects/cm²`) across `3` spatial sites per Slot B die (`M1..M4` min-width opens, min-space bridging combs, `28,800` Kelvin vias, `03v3`/`06v0` gate-oxide and Option-B MIM dielectric pinholes) plus ballasted decap oxide-short current containment.
+5. **`Q5` — Non-Volatile OTP Breakdown & Weibull Reliability:** `2,048` gate-oxide antifuse bits (`V_BD`, Weibull slope $\beta$ of $t_{\text{BD}}(V_{\text{PP}})$, ballasted post-blow $R_{\text{on}}$ distribution, half-select disturb immunity) plus `320` poly-silicide eFuse bits (`64b` + `256b` `VPROG` blow yield & sense margin) per Slot A + Slot B pair.
+6. **`Q6` — On-Chip HV Power Regulation & Sub-Nanoamp Current Digitization:** `10v0` charge-pump unloaded $V_{\text{out}}$, Thevenin $R_{\text{out}}$, and droop knee across 64 SPI-switched `ppolyf_u_1k_6p0` load steps (`0` to `~1.4 mA`), plus `current_adc` $f_{\text{out}}(I_{\text{in}})$ linearity and noise floor from `1 µA` down toward `10 fA`.
+7. **`Q7` — Physical Stochastic Jitter Entropy vs. Proven NIST SP 800-90B Conditioning:** `1 Mbit` consecutive raw + `1,000 × 1,000` restart datasets scored with official NIST `ea_non_iid` across sample rate, $V_{\text{DD}}$, and temperature — testing on silicon the Lean-4-proven full-entropy boundary ($H_{\text{original}} \ge 0.375\text{ bit/sample}$ for `SHA-256` `512 -> 128`) and hardware RCT (`C=41`) / APT (`C=411`) health tests.
+8. **`Q8` — Liberty Timing Derating, `OpenRCX` Accuracy, Dynamic PDN & Silicon Thermal $R_\theta$:** Post-layout `OpenSTA` (`min/nom/max`) vs. silicon ring periods across `inv_1`, `nand2_1`, `nor2_1`, `xor2_1`, RC-wire-loaded `buf_4`, and West/Center/East spatial gradient rings (`VDD = 3.0..5.5 V`); `1:1` CBCM fF measurements on `1×/2×/4×` coupled `M2..M5` combs vs. `OpenRCX` SPEF; stepped `1..15 mA` dynamic PDN droop & oscillator pulling; and lateral silicon thermal impedance $R_\theta$ (`K/W`) at `5 µm` & `50 µm` from an on-die poly heater.
+
+---
+
+## 3. Experimental Bench, JLCPCB Boards & Unattended Automation
+
+The complete hardware and software measurement system is committed in this repository and tested in CI against firmware and RTL models before hardware assembly:
+
+- **Three 4-Layer `1.6 mm` ENIG PCBs Ready for JLCPCB (`board/fab/`):**
+  1. **Main Test Motherboard ([`board/board.kicad_pcb`](board/board.kicad_pcb), `240 × 180 mm`):** `70DS` COB mezzanine receptacle `J1`, socketed `Teensy 4.1`, `LT3045` low-noise supply + `INA228` I/V monitor + `LM75B` thermal sensor, 9 zero-via bare-ENIG guarded-shell Virgin-PTFE Gold SMAs (`J20`–`J28`), isolated south HV relay/protection bay, and `50 Ω` SMAs on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP`.
+  2. **Modular Faraday Bulkhead ([`board/bulkhead.kicad_pcb`](board/bulkhead.kicad_pcb), `220 × 90 mm`):** mounts to a `TOJOIN MS4345-C` RF shield box, transitioning 9 exterior 3-lug triaxial connectors (`BJ78`) to 9 interior guarded-shell PTFE SMAs + 7 `50 Ω` coax SMA pass-throughs + lid safety interlock.
+  3. **Qualification & Calibration COB ([`board/cal_cob.kicad_pcb`](board/cal_cob.kicad_pcb)):** 4-layer ENIG `70DP` coupon establishing the mated fixture's `< 20 fA` open floor, 4-wire Kelvin resistance, HV dividers, and digital loopbacks before energizing silicon (`wsboard qualify-fixture`).
+- **Safety-First Host Automation (`host/src/wsboard/`):**
+  - `wsboard cold-check`: probes all 8 supply/HV rails at `<= 20 mV` / `<= 1.0 mA` (`<= 20 µW`, below PN junction turn-on) to catch factory wire-bond/epoxy rail shorts and enforces `DVDD`-first sequencing so `gf180mcu_fd_io` clamp diodes are never back-powered.
+  - `wsboard sweep-list`: pre-loads complete 1D Kelvin and 2D `(V_G × V_D)` voltage lists into a `Keithley 2636B`/`2602B` (TSP) or SCPI SourceMeter (`:SOUR:LIST:VOLT`), enforces break-before-make zero-hot-switching, thin-oxide (`03v3`/`06v0`) overvoltage limits, and `0 Hz` `CLK` freeze during analog sweeps, and fetches each curve in **one O(1) bulk buffer read** (`~21 ms/point` -> **`~18–25 min` for an entire Slot B or Slot A die**, characterizing a 20-die statistical lot in one workday).
+
+See **[`docs/scientific-goals.md` §§4–6](docs/scientific-goals.md)** for the full JLCPCB fabrication checklist, bench equipment procurement list, and phased experiment execution schedule.
+
+---
+
+## 4. Quick Verification Commands
+
+```bash
+# Board generator parity, netlist invariants, pinmap & layout flow checks (271 tests)
+python3 -m unittest discover -s tests -p "test_*.py" -v
+
+# Native controller firmware core + wsboard safety, qualification & LIST-sweep suite (164 tests)
+make -C firmware native
+python3 -m pytest host/tests -q
+
+# Offline Day-1 fixture qualification & 2D MOSFET hardware LIST-sweep simulation
+PYTHONPATH=host/src python3 -m wsboard.cli qualify-fixture --simulate --smu-mode 2636b
+PYTHONPATH=host/src python3 -m wsboard.cli sweep-list --simulate --sim-slot slot_a --dut-code 1 --channel F1 --step-channel F2 --voltages 0.0,0.5,1.0,1.8,3.3 --step-voltages 0.0,0.6,1.2,1.8 --domain 03v3
 ```
-Area (measured, post-layout): not yet measured
-Design stage: spec
-```
-
-Nothing is assembled yet: the RTL, the pad ring and the slot are the unmodified
-template at `64eb55c`. The pad table and the floorplan are proposed in
-[`docs/pad-table.md`](docs/pad-table.md) and [`docs/floorplan.md`](docs/floorplan.md).
-The template build and the wafer.space precheck run through the flow under
-[`layout/`](layout/README.md), taken from `gf180-cryo-char`. GDS is due
-**2026-12-16**.
-
-## Pads
-
-The `1x1` slot's pad ring has 74 pads: 56 signal and 18 power and ground, 17
-south, 20 east, 17 north and 20 west, as `librelane/slots/slot_1x1.yaml` lists
-them. The chip-on-board bond map has the same 74 (`docs/board/pinmap.csv`).
-The `NUM_*_PADS` defines in `src/slot_defines.svh` sum to 72 because they
-leave out the clock and reset pads, which `src/chip_top.sv` instantiates
-separately, so 72 is not the pad count.
-
-## What goes on the die, in priority order
-
-Space and pads are given out in this order. A lower item is cut before a higher
-one is reduced.
-
-| Priority | Content | Designed in |
-|---|---|---|
-| 1 | Antifuse characterization array, its digital control and measurement paths | [gf180-antifuse](https://github.com/2AMLogic/gf180-antifuse) (with [gf180-current-adc](https://github.com/2AMLogic/gf180-current-adc) if ready) |
-| 2 | Device characterization structures, a gf180mcuD port of a published SKY130 test tile | [gf180-cryo-char](https://github.com/2AMLogic/gf180-cryo-char) |
-| 2 | RF device and passive structures with de-embedding, and defect-density arrays | [gf180-rf-char](https://github.com/2AMLogic/gf180-rf-char) |
-| 3 | Charge pump, only if space and pads remain | [gf180-charge-pump](https://github.com/2AMLogic/gf180-charge-pump) |
-| 4 | eFuse array, lowest priority | [gf180-efuse-otp](https://github.com/2AMLogic/gf180-efuse-otp) |
-
-## How assembly works
-
-Each block arrives as a DRC- and LVS-clean macro (GDS, LEF and netlist) from its
-own repository at a pinned commit. This repository places the macros in the
-template's core, assigns pads, routes the top level, and runs the wafer.space
-precheck on the whole die. It does not design blocks.
-
-## Test board
-
-A test board drives the die from one USB cable. The controller firmware
-([`firmware/`](firmware/README.md)) speaks the
-[controller protocol](docs/board/protocol.md); the Python host library and
-command line ([`host/`](host/README.md)) wrap it. Both are tested against the
-firmware model and the die's own RTL, with no hardware.
 
 ## License
 
-Apache License 2.0, as inherited from the template. See [LICENSE](LICENSE) and
-[AUTHORS.md](AUTHORS.md).
+Apache License 2.0, as inherited from the template. See [LICENSE](LICENSE) and [AUTHORS.md](AUTHORS.md).
