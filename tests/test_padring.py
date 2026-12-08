@@ -66,6 +66,63 @@ def parse_gds_struct_names(gds_bytes: bytes) -> list[str]:
     return names
 
 
+def _ibm_float64(raw8: bytes) -> float:
+    if raw8 == b"\x00" * 8:
+        return 0.0
+    sign = -1.0 if (raw8[0] & 0x80) else 1.0
+    exp = (raw8[0] & 0x7F) - 64
+    mant = int.from_bytes(raw8[1:8], "big") / float(1 << 56)
+    return sign * mant * (16.0**exp)
+
+
+def parse_gds_cell_layer_bbox_um(
+    gds_bytes: bytes, cell_name: str, target_layer: int = 0, target_dt: int = 0
+) -> tuple[float, float, float, float] | None:
+    """Pure-stdlib GDSII parser returning `(x0, y0, x1, y1)` in um for direct shapes on `(layer, dt)` in `cell_name`."""
+    dbu_um = 0.001
+    cur_cell: str | None = None
+    in_elem = False
+    elem_layer: int | None = None
+    elem_dt: int | None = None
+    elem_pts: list[tuple[int, int]] = []
+    xs: list[int] = []
+    ys: list[int] = []
+
+    pos = 0
+    total = len(gds_bytes)
+    while pos + 4 <= total:
+        length, rtype = struct.unpack(">HH", gds_bytes[pos : pos + 4])
+        payload = gds_bytes[pos + 4 : pos + length]
+        pos += length
+        if rtype == 0x0305 and len(payload) == 16:
+            dbu_um = _ibm_float64(payload[8:16]) * 1e6
+        elif rtype == 0x0606:
+            cur_cell = payload.rstrip(b"\x00").decode("ascii")
+        elif rtype == 0x0700:
+            cur_cell = None
+        elif rtype in (0x0800, 0x2D00):
+            in_elem = True
+            elem_layer = None
+            elem_dt = 0
+            elem_pts = []
+        elif in_elem and rtype == 0x0D02 and len(payload) == 2:
+            (elem_layer,) = struct.unpack(">h", payload)
+        elif in_elem and rtype in (0x0E02, 0x2E02) and len(payload) == 2:
+            (elem_dt,) = struct.unpack(">h", payload)
+        elif in_elem and rtype == 0x1003 and len(payload) >= 8:
+            coords = struct.unpack(f">{len(payload) // 4}i", payload)
+            elem_pts = list(zip(coords[0::2], coords[1::2]))
+        elif in_elem and rtype == 0x1100:
+            if cur_cell == cell_name and elem_layer == target_layer and elem_dt == target_dt and elem_pts:
+                xs.extend(p[0] for p in elem_pts)
+                ys.extend(p[1] for p in elem_pts)
+            in_elem = False
+
+    if not xs:
+        return None
+    return (min(xs) * dbu_um, min(ys) * dbu_um, max(xs) * dbu_um, max(ys) * dbu_um)
+
+
 class PadringRtlAndTableTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -570,6 +627,32 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
 
         pdn_tcl = (REPO_ROOT / "librelane" / "pdn" / "pdn_cfg.tcl").read_text(encoding="utf-8")
         self.assertIn("if { !$_ws_has_stdcell } {", pdn_tcl)
+
+    def test_cryo_char_pinned_to_merged_main_and_all_ip_gds_have_top_pr_bndry(self):
+        cryo_dir = REPO_ROOT / "ip" / "cryo_char_block"
+        cryo_prov = json.loads((cryo_dir / "provenance.json").read_text(encoding="utf-8"))
+        self.assertEqual(cryo_prov["upstream_commit"], "f922db2b06949c8dde3056275f583c9ae49aa8c7")
+        for rel_path, expected_sha in cryo_prov["generated_outputs_sha256"].items():
+            actual = hashlib.sha256((cryo_dir / rel_path).read_bytes()).hexdigest()
+            self.assertEqual(actual, expected_sha, f"Digest mismatch for cryo_char_block/{rel_path}")
+
+        gds_files = sorted((REPO_ROOT / "ip").glob("*/gds/*.gds"))
+        self.assertGreaterEqual(len(gds_files), 17)
+        for gds_path in gds_files:
+            lef_path = gds_path.parents[1] / "lef" / f"{gds_path.stem}.lef"
+            self.assertTrue(lef_path.is_file(), f"Missing companion LEF for {gds_path}")
+            m = re.search(r"SIZE\s+([\d.]+)\s+BY\s+([\d.]+)\s*;", lef_path.read_text(encoding="utf-8"))
+            self.assertIsNotNone(m, f"Missing SIZE in {lef_path}")
+            ew, eh = float(m.group(1)), float(m.group(2))
+            bbox = parse_gds_cell_layer_bbox_um(gds_path.read_bytes(), gds_path.stem, 0, 0)
+            self.assertIsNotNone(
+                bbox,
+                f"Macro {gds_path.stem} top cell is missing PR_bndry (0/0) required by 56-magic-streamout",
+            )
+            self.assertAlmostEqual(bbox[0], 0.0, places=3, msg=gds_path.stem)
+            self.assertAlmostEqual(bbox[1], 0.0, places=3, msg=gds_path.stem)
+            self.assertAlmostEqual(bbox[2], ew, places=3, msg=gds_path.stem)
+            self.assertAlmostEqual(bbox[3], eh, places=3, msg=gds_path.stem)
 
 
 if __name__ == "__main__":

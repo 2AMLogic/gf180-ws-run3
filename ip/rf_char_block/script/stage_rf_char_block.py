@@ -151,6 +151,9 @@ def main() -> None:
             cell.name = f"rf_char_block__{cell.name}"
 
     macro_box = dbox(0.0, 0.0, *MACRO_SIZE_UM, dbu=ly.dbu)
+    pr_li = ly.layer(0, 0)
+    top.shapes(pr_li).clear()
+    top.shapes(pr_li).insert(macro_box)
 
     # Verify West/East VDD/VSS landing columns and 3 horizontal PDN pass-through corridors
     # contain zero active Metal5 (81/0) in GDS.
