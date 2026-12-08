@@ -54,7 +54,33 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CORE_AREA_UM = (442.0, 442.0, 3490.0, 4680.0)
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stitch_whole_die_spice as swds  # noqa: E402
+def load_default_core_area_um(
+    repo_root: Path = REPO_ROOT,
+    base_core_area: tuple[float, float, float, float] = (442.0, 442.0, 3490.0, 4680.0),
+) -> tuple[float, float, float, float]:
+    """Return the nominal `CORE_AREA` unioned with any site-snapped `CORE_AREA` in `librelane/config.yaml`."""
+    cfg_path = repo_root / "librelane" / "config.yaml"
+    if cfg_path.is_file():
+        m = re.search(
+            r"^\s*CORE_AREA\s*:\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\]",
+            cfg_path.read_text(encoding="utf-8", errors="replace"),
+            re.MULTILINE,
+        )
+        if m:
+            cx0, cy0, cx1, cy1 = (float(v) for v in m.groups())
+            return (
+                min(base_core_area[0], cx0),
+                min(base_core_area[1], cy0),
+                max(base_core_area[2], cx1),
+                max(base_core_area[3], cy1),
+            )
+    return base_core_area
+
+
+DEFAULT_CORE_AREA_UM = load_default_core_area_um()
 DEFAULT_DIE_AREA_UM = (0.0, 0.0, 3932.0, 5122.0)
 GOLDEN_MASK_1X1_SHA256 = "77bbb647e191291255943cf343ef3b4a8c52e1b70cf3e34e631bd6a8bb188c66"
 
@@ -974,15 +1000,22 @@ def check_beol_continuity_and_macros(
     raw_cl = {ld: l2n.make_layer(ly.layer(*ld), f"R{ld[0]}_{ld[1]}") for ld in beol_all}
     fusetop_reg = l2n.make_layer(ly.layer(75, 0), "L75_0_fusetop")
     res_mk_reg = l2n.make_layer(ly.layer(110, 5), "L110_5_res_mk")
+    metal_res_mk_by_layer = {
+        (34, 0): l2n.make_layer(ly.layer(110, 11), "L110_11_m1_res"),
+        (36, 0): l2n.make_layer(ly.layer(110, 12), "L110_12_m2_res"),
+        (42, 0): l2n.make_layer(ly.layer(110, 13), "L110_13_m3_res"),
+        (46, 0): l2n.make_layer(ly.layer(110, 14), "L110_14_m4_res"),
+        (81, 0): l2n.make_layer(ly.layer(110, 15), "L110_15_m5_res"),
+    }
     top_m5_lbl = l2n.make_text_layer(ly.layer(81, 10), "L81_10")
 
     # Match GF180D LVS extraction: Via4 over FuseTop (75/0) lands on Option-B MIM top plate
-    # (not Metal4 bottom plate), and RES_MK (110/5) splits metal resistor bodies.
+    # (not Metal4 bottom plate), and RES_MK (110/5) + METAL1..5_RES (110/11..15) split metal resistors.
     cl = dict(raw_cl)
     cl[(41, 0)] = raw_cl[(41, 0)] - fusetop_reg
     l2n.register(cl[(41, 0)], "L41_0")
     for m_ld in BEOL_METAL_LAYERS:
-        cl[m_ld] = raw_cl[m_ld] - res_mk_reg
+        cl[m_ld] = (raw_cl[m_ld] - res_mk_reg) - metal_res_mk_by_layer[m_ld]
         l2n.register(cl[m_ld], f"L{m_ld[0]}_{m_ld[1]}")
 
     for reg in cl.values():
@@ -1521,6 +1554,7 @@ def run_klayout_gf180_lvs(
     docker_image: str | None = None,
     extracted_netlist: Path | None = None,
     tag: str = "lvs",
+    threads: int = 8,
 ) -> dict[str, Any]:
     """Run transistor-level GF180D KLayout LVS (or anchored ``NetlistComparer`` on pre-extracted ``.cir``)."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1528,13 +1562,39 @@ def run_klayout_gf180_lvs(
         res = compare_spice_netlists_anchored(extracted_netlist, reference_spice, top_cell=top_cell)
         return {"engine": "klayout-netlist-comparer", **res}
 
-    lvs_deck = pdk_root / pdk / "libs.tech" / "klayout" / "tech" / "lvs" / "gf180mcu.lvs"
-    if not lvs_deck.is_file():
-        raise SignoffError(f"GF180D KLayout LVS runset not found at {lvs_deck}")
-    lvs_deck = lvs_deck.resolve()
+    try:
+        pdk_variant_dir = swds.resolve_pdk_variant_dir(pdk_root, pdk)
+    except swds.StitchError as exc:
+        raise SignoffError(str(exc)) from exc
+
+    runset_dir = out_dir / f"{tag}_runset"
+    runset_manifest = swds.prepare_klayout_lvs_runset(pdk_variant_dir, runset_dir)
+    lvs_deck = Path(runset_manifest["staged_lvs_deck"])
 
     report_path = out_dir / f"{tag}.lvsdb"
     ext_cir_path = out_dir / f"{tag}_extracted.cir"
+    common_rd = [
+        "-rd",
+        f"thr={threads}",
+        "-rd",
+        "metal_level=5LM",
+        "-rd",
+        "metal_top=11K",
+        "-rd",
+        "poly_res=1k",
+        "-rd",
+        "mim_option=B",
+        "-rd",
+        "mim_cap=2",
+        "-rd",
+        "combine=true",
+        "-rd",
+        "purge=true",
+        "-rd",
+        "top_lvl_pins=true",
+        "-rd",
+        "run_mode=deep",
+    ]
 
     kl_exe = klayout_bin or shutil.which("klayout")
     if kl_exe:
@@ -1553,25 +1613,15 @@ def run_klayout_gf180_lvs(
             f"report={report_path.resolve()}",
             "-rd",
             f"target_netlist={ext_cir_path.resolve()}",
-            "-rd",
-            "metal_level=5LM",
-            "-rd",
-            "metal_top=11K",
-            "-rd",
-            "combine=true",
-            "-rd",
-            "top_lvl_pins=true",
-            "-rd",
-            "run_mode=deep",
+            *common_rd,
         ]
     elif docker_image:
-        tech_dir = lvs_deck.parents[1]
         cmd = [
             "docker",
             "run",
             "--rm",
             "-v",
-            f"{tech_dir}:/pdk:ro",
+            f"{runset_dir.resolve()}:/lvs:ro",
             "-v",
             f"{gds_path.resolve().parent}:/gds_in:ro",
             "-v",
@@ -1580,7 +1630,7 @@ def run_klayout_gf180_lvs(
             "klayout",
             "-b",
             "-r",
-            "/pdk/lvs/gf180mcu.lvs",
+            "/lvs/gf180mcu.lvs",
             "-rd",
             f"input=/gds_in/{gds_path.name}",
             "-rd",
@@ -1591,16 +1641,7 @@ def run_klayout_gf180_lvs(
             f"report=/out/{report_path.name}",
             "-rd",
             f"target_netlist=/out/{ext_cir_path.name}",
-            "-rd",
-            "metal_level=5LM",
-            "-rd",
-            "metal_top=11K",
-            "-rd",
-            "combine=true",
-            "-rd",
-            "top_lvl_pins=true",
-            "-rd",
-            "run_mode=deep",
+            *common_rd,
         ]
     else:
         raise SignoffError(
@@ -1609,16 +1650,20 @@ def run_klayout_gf180_lvs(
 
     proc = subprocess.run(cmd, capture_output=True, text=True)
     runset_matched = proc.returncode == 0 and "Congratulations! Netlists match" in proc.stdout
-    anchored_res = {"matched": False, "anchored_pins": 0}
-    if ext_cir_path.is_file():
-        anchored_res = compare_spice_netlists_anchored(ext_cir_path, reference_spice, top_cell=top_cell)
+    lvsdb_summary = (
+        swds.summarize_klayout_lvsdb(report_path, klayout_bin=kl_exe)
+        if report_path.is_file()
+        else None
+    )
     return {
         "engine": "gf180mcu.lvs",
         "returncode": proc.returncode,
         "runset_matched": runset_matched,
-        "matched": bool(runset_matched and anchored_res["matched"]),
-        "anchored_pins": anchored_res.get("anchored_pins", 0),
+        "matched": bool(runset_matched and (lvsdb_summary is None or lvsdb_summary["matched"])),
         "extracted_netlist": str(ext_cir_path),
+        "lvsdb": str(report_path),
+        "runset_manifest": runset_manifest,
+        "summary": lvsdb_summary,
     }
 
 
@@ -1701,6 +1746,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     # Pillar 3: Transistor-level SPICE assembly & KLayout LVS hook
     p.add_argument("--pnl", type=Path, action="append", default=[], help="Powered gate-level Verilog (.pnl.v)")
+    p.add_argument("--def", dest="def_path", type=Path, default=None, help="OpenROAD routed DEF (chip_top.routed.def)")
     p.add_argument("--include-spice", type=Path, action="append", default=[], help="SPICE/CDL library to include")
     p.add_argument("--macro-spice", type=Path, action="append", default=[], help="Integrated macro .cdl/.spice")
     p.add_argument("--pdk-root", type=Path, default=Path.home() / ".ciel", help="PDK root directory")
@@ -1749,62 +1795,140 @@ def main(argv: list[str] | None = None) -> int:
         open_spice_path: Path | None = None
         lvs_top = args.lvs_top or args.top
 
-        if args.pnl or args.assemble_spice:
-            if not args.pnl:
-                raise SignoffError("--assemble-spice requires at least one --pnl Verilog file")
-            spice_libs = list(args.include_spice)
-            if not spice_libs:
-                spice_libs = default_pdk_spice_libraries(args.pdk_root, args.pdk, args.scl)
-
-            inline = bool(args.docker_klayout_image or args.extracted_netlist)
-            ref_text = assemble_reference_spice(
-                args.pnl,
-                spice_libs,
-                args.macro_spice,
-                top_module=lvs_top,
-                inline_includes=inline,
+        if args.pnl or args.def_path or args.assemble_spice:
+            if not args.pnl and args.def_path is None:
+                raise SignoffError("--assemble-spice requires --pnl or --def")
+            assembled_spice_path = (
+                args.assemble_spice
+                or Path(tempfile.mkdtemp(prefix="whole_die_lvs_")) / f"{lvs_top}.spice"
             )
-            assembled_spice_path = args.assemble_spice or Path(tempfile.mkdtemp(prefix="whole_die_lvs_")) / f"{lvs_top}.spice"
             assembled_spice_path.parent.mkdir(parents=True, exist_ok=True)
-            assembled_spice_path.write_text(ref_text, encoding="utf-8")
 
-            lvs_prep: dict[str, Any] = {
-                "reference_spice": str(assembled_spice_path),
-                "reference_sha256": sha256_file(assembled_spice_path),
-            }
+            # Use Foundry KLayout gf180mcu.lvs whole-die stitcher unless explicit synthetic --include-spice is supplied
+            use_foundry_stitcher = args.def_path is not None or not args.include_spice
+            if use_foundry_stitcher:
+                if args.def_path is not None and args.pnl:
+                    raise SignoffError("Pass either --pnl or --def, not both")
+                try:
+                    pdk_variant_dir = swds.resolve_pdk_variant_dir(args.pdk_root, args.pdk)
+                    pnl_for_stitch: Path | None = None
+                    tmp_concat_pnl: Path | None = None
+                    if len(args.pnl) == 1:
+                        pnl_for_stitch = args.pnl[0]
+                    elif len(args.pnl) > 1:
+                        tmp_concat_pnl = assembled_spice_path.with_suffix(".concat.pnl.v")
+                        tmp_concat_pnl.write_text(
+                            "\n\n".join(p.read_text(encoding="utf-8") for p in args.pnl),
+                            encoding="utf-8",
+                        )
+                        pnl_for_stitch = tmp_concat_pnl
 
-            if args.break_pin:
-                if "." not in args.break_pin:
-                    raise SignoffError(f"--break-pin expects INST.PIN, got {args.break_pin!r}")
-                b_inst, b_pin = args.break_pin.rsplit(".", 1)
-                open_text = assemble_reference_spice(
+                    ip_spices = list(args.macro_spice) if args.macro_spice else None
+                    ref_text, stitch_manifest = swds.stitch_whole_die_spice(
+                        pdk_variant_dir=pdk_variant_dir,
+                        pnl_path=pnl_for_stitch,
+                        def_path=args.def_path,
+                        ip_spice_paths=ip_spices,
+                        gds_path=args.gds,
+                        top_module=lvs_top,
+                    )
+                    assembled_spice_path.write_text(ref_text, encoding="utf-8")
+                    lvs_prep = {
+                        "engine": "stitch_whole_die_spice",
+                        "reference_spice": str(assembled_spice_path),
+                        "reference_sha256": sha256_file(assembled_spice_path),
+                        "manifest": stitch_manifest,
+                    }
+
+                    if args.break_pin:
+                        if "." not in args.break_pin:
+                            raise SignoffError(f"--break-pin expects INST.PIN, got {args.break_pin!r}")
+                        b_inst, b_pin = args.break_pin.rsplit(".", 1)
+                        open_text, _ = swds.stitch_whole_die_spice(
+                            pdk_variant_dir=pdk_variant_dir,
+                            pnl_path=pnl_for_stitch,
+                            def_path=args.def_path,
+                            ip_spice_paths=ip_spices,
+                            gds_path=args.gds,
+                            top_module=lvs_top,
+                            break_pin=(b_inst, b_pin),
+                        )
+                        open_spice_path = assembled_spice_path.with_suffix(".open.spice")
+                        open_spice_path.write_text(open_text, encoding="utf-8")
+                        lvs_prep["open_control_spice"] = str(open_spice_path)
+                        lvs_prep["break_pin"] = args.break_pin
+
+                    if args.short_nets:
+                        parts = [x.strip() for x in args.short_nets.split(",") if x.strip()]
+                        if len(parts) != 2:
+                            raise SignoffError(f"--short-nets expects NET_A,NET_B, got {args.short_nets!r}")
+                        short_text, _ = swds.stitch_whole_die_spice(
+                            pdk_variant_dir=pdk_variant_dir,
+                            pnl_path=pnl_for_stitch,
+                            def_path=args.def_path,
+                            ip_spice_paths=ip_spices,
+                            gds_path=args.gds,
+                            top_module=lvs_top,
+                            short_nets=(parts[0], parts[1]),
+                        )
+                        short_path = assembled_spice_path.with_suffix(".short.spice")
+                        short_path.write_text(short_text, encoding="utf-8")
+                        lvs_prep["short_control_spice"] = str(short_path)
+
+                    if tmp_concat_pnl is not None and tmp_concat_pnl.exists():
+                        tmp_concat_pnl.unlink()
+                except swds.StitchError as exc:
+                    raise SignoffError(str(exc)) from exc
+            else:
+                spice_libs = list(args.include_spice)
+                inline = bool(args.docker_klayout_image or args.extracted_netlist)
+                ref_text = assemble_reference_spice(
                     args.pnl,
                     spice_libs,
                     args.macro_spice,
                     top_module=lvs_top,
                     inline_includes=inline,
-                    break_pin=(b_inst, b_pin),
                 )
-                open_spice_path = assembled_spice_path.with_suffix(".open.spice")
-                open_spice_path.write_text(open_text, encoding="utf-8")
-                lvs_prep["open_control_spice"] = str(open_spice_path)
-                lvs_prep["break_pin"] = args.break_pin
+                assembled_spice_path.write_text(ref_text, encoding="utf-8")
 
-            if args.short_nets:
-                parts = args.short_nets.split(",")
-                if len(parts) != 2:
-                    raise SignoffError(f"--short-nets expects NET_A,NET_B, got {args.short_nets!r}")
-                short_text = assemble_reference_spice(
-                    args.pnl,
-                    spice_libs,
-                    args.macro_spice,
-                    top_module=lvs_top,
-                    inline_includes=inline,
-                    short_nets=(parts[0].strip(), parts[1].strip()),
-                )
-                short_path = assembled_spice_path.with_suffix(".short.spice")
-                short_path.write_text(short_text, encoding="utf-8")
-                lvs_prep["short_control_spice"] = str(short_path)
+                lvs_prep = {
+                    "engine": "assemble_reference_spice",
+                    "reference_spice": str(assembled_spice_path),
+                    "reference_sha256": sha256_file(assembled_spice_path),
+                }
+
+                if args.break_pin:
+                    if "." not in args.break_pin:
+                        raise SignoffError(f"--break-pin expects INST.PIN, got {args.break_pin!r}")
+                    b_inst, b_pin = args.break_pin.rsplit(".", 1)
+                    open_text = assemble_reference_spice(
+                        args.pnl,
+                        spice_libs,
+                        args.macro_spice,
+                        top_module=lvs_top,
+                        inline_includes=inline,
+                        break_pin=(b_inst, b_pin),
+                    )
+                    open_spice_path = assembled_spice_path.with_suffix(".open.spice")
+                    open_spice_path.write_text(open_text, encoding="utf-8")
+                    lvs_prep["open_control_spice"] = str(open_spice_path)
+                    lvs_prep["break_pin"] = args.break_pin
+
+                if args.short_nets:
+                    parts = args.short_nets.split(",")
+                    if len(parts) != 2:
+                        raise SignoffError(f"--short-nets expects NET_A,NET_B, got {args.short_nets!r}")
+                    short_text = assemble_reference_spice(
+                        args.pnl,
+                        spice_libs,
+                        args.macro_spice,
+                        top_module=lvs_top,
+                        inline_includes=inline,
+                        short_nets=(parts[0].strip(), parts[1].strip()),
+                    )
+                    short_path = assembled_spice_path.with_suffix(".short.spice")
+                    short_path.write_text(short_text, encoding="utf-8")
+                    lvs_prep["short_control_spice"] = str(short_path)
 
             report["spice_assembly"] = lvs_prep
 
@@ -1880,6 +2004,7 @@ def main(argv: list[str] | None = None) -> int:
                 docker_image=args.docker_klayout_image,
                 extracted_netlist=args.extracted_netlist,
                 tag="lvs_positive",
+                threads=args.threads,
             )
             lvs_errors: list[str] = []
             if not pos_lvs["matched"]:

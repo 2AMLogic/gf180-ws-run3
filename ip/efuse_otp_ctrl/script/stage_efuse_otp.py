@@ -3,7 +3,7 @@
 """Stage pinned P4 `gf180-efuse-otp` (`variant-8x8`, 64-bit) views under `ip/efuse_otp_{array,ctrl}/`.
 
 Source repository: https://github.com/2AMLogic/gf180-efuse-otp
-Pinned commit:     10b0102477f95e43ea81eb2a7f7223b81879d627 (PR #554 merged to main)
+Pinned commit:     a5b59fbdff79b74d90af125a33e0947f120a361c (PR #556 merged to main)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all upstream `variant-8x8` macro & RTL files.
@@ -32,7 +32,8 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import verify_whole_die as vwd  # noqa: E402
 
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-efuse-otp"
-UPSTREAM_COMMIT = "10b0102477f95e43ea81eb2a7f7223b81879d627"
+UPSTREAM_COMMIT = "a5b59fbdff79b74d90af125a33e0947f120a361c"
+UPSTREAM_PR = 556
 
 ARRAY_SIZE_UM = (1131.200, 321.440)
 CTRL_SIZE_UM = (139.400, 139.400)
@@ -222,8 +223,8 @@ def stage_ctrl_gds_and_lef(src_gds: Path, raw_lef: str, dst_gds: Path, dst_lef: 
     dst_lef.write_text("\n".join(lef_lines), encoding="utf-8")
 
 UPSTREAM_SHA256 = {
-    "layout/variant-8x8/macro/efuse_otp_array.gds": "7320af2e82bed7704a396fecfd37689ae58bb1c49b4be1e9f48e3dfa1a686303",
-    "layout/variant-8x8/macro/efuse_otp_array.lef": "d1c96ccfdb4843a1434fe8cfafbda2ada1df5f31a992bcec98d130949d64d5d5",
+    "layout/variant-8x8/macro/efuse_otp_array.gds": "0ae58ba5b0ba6cafe5417aaf40be7fcb130d791d4a69053e76adc02c64b40bd0",
+    "layout/variant-8x8/macro/efuse_otp_array.lef": "1692d31851c6831e06ca0b6b59f3ee7706ba3a32564b5d56fb8548b467dfc56d",
     "layout/variant-8x8/macro/efuse_otp_array.lib": "31f955aeff8d7b10fda82df8336cd354fd96f9b62a24cb139fde7ab376e4d016",
     "layout/variant-8x8/macro/efuse_otp_array.v": "8d4dbceb9445cfc35da2fc91404ed16719df3477c32a392c79770adf3fe53913",
     "layout/variant-8x8/macro/efuse_otp_array.spice": "6eaa5f6fcd81cfa066dbdc6d2ce1dab92e0b2f52a6d5cb9ab1027b9ca2ea2b85",
@@ -297,8 +298,8 @@ def normalize_lef(raw_lef: str, macro_name: str, size_um: tuple[float, float]) -
             if skip_via:
                 continue
             if in_m5 and macro_name == "efuse_otp_array":
-                # Open the empty North Metal5 PDN landing band `x = 0..1110.0, y = 307.50..321.44`
-                # over horizontal Metal4 `PIN VDD` (`y=308.44..312.44`) and `PIN VSS` (`y=315.44..319.44`)
+                # Open the empty North Metal5 PDN landing band `x = 0..1110.0, y = 305.50..321.44`
+                # over 1.600 um horizontal Metal4 `PIN VDD` (`y=309.64..311.24`) and `PIN VSS` (`y=316.64..318.24`)
                 rm = re.match(r"(\s*)RECT\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*;", line)
                 if rm:
                     indent, sx0, sy0, sx1, sy1 = rm.groups()
@@ -534,7 +535,7 @@ endmodule
         "bits": 64,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
-        "upstream_pr": 554,
+        "upstream_pr": UPSTREAM_PR,
         "upstream_inputs": {
             k: UPSTREAM_SHA256[k]
             for k in (
@@ -626,7 +627,7 @@ endmodule
         "address_width": 6,
         "upstream_repo": UPSTREAM_REPO,
         "upstream_commit": UPSTREAM_COMMIT,
-        "upstream_pr": 554,
+        "upstream_pr": UPSTREAM_PR,
         "upstream_inputs": {
             k: UPSTREAM_SHA256[k]
             for k in (
