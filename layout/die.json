@@ -10,5 +10,6 @@
     "name": "build/20261208-140147-1072d1f-a4-signoff/chip_top.gds"
   },
   "build_record": "20261208-140147-1072d1f-a4-signoff",
-  "precheck_record": "20261208-135930-1072d1f-a4-signoff"
+  "precheck_record": "20261208-135930-1072d1f-a4-signoff",
+  "lvs_record": "20261208-192118-443c403-a4-signoff"
 }
