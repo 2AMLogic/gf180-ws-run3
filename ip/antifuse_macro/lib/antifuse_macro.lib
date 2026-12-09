@@ -1,0 +1,125 @@
+library (antifuse_macro) {
+  delay_model : table_lookup ;
+  time_unit : 1ns ;
+  voltage_unit : 1V ;
+  current_unit : 1mA ;
+  capacitive_load_unit (1, pf) ;
+  pulling_resistance_unit : 1ohm ;
+  leakage_power_unit : 1uW ;
+  input_threshold_pct_fall : 50.0 ;
+  input_threshold_pct_rise : 50.0 ;
+  output_threshold_pct_fall : 50.0 ;
+  output_threshold_pct_rise : 50.0 ;
+  slew_lower_threshold_pct_fall : 30.0 ;
+  slew_lower_threshold_pct_rise : 30.0 ;
+  slew_upper_threshold_pct_fall : 70.0 ;
+  slew_upper_threshold_pct_rise : 70.0 ;
+  nom_process : 1.0 ;
+  nom_temperature : 25.0 ;
+  nom_voltage : 5.0 ;
+  voltage_map (VDD, 5.0) ;
+  voltage_map (VSS, 0.0) ;
+
+  cell (antifuse_macro) {
+    area : 1141504.000 ;
+    dont_touch : true ;
+    dont_use : true ;
+    pg_pin (VDD) {
+      pg_type : primary_power ;
+      voltage_name : "VDD" ;
+    }
+    pg_pin (VSS) {
+      pg_type : primary_ground ;
+      voltage_name : "VSS" ;
+    }
+    pin (clk) {
+      direction : input ;
+      capacitance : 0.020 ;
+    }
+    pin (rst_n) {
+      direction : input ;
+      capacitance : 0.020 ;
+    }
+    pin (sclk) {
+      direction : input ;
+      capacitance : 0.020 ;
+    }
+    pin (mosi) {
+      direction : input ;
+      capacitance : 0.020 ;
+    }
+    pin (miso) {
+      direction : output ;
+    }
+    pin (miso_oe) {
+      direction : output ;
+    }
+    pin (cs_n) {
+      direction : input ;
+      capacitance : 0.020 ;
+    }
+    pin (busy) {
+      direction : output ;
+    }
+    pin (VPP) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (VDDH_I) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (VDDH_II) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (VDDH_III) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (VCLAMP) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (IREF) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (LEG_VDD) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (VDDL) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (VSS_ANALOG) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (PLG_I) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (BLG_I_MON) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (PLG_II) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (BLG_II) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (PLG_III) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (BLG_III) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+  }
+}

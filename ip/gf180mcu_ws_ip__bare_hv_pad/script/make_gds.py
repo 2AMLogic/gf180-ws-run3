@@ -119,6 +119,9 @@ def build_views(pdk_variant_dir: Path) -> dict[Path, bytes]:
     if rc_pr >= 0:
         rail_copy.shapes(rc_pr).clear()
     top.shapes(out_ly.layer(0, 0)).insert(db.Box(0, 0, 75000, 350000))
+    # Wedge-bond +15.0 um PMNDMY (152/5) dummy-fill keepout halo around the 60x60 um
+    # Pad (37/0) opening [7.5, 2.0 .. 67.5, 62.0], clipped to [0.0, 0.0 .. 75.0, 77.0]
+    top.shapes(out_ly.layer(152, 5)).insert(db.Box(0, 0, 75000, 77000))
 
     for ld, reg in added.items():
         if ld == (36, 0):
@@ -182,12 +185,22 @@ def build_views(pdk_variant_dir: Path) -> dict[Path, bytes]:
     vh_text = (
         "// SPDX-License-Identifier: Apache-2.0\n"
         "(* blackbox *)\n"
-        f"module {MACRO} (PAD, DVDD, DVSS, VDD, VSS);\n"
+        f"module {MACRO} (\n"
+        "    PAD\n"
+        "`ifdef USE_POWER_PINS\n"
+        "    , DVDD\n"
+        "    , DVSS\n"
+        "    , VDD\n"
+        "    , VSS\n"
+        "`endif\n"
+        ");\n"
         "    inout PAD;\n"
+        "`ifdef USE_POWER_PINS\n"
         "    inout DVDD;\n"
         "    inout DVSS;\n"
         "    inout VDD;\n"
         "    inout VSS;\n"
+        "`endif\n"
         "endmodule\n"
     )
 

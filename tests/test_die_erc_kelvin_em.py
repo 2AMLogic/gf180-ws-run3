@@ -253,10 +253,12 @@ class TestDieErcKelvinEm(unittest.TestCase):
         t3 = data["track3_physical_die_erc"]
 
         for slot_key, exp_ntubs, exp_lvp, exp_vss_v4 in (
-            ("slot_a", 7330, 42, 6282),
-            ("slot_b", 4404, 4, 648),
+            ("slot_a", 7268, 42, 6282),
+            ("slot_b", 4388, 4, 648),
         ):
             slot = t3[slot_key]
+            self.assertTrue(slot["ok"], slot["findings"])
+            self.assertEqual(slot["findings"], [])
             # Pillar 2 (4-wire Kelvin separation & crosstalk) passes 100% on both dies
             self.assertTrue(slot["kelvin_4wire_purity"]["ok"])
             self.assertEqual(slot["kelvin_4wire_purity"]["distinct_top_cluster_count"], 9)
@@ -270,11 +272,14 @@ class TestDieErcKelvinEm(unittest.TestCase):
             self.assertEqual(slot["well_tap_audit"]["isolated_lvpwell_count"], exp_lvp)
             self.assertEqual(slot["well_tap_audit"]["untapped_ntub_count"], 0)
             self.assertEqual(slot["well_tap_audit"]["untapped_isolated_lvpwell_count"], 0)
-            # Pillar 1 records exact eFuse VSS PDN return Via4 count and flags VPROG 1-via bottleneck
+            # Pillar 1 (All 9 HIGH_CURRENT_SPECS HV nets pre-strapped via pdn_cfg.tcl v3) passes 100%
+            self.assertTrue(slot["high_current_em"]["ok"], slot["high_current_em"]["findings"])
             self.assertEqual(slot["high_current_em"]["efuse_vss_return"]["pdn_via4_cuts"], exp_vss_v4)
             vprog = slot["high_current_em"]["nets"]["VPROG"]
-            self.assertFalse(vprog["ok"])
-            self.assertGreater(vprog["estimated_series_r_ohm"], 250.0)
+            self.assertTrue(vprog["ok"])
+            self.assertLess(vprog["estimated_series_r_ohm"], 10.0)
+            self.assertEqual(vprog["worst_via_em"]["min_cluster_cuts"], 81)
+            self.assertEqual(vprog["warnings"], [])
 
 
 if __name__ == "__main__":

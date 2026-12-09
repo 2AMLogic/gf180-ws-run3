@@ -1,0 +1,318 @@
+library ("cryo_char_block") {
+  comment : "Timing abstract for cryo_char_block v2 (3048 x 1700 um, 45/45 macros, 28 pins). Constraints computed directly from layout/block/controller_v2/sta/ctrl_v2_sta.json (3.00/3.30/3.60 V corners, ideal clock); nom_voltage is the 3.3 V controller domain.";
+  delay_model : table_lookup;
+  time_unit : "1ns";
+  voltage_unit : "1V";
+  current_unit : "1mA";
+  pulling_resistance_unit : "1kohm";
+  capacitive_load_unit (1, pf);
+  nom_process : 1.0;
+  nom_temperature : 25.0;
+  nom_voltage : 3.3;
+
+  input_threshold_pct_rise : 50.0;
+  input_threshold_pct_fall : 50.0;
+  output_threshold_pct_rise : 50.0;
+  output_threshold_pct_fall : 50.0;
+  slew_lower_threshold_pct_rise : 20.0;
+  slew_upper_threshold_pct_rise : 80.0;
+  slew_lower_threshold_pct_fall : 20.0;
+  slew_upper_threshold_pct_fall : 80.0;
+
+  type ("bus_addr_10") {
+    base_type : array;
+    data_type : bit;
+    bit_width : 10;
+    bit_from : 9;
+    bit_to : 0;
+    downto : true;
+  }
+
+  cell ("cryo_char_block") {
+    area : 5181600.0;
+    dont_touch : true;
+    dont_use : true;
+    pg_pin ("VDD") {
+      pg_type : primary_power;
+      voltage_name : "VDD";
+    }
+    pg_pin ("VSS") {
+      pg_type : primary_ground;
+      voltage_name : "VSS";
+    }
+    pin ("CLK") {
+      direction : input;
+      clock : true;
+      capacitance : 0.0250;
+    }
+    pin ("RST_N") {
+      direction : input;
+      capacitance : 0.0150;
+      timing () {
+        related_pin : "CLK";
+        timing_type : setup_rising;
+        rise_constraint (scalar) { values ("11.0000"); }
+        fall_constraint (scalar) { values ("11.0000"); }
+      }
+      timing () {
+        related_pin : "CLK";
+        timing_type : hold_rising;
+        rise_constraint (scalar) { values ("0.2000"); }
+        fall_constraint (scalar) { values ("0.2000"); }
+      }
+    }
+    pin ("MEAS_EN") {
+      direction : input;
+      capacitance : 0.0150;
+      timing () {
+        related_pin : "CLK";
+        timing_type : setup_rising;
+        rise_constraint (scalar) { values ("11.0000"); }
+        fall_constraint (scalar) { values ("11.0000"); }
+      }
+      timing () {
+        related_pin : "CLK";
+        timing_type : hold_rising;
+        rise_constraint (scalar) { values ("0.2000"); }
+        fall_constraint (scalar) { values ("0.2000"); }
+      }
+    }
+    pin ("RO_EN") {
+      direction : input;
+      capacitance : 0.0100;
+      timing () {
+        related_pin : "CLK";
+        timing_type : setup_rising;
+        rise_constraint (scalar) { values ("2.0000"); }
+        fall_constraint (scalar) { values ("2.0000"); }
+      }
+      timing () {
+        related_pin : "CLK";
+        timing_type : hold_rising;
+        rise_constraint (scalar) { values ("0.2000"); }
+        fall_constraint (scalar) { values ("0.2000"); }
+      }
+    }
+    pin ("RO_READ") {
+      direction : input;
+      capacitance : 0.0120;
+    }
+    bus ("ADDR") {
+      bus_type : "bus_addr_10";
+      direction : input;
+      pin ("ADDR[0]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[1]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[2]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[3]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[4]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[5]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[6]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[7]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[8]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+      pin ("ADDR[9]") {
+        direction : input;
+        capacitance : 0.0080;
+        timing () {
+          related_pin : "CLK";
+          timing_type : setup_rising;
+          rise_constraint (scalar) { values ("16.5000"); }
+          fall_constraint (scalar) { values ("16.5000"); }
+        }
+        timing () {
+          related_pin : "CLK";
+          timing_type : hold_rising;
+          rise_constraint (scalar) { values ("0.5000"); }
+          fall_constraint (scalar) { values ("0.5000"); }
+        }
+      }
+    }
+    pin ("READY") {
+      direction : output;
+      max_capacitance : 0.5000;
+      timing () {
+        related_pin : "CLK";
+        timing_type : rising_edge;
+        timing_sense : non_unate;
+        cell_rise (scalar) { values ("8.8000"); }
+        cell_fall (scalar) { values ("8.8000"); }
+        rise_transition (scalar) { values ("0.6000"); }
+        fall_transition (scalar) { values ("0.6000"); }
+      }
+    }
+    pin ("RO_OUT") {
+      direction : output;
+      max_capacitance : 0.5000;
+    }
+    pin ("S1") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("F1") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("F2") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("S2") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("F3") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("S3") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("F4") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("S4") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+    pin ("GUARD") {
+      direction : inout;
+      capacitance : 0.0150;
+    }
+  }
+}

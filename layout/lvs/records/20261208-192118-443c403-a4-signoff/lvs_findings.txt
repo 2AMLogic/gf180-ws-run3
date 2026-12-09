@@ -1,0 +1,40 @@
+Whole-Die Foundry KLayout gf180mcu.lvs Verdict: MATCH
+Overall XRef Status : Match
+LVSDB SHA256        : 8221ea6b16d7b5fe0eefbaec70fbd1340c6dc865fab742aafa7661fde8373105
+Circuit Pairs       : total=249 matched=249 warnings=0 non_matching=0
+Tree Device Totals  : layout=535095 schematic=535095
+
+Top-Level Extracted vs Schematic Device Inventory (Post-Combine):
+  cap_mim_2f0ff            layout=68       schematic=68       [OK]
+  cap_nmos_03v3            layout=355      schematic=355      [OK]
+  cap_nmos_03v3_b          layout=4        schematic=4        [OK]
+  cap_nmos_06v0            layout=1434     schematic=1434     [OK]
+  cap_nmos_06v0_b          layout=1        schematic=1        [OK]
+  cap_pmos_03v3            layout=321      schematic=321      [OK]
+  diode_dw2ps_06v0         layout=1        schematic=1        [OK]
+  diode_nd2ps_06v0         layout=10       schematic=10       [OK]
+  diode_pd2nw_06v0         layout=271      schematic=271      [OK]
+  efuse                    layout=64       schematic=64       [OK]
+  nfet_03v3                layout=2413     schematic=2413     [OK]
+  nfet_05v0                layout=259763   schematic=259763   [OK]
+  nfet_06v0                layout=3342     schematic=3342     [OK]
+  nfet_06v0_dss            layout=216      schematic=216      [OK]
+  nfet_06v0_nvt            layout=12       schematic=12       [OK]
+  nfet_10v0_asym           layout=481      schematic=481      [OK]
+  nplus_u                  layout=1        schematic=1        [OK]
+  npolyf_u                 layout=1        schematic=1        [OK]
+  pfet_03v3                layout=2313     schematic=2313     [OK]
+  pfet_05v0                layout=260407   schematic=260407   [OK]
+  pfet_06v0                layout=3176     schematic=3176     [OK]
+  pfet_06v0_dss            layout=216      schematic=216      [OK]
+  pnp_05p00x05p00          layout=3        schematic=3        [OK]
+  pplus_u                  layout=1        schematic=1        [OK]
+  ppolyf_u                 layout=137      schematic=137      [OK]
+  ppolyf_u_1k              layout=30       schematic=30       [OK]
+  ppolyf_u_1k_6p0          layout=7        schematic=7        [OK]
+  rm2                      layout=22       schematic=22       [OK]
+  rm3                      layout=1        schematic=1        [OK]
+  rm4                      layout=5        schematic=5        [OK]
+  tm11k                    layout=19       schematic=19       [OK]
+
+0 non-matching circuits.

@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+library ("gf180mcu_ws_ip__vpp_hv_pad_dw2ps") {
+    technology("cmos");
+    delay_model : "table_lookup";
+    time_unit : "1ns";
+    voltage_unit : "1V";
+    current_unit : "1uA";
+    pulling_resistance_unit : "1kohm";
+    capacitive_load_unit(1.0, "pf");
+    nom_process : 1.0;
+    nom_temperature : 25.0;
+    nom_voltage : 5.0;
+    input_threshold_pct_rise : 50.0;
+    output_threshold_pct_rise : 50.0;
+    input_threshold_pct_fall : 50.0;
+    output_threshold_pct_fall : 50.0;
+    slew_lower_threshold_pct_rise : 10.0;
+    slew_upper_threshold_pct_rise : 90.0;
+    slew_lower_threshold_pct_fall : 10.0;
+    slew_upper_threshold_pct_fall : 90.0;
+    cell ("gf180mcu_ws_ip__vpp_hv_pad_dw2ps") {
+        pad_cell : true;
+        dont_touch : true;
+        dont_use : true;
+        area : 26250.000000;
+        pin ("PAD") {
+            direction : "inout";
+            capacitance : 0.0;
+            is_pad : true;
+        }
+        pin ("DVDD") {
+            direction : "inout";
+            capacitance : 0.0;
+        }
+        pin ("DVSS") {
+            direction : "inout";
+            capacitance : 0.0;
+        }
+        pin ("VDD") {
+            direction : "inout";
+            capacitance : 0.0;
+        }
+        pin ("VSS") {
+            direction : "inout";
+            capacitance : 0.0;
+        }
+    }
+}

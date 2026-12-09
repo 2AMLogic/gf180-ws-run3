@@ -1,0 +1,216 @@
+* ===========================================================================
+* current_adc_macro: GF180MCU-D (5LM, 11K Metal5, Option-B 2.0 fF/um^2 MIM)
+* Pad-free analog integrator + pinned comparator hard macro (224 x 196 um).
+*
+* Implements:
+*   - DR-0001 virtual-ground current-integrating topology (current flows OUT
+*     of `i_in` at `vbias` = 0.9..1.1 V, ramping `amp_out` upward to `v_trip`).
+*   - DR-0002 ratified R1 (0.770 pF, 100 pA..10 nA @ 2 MHz) and R2 (7.702 pF,
+*     10 nA..1 uA @ 20 MHz) 10-unit matched Option-B MIM capacitor bank +
+*     Bias-2 off-state low-leakage NMOS reset/range/park switches (W=1u, L=2u,
+*     V_GS <= -0.9 V when off, both terminals >= vbias).
+*   - DR-0003 in-tree PMOS-input two-stage Miller-compensated integrating
+*     amplifier (`current_adc_amp`), on-macro supply-derived bias generator
+*     (`current_adc_bias`), matched ppolyf_u_1k VDD/2 trip divider + MIM filter
+*     capacitor, and pinned `comparator_dut` (`2AMLogic/gf180-comparator` @
+*     `cc289f9b5237be377ef2224008f7a524d99616d4`).
+*
+* Top-level ports (matching layout/build/current_adc_macro.{gds,lef,v,lib}):
+*   i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb VDD VSS
+* ===========================================================================
+
+* Vendored from design/vendor/comparator.spice (2AMLogic/gf180-comparator @ cc289f9b5237be377ef2224008f7a524d99616d4)
+
+* Subcircuits ordered leaf-first for single-pass Netgen.LVS compatibility.
+
+.subckt comparator_dut_analog vinp vinn ibias aop aon vdd vss
+
+*.ipin vinp
+*.ipin vinn
+*.ipin ibias
+*.opin aop
+*.opin aon
+*.iopin vdd
+*.iopin vss
+XMB ibias ibias vss vss nfet_03v3 L=4u W=5u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XMT atail ibias vss vss nfet_03v3 L=4u W=10u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XMIP aon vinp atail vss nfet_03v3 L=2u W=30u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XMIN aop vinn atail vss nfet_03v3 L=2u W=30u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XRN aon vdd vss ppolyf_u_1k r_width=1u r_length=120u m=1
+XRP aop vdd vss ppolyf_u_1k r_width=1u r_length=120u m=1
+.ends
+
+.subckt comparator_dut_latch inp inn clk dout doutb vdd vss
+
+*.ipin inp
+*.ipin inn
+*.ipin clk
+*.opin dout
+*.opin doutb
+*.iopin vdd
+*.iopin vss
+XMTL ltail clk vss vss nfet_03v3 L=0.5u W=16u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM1 mn inp ltail vss nfet_03v3 L=0.5u W=8u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM2 mp inn ltail vss nfet_03v3 L=0.5u W=8u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM3 qn qp mn vss nfet_03v3 L=0.5u W=6u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM4 qp qn mp vss nfet_03v3 L=0.5u W=6u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM5 qn qp vdd vdd pfet_03v3 L=0.5u W=6u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM6 qp qn vdd vdd pfet_03v3 L=0.5u W=6u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM7 qn clk vdd vdd pfet_03v3 L=0.5u W=4u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM8 qp clk vdd vdd pfet_03v3 L=0.5u W=4u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM9 mn clk vdd vdd pfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XM10 mp clk vdd vdd pfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XIP1 sp qp vdd vdd pfet_03v3 L=0.5u W=5u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XIN1 sp qp vss vss nfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XIP2 sn qn vdd vdd pfet_03v3 L=0.5u W=5u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XIN2 sn qn vss vss nfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XA1P na sp vdd vdd pfet_03v3 L=0.5u W=10u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XA2P dout doutb na vdd pfet_03v3 L=0.5u W=10u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XA1N dout sp vss vss nfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XA2N dout doutb vss vss nfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XB1P nb sn vdd vdd pfet_03v3 L=0.5u W=10u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XB2P doutb dout nb vdd pfet_03v3 L=0.5u W=10u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XB1N doutb sn vss vss nfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+XB2N doutb dout vss vss nfet_03v3 L=0.5u W=2u nf=1 ad='int((nf+1)/2) * W/nf * 0.18u' as='int((nf+2)/2) * W/nf * 0.18u' pd='2*int((nf+1)/2) * (W/nf + 0.18u)'
++ ps='2*int((nf+2)/2) * (W/nf + 0.18u)' nrd='0.18u / W' nrs='0.18u / W' sa=0 sb=0 sd=0 m=1
+.ends
+
+.subckt comparator_dut vinp vinn clk ibias dout doutb vdd vss
+
+*.ipin vinp
+*.ipin vinn
+*.ipin clk
+*.ipin ibias
+*.opin dout
+*.opin doutb
+*.iopin vdd
+*.iopin vss
+XA vinp vinn ibias aop aon vdd vss comparator_dut_analog
+XL aop aon clk dout doutb vdd vss comparator_dut_latch
+.ends
+
+* ---------------------------------------------------------------------------
+* Supply-derived bias generator (~20 uA reference -> 10 uA comp_ibias + p_bias)
+* ---------------------------------------------------------------------------
+.subckt current_adc_bias p_bias comp_ibias vdd vss
+XM_bref  p_bias     p_bias vdd vdd pfet_03v3 W=10u L=2u nf=1 m=1
+XR_b1    p_bias     bmid   vss     ppolyf_u_1k r_width=1u r_length=49u
+XR_b2    bmid       vss    vss     ppolyf_u_1k r_width=1u r_length=49u
+XM_bcomp comp_ibias p_bias vdd vdd pfet_03v3 W=5u  L=2u nf=1 m=1
+.ends
+
+* ---------------------------------------------------------------------------
+* Two-stage Miller-compensated PMOS-input integrating amplifier (DR-0003 s.4)
+*   - ICMR covers 0.9 V..1.1 V across VDD = 2.97 V..3.63 V (-40..125 C)
+*   - DC gain > 91 dB (spec >= 60 dB), GBW >= 11.3 MHz into 7.7 pF + comparator
+*     (spec >= 10 MHz), PM > 70 deg (sim/amp-open-loop/report.json); systematic
+*     offset matched by 12x Stage-2/Stage-1 ratio by design (input offset across
+*     corners not computed per DR-0003 s.4, spec <= 15 mV)
+* ---------------------------------------------------------------------------
+.subckt current_adc_amp vinp vinn p_bias out vdd vss
+* Stage 1 tail (~40 uA = 2 x 20 uA)
+XM_tail0 tail p_bias vdd vdd pfet_03v3 W=10u L=2u nf=1 m=1
+XM_tail1 tail p_bias vdd vdd pfet_03v3 W=10u L=2u nf=1 m=1
+
+* Stage 1 common-centroid PMOS differential pair (4 x 10u/1u = 40u per side)
+XM_inp0 s1_out vinp tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+XM_inp1 s1_out vinp tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+XM_inp2 s1_out vinp tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+XM_inp3 s1_out vinp tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+
+XM_inn0 n_mir  vinn tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+XM_inn1 n_mir  vinn tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+XM_inn2 n_mir  vinn tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+XM_inn3 n_mir  vinn tail vdd pfet_03v3 W=10u L=1u nf=1 m=1
+
+* Stage 1 NMOS current-mirror active load (8u/1u per side)
+XM_n1a n_mir  n_mir vss vss nfet_03v3 W=8u L=1u nf=1 m=1
+XM_n1b s1_out n_mir vss vss nfet_03v3 W=8u L=1u nf=1 m=1
+
+* Stage 2 PMOS load (6 x 20u/2u = 120u -> ~240 uA = 12 x Stage-1 branch)
+XM_ld2_0 out p_bias vdd vdd pfet_03v3 W=20u L=2u nf=1 m=1
+XM_ld2_1 out p_bias vdd vdd pfet_03v3 W=20u L=2u nf=1 m=1
+XM_ld2_2 out p_bias vdd vdd pfet_03v3 W=20u L=2u nf=1 m=1
+XM_ld2_3 out p_bias vdd vdd pfet_03v3 W=20u L=2u nf=1 m=1
+XM_ld2_4 out p_bias vdd vdd pfet_03v3 W=20u L=2u nf=1 m=1
+XM_ld2_5 out p_bias vdd vdd pfet_03v3 W=20u L=2u nf=1 m=1
+
+* Stage 2 NMOS CS driver (6 x 16u/1u = 96u = 12 x 8u for zero systematic offset)
+XM_n2_0 out s1_out vss vss nfet_03v3 W=16u L=1u nf=1 m=1
+XM_n2_1 out s1_out vss vss nfet_03v3 W=16u L=1u nf=1 m=1
+XM_n2_2 out s1_out vss vss nfet_03v3 W=16u L=1u nf=1 m=1
+XM_n2_3 out s1_out vss vss nfet_03v3 W=16u L=1u nf=1 m=1
+XM_n2_4 out s1_out vss vss nfet_03v3 W=16u L=1u nf=1 m=1
+XM_n2_5 out s1_out vss vss nfet_03v3 W=16u L=1u nf=1 m=1
+
+* Miller R_z (2 kOhm nominal) + C_c (2 x 0.770 pF = 1.540 pF)
+XR_z  s1_out mz vss ppolyf_u_1k r_width=2u r_length=4u
+XC_c1 out    mz     cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_c2 out    mz     cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+.ends
+
+* ---------------------------------------------------------------------------
+* Top-level analog macro: current_adc_macro
+* ---------------------------------------------------------------------------
+.subckt current_adc_macro i_in vbias rst_sw range_r2 comp_clk comp_out comp_outb VDD VSS
+Xbias p_bias comp_ibias VDD VSS current_adc_bias
+Xamp  vbias  i_in p_bias amp_out VDD VSS current_adc_amp
+
+* Local CMOS inverter generating range_r2_n for the R1 park switch
+XM_invp range_r2_n range_r2 VDD VDD pfet_03v3 W=4u L=0.5u nf=1 m=1
+XM_invn range_r2_n range_r2 VSS VSS nfet_03v3 W=2u L=0.5u nf=1 m=1
+
+* DR-0002 section 2.1/2.2 Bias-2 low-leakage NMOS switches (W=1u, L=2u)
+XM_rst   amp_out rst_sw     i_in    VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=0.75p as=0.75p pd=3.5u ps=3.5u
+XM_range c2_node range_r2   i_in    VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=0.75p as=0.75p pd=3.5u ps=3.5u
+XM_park  amp_out range_r2_n c2_node VSS nfet_03v3 W=1u L=2u nf=1 m=1 ad=0.75p as=0.75p pd=3.5u ps=3.5u
+
+* Matched 10-unit Option-B MIM integration bank (0.7702 pF/unit: 1 unit R1, +9 units R2 = 7.702 pF)
+* Bottom plate (Metal4) driven by low-impedance amp_out to shield i_in / c2_node top plates.
+XC_r1   amp_out i_in    cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_0 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_1 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_2 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_3 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_4 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_5 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_6 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_7 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+XC_r2_8 amp_out c2_node cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+
+* Matched interdigitated VDD/2 trip divider (120 kOhm / 120 kOhm) + 0.77 pF kickback filter
+XR_t1   VDD    tm1    VSS ppolyf_u_1k r_width=1u r_length=60u
+XR_t2   tm1    v_trip VSS ppolyf_u_1k r_width=1u r_length=60u
+XR_d1   v_trip bm1    VSS ppolyf_u_1k r_width=1u r_length=60u
+XR_d2   bm1    VSS    VSS ppolyf_u_1k r_width=1u r_length=60u
+XC_trip VSS    v_trip     cap_mim_2f0_m4m5_noshield c_length=19.44u c_width=19.44u
+
+* Pinned comparator_dut (gf180-comparator @ cc289f9b5237be377ef2224008f7a524d99616d4)
+Xcomp amp_out v_trip comp_clk comp_ibias comp_out comp_outb VDD VSS comparator_dut
+.ends

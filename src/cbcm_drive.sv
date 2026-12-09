@@ -91,10 +91,22 @@ module cbcm_drive (
     wire [7:0]  div1_next = (we && addr == ADDR_DIV1) ? wdata    : div_q[15:8];
     wire [7:0]  dead_next = (we && addr == ADDR_DEAD) ? wdata    : dead_q;
 
-    wire [15:0] div_next  = {div1_next, div0_next};
-    wire [15:0] eff_dead  = (dead_next == 8'd0) ? 16'd1 : {8'd0, dead_next};
-    wire [15:0] eff_div   = (div_next <= eff_dead) ? (eff_dead + 16'd1) : div_next;
-    wire [15:0] eff_high  = eff_div - eff_dead;
+    wire [15:0] div_next    = {div1_next, div0_next};
+    wire        dead_is_z   = (dead_next == 8'd0);
+    wire [15:0] eff_dead    = dead_is_z ? 16'd1 : {8'd0, dead_next};
+    wire [15:0] eff_dead_m1 = dead_is_z ? 16'd0 : {8'd0, dead_next - 8'd1};
+    // Single-carry-chain equivalent of:
+    //   eff_div     = (div_next <= eff_dead) ? (eff_dead + 16'd1) : div_next
+    //   eff_high    = eff_div - eff_dead
+    //   eff_high_m1 = eff_high - 16'd1
+    wire [16:0] div_sub_m1  = {1'b0, div_next} + {1'b0, ~eff_dead};
+    wire        div_gt_dead = div_sub_m1[16];
+`ifndef PDK_gf180mcuD
+    (* keep = 1 *) wire [15:0] eff_div = div_gt_dead ? div_next : (eff_dead + 16'd1);
+`endif
+    wire [15:0] raw_high    = div_next - eff_dead;
+    wire [15:0] eff_high    = div_gt_dead ? raw_high         : 16'd1;
+    wire [15:0] eff_high_m1 = div_gt_dead ? div_sub_m1[15:0] : 16'd0;
 
     logic [2:0]  state_next;
     logic [15:0] cnt_next;
@@ -116,7 +128,7 @@ module cbcm_drive (
                     act_high_next = eff_high;
                     act_dead_next = eff_dead;
                     state_next    = S_DEAD2;
-                    cnt_next      = eff_dead - 16'd1;
+                    cnt_next      = eff_dead_m1;
                 end
 
                 S_PHI1: begin
@@ -151,7 +163,7 @@ module cbcm_drive (
                         act_high_next = eff_high;
                         act_dead_next = eff_dead;
                         state_next    = S_PHI1;
-                        cnt_next      = eff_high - 16'd1;
+                        cnt_next      = eff_high_m1;
                     end else begin
                         cnt_next = cnt_q - 16'd1;
                     end

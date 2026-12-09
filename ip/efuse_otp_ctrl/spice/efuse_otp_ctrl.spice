@@ -1,0 +1,207 @@
+* SPDX-License-Identifier: Apache-2.0
+* Derived from https://github.com/2AMLogic/gf180-efuse-otp@a5b59fbdff79b74d90af125a33e0947f120a361c layout/variant-8x8/efuse_otp_ctrl.asbuilt.v
+.subckt efuse_otp_ctrl VDD VSS busy clk dout prog_en prog_strobe rd_en rst sense_en sense_in addr[5] addr[4] addr[3] addr[2] addr[1] addr[0] col_sel[7] col_sel[6] col_sel[5] col_sel[4] col_sel[3] col_sel[2] col_sel[1] col_sel[0] row_sel[7] row_sel[6] row_sel[5] row_sel[4] row_sel[3] row_sel[2] row_sel[1] row_sel[0]
+X_148_ rst _112_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_150_ sense_q _035_ _036_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_151_ _056_ _088_ _092_ _093_ _013_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_2
+X_152_ addr[1] _060_ _087_ _094_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_153_ _112_ col_q[3] col_sel[3] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_154_ _056_ col_sel[3] _095_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_155_ _056_ _094_ _095_ _012_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_156_ addr[0] addr[1] _037_ _058_ _096_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor4_1
+X_157_ _096_ col_sel[4] _056_ _011_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_2
+X_158_ addr[1] _058_ _090_ _097_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor3_1
+X_159_ _097_ col_sel[5] _056_ _010_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_2
+X_160_ _056_ col_sel[6] _098_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_2
+X_161_ rst _037_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_1
+X_162_ _056_ _058_ _092_ _098_ _009_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_4
+X_163_ cnt[0] _043_ _099_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_164_ _081_ _099_ _037_ _008_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi21_1
+X_165_ addr[5] _070_ _100_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_166_ _100_ _101_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_167_ _037_ addr[4] addr[3] _101_ _102_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor4_1
+X_168_ _102_ row_sel[0] _056_ _007_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_1
+X_169_ _112_ _066_ addr[3] _103_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_170_ _056_ row_sel[1] _104_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_171_ _056_ _101_ _103_ _104_ _006_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_2
+X_172_ _037_ _038_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_1
+X_173_ _112_ addr[4] _105_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_174_ addr[3] _105_ _101_ _106_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor3_1
+X_175_ _106_ row_sel[2] _056_ _005_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_2
+X_176_ addr[3] _067_ _100_ _107_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_177_ _056_ row_sel[3] _108_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_178_ _056_ _107_ _108_ _004_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_179_ _037_ addr[4] addr[3] _065_ _109_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor4_1
+X_180_ _112_ row_q[4] row_sel[4] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_181_ _109_ row_sel[4] _056_ _003_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_1
+X_182_ _056_ row_sel[5] _110_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_183_ _032_ _036_ _038_ _031_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi21_1
+X_184_ _056_ _065_ _103_ _110_ _002_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_2
+X_185_ addr[3] _065_ _105_ _111_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor3_1
+X_186_ _111_ row_sel[6] _056_ _001_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_2
+X_187_ _038_ _114_ busy VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_188_ state[1] _039_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_189_ cnt[4] cnt[5] _033_ _040_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__or3_2
+X_190_ rd_en _041_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_191_ _041_ rd_prev _114_ _042_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_192_ cnt[6] _039_ _040_ _042_ _043_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_4
+X_193_ _039_ _034_ _044_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_2
+X_194_ prog_q _112_ prog_strobe VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_195_ cnt[2] cnt[0] cnt[1] cnt[3] _045_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_1
+X_196_ _033_ _045_ _046_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_197_ cnt[3] _043_ _044_ _046_ _047_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi22_1
+X_198_ _038_ _047_ _030_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_199_ state[0] _039_ _048_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_200_ state[1] _034_ _049_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_201_ state[0] _049_ prog_strobe _050_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_202_ _038_ _048_ _050_ _029_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_203_ cnt[0] cnt[1] _051_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_204_ cnt[2] _051_ _052_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__xor2_1
+X_205_ row_q[2] _112_ row_sel[2] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_206_ cnt[2] _043_ _044_ _052_ _053_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi22_1
+X_207_ _038_ _053_ _028_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_208_ prog_en armed _054_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_209_ _041_ rd_prev _054_ prog_prev _114_ _055_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai221_1
+X_210_ _039_ _034_ _048_ _055_ _056_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai211_4
+X_212_ addr[2] _114_ _058_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_213_ addr[0] _059_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_214_ _059_ _037_ _060_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_215_ addr[1] _060_ _061_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_216_ rd_prev _113_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_219_ _112_ col_q[7] col_sel[7] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_220_ _056_ col_sel[7] _064_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_221_ _056_ _058_ _061_ _064_ _027_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_2
+X_222_ _112_ col_q[5] col_sel[5] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_223_ addr[5] _114_ _065_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_224_ addr[4] _066_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_225_ _037_ _066_ _067_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_226_ addr[3] _067_ _068_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_227_ state[0] state[1] _114_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_228_ _112_ row_q[7] row_sel[7] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_229_ _056_ row_sel[7] _069_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_230_ _056_ _065_ _068_ _069_ _026_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai31_2
+X_231_ state[0] state[1] _070_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__or2_1
+X_232_ rd_en _113_ _070_ _071_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi21_1
+X_233_ state[1] _040_ _071_ _072_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi21_1
+X_234_ _112_ cnt[6] _073_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_235_ _038_ _048_ _072_ _073_ _025_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai22_1
+X_236_ _112_ col_q[4] col_sel[4] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_237_ _112_ _041_ _024_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_238_ rd_en _113_ _114_ _032_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_239_ cnt[4] _033_ _074_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__xnor2_1
+X_240_ cnt[4] _043_ _044_ _074_ _075_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi22_1
+X_241_ _038_ _075_ _023_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_242_ _037_ prog_en _022_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__or2_1
+X_243_ _112_ released _021_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_244_ _038_ _043_ _020_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_245_ state[0] _044_ _055_ _114_ _076_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi22_1
+X_246_ _038_ _076_ _019_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_247_ dout _077_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_248_ sense_in _035_ _112_ _078_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_249_ cnt[2] cnt[3] cnt[0] cnt[1] _033_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__or4_4
+X_250_ _077_ _035_ _078_ _018_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi21_1
+X_251_ _112_ row_q[1] row_sel[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_252_ _112_ row_q[5] row_sel[5] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_253_ cnt[1] _079_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_254_ cnt[0] state[1] _080_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_255_ _049_ _042_ _080_ _081_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_256_ cnt[0] _079_ _082_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_257_ _079_ _081_ _082_ _044_ _037_ _017_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi221_1
+X_258_ cnt[5] _071_ _083_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_259_ cnt[4] _033_ cnt[5] _084_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__oai21_1
+X_260_ cnt[4] cnt[5] cnt[6] _033_ _034_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor4_4
+X_261_ state[1] _040_ _084_ _085_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_262_ _070_ _049_ _085_ _086_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_263_ _083_ _086_ _038_ _016_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__aoi21_1
+X_264_ _112_ row_q[6] row_sel[6] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_265_ _112_ col_q[1] col_sel[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_266_ _112_ col_q[6] col_sel[6] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_267_ _112_ sense_q sense_en VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_268_ _112_ col_q[2] col_sel[2] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_269_ _112_ row_q[0] row_sel[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_270_ _112_ row_q[3] row_sel[3] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_271_ state[0] state[1] _034_ _035_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_272_ addr[2] _070_ _087_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor2_1
+X_273_ _087_ _088_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+X_274_ addr[0] addr[1] _037_ _088_ _089_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor4_1
+X_275_ _112_ col_q[0] col_sel[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__and2_1
+X_276_ _089_ col_sel[0] _056_ _015_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_1
+X_277_ addr[0] _112_ _090_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_278_ addr[1] _090_ _088_ _091_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nor3_1
+X_279_ _091_ col_sel[1] _056_ _014_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__mux2_1
+X_280_ _059_ addr[1] _112_ _092_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand3_1
+X_281_ _056_ col_sel[2] _093_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__nand2_1
+X_282_ _031_ clknet_2_1__leaf_clk sense_q VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_283_ _029_ clknet_2_0__leaf_clk prog_q VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_284_ _015_ clknet_2_1__leaf_clk col_q[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_285_ _014_ clknet_2_2__leaf_clk col_q[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_286_ _013_ clknet_2_2__leaf_clk col_q[2] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_287_ _012_ clknet_2_0__leaf_clk col_q[3] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_288_ _011_ clknet_2_3__leaf_clk col_q[4] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_289_ _010_ clknet_2_2__leaf_clk col_q[5] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_290_ _009_ clknet_2_2__leaf_clk col_q[6] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_291_ _027_ clknet_2_2__leaf_clk col_q[7] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_292_ _007_ clknet_2_3__leaf_clk row_q[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_293_ _006_ clknet_2_3__leaf_clk row_q[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_294_ _005_ clknet_2_3__leaf_clk row_q[2] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_295_ _004_ clknet_2_1__leaf_clk row_q[3] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_296_ _003_ clknet_2_3__leaf_clk row_q[4] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_297_ _002_ clknet_2_2__leaf_clk row_q[5] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_298_ _001_ clknet_2_3__leaf_clk row_q[6] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_299_ _026_ clknet_2_3__leaf_clk row_q[7] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_300_ _008_ clknet_2_0__leaf_clk cnt[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_301_ _017_ clknet_2_0__leaf_clk cnt[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_302_ _028_ clknet_2_0__leaf_clk cnt[2] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_303_ _030_ clknet_2_0__leaf_clk cnt[3] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_304_ _023_ clknet_2_0__leaf_clk cnt[4] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_305_ _016_ clknet_2_1__leaf_clk cnt[5] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_306_ _025_ clknet_2_0__leaf_clk cnt[6] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_307_ _024_ clknet_2_1__leaf_clk rd_prev VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_308_ _022_ clknet_2_1__leaf_clk prog_prev VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_309_ _021_ clknet_2_1__leaf_clk armed VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_310_ _019_ clknet_2_1__leaf_clk state[0] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_311_ _020_ clknet_2_0__leaf_clk state[1] VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_312_ _018_ clknet_2_1__leaf_clk dout VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_313_ _112_ clknet_2_1__leaf_clk released VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__dffq_1
+X_314_ _115_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tieh
+X_315_ _116_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tieh
+X_316_ _117_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_317_ _118_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_318_ _119_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_319_ _120_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_320_ _121_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_321_ _122_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_322_ _123_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_323_ _124_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_324_ _125_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_325_ _126_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_326_ _127_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_327_ _128_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_328_ _129_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_329_ _130_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_330_ _131_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_331_ _132_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_332_ _133_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_333_ _134_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_334_ _135_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_335_ _136_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_336_ _137_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_337_ _138_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_338_ _139_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_339_ _140_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_340_ _141_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_341_ _142_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_342_ _143_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_343_ _144_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_344_ _145_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_345_ _146_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+X_346_ _147_ VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__tiel
+Xclkbuf_0_clk clk clknet_0_clk VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_4
+Xclkbuf_2_0__f_clk clknet_0_clk clknet_2_0__leaf_clk VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_4
+Xclkbuf_2_1__f_clk clknet_0_clk clknet_2_1__leaf_clk VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_4
+Xclkbuf_2_2__f_clk clknet_0_clk clknet_2_2__leaf_clk VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_4
+Xclkbuf_2_3__f_clk clknet_0_clk clknet_2_3__leaf_clk VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_4
+Xclkload0 clknet_2_0__leaf_clk __unconn_clkload0_ZN_1 VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__clkinv_1
+Xclkload1 clknet_2_2__leaf_clk __unconn_clkload1_ZN_2 VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__inv_3
+Xclkload2 clknet_2_3__leaf_clk __unconn_clkload2_Z_3 VDD VDD VSS VSS gf180mcu_fd_sc_mcu7t5v0__buf_4
+.ends

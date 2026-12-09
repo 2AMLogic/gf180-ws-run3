@@ -1,0 +1,112 @@
+* efuse_otp_array.spice — Hierarchical CDL/LVS reference netlist (8 x 8 = 64 bits)
+* Derived deterministically from efuse_otp_array.spice (sha256: 741b8d00c3f80cfffa3738823aeb6dc9f6e3236a0736fb0bd361cf3fb025b84c)
+
+.subckt efuse_ls in out vdd33 vprog vss
+Mpi inb in vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mni inb in vss vss nfet_03v3 L=0.28u W=1u
+Mn1 x1 in vss vss nfet_06v0 L=0.7u W=4u
+Mn2 out inb vss vss nfet_06v0 L=0.7u W=4u
+Mp1 x1 out vprog vprog pfet_06v0 L=0.55u W=1u
+Mp2 out x1 vprog vprog pfet_06v0 L=0.55u W=1u
+.ends
+
+.subckt efuse_comp inp inn clkn outp outn vdd33 vss
+Mt tail clkn vdd33 vdd33 pfet_03v3 L=0.28u W=8u
+M1 outp inp tail vdd33 pfet_03v3 L=2.24u W=8u
+M2 outn inn tail vdd33 pfet_03v3 L=2.24u W=8u
+Mx1 outp outn vss vss nfet_03v3 L=0.28u W=8u
+Mx2 outn outp vss vss nfet_03v3 L=0.28u W=8u
+Mr1 outp clkn vss vss nfet_03v3 L=0.28u W=1u
+Mr2 outn clkn vss vss nfet_03v3 L=0.28u W=1u
+.ends
+
+.subckt efuse_bitcell bl wl vss
+Rf bl n efuse R=200
+Msel n wl vss vss nfet_06v0 L=0.7u W=60u
+.ends
+
+.subckt efuse_rowdrv row_sel wl vdd33 vprog vss
+Xls row_sel wl vdd33 vprog vss efuse_ls
+.ends
+
+.subckt efuse_coldrv col_sel prog_strobe sense_en bl sbl vdd33 vprog vss
+Mppa npg col_sel vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mppb npg prog_strobe vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mnpa npg col_sel mp vss nfet_03v3 L=0.28u W=2u
+Mnpb mp prog_strobe vss vss nfet_03v3 L=0.28u W=2u
+Xls npg pg vdd33 vprog vss efuse_ls
+Mdrv_0 bl pg vprog vprog pfet_06v0 L=0.55u W=100u
+Mdrv_1 bl pg vprog vprog pfet_06v0 L=0.55u W=100u
+Mdrv_2 bl pg vprog vprog pfet_06v0 L=0.55u W=100u
+Mpra nrd col_sel vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mprb nrd sense_en vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mnra nrd col_sel mr vss nfet_03v3 L=0.28u W=2u
+Mnrb mr sense_en vss vss nfet_03v3 L=0.28u W=2u
+Mpr rd nrd vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mnr rd nrd vss vss nfet_03v3 L=0.28u W=1u
+Mrs bl rd sbl vss nfet_06v0 L=0.7u W=4u
+.ends
+
+.subckt efuse_row bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl vss
+Xb[7] bl[7] wl vss efuse_bitcell
+Xb[6] bl[6] wl vss efuse_bitcell
+Xb[5] bl[5] wl vss efuse_bitcell
+Xb[4] bl[4] wl vss efuse_bitcell
+Xb[3] bl[3] wl vss efuse_bitcell
+Xb[2] bl[2] wl vss efuse_bitcell
+Xb[1] bl[1] wl vss efuse_bitcell
+Xb[0] bl[0] wl vss efuse_bitcell
+.ends
+
+.subckt efuse_sense sbl sense_en clk sense_out vdd33 vprog vss
+Mb vbp vbp vdd33 vdd33 pfet_03v3 L=1u W=4u
+Rb nb vbp vss ppolyf_u W=1e-6 L=5.08e-6
+Mbs nb sense_en vss vss nfet_03v3 L=0.28u W=2u
+Mbp vbp sense_en vdd33 vdd33 pfet_03v3 L=0.28u W=1u
+Mf sbl vbp vdd33 vdd33 pfet_03v3 L=1u W=4u
+Mrf sref vbp vdd33 vdd33 pfet_03v3 L=1u W=4u
+Rref rn1 sref vss ppolyf_u W=1.05e-6 L=0.8e-6
+Msw rn1 sense_en rn2 vss nfet_06v0 L=0.7u W=4u
+Msel rn2 vprog vss vss nfet_06v0 L=0.7u W=60u
+Mpca clkn clk vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mpcb clkn sense_en vdd33 vdd33 pfet_03v3 L=0.28u W=2u
+Mnca clkn clk mc vss nfet_03v3 L=0.28u W=2u
+Mncb mc sense_en vss vss nfet_03v3 L=0.28u W=2u
+Xcmp sref sbl clkn cp cn vdd33 vss efuse_comp
+Mpqa mq cn vdd33 vdd33 pfet_03v3 L=0.28u W=4u
+Mpqb sense_out qb mq vdd33 pfet_03v3 L=0.28u W=4u
+Mnqa sense_out cn vss vss nfet_03v3 L=0.28u W=1u
+Mnqb sense_out qb vss vss nfet_03v3 L=0.28u W=1u
+Mpba mb cp vdd33 vdd33 pfet_03v3 L=0.28u W=4u
+Mpbb qb sense_out mb vdd33 pfet_03v3 L=0.28u W=4u
+Mnba qb cp vss vss nfet_03v3 L=0.28u W=1u
+Mnbb qb sense_out vss vss nfet_03v3 L=0.28u W=1u
+.ends
+
+.subckt efuse_otp_array row_sel[7] row_sel[6] row_sel[5] row_sel[4] row_sel[3] row_sel[2] row_sel[1] row_sel[0] col_sel[7] col_sel[6] col_sel[5] col_sel[4] col_sel[3] col_sel[2] col_sel[1] col_sel[0] prog_strobe sense_en clk sense_out VDD VPROG VSS
+Xrd[7] row_sel[7] wl[7] VDD VPROG VSS efuse_rowdrv
+Xrd[6] row_sel[6] wl[6] VDD VPROG VSS efuse_rowdrv
+Xrd[5] row_sel[5] wl[5] VDD VPROG VSS efuse_rowdrv
+Xrd[4] row_sel[4] wl[4] VDD VPROG VSS efuse_rowdrv
+Xrd[3] row_sel[3] wl[3] VDD VPROG VSS efuse_rowdrv
+Xrd[2] row_sel[2] wl[2] VDD VPROG VSS efuse_rowdrv
+Xrd[1] row_sel[1] wl[1] VDD VPROG VSS efuse_rowdrv
+Xrd[0] row_sel[0] wl[0] VDD VPROG VSS efuse_rowdrv
+Xcd[7] col_sel[7] prog_strobe sense_en bl[7] sbl VDD VPROG VSS efuse_coldrv
+Xcd[6] col_sel[6] prog_strobe sense_en bl[6] sbl VDD VPROG VSS efuse_coldrv
+Xcd[5] col_sel[5] prog_strobe sense_en bl[5] sbl VDD VPROG VSS efuse_coldrv
+Xcd[4] col_sel[4] prog_strobe sense_en bl[4] sbl VDD VPROG VSS efuse_coldrv
+Xcd[3] col_sel[3] prog_strobe sense_en bl[3] sbl VDD VPROG VSS efuse_coldrv
+Xcd[2] col_sel[2] prog_strobe sense_en bl[2] sbl VDD VPROG VSS efuse_coldrv
+Xcd[1] col_sel[1] prog_strobe sense_en bl[1] sbl VDD VPROG VSS efuse_coldrv
+Xcd[0] col_sel[0] prog_strobe sense_en bl[0] sbl VDD VPROG VSS efuse_coldrv
+Xarr[7] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[7] VSS efuse_row
+Xarr[6] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[6] VSS efuse_row
+Xarr[5] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[5] VSS efuse_row
+Xarr[4] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[4] VSS efuse_row
+Xarr[3] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[3] VSS efuse_row
+Xarr[2] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[2] VSS efuse_row
+Xarr[1] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[1] VSS efuse_row
+Xarr[0] bl[7] bl[6] bl[5] bl[4] bl[3] bl[2] bl[1] bl[0] wl[0] VSS efuse_row
+Xsa sbl sense_en clk sense_out VDD VPROG VSS efuse_sense
+.ends

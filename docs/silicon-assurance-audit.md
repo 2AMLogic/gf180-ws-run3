@@ -1,6 +1,6 @@
 # Post-LVS Silicon-Assurance Audit: Macro SPICE Equivalence & Whole-Die Physical ERC
 
-This document records the quantitative post-LVS **Track 1 (Macro SPICE-to-Spec Equivalence)** and **Track 3 (Whole-Die Physical Silicon ERC, High-Current EM, 4-Wire Kelvin Purity & Well-Tap Coverage)** audits executed directly on the certified tapeout candidates for **Slot A (`Release A.4 r4`)** and **Slot B (`Release B.0 r4`)**.
+This document records the quantitative post-LVS **Track 1 (Macro SPICE-to-Spec Equivalence)** and **Track 3 (Whole-Die Physical Silicon ERC, High-Current EM, 4-Wire Kelvin Purity & Well-Tap Coverage)** audits — both the pre-tapeout silicon bugs and routing bottlenecks uncovered on intermediate builds (`r4`) and their **final `0`-defect closure** on the triple-certified tapeout dies for **Slot A (`Release A.4 r6c`)** and **Slot B (`Release B.0 r5`)**.
 
 Machine-readable golden results are committed in [`docs/data/silicon_assurance_summary.json`](data/silicon_assurance_summary.json) and continuously enforced in CI by [`tests/test_macro_spice_equivalence.py`](../tests/test_macro_spice_equivalence.py) and [`tests/test_die_erc_kelvin_em.py`](../tests/test_die_erc_kelvin_em.py). For the 7-layer formal spine and LVS-tautology case studies, see [`docs/formal-verification.md`](formal-verification.md).
 
@@ -8,26 +8,26 @@ Machine-readable golden results are committed in [`docs/data/silicon_assurance_s
 
 ## 1. Certified Whole-Die Baseline & Executive Summary
 
-Both candidate dies completed full 9-corner post-RCX `OpenSTA`, foundry `DRC`, `24`-rule deep `Antenna`, `74`-pad `--cob` bond-pad mask verification, and **Stage-2 Whole-Die Transistor-Level Foundry `gf180mcu.lvs`** (`5LM`, `11 kÅ` `Metal5`, `MIM Option B`) with zero LVS/DRC/antenna/timing errors:
+Both final tapeout dies completed full 9-corner post-RCX `OpenSTA`, `0` Magic/KLayout `XOR`, foundry `DRC`, `24`-rule deep `Antenna`, `74`-pad `--cob` bond-pad mask verification (`17/17` server-verified on `platform.wafer.space`), and **Stage-2 Whole-Die Transistor-Level Foundry `gf180mcu.lvs`** (`5LM`, `11 kÅ` `Metal5`, `MIM Option B`) across **`944,738` combined matched devices** with zero LVS/DRC/antenna/timing/ERC errors:
 
-| Candidate Die | Release | `chip_top.gds` SHA-256 Prefix | Whole-Die `gf180mcu.lvs` Circuits | Whole-Die `gf180mcu.lvs` Matched Devices |
+| Certified Tapeout Die | Release & Record Bundle | `chip_top.gds` SHA-256 Prefix | Whole-Die `gf180mcu.lvs` Circuits | Whole-Die `gf180mcu.lvs` Matched Devices |
 | :--- | :--- | :--- | :---: | :---: |
-| **Slot A** | `Release A.4 (r4)` | `46b909466ce211a3...` | `249 / 249` | `535,095 / 535,095` |
-| **Slot B** | `Release B.0 (r4)` | `6ae584694678d40c...` | `223 / 223` | `410,316 / 410,316` |
+| **Slot A** | `Release A.4 (r6c)` (`20261209-060743-75081fb-a4-r6c-signoff`) | `1561ab983c514b9c...` | `250 / 250` | `534,904 / 534,904` |
+| **Slot B** | `Release B.0 (r5)` (`20261209-004955-85e1b93-b0-r5-signoff`) | `fdc5c2fc2627e0e0...` | `229 / 229` | `409,834 / 409,834` |
 
-Because foundry LVS only proves that physical `GDS` polygons match the reference `.spice` netlist supplied to LVS — and DRC/LVS do not check multi-milliampere pulse electromigration or `IR` voltage drop on signal-routed analog/HV nets — Tracks 1 and 3 audit physical silicon directly against independent behavioral specifications and physical current budgets:
+Because foundry LVS only proves that physical `GDS` polygons match the reference `.spice` netlist supplied to LVS — and DRC/LVS do not check multi-milliampere pulse electromigration or `IR` voltage drop on signal-routed analog/HV nets — Tracks 1 and 3 audited physical silicon directly against independent behavioral specifications and physical current budgets, catching all remaining macro and HV-routing defects on `r4` and certifying **`0` findings and `0` warnings** on final `A.4-r6c` and `B.0-r5`:
 
-| Audit Pillar | Tooling | Slot A (`Release A.4 r4`) | Slot B (`Release B.0 r4`) | Key Findings & Impact |
+| Audit Pillar | Tooling | Final Slot A (`Release A.4 r6c`) | Final Slot B (`Release B.0 r5`) | Pre-Tapeout Discovery (`r4`) -> Verified Final Closure (`r6c` / `r5`) |
 | :--- | :--- | :---: | :---: | :--- |
-| **1.1 `cryo_char_block` (`1,024` codes, `45` tiles, `2,664` `sw_tg`s)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **2 SILICON DEFECTS CAUGHT** (`382 / 386` active codes OK) | *N/A (Slot A only)* | **Defect 1:** `sw_bank_26` has `8` unrouted `men`/`men_b` CMOS gate pins + `11` unrouted MOScap leads (`ADDR ∈ {418, 427, 428, 429}` dead opens; `22` floating-gate `sw_tg`s on Bank-26 bus).<br/>**Defect 2:** `sw_bank_31` `ADDR = 511` (`CAL-SHORT`) shorts `F1==S1` and `F2==S2` locally without bridging `(F1,S1) <-> (F2,S2)` (`F1`-to-`F2` is `OPEN`). |
+| **1.1 `cryo_char_block` (`1,024` codes, `45` tiles, `2,664` `sw_tg`s)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **PASS (`386 / 386` active codes, `0` findings)** | *N/A (Slot A only)* | Caught `8` unrouted `sw_bank_26` gate enables (`22` floating-gate `sw_tg`s, `4` dead MOScap codes `{418, 427..429}`) + missing `511` `CAL-SHORT` bridge on `r4` -> **Fixed in `gf180-cryo-char` PR `#432` (`f3d0bee0`)**: `386/386` active codes connected, `0` floating gates, `cal_short_511_f1_f2_bridged = true`. |
 | **1.2 `yield_mismatch_char_block` (`1,024` codes, `134` `kelv_sw8`s)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | *N/A (Slot B only)* | **PASS (`1,024 / 1,024`)** | `134 / 134` 1-hot Kelvin switches, `0` floating gates, `0` multi-DUT shorts, `510 -> CAL-OPEN`, `511 -> CAL-SHORT` (`Rcal_511_12` `0.064 Ω` 4-wire star bridge intact). |
-| **1.3 `rf_char_block` (`256` codes, `LC` $\Delta C_{\text{ref}}$, `CBCM`)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **PASS (`v2.1`, `7` LC tanks)** | **PASS (`v3`, `11` LC tanks)** | `LC` `cal_en` NMOS switch polarity (`+ΔC_ref -> ω₁ < ω₀`), `cbcm_sel_branch` non-overlapping `phi1`/`phi2`, and 32:1 `rf_osc_mux32` tree verified (`100%` match to `MetrologyProofs.lean`). Oscillator power enables operate at mutually exclusive **bay granularity** (`7`, `9`, `15`, `1`, or `17` oscillators per active bay). |
+| **1.3 `rf_char_block` (`256` codes, `LC` $\Delta C_{\text{ref}}$, `CBCM`)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **PASS (`v2.1`, `7` LC tanks)** | **PASS (`v3`, `11` LC tanks)** | `LC` `cal_en` NMOS switch polarity (`+ΔC_ref -> ω₁ < ω₀`), `cbcm_sel_branch` non-overlapping `phi1`/`phi2`, AC-coupled `/2../32` dividers (`gf180-rf-char` PR `#34` `8394c2bf`), and 32:1 `rf_osc_mux32` tree verified (`100%` match to `MetrologyProofs.lean`). |
 | **1.4 `antifuse_macro` (`32×32 = 1,024` cells, `12` splits)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **PASS (`1,024 / 1,024`)** | **PASS (`1,024 / 1,024`)** | `352 + 352 + 320 = 1,024` unique `(WL_r, BL_c)` bitcells; SPICE SPI simulation of `antifuse_digital_top` proves 1-hot decode, unarmed `FIRE (0x78)` rejection, armed `FIRE` acceptance, and `7.5 kΩ` `RRB` ballast + `PON & RON == 0` interlock. |
-| **1.5 `efuse_otp_array` + `efuse_otp_ctrl` (`64b` / `256b`)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **PASS (`64 / 64`)** | **PASS (`256 / 256`)** | 2-cycle post-reset arming + rising-edge `prog_en` interlock, exact `(row_sel, col_sel) == (addr >> 3, addr & 7)` 1-hot bijection for blow and read, `3×100 µm` `pfet_06v0` column driver, and `chip_top.pnl.v` `[MSB:0]` bus bit-order verified. |
+| **1.5 `efuse_otp_array` + `efuse_otp_ctrl` (`64b` / `256b`)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | **PASS (`64 / 64`)** | **PASS (`256 / 256`)** | 2-cycle post-reset arming + rising-edge `prog_en` interlock, exact `(row_sel, col_sel) == (addr >> 3, addr & 7)` 1-hot bijection (`gf180-efuse-otp` PR `#556` `a5b59fbd`), `3×100 µm` `pfet_06v0` column driver, and `chip_top.pnl.v` `[MSB:0]` bus bit-order verified. |
 | **1.6 `charge_pump_load_macro` (`64`-step HV binary load)** | [`scripts/audit_macro_spice_equivalence.py`](../scripts/audit_macro_spice_equivalence.py) | *N/A (Slot B only)* | **PASS (`64 / 64`)** | Exact $G(c) = c \cdot G_0$ (`G_0 = 2.0833 µS = 1 / 480 kΩ`, `G(0) = 0`, `R(63) = 7.619 kΩ`) across `33` `ppolyf_u_1k_6p0` segments and `24` cascode `nfet_06v0` switches; `chip_top.pnl.v` `pump_load[5:0] -> load_sel[5:0]` verified (`0` bit reversal). |
-| **3.1 High-Current Pulse & Power Path EM / `IR` Audit** | [`scripts/audit_die_erc_kelvin_em.py`](../scripts/audit_die_erc_kelvin_em.py) | **CRITICAL `VPROG` BOTTLENECK** (`275.3 Ω`, `1`-via) | **CRITICAL `VPROG` BOTTLENECK** (`259.3 Ω`, `1`-via) | OpenROAD routed `hv_PAD[*]` / `analog_PAD[*]` with default `0.280 µm` `Metal2..4` + `0.440 µm` `Metal5` and `1`-cut `Via2..4` transitions: `VPROG` (`275.3 Ω` / `259.3 Ω`) clamps `5 V` eFuse blow current to `~10–11.5 mA` (`75×` DC via EM @ `30 mA`). `efuse_otp_array.VSS` PDN return is solid (`6,282` / `648` `Via4` cuts). Internal `VPP` (`49.0 Ω`, `1.13 mA` ballasted) drops only `55 mV`, whereas external unballasted `BLG_I..III` (`1,092–1,342 Ω`) require `≤ 1.2–1.5 mA` SMU current compliance or NDR widening. |
-| **3.2 Top-Level 4-Wire Kelvin Separation & Crosstalk** | [`scripts/audit_die_erc_kelvin_em.py`](../scripts/audit_die_erc_kelvin_em.py) | **PASS (`9 / 9` isolated)** | **PASS (`9 / 9` isolated)** | `0` top-level `F_k <-> S_k` shorts; 1-to-1 independent arrival at North macro LEF pins; short `~90–96 µm` vertical North channel drops; `0.0 µm` parallel coupling within `500 µm`; nearest digital/HV aggressor is **`878.6 µm`** away (`S4` to `BLG_I_MON`). |
-| **3.3 Full-Die `NWELL` / `DNWELL` / `Iso-LVPWELL` Tap Coverage** | [`scripts/audit_die_erc_kelvin_em.py`](../scripts/audit_die_erc_kelvin_em.py) | **PASS (`0` floating)** | **PASS (`0` floating)** | **Slot A:** `7,330 / 7,330` `NWELL ∪ DNWELL` n-tubs + `42 / 42` isolated `LVPWELL` pockets tapped.<br/>**Slot B:** `4,404 / 4,404` `NWELL ∪ DNWELL` n-tubs + `4 / 4` isolated `LVPWELL` pockets tapped. |
+| **3.1 High-Current Pulse & Power Path EM / `IR` Audit (`9/9` HV nets)** | [`scripts/audit_die_erc_kelvin_em.py`](../scripts/audit_die_erc_kelvin_em.py) | **PASS (`0` findings, `0` warnings)** | **PASS (`0` findings, `0` warnings)** | Caught `259–275 Ω` `1`-via `VPROG` & `1,049–1,367 Ω` `BLG_*` signal-width bottlenecks on `r4` -> **Fixed in `librelane/pdn/pdn_cfg.tcl` (`v3`)**: pre-strapped `11.20 µm` `81`-cut `VPROG` (`4.55 Ω` Slot A / `8.94 Ω` Slot B), `1.80 µm` `9`-cut `VPP`/`VDDH_*`/`PUMP_OUT`, and `1.52 µm` `6`-cut `BLG_I..III` (`191–213 Ω`) with `0` Magic/KLayout XOR. |
+| **3.2 Top-Level 4-Wire Kelvin Separation & Crosstalk** | [`scripts/audit_die_erc_kelvin_em.py`](../scripts/audit_die_erc_kelvin_em.py) | **PASS (`9 / 9` isolated)** | **PASS (`9 / 9` isolated)** | `0` top-level `F_k <-> S_k` shorts; 1-to-1 independent arrival at North macro LEF pins; short vertical North channel drops (`1×` Tier-0 width, `0` `OBS` overlap); `0.0 µm` parallel coupling within `500 µm`; nearest aggressor **`879.3 µm`** away (`S4` to `BLG_I_MON`). |
+| **3.3 Full-Die `NWELL` / `DNWELL` / `Iso-LVPWELL` Tap Coverage** | [`scripts/audit_die_erc_kelvin_em.py`](../scripts/audit_die_erc_kelvin_em.py) | **PASS (`0` floating)** | **PASS (`0` floating)** | **Slot A:** `7,268 / 7,268` `NWELL ∪ DNWELL` n-tubs + `42 / 42` isolated `LVPWELL` pockets tapped.<br/>**Slot B:** `4,388 / 4,388` `NWELL ∪ DNWELL` n-tubs + `4 / 4` isolated `LVPWELL` pockets tapped. |
 
 ---
 
@@ -53,7 +53,7 @@ To audit actual silicon, we extracted the complete hierarchical transistor- and 
 4. **Defect 2 — `sw_bank_31` `ADDR = 511` (`CAL-SHORT`) Missing `F1/S1 <-> F2/S2` Star Bridge:**
    - **Location:** `cryo_char_block__sw_bank_31` at macro-local `(1445.00, 380.00) µm`, die **`(1887.40, 3360.48) µm`**.
    - **Mechanism:** `ADDR = 511` (`men15 = 1`) closes `X$5..X$8`, shorting `F1 == S1` (`F1_511|S1_511`, `joined_sw_bank_31_1`) and shorting `F2 == S2` (`F2_511|S2_511`, `joined_sw_bank_31_2`), with **no metal or resistor bridge between `(F1, S1)` and `(F2, S2)`** (unlike `Slot B` `yield_mismatch_char_block`, which bridges `n511_a` and `n511_b` via `Rcal_511_12`, `rm3 W=1u L=2u` = `0.064 Ω`).
-   - **Bench Workaround / Fix:** Forcing current from `F1 -> F2` at `ADDR = 511` on pre-fix `Slot A` sees an open circuit (`R_{F1,F2} = \infty`) and trips SMU compliance; bench firmware on pre-fix silicon must measure pairwise loop resistance `F1 <-> S1` (`4 · R_tg`) and `F2 <-> S2` (`4 · R_tg`) rather than `F1 -> F2`.
+   - **Upstream Closure & Re-Verification (`gf180-cryo-char` PR `#432` `@ f3d0bee0`, Slot A `A.4-r6c`):** Routing all `8` `sw_bank_26` gate enables + `11` MOScap specimen leads and adding the `(F1_511, S1_511) <-> (F2_511, S2_511)` 4-wire Kelvin star bridge in upstream `gf180-cryo-char` closed both defects completely. Re-extracting the full `8,850`-primitive, `2,664`-`sw_tg` hierarchical netlist from the restaged `cryo_char_block.gds` and running `scripts/audit_macro_spice_equivalence.py --strict` verified **`386 / 386` connected active codes, `0` dead codes, `0` floating-gate transmission gates (`0` exposed codes), `cal_short_511_f1_f2_bridged = true`, and `findings = []`** (committed in [`docs/data/silicon_assurance_summary.json`](data/silicon_assurance_summary.json)).
 
 ### 2.2 `rf_char_block` (`Slot A` `v2.1` & `Slot B` `v3`): Metrology Polarity & Bay-Level Oscillator Enable Characterization
 
@@ -94,13 +94,18 @@ Using GF180MCU `5LM` (`11 kÅ` `Metal5`) nominal parasitic parameters (`0.090 Ω
 | **Slot A** | **`PUMP_OUT`** (`east 12`) | `charge_pump_5v_compact.vout` | `0.280` (`M2..M4`), `0.440` (`M5`) | **`1` cut** (`Via2/3/4 @ 1914.9`) | `1,265.6 Ω` | `< 0.10` (monitor only) | `< 0.25×` (@ `0.1 mA`) | `< 0.13 V` | **PASS for Hi-Z Vout sense (`R_trace = 1.27 kΩ`)** |
 | **Slot B** | **`PUMP_OUT`** (`east 12`) | `charge_pump` + `charge_pump_load` | `0.280` (`M2..M4`), `0.440` (`M5`) | **`1` cut** (`Via2/3/4 @ 2023.6`) | `796.0 Ω` | `0.66` (DC @ code `63`) | `1.65×` (@ code `63`) | `0.525 V` | **WARN (codes `0..38` `≤ 0.40 mA` `1.0×` DC EM)** |
 
-#### Engineering Consequences & Remediation
+#### Post-Fix Closure (`librelane/pdn/pdn_cfg.tcl` `v3`) & Final Certified Signoff Metrics (`A.4-r6c` & `B.0-r5`)
 
-1. **Why `VPROG` Cannot Blow eFuses Without NDR Widening:** Because OpenROAD routed `hv_PAD[4]` (`VPROG`) as a minimum-width signal net (`0.280 µm` `Metal2..4`, `0.440 µm` `Metal5`, `1`-cut vias), `R_VPROG ≈ 259–275 Ω` sits in series with the unblown `~200 Ω` silicide eFuse link and `efuse_coldrv` (`R_loop ≈ 475–490 Ω`). At `VPROG = 5.0–5.5 V`, Ohm's law caps peak current to **`10.2–11.5 mA`**, below GF180MCU silicide electromigration rupture threshold (`15–30 mA`), while stressing the single `0.26 × 0.26 µm` `Via2`/`Via3` cut at `27.5×` DC via EM. (Read-mode comparator sensing draws `< 0.5 mA` and operates normally.)
-2. **PnR Remediation Recipe (NDR Rule):** Assign an OpenROAD Non-Default Rule (`NDR`) to `hv_PAD[*]` (`VPROG`, `VPP`, `PUMP_OUT`, `BLG_I_MON`, `BLG_II`, `BLG_III`, `VDDH_I..III`, `LEG_VDD`, `VSS_ANALOG`) specifying `W ≥ 6–10 µm` on `Metal3..5` with multi-cut via arrays (`≥ 16–36` cuts per transition), reducing `R_VPROG` below `8 Ω` (`< 0.25 V` drop at `30 mA`, `< 0.85 mA/via`).
-3. **Bench Operating Limits on Current Silicon:**
-   - Use `antifuse_macro`'s internal `7.5 kΩ`-ballasted `program_leg` (`VPP <= 8.5 V`, `I <= 1.13 mA` for `10 µs`) or enforce **`<= 1.0–1.2 mA` hardware current compliance** on external SMUs attached to `BLG_I_MON`, `BLG_II`, or `BLG_III` (accounting for the `1.05–1.37 kΩ` trace resistance when de-embedding post-rupture $R_{\text{on}}$).
-   - On `Slot B`, `charge_pump_5v_compact_macro` and `charge_pump_load_macro` connect locally in the core before branching to `east 12` (`PUMP_OUT`); external DMM voltage sensing on `PUMP_OUT` is high-impedance (`0` `IR` error), while external current sinking through `east 12` should stay `<= 0.40 mA` DC.
+Rather than relying on OpenROAD `NONDEFAULTRULE` (`TritonRoute` `FlexPA` still emits `0.280 µm` `TAPER` pin-access stubs and disables NDRs via `GRT-0273` under `GRT_ADJUSTMENT = 0.3`), `librelane/pdn/pdn_cfg.tcl` (`v3`) deterministically pre-straps all **9** `hv_PAD[0..8]` nets immediately after `pdngen` as OpenDB-obstacle-verified `SPECIAL` + `DoNotTouch` `dbSWire` trunks with `10 nm`-snapped (`20 DBU`) **1-cut TechLEF via grids** (`0` custom `+ RECT` `DEF VIAS` -> **`0` Magic-vs-KLayout XOR**, **`0` DRC**, **`0` Magic Illegal Overlaps**), while keeping Tier-0 `analog_PAD[*]` (`F1..F4, S1..S4, GUARD`) at `1×` default width. Re-running `scripts/audit_die_erc_kelvin_em.py --strict` on the final certified `Slot A` (`1561ab983c51...`) and `Slot B` (`fdc5c2fc2627...`) `chip_top.gds` files passed with **`0` findings and `0` warnings across all `74` pads**:
+
+| Net (`hv_PAD`) | Target Current | Final Slot A (`A.4-r6c`) $R_{\text{trace}}$ / `IR` (Budget) | Final Slot B (`B.0-r5`) $R_{\text{trace}}$ / `IR` (Budget) | Min Metal Width | Min Via Cluster Cuts | Final Verdict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`VPROG`** (`hv_PAD[4]`) | `30.0 mA` | **`4.55 Ω` / `0.136 V`** (`0.50 V`) | **`8.94 Ω` / `0.268 V`** (`0.50 V`) | **`11.20 µm`** (`M2..M5`) | **`81` cuts** (`9×9` `@ 1.00 µm`) | **PASS (`0` findings, `0` warnings)** |
+| **`efuse.VSS`** (`PDN`) | `30.0 mA` | `< 0.1 Ω` / `< 0.003 V` | `< 0.1 Ω` / `< 0.003 V` | Core PDN mesh | **`6,282` / `648` `Via4` cuts** | **PASS** |
+| **`VPP`** (`hv_PAD[0]`) | `1.13 mA` | **`25.63 Ω` / `0.029 V`** (`0.50 V`) | **`25.63 Ω` / `0.029 V`** (`0.50 V`) | **`1.80 µm`** (`M2..M5`) | **`9` cuts** (`3×3` `@ 0.60 µm`) | **PASS (`0` findings, `0` warnings)** |
+| **`VDDH_I..III`** (`hv_PAD[1..3]`) | `1.13 mA` | **`34.38 .. 51.88 Ω` / `0.039 .. 0.059 V`** (`0.50 V`) | **`34.38 .. 51.88 Ω` / `0.039 .. 0.059 V`** (`0.50 V`) | **`1.80 µm`** (`M2..M5`) | **`9` cuts** (`3×3` `@ 0.60 µm`) | **PASS (`0` findings, `0` warnings)** |
+| **`PUMP_OUT`** (`hv_PAD[5]`) | `0.66 mA` | **`172.95 Ω` / `0.114 V`** (`0.25 V`) | **`134.03 Ω` / `0.088 V`** (`0.25 V`) | **`1.80 µm`** (`M2..M5`) | **`9` cuts** (`3×3` `@ 0.60 µm`) | **PASS (`0` findings, `0` warnings)** |
+| **`BLG_I_MON / II / III`** (`hv_PAD[6..8]`) | `1.13 mA` | **`213.41 / 202.34 / 191.28 Ω` / `0.216 .. 0.241 V`** (`0.50 V`) | **`213.41 / 202.34 / 191.28 Ω` / `0.216 .. 0.241 V`** (`0.50 V`) | **`1.52 µm`** (`M2..M5`) | **`6` cuts** (`2×3` `@ 0.56×0.54 µm`) | **PASS (`0` findings, `0` warnings)** |
 
 ---
 
@@ -108,13 +113,13 @@ Using GF180MCU `5LM` (`11 kÅ` `Metal5`) nominal parasitic parameters (`0.090 Ω
 
 Both `Slot A` (`cryo_char_block`) and `Slot B` (`yield_mismatch_char_block`) place their guarded 4-wire Kelvin characterization macro flush against the North edge of `CORE_AREA` (`y = 4680.0 µm`), directly beneath North guarded pads `1..8, 10` (`S1, F1, F2, S2, F3, S3, F4, S4, GUARD` at `y = 4746.0 µm`):
 
-| Metric | Slot A (`Release A.4 r4`) | Slot B (`Release B.0 r4`) | Requirement |
+| Metric | Slot A (`Release A.4 r6c`) | Slot B (`Release B.0 r5`) | Requirement |
 | :--- | :---: | :---: | :---: |
 | **Distinct Top-Level Guarded BEOL Clusters** | **`9 / 9`** (`0` `F_k <-> S_k` shorts) | **`9 / 9`** (`0` `F_k <-> S_k` shorts) | `9 / 9` isolated |
 | **1-to-1 Macro LEF Boundary Pin Arrival** | `F1..F4, S1..S4, GUARD` -> `cryo_char_block` (`9 / 9`) | `F1..F4, S1..S4, GUARD` -> `yield_mismatch_char_block` (`9 / 9`) | Exact 1-to-1 |
-| **`S1..S4` Top-Level Trunk Length (`M2 / M3 / M4`)** | `68.5–69.5 µm` `M2`, `14.9–21.1 µm` `M3`, `6.4 µm` `M4` | `68.5–69.5 µm` `M2`, `14.9–21.1 µm` `M3`, `6.4 µm` `M4` | Minimal North drop |
+| **`S1..S4` Top-Level Trunk Length (`M2 / M3 / M4`)** | `24.5–79.3 µm` `M2`, `1.8–21.4 µm` `M3`, `3.2–62.0 µm` `M4` | `24.5–79.3 µm` `M2`, `1.8–21.4 µm` `M3`, `3.2–62.0 µm` `M4` | Minimal North drop |
 | **Parallel Run Within `5 µm` / `10 µm` of Any Aggressor** | **`0.000 µm`** | **`0.000 µm`** | `<= 5.0 µm` |
-| **Minimum Distance from `S1..S4` to Nearest Aggressor** | **`878.6 µm`** (`S4` to `BLG_I_MON`; `> 2,010 µm` to `PUMP_OUT`/`VPROG`/`CLK`/`SPI_*`) | **`878.6 µm`** (`S4` to `BLG_I_MON`; `> 1,514 µm` to `PUMP_OUT`/`VPROG`/`CLK`/`SPI_*`) | `>= 2.0 µm` |
+| **Minimum Distance from `S1..S4` to Nearest Aggressor** | **`879.3 µm`** (`S4` to `BLG_I_MON`) | **`879.3 µm`** (`S4` to `BLG_I_MON`) | `>= 2.0 µm` |
 
 ---
 
@@ -122,11 +127,11 @@ Both `Slot A` (`cryo_char_block`) and `Slot B` (`yield_mismatch_char_block`) pla
 
 Hierarchical `DeepShapeStore` boolean interaction checks across `DNWELL (12/0)`, `Nwell (21/0)`, `LVPWELL (204/0)`, `COMP (22/0)`, `Pplus (31/0)`, `Nplus (32/0)`, and `Contact (33/0)` confirm **`100%` active well-tap coverage** across both dies:
 
-| Well-Tap Metric | Slot A (`Release A.4 r4`) | Slot B (`Release B.0 r4`) |
+| Well-Tap Metric | Slot A (`Release A.4 r6c`) | Slot B (`Release B.0 r5`) |
 | :--- | :---: | :---: |
 | `NWELL (21/0)` Merged Polygons | `5,815` | `3,544` |
 | `DNWELL (12/0)` Merged Polygons | `43` | `5` |
-| Combined `NWELL ∪ DNWELL` N-Tubs | `7,330` | `4,404` |
+| Combined `NWELL ∪ DNWELL` N-Tubs | `7,268` | `4,388` |
 | **Untapped / Floating `NWELL ∪ DNWELL` N-Tubs** | **`0`** | **`0`** |
 | Isolated `LVPWELL (204/0)` Pockets Inside `DNWELL` | `42` | `4` |
 | **Untapped / Floating Isolated `LVPWELL` Pockets** | **`0`** | **`0`** |

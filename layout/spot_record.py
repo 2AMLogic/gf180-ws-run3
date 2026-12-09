@@ -268,9 +268,41 @@ def _precheck_fields(out: Path, staged: dict, result: dict, bundle: Path, args) 
     return fields
 
 
+def _lvs_fields(out: Path, staged: dict, result: dict, bundle: Path, args) -> dict:
+    """The Stage-2 whole-die physical & Foundry KLayout LVS record beyond the shared header."""
+    summary = spot.load_json(out / "lvs_summary.json")
+    physical = spot.load_json(out / "whole_die_physical.json")
+    open_ctrl = spot.load_json(out / "lvs_open_control_summary.json")
+    tools = spot.load_json(out / "tools.json")
+    runset = spot.load_json(out / "runset_manifest.json")
+    if summary is None or physical is None:
+        return {"status": "error"}
+    lvs_ok = summary.get("matched") is True
+    phys_ok = physical.get("passed") is True
+    neg_ok = open_ctrl is None or open_ctrl.get("fault_detected") is True
+    passed = bool(result["ok"] and lvs_ok and phys_ok and neg_ok)
+    fields: dict = {
+        "status": "pass" if passed else "fail",
+        "input": staged.get("input"),
+        "tools": tools,
+        "whole_die_physical_passed": phys_ok,
+        "lvs_summary": summary,
+    }
+    if open_ctrl is not None:
+        fields["open_control"] = open_ctrl
+    if runset is not None:
+        fields["runset"] = {
+            k: runset.get(k)
+            for k in ("pdk_variant_dir", "pdk_sources", "patched_files")
+            if k in runset
+        }
+    return fields
+
+
 _FIELDS = {
     "build": _build_fields,
     "precheck": _precheck_fields,
+    "lvs": _lvs_fields,
 }
 
 
@@ -284,18 +316,21 @@ def _die_from_build(record: dict) -> None:
         )
     previous = spot.load_json(DIE, {}) or {}
     same = previous.get("gds", {}).get("sha256") == record["gds"]["sha256"]
+    die_doc = {
+        "schema": "gf180-ws-run3.layout.die/1",
+        "gds": record["gds"],
+        "artifact": {
+            "manifest": "layout/artifacts.json",
+            "name": record["artifact"]["name"],
+        },
+        "build_record": record["record_id"],
+        "precheck_record": previous.get("precheck_record") if same else None,
+    }
+    if same and previous.get("lvs_record"):
+        die_doc["lvs_record"] = previous["lvs_record"]
     DIE.write_text(
         json.dumps(
-            {
-                "schema": "gf180-ws-run3.layout.die/1",
-                "gds": record["gds"],
-                "artifact": {
-                    "manifest": "layout/artifacts.json",
-                    "name": record["artifact"]["name"],
-                },
-                "build_record": record["record_id"],
-                "precheck_record": previous.get("precheck_record") if same else None,
-            },
+            die_doc,
             indent=2,
         )
         + "\n"
@@ -362,9 +397,26 @@ def _die_prechecked_by(record: dict) -> None:
     spot.say(f"layout/die.json names precheck {record['record_id']}")
 
 
+def _die_lvs_by(record: dict) -> None:
+    """``--is-die`` on ``lvs``: ``die.json`` names this record as the die's Foundry LVS."""
+    if record["status"] != "pass":
+        return
+    die = spot.load_json(DIE)
+    if not die:
+        raise spot.DriverError("there is no layout/die.json to point at this record")
+    if die["gds"]["sha256"] != (record.get("input") or {}).get("sha256"):
+        raise spot.DriverError(
+            "the die in layout/die.json is not the GDS this record verified in LVS"
+        )
+    die["lvs_record"] = record["record_id"]
+    DIE.write_text(json.dumps(die, indent=2) + "\n")
+    spot.say(f"layout/die.json names lvs {record['record_id']}")
+
+
 _POINT_DIE = {
     "build": _die_from_build,
     "precheck": _die_prechecked_by,
+    "lvs": _die_lvs_by,
 }
 
 RECORD_ID_RE = re.compile(r"\d{8}-\d{6}-[0-9a-f]{7}-[a-z0-9][a-z0-9-]*\Z")

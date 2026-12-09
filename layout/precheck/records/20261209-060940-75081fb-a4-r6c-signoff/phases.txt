@@ -1,0 +1,6 @@
+2026-12-09T03:14:38Z 1796786078 install nix 2.28.4
+2026-12-09T03:14:53Z 1796786093 fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)
+2026-12-09T03:16:15Z 1796786175 check the PDK revision
+2026-12-09T03:16:15Z 1796786175 record the toolchain
+2026-12-09T03:16:18Z 1796786178 precheck a4-r6c-signoff.gds id=FFFFFFFF threads=4 workers=4 cob=1
+2026-12-09T04:39:52Z 1796791192 done: precheck exit 0

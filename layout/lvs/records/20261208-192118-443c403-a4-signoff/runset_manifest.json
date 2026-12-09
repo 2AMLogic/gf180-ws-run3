@@ -1,0 +1,55 @@
+{
+  "abstract_cells_json": "/var/tmp/eda-job-ws3-lvs-a4-signoff-32t-s00/src/lvs/work/lvs_runset/abstract_cells.json",
+  "abstract_macro_count": 1,
+  "apply_open_pdks_fixes": true,
+  "gf180mcu_lvs_sha256": "abf68f9586a382d6ee668347a3bf62b82f05bad7efb523abc386800e31b78b64",
+  "patches_applied": [
+    {
+      "file": "rule_decks/general_connections.lvs",
+      "fix": "connect_top_metal_con_to_metal_con",
+      "patched_sha256": "bcf91e62564d1448e7abb99a3e4e0d4af51f5c701eb773a47239b450d0053ffa",
+      "reason": "Connect top_metal_con (tm11k terminal) to metal5_con in open_pdks gf180mcu.lvs",
+      "source_sha256": "0b456dd30f262a7a3ef3e891cf98598e71fd2df68ab66a494f9f49f4f0eb3312"
+    },
+    {
+      "file": "rule_decks/general_derivations.lvs",
+      "fix": "scope_fusetop_via_cutout_to_mim_contact_via_only",
+      "patched_sha256": "5fcddd86d7a0b22e21fd3aad2d11425a53afd291f86a0365120b0f026ac8959e",
+      "reason": "Preserve legal Via2/Via3 routing under MIM-B (Metal4/FuseTop) capacitor plates",
+      "source_sha256": "ed9e9b612ffedf6d130e2cf4249784489f6566dfe0c9f705da46c7c1eafc04ce"
+    },
+    {
+      "file": "rule_decks/diode_extraction.lvs",
+      "fix": "scope_diode_dw2ps_ptap_extent_to_well_diode_mk_halo",
+      "patched_sha256": "dae51d444210132493d64cd3139472b6b5d2768a6ff2f5cc1ef036c87745617e",
+      "reason": "Prevent chip/IO-ring outer ptap.extents from merging diode_dw2ps_* into neighboring pads' lvpwell/poly2",
+      "source_sha256": "a8a4fb62bc16f6ab6f114077b4ab958150d237965c993f7c038c7c90f06c4eda"
+    },
+    {
+      "file": "rule_decks/substrate_connections.lvs",
+      "fix": "extract_and_connect_bare_substrate_diode_nd2ps_outside_lvpwell_and_isosub",
+      "patched_sha256": "9e304678671b2ceb5129653abe01def33729a9c88fc198b5e80a0728bd65b2f8",
+      "reason": "Atomically derive, extract, and connect bare-substrate core diode_nd2ps_* outside LVPWELL (204/0) and ISOSUB (23/5)",
+      "source_sha256": "d2888c364268352cf5b22d4aa0bf97d9b419c9515c61f5f6005b0aaf20b63c6f"
+    },
+    {
+      "file": "gf180mcu.lvs",
+      "fix": "enable_multithreaded_deep_extraction",
+      "patched_sha256": "0f837d9997f6f72041ff9a9823358b9b745355c9bfa70069d02783e7070877fa",
+      "reason": "Wire -rd thr=N into KLayout threads(N) (open_pdks run_lvs.py passes $thr, gf180mcu.lvs ignored it)",
+      "source_sha256": "f8c043ce72a16592dd829394b4189c4a05588de8460614e7541476a8b33a74d5"
+    },
+    {
+      "file": "gf180mcu.lvs",
+      "fix": "pre_align_purge_floating_fillers_and_abstract_subcells",
+      "patched_sha256": "abf68f9586a382d6ee668347a3bf62b82f05bad7efb523abc386800e31b78b64",
+      "reason": "Blank pin-only macro abstract subcells and purge 0-device fillers in O(N) before align (including default SIMPLIFY=true runs)",
+      "source_sha256": "f8c043ce72a16592dd829394b4189c4a05588de8460614e7541476a8b33a74d5"
+    }
+  ],
+  "pdk_sources": [
+    "open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74"
+  ],
+  "source_lvs_dir": "/var/tmp/eda-job-ws3-lvs-a4-signoff-32t-s00/src/layout/vendor/precheck/gf180mcu/ciel/gf180mcu/versions/90e033ba34bd5ee3091c8ea0d61c04c5f038fd74/gf180mcuD/libs.tech/klayout/tech/lvs",
+  "staged_lvs_deck": "/var/tmp/eda-job-ws3-lvs-a4-signoff-32t-s00/src/lvs/work/lvs_runset/gf180mcu.lvs"
+}

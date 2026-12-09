@@ -11,11 +11,11 @@
   "slots": {
     "slot_a": {
       "slot": "slot_a",
-      "pnl_sha256": "7b5328a91c657539981e6772ce503a1be8b1000d8bb03f39d7ec7ee92a1ee703",
+      "pnl_sha256": "49e21a9e3ceaac59db4d5337cab717abbee08a76d53c15df955e874bb7555d9e",
       "inventory": {
-        "raw_pnl_cell_count": 98003,
-        "physical_filler_decap_count": 62434,
-        "active_sim_cell_count": 35569,
+        "raw_pnl_cell_count": 98829,
+        "physical_filler_decap_count": 63089,
+        "active_sim_cell_count": 35740,
         "core_dff_count": 1956,
         "total_bondpads": 74,
         "pad_breakdown": {
@@ -50,10 +50,10 @@
         "min_ff_n40C_5v50": {
           "opensta_hold_worst_slack_ns": 0.09,
           "opensta_setup_worst_slack_ns": 13.99,
-          "sdf_annotated_cell_count": 19724,
-          "sdf_generation_sec": 5.49,
-          "compile_sec": 6.11,
-          "sim_sec": 268.2,
+          "sdf_annotated_cell_count": 19893,
+          "sdf_generation_sec": 3.28,
+          "compile_sec": 4.2,
+          "sim_sec": 49.76,
           "uninit_ff_x_confirmed": true,
           "pre_first_clk_async_safe": true,
           "all_74_pad_tieoffs_ok": true,
@@ -67,11 +67,11 @@
           "witness_w_hex": "0x57",
           "ro_out_toggle_edges": 10,
           "adc_r2_conversion_count": 8,
-          "freq_counter_62p5mhz_100clk_edges": 250,
+          "freq_counter_62p5mhz_100clk_edges": 249,
           "total_error_count": 0,
           "trng_nist_sha256": {
             "status_pre_pop_hex": "0xC7",
-            "conditioned_128b_hex": "0d9243e35d2f5de84b400e20d1fc04b0",
+            "conditioned_128b_hex": "1bae13be4fdd475ff52f6e664d2af6e1",
             "fips_180_4_sha256_bit_exact": true
           },
           "pass": true
@@ -79,10 +79,10 @@
         "nom_tt_025C_5v00": {
           "opensta_hold_worst_slack_ns": 0.31,
           "opensta_setup_worst_slack_ns": 13.52,
-          "sdf_annotated_cell_count": 19724,
-          "sdf_generation_sec": 5.72,
-          "compile_sec": 5.97,
-          "sim_sec": 272.1,
+          "sdf_annotated_cell_count": 19893,
+          "sdf_generation_sec": 3.33,
+          "compile_sec": 4.18,
+          "sim_sec": 49.48,
           "uninit_ff_x_confirmed": true,
           "pre_first_clk_async_safe": true,
           "all_74_pad_tieoffs_ok": true,
@@ -100,18 +100,18 @@
           "total_error_count": 0,
           "trng_nist_sha256": {
             "status_pre_pop_hex": "0xC7",
-            "conditioned_128b_hex": "ee87c463427e6e1b00c1ce898960c9c2",
+            "conditioned_128b_hex": "b34ee000de3b1642f5ee3063e21188da",
             "fips_180_4_sha256_bit_exact": true
           },
           "pass": true
         },
         "max_ss_125C_4v50": {
           "opensta_hold_worst_slack_ns": 0.83,
-          "opensta_setup_worst_slack_ns": 9.91,
-          "sdf_annotated_cell_count": 19724,
-          "sdf_generation_sec": 5.74,
-          "compile_sec": 6.01,
-          "sim_sec": 276.18,
+          "opensta_setup_worst_slack_ns": 8.52,
+          "sdf_annotated_cell_count": 19893,
+          "sdf_generation_sec": 3.02,
+          "compile_sec": 4.12,
+          "sim_sec": 50.13,
           "uninit_ff_x_confirmed": true,
           "pre_first_clk_async_safe": true,
           "all_74_pad_tieoffs_ok": true,
@@ -129,7 +129,7 @@
           "total_error_count": 0,
           "trng_nist_sha256": {
             "status_pre_pop_hex": "0xC7",
-            "conditioned_128b_hex": "b55b43bd299889d018c21a65be64d2c7",
+            "conditioned_128b_hex": "c327392d418271999c70b4a887f14bd8",
             "fips_180_4_sha256_bit_exact": true
           },
           "pass": true
@@ -139,11 +139,11 @@
     },
     "slot_b": {
       "slot": "slot_b",
-      "pnl_sha256": "110a5b5bfa842cdb18d29e819ce3e87a529b63a565b09e0b490a2a2bc7564b8b",
+      "pnl_sha256": "a98a66967dbba25c8906e9501e99eb8635c4604754f36627c859f52c57c87497",
       "inventory": {
-        "raw_pnl_cell_count": 58973,
-        "physical_filler_decap_count": 40789,
-        "active_sim_cell_count": 18184,
+        "raw_pnl_cell_count": 59061,
+        "physical_filler_decap_count": 40908,
+        "active_sim_cell_count": 18153,
         "core_dff_count": 565,
         "total_bondpads": 74,
         "pad_breakdown": {
@@ -177,11 +177,11 @@
       "corners": {
         "min_ff_n40C_5v50": {
           "opensta_hold_worst_slack_ns": 0.2,
-          "opensta_setup_worst_slack_ns": 18.19,
-          "sdf_annotated_cell_count": 6061,
-          "sdf_generation_sec": 7.94,
-          "compile_sec": 17.09,
-          "sim_sec": 89.54,
+          "opensta_setup_worst_slack_ns": 18.28,
+          "sdf_annotated_cell_count": 6029,
+          "sdf_generation_sec": 2.66,
+          "compile_sec": 1.58,
+          "sim_sec": 7.42,
           "uninit_ff_x_confirmed": true,
           "pre_first_clk_async_safe": true,
           "all_74_pad_tieoffs_ok": true,
@@ -207,11 +207,11 @@
         },
         "nom_tt_025C_5v00": {
           "opensta_hold_worst_slack_ns": 0.48,
-          "opensta_setup_worst_slack_ns": 17.32,
-          "sdf_annotated_cell_count": 6061,
-          "sdf_generation_sec": 8.38,
-          "compile_sec": 17.52,
-          "sim_sec": 90.14,
+          "opensta_setup_worst_slack_ns": 17.48,
+          "sdf_annotated_cell_count": 6029,
+          "sdf_generation_sec": 2.66,
+          "compile_sec": 1.58,
+          "sim_sec": 7.41,
           "uninit_ff_x_confirmed": true,
           "pre_first_clk_async_safe": true,
           "all_74_pad_tieoffs_ok": true,
@@ -237,11 +237,11 @@
         },
         "max_ss_125C_4v50": {
           "opensta_hold_worst_slack_ns": 1.13,
-          "opensta_setup_worst_slack_ns": 15.31,
-          "sdf_annotated_cell_count": 6061,
-          "sdf_generation_sec": 8.43,
-          "compile_sec": 16.94,
-          "sim_sec": 82.94,
+          "opensta_setup_worst_slack_ns": 15.62,
+          "sdf_annotated_cell_count": 6029,
+          "sdf_generation_sec": 2.61,
+          "compile_sec": 1.61,
+          "sim_sec": 7.33,
           "uninit_ff_x_confirmed": true,
           "pre_first_clk_async_safe": true,
           "all_74_pad_tieoffs_ok": true,

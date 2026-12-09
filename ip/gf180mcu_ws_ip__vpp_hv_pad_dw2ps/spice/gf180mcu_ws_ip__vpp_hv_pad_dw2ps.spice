@@ -1,0 +1,7 @@
+* SPDX-License-Identifier: Apache-2.0
+* High-voltage bond pad for VPP with continuous IO-ring rails and one
+* deep n-well / p-substrate negative-polarity diode (diode_dw2ps_06v0,
+* 32 x 32 um: AREA=1024e-12 m^2, PJ=128e-6 m). No positive-strike ESD claim.
+.SUBCKT gf180mcu_ws_ip__vpp_hv_pad_dw2ps PAD DVDD DVSS VDD VSS
+D0 VSS PAD diode_dw2ps_06v0 m=1.0 AREA=1024e-12 PJ=128e-6
+.ENDS

@@ -527,6 +527,7 @@ module tb_chip_top_gls;
     wire pump_en_pin          = dut.\\i_chip_core.i_charge_pump .en;
     wire rf_meas_en_pin       = dut.\\i_chip_core.i_rf_char .meas_en;
     wire miso_pad_oe          = dut.\\bidir[4].pad .OE;
+    wire miso_pad_a           = dut.\\bidir[4].pad .A;
 {slot_specific_wires}
 {trng_capture_block}
 
@@ -543,6 +544,7 @@ module tb_chip_top_gls;
     reg     uninit_x_confirmed = 1'b0;
     reg     pre_clk_async_safe = 1'b0;
     reg     pad_tieoff_ok = 1'b1;
+    reg     miso_pad_oe_prev = 1'b0;
 
     // Continuous 4-state X/Z & dangerous-strobe hardware watchdog (samples every 10 ns across all edges!)
     always begin
@@ -556,14 +558,21 @@ module tb_chip_top_gls;
                 x_leak_cnt = x_leak_cnt + 1;
                 $display("ERR_XLEAK_OUT @%0t: RO=%b READY=%b BUSY_AF=%b", $time, bidir_PAD[0], bidir_PAD[1], bidir_PAD[10]);
             end
-            // SPI_MISO (bidir[4]): when OE===1, must be 0 or 1; OE itself must NEVER be X or Z!
+            // SPI_MISO (bidir[4]): OE must NEVER be X/Z; when OE===1, core-side A must NEVER
+            // be X/Z, external PAD must NEVER be X, and once the bi_24t OE->PAD turn-on specify
+            // arc (<10 ns at max_ss_125C_4v50) has elapsed (miso_pad_oe_prev===1), PAD must not be Z!
             if (miso_pad_oe === 1'bx || miso_pad_oe === 1'bz) begin
                 x_leak_cnt = x_leak_cnt + 1;
                 $display("ERR_XLEAK_MISO_OE @%0t: oe=%b", $time, miso_pad_oe);
-            end else if (miso_pad_oe === 1'b1 && (bidir_PAD[4] === 1'bx || bidir_PAD[4] === 1'bz)) begin
-                x_leak_cnt = x_leak_cnt + 1;
-                $display("ERR_XLEAK_MISO_DATA @%0t: miso=%b", $time, bidir_PAD[4]);
+            end else if (miso_pad_oe === 1'b1) begin
+                if (miso_pad_a === 1'bx || miso_pad_a === 1'bz || bidir_PAD[4] === 1'bx ||
+                    (miso_pad_oe_prev === 1'b1 && bidir_PAD[4] === 1'bz)) begin
+                    x_leak_cnt = x_leak_cnt + 1;
+                    $display("ERR_XLEAK_MISO_DATA @%0t: miso=%b a=%b oe_prev=%b",
+                             $time, bidir_PAD[4], miso_pad_a, miso_pad_oe_prev);
+                end
             end
+            miso_pad_oe_prev = (miso_pad_oe === 1'b1);
             // Dangerous internal macro strobes must NEVER be X or Z!
             if (ef_ctrl_prog_en === 1'bx || ef_ctrl_prog_en === 1'bz ||
                 ef_array_prog_strobe === 1'bx || ef_array_prog_strobe === 1'bz ||

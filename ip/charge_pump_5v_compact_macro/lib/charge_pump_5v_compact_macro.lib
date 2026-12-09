@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+library (charge_pump_5v_compact_macro) {
+  delay_model : table_lookup ;
+  time_unit : 1ns ;
+  voltage_unit : 1V ;
+  current_unit : 1mA ;
+  capacitive_load_unit (1, pf) ;
+  pulling_resistance_unit : 1ohm ;
+  leakage_power_unit : 1uW ;
+  input_threshold_pct_fall : 50.0 ;
+  input_threshold_pct_rise : 50.0 ;
+  output_threshold_pct_fall : 50.0 ;
+  output_threshold_pct_rise : 50.0 ;
+  slew_lower_threshold_pct_fall : 30.0 ;
+  slew_lower_threshold_pct_rise : 30.0 ;
+  slew_upper_threshold_pct_fall : 70.0 ;
+  slew_upper_threshold_pct_rise : 70.0 ;
+  nom_process : 1.0 ;
+  nom_temperature : 25.0 ;
+  nom_voltage : 5.0 ;
+  voltage_map (vdd, 5.0) ;
+  voltage_map (vss, 0.0) ;
+
+  cell (charge_pump_5v_compact_macro) {
+    area : 546211.552 ;
+    dont_touch : true ;
+    dont_use : true ;
+    pg_pin (vdd) {
+      pg_type : primary_power ;
+      voltage_name : "vdd" ;
+    }
+    pg_pin (vss) {
+      pg_type : primary_ground ;
+      voltage_name : "vss" ;
+    }
+    pin (en) {
+      direction : input ;
+      capacitance : 0.020 ;
+    }
+    pin (vout) {
+      direction : inout ;
+      capacitance : 0.020 ;
+    }
+    pin (pgood) {
+      direction : output ;
+    }
+  }
+}

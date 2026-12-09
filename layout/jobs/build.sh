@@ -31,7 +31,17 @@ make_vars=(SLOT="$slot" SCL="$scl" PAD="$pad" SRAM="$sram")
 ws_bootstrap . "${make_vars[@]}"
 
 ws_phase "make $target ${make_vars[*]}"
-ws_nix_develop . make "$target" "${make_vars[@]}" >>"$out/console.log" 2>&1
+if ! ws_nix_develop . make "$target" "${make_vars[@]}" >>"$out/console.log" 2>&1; then
+	run_dir="$(find librelane/runs -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
+	if [ -n "$run_dir" ]; then
+		cp "$run_dir"/*-netgen-lvs/reports/lvs.netgen.* "$out/" 2>/dev/null || true
+		cp "$run_dir"/*-magic-spiceextraction/magic-spiceextraction.log "$out/" 2>/dev/null || true
+		cp "$run_dir"/*-openroad-globalrouting/openroad-globalrouting.log "$out/" 2>/dev/null || true
+		cp "$run_dir"/final/pnl/*.pnl.v "$out/" 2>/dev/null || true
+		cp "$run_dir"/final/gds/*.gds "$out/" 2>/dev/null || true
+	fi
+	exit 2
+fi
 gds=final/gds/chip_top.gds
 if [ ! -s "$gds" ]; then
 	ws_log "FATAL: make $target succeeded without producing $gds"
@@ -41,6 +51,9 @@ cp "$gds" "$out/chip_top.gds"
 run_dir="$(find librelane/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
 if [ -f "$run_dir/final/metrics.json" ]; then
 	cp "$run_dir/final/metrics.json" "$out/metrics.json"
+fi
+if compgen -G "$run_dir/final/pnl/*.pnl.v" >/dev/null; then
+	cp "$run_dir"/final/pnl/*.pnl.v "$out/"
 fi
 png="$(find final "$run_dir" -type f -name '*.png' 2>/dev/null | sort | tail -n 1 || true)"
 if [ -n "$png" ] && [ -s "$png" ]; then

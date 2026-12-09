@@ -32,7 +32,7 @@ hdl_toplevel = "chip_top_tb_wrap"
 CLK_PERIOD_NS = 40   # 25 MHz die clock
 SCLK_CYCLES = 8      # SPI_SCLK = CLK / 8 (3.125 MHz)
 
-# South digital pad indices in `bidir_PAD[24:0]`
+# South/North digital pad indices in `bidir_PAD[14:0]`
 PAD_RO_OUT = 0
 PAD_READY = 1
 PAD_SPI_SCLK = 2
@@ -42,6 +42,8 @@ PAD_CS_N_AF = 5
 PAD_CS_N_EF = 6
 PAD_CS_N_AUX = 7
 PAD_CS_N_SEL = 8
+PAD_CS_N_RF = 9
+PAD_BUSY_AF = 10
 
 HOST_SPI_OE_MASK = (
     (1 << PAD_SPI_SCLK)
@@ -50,12 +52,14 @@ HOST_SPI_OE_MASK = (
     | (1 << PAD_CS_N_EF)
     | (1 << PAD_CS_N_AUX)
     | (1 << PAD_CS_N_SEL)
+    | (1 << PAD_CS_N_RF)
 )
 HOST_IDLE_DRV = (
     (1 << PAD_CS_N_AF)
     | (1 << PAD_CS_N_EF)
     | (1 << PAD_CS_N_AUX)
     | (1 << PAD_CS_N_SEL)
+    | (1 << PAD_CS_N_RF)
 )
 
 
@@ -65,24 +69,42 @@ def pad_bit_char(vec_val, bit_idx: int) -> str:
     return s[len(s) - 1 - bit_idx]
 
 
-async def drive_bus(dut, sclk: int, mosi: int, cs_n_sel: int = 1, cs_n_aux: int = 1):
-    drv = (1 << PAD_CS_N_AF) | (1 << PAD_CS_N_EF)
+async def drive_bus(
+    dut,
+    sclk: int,
+    mosi: int,
+    cs_n_sel: int = 1,
+    cs_n_aux: int = 1,
+    cs_n_ef: int = 1,
+    cs_n_af: int = 1,
+    cs_n_rf: int = 1,
+):
+    drv = 0
     if sclk:
         drv |= 1 << PAD_SPI_SCLK
     if mosi:
         drv |= 1 << PAD_SPI_MOSI
+    if cs_n_af:
+        drv |= 1 << PAD_CS_N_AF
+    if cs_n_ef:
+        drv |= 1 << PAD_CS_N_EF
     if cs_n_aux:
         drv |= 1 << PAD_CS_N_AUX
     if cs_n_sel:
         drv |= 1 << PAD_CS_N_SEL
+    if cs_n_rf:
+        drv |= 1 << PAD_CS_N_RF
     dut.bidir_PAD_drv.value = drv
 
 
 async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0) -> int:
     """Execute one 16-bit SPI Mode-0 frame `{RW, addr[6:0], data[7:0]}` through pads."""
-    assert target in ("sel", "aux")
+    assert target in ("sel", "aux", "ef", "af", "rf")
     cs_sel = 0 if target == "sel" else 1
     cs_aux = 0 if target == "aux" else 1
+    cs_ef = 0 if target == "ef" else 1
+    cs_af = 0 if target == "af" else 1
+    cs_rf = 0 if target == "rf" else 1
 
     cmd = ((1 if rw_write else 0) << 7) | (addr & 0x7F)
     tx_word = (cmd << 8) | (data & 0xFF)
@@ -92,7 +114,7 @@ async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0
     await RisingEdge(dut.clk_PAD)
     await Timer(15, "ns")
     first_mosi = (tx_word >> 15) & 1
-    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+    await drive_bus(dut, sclk=0, mosi=first_mosi, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
     await ClockCycles(dut.clk_PAD, 4)
     await Timer(15, "ns")
 
@@ -103,20 +125,20 @@ async def spi_xfer(dut, *, target: str, rw_write: bool, addr: int, data: int = 0
     rx_bits: list[int] = []
     for bit_pos in range(15, -1, -1):
         mosi_bit = (tx_word >> bit_pos) & 1
-        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+        await drive_bus(dut, sclk=0, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
         await Timer(half_ns, "ns")
 
         # Rising edge: sample MISO, slave samples MOSI
-        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+        await drive_bus(dut, sclk=1, mosi=mosi_bit, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
         miso_sample = pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO)
         assert miso_sample in ("0", "1"), f"MISO not driven on SCLK rise {15 - bit_pos}: {miso_sample!r}"
         rx_bits.append(int(miso_sample))
         await Timer(half_ns, "ns")
 
     # Return SCLK low while holding CS_N low for >= 3 CLK cycles, then release CS_N
-    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=cs_sel, cs_n_aux=cs_aux, cs_n_ef=cs_ef, cs_n_af=cs_af, cs_n_rf=cs_rf)
     await ClockCycles(dut.clk_PAD, 4)
-    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1)
+    await drive_bus(dut, sclk=0, mosi=0, cs_n_sel=1, cs_n_aux=1, cs_n_ef=1, cs_n_af=1, cs_n_rf=1)
     await ClockCycles(dut.clk_PAD, 4)
 
     rx_byte = 0
@@ -147,18 +169,18 @@ async def test_release_a0_padring_and_digital_spine(dut):
     await start_up(dut)
 
     # 1. With host completely off the bus (`bidir_PAD_oe = 0`), verify on-die pad pulls & outputs:
-    #    - CS_N_AF/EF/AUX/SEL (`bidir[5..8]`) pull high ('1') via internal rnmos PU
+    #    - CS_N_AF/EF/AUX/SEL/RF (`bidir[5..9]`) pull high ('1') via internal rnmos PU
     #    - SPI_MISO (`bidir[4]`) is pure high-Z ('z') when all chip selects are high
-    #    - RO_OUT (`bidir[0]`) and READY (`bidir[1]`) drive '0'
-    #    - Spares (`bidir[9..24]` and `input_PAD[0..11]`) pull low ('0') via internal rnmos PD
+    #    - RO_OUT (`bidir[0]`), READY (`bidir[1]`), BUSY_AF (`bidir[10]`) drive '0'
+    #    - Spares (`bidir[11..14]` and `input_PAD[0..11]`) pull low ('0') via internal rnmos PD
     await Timer(20, "ns")
     mon = dut.bidir_PAD_mon.value
-    assert pad_bit_char(mon, PAD_RO_OUT) == "0"
-    assert pad_bit_char(mon, PAD_READY) == "0"
+    for out_pad in (PAD_RO_OUT, PAD_READY, PAD_BUSY_AF):
+        assert pad_bit_char(mon, out_pad) == "0", f"Expected '0' output on bidir[{out_pad}]"
     assert pad_bit_char(mon, PAD_SPI_MISO) == "z", f"Expected SPI_MISO high-Z at idle, got {pad_bit_char(mon, PAD_SPI_MISO)!r}"
-    for cs_pad in (PAD_CS_N_AF, PAD_CS_N_EF, PAD_CS_N_AUX, PAD_CS_N_SEL):
+    for cs_pad in (PAD_CS_N_AF, PAD_CS_N_EF, PAD_CS_N_AUX, PAD_CS_N_SEL, PAD_CS_N_RF):
         assert pad_bit_char(mon, cs_pad) == "1", f"Expected pull-up on bidir[{cs_pad}]"
-    for spare_pad in range(9, 25):
+    for spare_pad in range(11, 13):
         assert pad_bit_char(mon, spare_pad) == "0", f"Expected pull-down on spare bidir[{spare_pad}]"
 
     # Tie west spare `input_PAD` pins low from the board side (`in_c` behavioral model has `input PAD`)
@@ -189,6 +211,9 @@ async def test_release_a0_padring_and_digital_spine(dut):
     assert (await spi_xfer(dut, target="sel", rw_write=False, addr=0x01)) == 0x1D
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x20)) == 0xA5
     assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x21)) == 0x1D
+    # P2a `cryo_char_block` must assert `READY` (`bidir[1]`) and report `cryo_ready` on `AUX 0x26[0]`
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_READY) == "1", "Expected cryo_char_block READY=='1'"
+    assert ((await spi_xfer(dut, target="aux", rw_write=False, addr=0x26)) & 0x01) == 0x01
 
     # 4. Exercise `cbcm_drive` (`0x10..0x13`) + `freq_counter` (`0x00..0x0A`) self-test loop:
     #    Default `cbcm_drive` reset config is `DIV = 2`, `DEAD = 1` -> `f_phi1 = f_CLK / (2 * 2) = f_CLK / 4`.
@@ -229,6 +254,214 @@ async def test_release_a0_padring_and_digital_spine(dut):
     count2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
     assert 19 <= count2 <= 21, f"Expected ~20 phi1 edges in 200 CLK cycles (DIV=5), got {count2}"
 
+    # 5. Exercise P4 `efuse_otp` (8x8 = 64-bit statistical array) over `CS_N_EF` (`bidir[6]`):
+    #    - Read ID (`0x04` -> `0xE8`), read unblown fuse 57 (`row 7, col 1`, `0x39` -> `0`),
+    #      arm + blow fuse 57, verify fuse 57 reads `1` (and `CS_N_AUX` `0x22` bit [3] mirrors
+    #      `ef_ctrl_dout == 1`), and verify fuse 2 and fuse 0 remain `0`.
+    ef_id = await spi_xfer(dut, target="ef", rw_write=False, addr=0x04)
+    assert ef_id == 0xE8, f"Expected eFuse 8x8 bridge ID 0xE8, got 0x{ef_id:02x}"
+
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=0x39)  # ADDR = 57 (row 7, col 1)
+    assert (await spi_xfer(dut, target="ef", rw_write=False, addr=0x00)) == 0x39
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+    await ClockCycles(dut.clk_PAD, 12)
+    ef_st = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+    assert (ef_st & 0x03) == 0x00, f"Expected unblown fuse 57 BUSY=0, DOUT=0, got 0x{ef_st:02x}"
+
+    # Arm (`0x02 = 0x01`) + keyed `PROG_REQ` (`0x01 = 0xA2`), wait past blow pulse
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x02, data=0x01)
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0xA2)
+    await ClockCycles(dut.clk_PAD, 280)
+    await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+    await ClockCycles(dut.clk_PAD, 12)
+    ef_st_blown = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+    assert (ef_st_blown & 0x03) == 0x01, f"Expected blown fuse 57 BUSY=0, DOUT=1, got 0x{ef_st_blown:02x}"
+
+    obs_stat = await spi_xfer(dut, target="aux", rw_write=False, addr=0x22)
+    assert (obs_stat & 0x08) == 0x08, f"Expected AUX 0x22 bit[3] (ef_ctrl_dout) == 1, got 0x{obs_stat:02x}"
+
+    for unblown_addr in (0x02, 0x00):
+        await spi_xfer(dut, target="ef", rw_write=True, addr=0x00, data=unblown_addr)
+        await spi_xfer(dut, target="ef", rw_write=True, addr=0x01, data=0x01)  # RD_REQ (bit 0)
+        await ClockCycles(dut.clk_PAD, 12)
+        ef_st_zero = await spi_xfer(dut, target="ef", rw_write=False, addr=0x03)
+        assert (ef_st_zero & 0x03) == 0x00, f"Expected unblown fuse {unblown_addr} BUSY=0, DOUT=0, got 0x{ef_st_zero:02x}"
+
+    # 6. Exercise P1a `antifuse_macro` (1,024-cell `array_32x32`) over `CS_N_AF` (`bidir[5]`) + `BUSY_AF` (`bidir[10]`):
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x00, data=5)     # ROW = 5
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x01, data=3)     # COL = 3 (Region-I col 3)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x03, data=24)    # PULSE_WIDTH = 24 CLK cycles
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x00)) == 5
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x01)) == 3
+
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)  # CTRL.READ_STROBE
+    await ClockCycles(dut.clk_PAD, 16)
+    af_st0 = await spi_xfer(dut, target="af", rw_write=False, addr=0x04)
+    assert af_st0 == 0x04, f"Expected antifuse STATUS=0x04 (READ_VALID), got 0x{af_st0:02x}"
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x00
+
+    # Arm (`CTRL = 0x01`) + `FIRE` (`0x78 = 0x01`), observe live `BUSY_AF` pad (`bidir[10]`) high!
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x01)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x78, data=0x01)
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_BUSY_AF) == "1", "Expected BUSY_AF pad high during program pulse"
+    await ClockCycles(dut.clk_PAD, 32)
+    assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_BUSY_AF) == "0", "Expected BUSY_AF pad low after program pulse"
+    af_st1 = await spi_xfer(dut, target="af", rw_write=False, addr=0x04)
+    assert af_st1 == 0x06, f"Expected antifuse STATUS=0x06 (READ_VALID|PROG_DONE, BUSY=0, PERR=0), got 0x{af_st1:02x}"
+
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)  # CTRL.READ_STROBE
+    await ClockCycles(dut.clk_PAD, 16)
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x01
+
+    # Also exercise Region-III (`ROW=29, COL=27`) in the full 32x32 1,024-cell array!
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x00, data=29)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x01, data=27)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)
+    await ClockCycles(dut.clk_PAD, 16)
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x00
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x01)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x78, data=0x01)
+    await ClockCycles(dut.clk_PAD, 32)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)
+    await ClockCycles(dut.clk_PAD, 16)
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x01
+
+    # Verify unblown `(ROW=0, COL=0)` still reads `0`
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x00, data=0)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x01, data=0)
+    await spi_xfer(dut, target="af", rw_write=True, addr=0x02, data=0x04)
+    await ClockCycles(dut.clk_PAD, 16)
+    assert (await spi_xfer(dut, target="af", rw_write=False, addr=0x05)) == 0x00
+
+    # 7. Exercise P3 `charge_pump_5v_compact_macro` over `CS_N_AUX` (`0x40..0x41`) + `PUMP_PGOOD` (`analog_PAD[11]`):
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x40)) == 0x00
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x00
+    assert pad_bit_char(dut.analog_PAD_net.value, 11) == "0", "Expected PUMP_PGOOD pad low while disabled"
+
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x40, data=0x01)  # PUMP_CTRL.EN = 1
+    await ClockCycles(dut.clk_PAD, 16)
+    assert pad_bit_char(dut.analog_PAD_net.value, 11) == "1", "Expected PUMP_PGOOD pad high once settled"
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x40)) == 0x01
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x03
+    obs_cp = await spi_xfer(dut, target="aux", rw_write=False, addr=0x22)
+    assert (obs_cp & 0xC0) == 0xC0, f"Expected AUX 0x22[7:6] == 2'b11 (pump_en, pump_pgood), got 0x{obs_cp:02x}"
+
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x40, data=0x00)  # PUMP_CTRL.EN = 0
+    await ClockCycles(dut.clk_PAD, 6)
+    assert pad_bit_char(dut.analog_PAD_net.value, 11) == "0", "Expected PUMP_PGOOD pad low after disable"
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x41)) == 0x00
+
+    # 8. Exercise P2b `rf_char_block` + `rf_sel_reg` over `CS_N_RF` (`south 13`, `bidir[9]`)
+    #    and count `ro3v3_out` (`IN_SEL=1`, 50 MHz) & `ro6v0_out` (`IN_SEL=2`, 25 MHz) via `freq_counter`:
+    rf_id = await spi_xfer(dut, target="rf", rw_write=False, addr=0x02)
+    assert rf_id == 0x52, f"Expected RF_ID 0x52 ('R'), got 0x{rf_id:02x}"
+
+    await spi_xfer(dut, target="rf", rw_write=True, addr=0x01, data=0x3C)   # DUT_SEL = 0x3C
+    await spi_xfer(dut, target="rf", rw_write=True, addr=0x00, data=0x07)   # MEAS_EN|RO3V3_EN|RO6V0_EN
+    assert (await spi_xfer(dut, target="rf", rw_write=False, addr=0x01)) == 0x3C
+    assert (await spi_xfer(dut, target="rf", rw_write=False, addr=0x00)) == 0x07
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x24)) == 0x07
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x25)) == 0x3C
+
+    # Count `ro3v3_out` (`IN_SEL = 1`, 50 MHz -> ~200 edges over `GATE_LEN = 100` 25 MHz CLK cycles)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x01)  # IN_SEL = 1
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=100)   # GATE_LEN = 100
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    cnt_ro3 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 198 <= cnt_ro3 <= 202, f"Expected ~200 ro3v3_out edges in 100 CLK cycles, got {cnt_ro3}"
+
+    # Count `ro6v0_out` (`IN_SEL = 2`, 25 MHz -> ~100 edges over `GATE_LEN = 100` 25 MHz CLK cycles)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x02)  # IN_SEL = 2
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    cnt_ro6 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 98 <= cnt_ro6 <= 102, f"Expected ~100 ro6v0_out edges in 100 CLK cycles, got {cnt_ro6}"
+
+    # Count `rf_osc_out` (`IN_SEL = 5`): `/4` prescaled (`DUT_SEL = 0x3C`, 15.625 MHz -> ~62 edges in 100 CLK cycles)
+    # and direct (`DUT_SEL = 0x1C`, 62.5 MHz -> ~250 edges in 100 CLK cycles)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x05)  # IN_SEL = 5 (rf_osc_out)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x01)) == 0x01
+    cnt_rf_div4 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 60 <= cnt_rf_div4 <= 65, f"Expected ~62 /4-prescaled rf_osc_out edges, got {cnt_rf_div4}"
+
+    await spi_xfer(dut, target="rf", rw_write=True, addr=0x01, data=0x1C)   # DUT_SEL = 0x1C (DIV4_EN=0)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # START
+    await ClockCycles(dut.clk_PAD, 120)
+    cnt_rf_dir = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert 247 <= cnt_rf_dir <= 253, f"Expected ~250 direct rf_osc_out edges, got {cnt_rf_dir}"
+
+    # 9. Exercise P1b `current_adc_macro` + `current_adc_aux_regs` over `CS_N_AUX` (`0x30..0x34`)
+    #    and verify `f_out -> freq_counter.osc_in[3]` (`IN_SEL = 3`) pulse-to-count agreement:
+    adc_id = await spi_xfer(dut, target="aux", rw_write=False, addr=0x34)
+    assert adc_id == 0xC1, f"Expected current_adc ID 0xC1, got 0x{adc_id:02x}"
+
+    # Arm `freq_counter` on `IN_SEL = 3` (`adc_fout`) with a 200-CLK gate before kicking R2 conversion
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x03)  # IN_SEL = 3 (adc_fout)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=200)   # GATE_LEN = 200
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)  # freq_counter START
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x30, data=0x03)  # ADC CTRL: RANGE=2'b01 (R2), START=1
+    await ClockCycles(dut.clk_PAD, 210)
+
+    adc_stat = await spi_xfer(dut, target="aux", rw_write=False, addr=0x31)
+    assert (adc_stat & 0x07) == 0x01, f"Expected ADC DONE=1, OVF=0, BUSY=0, got STATUS=0x{adc_stat:02x}"
+    adc_cnt_lo = await spi_xfer(dut, target="aux", rw_write=False, addr=0x32)
+    adc_cnt_hi = await spi_xfer(dut, target="aux", rw_write=False, addr=0x33)
+    adc_cnt = adc_cnt_lo | ((adc_cnt_hi & 0x7F) << 8)
+    fc_adc_cnt = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert adc_cnt > 0 and fc_adc_cnt == adc_cnt, (
+        f"Expected freq_counter ch3 ({fc_adc_cnt}) == current_adc count ({adc_cnt})"
+    )
+
+    # 10. Exercise P5 `trng_entropy_macro` + `trng_nist_ctrl` over `CS_N_AUX` (`0x70..0x7F`)
+    #     and count `trng_ring1_osc` (`IN_SEL=6`) & `trng_ring2_osc` (`IN_SEL=7`) via `freq_counter`:
+    trng_id = await spi_xfer(dut, target="aux", rw_write=False, addr=0x7F)
+    assert trng_id == 0x90, f"Expected TRNG_ID 0x90, got 0x{trng_id:02x}"
+    assert (await spi_xfer(dut, target="aux", rw_write=False, addr=0x70)) == 0x31
+
+    # Speed up `TRNG_DIV` to `1` (2 CLK cycles/sample = 12.5 MS/s) for fast full-chip startup + SHA-256 check
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x72, data=0x01)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x73, data=0x00)
+
+    # Count `trng_ring1_osc` (`IN_SEL = 6`) and `trng_ring2_osc` (`IN_SEL = 7`) over 100 CLK cycles
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x06)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x03, data=100)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)
+    await ClockCycles(dut.clk_PAD, 120)
+    cnt_trng_r1 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert cnt_trng_r1 >= 80, f"Expected live trng_ring1_osc edges on freq_counter ch6, got {cnt_trng_r1}"
+
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x02, data=0x07)
+    await spi_xfer(dut, target="aux", rw_write=True, addr=0x00, data=0x01)
+    await ClockCycles(dut.clk_PAD, 120)
+    cnt_trng_r2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x07)
+    assert cnt_trng_r2 >= 50 and cnt_trng_r1 != cnt_trng_r2, (
+        f"Expected distinct live trng_ring2_osc edges on freq_counter ch7, got r1={cnt_trng_r1}, r2={cnt_trng_r2}"
+    )
+
+    # Wait past 1,024-sample startup + 512-sample SHA-256 block + 128 SHA rounds (~3,400 CLK cycles at DIV=1)
+    await ClockCycles(dut.clk_PAD, 3500)
+    trng_st = await spi_xfer(dut, target="aux", rw_write=False, addr=0x71)
+    assert (trng_st & 0x1D) == 0x05, (
+        f"Expected TRNG startup_pass=1, word_valid=1, ht_fail=0, got STATUS=0x{trng_st:02x}"
+    )
+
+    # Pop two consecutive 32-bit conditioned random words via `0x74..0x77` (`reg_re` pops on `0x77`)
+    words_32: list[int] = []
+    for _ in range(2):
+        b0 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x74)
+        b1 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x75)
+        b2 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x76)
+        b3 = await spi_xfer(dut, target="aux", rw_write=False, addr=0x77)
+        words_32.append(b0 | (b1 << 8) | (b2 << 16) | (b3 << 24))
+    assert words_32[0] != 0 and words_32[1] != 0 and words_32[0] != words_32[1], (
+        f"Expected two non-zero distinct 32-bit SHA-256 conditioned words, got {[hex(w) for w in words_32]}"
+    )
+
     # Verify MISO returns to pure high-Z after transactions finish
     assert pad_bit_char(dut.bidir_PAD_mon.value, PAD_SPI_MISO) == "z"
 
@@ -256,8 +489,11 @@ def chip_top_runner():
     sources += [
         Path(pdk_root) / pdk / f"libs.ref/{pad}/verilog/{pad}.v",
         proj_path / "../ip/gf180mcu_ws_ip__bare_hv_pad/vh/gf180mcu_ws_ip__bare_hv_pad.v",
+        proj_path / "../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/vh/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v",
         proj_path / "../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v",
-        proj_path / "../ip/gf180_chip_art__owl_200/vh/gf180_chip_art__owl_200.v",
+        proj_path / "../ip/gf180_chip_art__wafer_space_171/vh/gf180_chip_art__wafer_space_171.v",
+        proj_path / "../ip/gf180_chip_art__corner_swatch/vh/gf180_chip_art__corner_swatch.v",
+        proj_path / "../ip/gf180_chip_art__owl_166/vh/gf180_chip_art__owl_166.v",
         proj_path / "../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v",
         proj_path / "../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v",
         proj_path / "../ip/gf180mcu_ws_ip__shuttle_id/vh/gf180mcu_ws_ip__shuttle_id.v",
@@ -276,6 +512,19 @@ def chip_top_runner():
             proj_path / "../src/spi_reg_bridge.sv",
             proj_path / "../src/freq_counter.sv",
             proj_path / "../src/cbcm_drive.sv",
+            proj_path / "../src/efuse_spi_bridge.sv",
+            proj_path / "../src/rf_sel_reg.sv",
+            proj_path / "../src/current_adc_ctrl.sv",
+            proj_path / "../src/current_adc_aux_regs.sv",
+            proj_path / "../src/trng_nist_ctrl.sv",
+            proj_path / "../ip/efuse_otp_ctrl/vh/efuse_otp_ctrl_behav.v",
+            proj_path / "../ip/efuse_otp_array/vh/efuse_otp_array_behav.v",
+            proj_path / "../ip/antifuse_macro/vh/antifuse_macro_behav.v",
+            proj_path / "../ip/charge_pump_5v_compact_macro/vh/charge_pump_5v_compact_macro_behav.v",
+            proj_path / "../ip/rf_char_block/vh/rf_char_block_behav.v",
+            proj_path / "../ip/cryo_char_block/vh/cryo_char_block_behav.v",
+            proj_path / "../ip/current_adc_macro/vh/current_adc_macro_behav.v",
+            proj_path / "../ip/trng_entropy_macro/vh/trng_entropy_macro_behav.v",
             proj_path / "../src/chip_core.sv",
             proj_path / "../src/chip_top.sv",
         ]

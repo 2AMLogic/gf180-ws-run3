@@ -1,6 +1,6 @@
 # Post-Layout 4-State Gate-Level Timing & Mixed-Signal `ngspice` Signoff
 
-This document records the post-PnR 4-state (`0/1/X/Z`) multi-corner gate-level simulation (GLS) and transistor-level `ngspice` mixed-signal loop verification across **Slot A (`Release A.4`)** and **Slot B (`Release B.0`)** in `gf180-ws-run3` — and documents a pre-tapeout custom-transistor silicon defect (**`RF-CHAR-DIV2-TSPC-001`**) uncovered by transient `ngspice` simulation that passed foundry LVS, DRC, 24-rule antenna checks, 9-corner STA, top-level `cocotb` simulation, and static digital gate-cone checks with zero errors.
+This document records the post-PnR 4-state (`0/1/X/Z`) multi-corner gate-level simulation (GLS) and transistor-level `ngspice` mixed-signal loop verification across the final triple-certified **Slot A (`Release A.4 r6c`, `1561ab983c51...`)** and **Slot B (`Release B.0 r5`, `fdc5c2fc2627...`)** dies in `gf180-ws-run3` — and documents a pre-tapeout custom-transistor silicon defect (**`RF-CHAR-DIV2-TSPC-001`**) uncovered by transient `ngspice` simulation that passed foundry LVS, DRC, 24-rule antenna checks, 9-corner STA, top-level `cocotb` simulation, and static digital gate-cone checks with zero errors, together with its verified upstream physical closure (`gf180-rf-char` PR `#34`, `8394c2bf`, `"asbuilt_defect_free": true`).
 
 ---
 
@@ -16,10 +16,10 @@ Even after formal RTL/gate-cone equivalence ([`docs/formal-verification.md`](for
 
 ```mermaid
 flowchart LR
-    PNL["Post-PnR chip_top.pnl.v<br/>Slot A (96.8k cells) & Slot B (59.0k cells)"] --> STA["OpenROAD / OpenSTA<br/>3-Corner SDF Back-Annotation"]
+    PNL["Post-PnR chip_top.pnl.v<br/>Slot A (98.8k cells) & Slot B (59.1k cells)"] --> STA["OpenROAD / OpenSTA<br/>3-Corner SDF Back-Annotation"]
     STA --> GLS["4-State Icarus GLS (0/1/X/Z)<br/>74 Pads + 5-CS Async SPI + NIST SHA-256"]
     SPICE["Macro Extracted/LVS .spice<br/>rf_char + current_adc + Kelvin TGs"] --> NG["ngspice BSIM3v3 (sm141064)<br/>TT 25C / SS 125C / FF -40C"]
-    NG --> DEF["Pre-Tapeout Catch:<br/>RF-CHAR-DIV2-TSPC-001 (0 Hz -> Fixed)"]
+    NG --> DEF["Pre-Tapeout Catch & Closure:<br/>RF-CHAR-DIV2-TSPC-001 (asbuilt_defect_free: true)"]
 ```
 
 ---
@@ -77,22 +77,22 @@ Each center-tapped `LC` tank biases `tank_p` and `tank_n` around `VDD` (`3.0 V` 
 | **Foundry DRC, 24-Rule Antenna & 9-Corner STA** | **PASS (`0` violations)** | `rf_char_block` is an analog hard macro blackboxed in digital OpenSTA; all geometries and gate-oxide ratios were DRC/antenna legal. |
 | **Static Digital Gate-Cone Formal Audit** | **PASS (`0` mismatches)** | Verified the digital `CS_N_RF` register/mux cone; `rf_div2_stage` is a dynamic transistor-level TSPC circuit outside static CMOS gate extraction. |
 
-### 2.4 Verified Multi-Corner Remedy (`TT 25 °C`, `FF -40 °C`, `SS 125 °C`)
+### 2.4 Verified Upstream Physical Closure (`gf180-rf-char` PR `#34`, `8394c2bf`, `"asbuilt_defect_free": true`)
 
-1. **2-Wire `rf_div2_stage` Fix (Zero Footprint Increase):** Gate `Xmp1`/`Xmn1` with `qn` (`D = ~Q`) and gate `Xmn5` with `s2` (eliminating Branch-3 crowbar contention).
-2. **In-Tile AC-Coupled Self-Biased Prescaler:** Insert a `10 × 10 µm` (`200 fF`) MIM coupling capacitor (`cap_mim_2f0_m4m5_noshield`) between `tank_p` and `buf_in` with a `35 kΩ` `ppolyf_u_1k` self-bias feedback resistor around the first CMOS inverter (`osc_pre`) followed by a `W_p/W_n = 8 µm / 4 µm` regenerative CMOS buffer driving `osc_buf`.
+1. **2-Wire `rf_div2_stage` Fix (Zero Footprint Increase):** Gate `Xmp1`/`Xmn1` with `qn` (`D = ~Q`) and gate `Xmn5` with `s2` (eliminating Branch-3 crowbar contention) directly in `gf180-rf-char` `primitives.py:build_div2_stage_cell`.
+2. **In-Tile AC-Coupled Self-Biased Prescaler:** Insert a `10 × 10 µm` (`200 fF`) MIM coupling capacitor (`cap_mim_2f0_m4m5_noshield`) between `tank_p` and `buf_in` with a `44 × 2 µm` (`22 kΩ`) `ppolyf_u_1k` self-bias feedback resistor around the first CMOS inverter (`osc_buf`) inside every physical `rf_lc_*` tile, restaged into both final dies (`Slot A Release A.4 r6c` & `Slot B Release B.0 r5`). Running `scripts/run_analog_loop_spice_audit.py --strict-asbuilt` directly against the shipped `ip/rf_char_block/spice/rf_char_block.spice` confirms **`"asbuilt_defect_free": true`** across every corner:
 
-| `LC` VCO Variant | Corner (`VDD`, $T$) | `cal=0` $f_{\text{tank}}$ (GHz) | `cal=1` $f_{\text{tank}}$ (GHz) | $\Delta f_{\text{cal}}$ (MHz) | As-Built $f_{\div 32}$ (MHz) | Remedied `cal=0` $f_{\div 32}$ (MHz) | Remedied `cal=1` $f_{\div 32}$ (MHz) | Remedied `div_out` Swing (V) |
+| `LC` VCO Variant | Corner (`VDD`, $T$) | `cal=0` $f_{\text{tank}}$ (GHz) | `cal=1` $f_{\text{tank}}$ (GHz) | $\Delta f_{\text{cal}}$ (MHz) | Pre-Fix $f_{\div 32}$ (MHz) | Shipped `asbuilt` `cal=0` $f_{\div 32}$ (MHz) | Shipped `asbuilt` `cal=1` $f_{\div 32}$ (MHz) | Shipped `div_out` Swing (V) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`rf_lc_l1_base`**<br/>($L_{\text{diff}} = 4.03\text{ nH}$, Slot A & B) | `TT` (`3.3 V`, `25 °C`) | `2.8524` | `2.6946` | `-157.8` | `0.000` | `89.146` | `84.213` | `3.45` |
-| | `FF` (`3.6 V`, `-40 °C`) | `2.9697` | `2.8045` | `-165.2` | `0.000` | `92.802` | `87.641` | `3.74` |
-| | `SS` (`3.0 V`, `125 °C`) | `2.7588` | `2.6141` | `-144.7` | `0.000` | `86.216` | `81.690` | `3.15` |
-| **`rf_lc_l8_sym_din180`**<br/>($L_{\text{diff}} = 3.92\text{ nH}$, Slot B) | `TT` (`3.3 V`, `25 °C`) | `2.9706` | `2.7921` | `-178.5` | `0.000` | `92.831` | `87.253` | `3.45` |
-| | `FF` (`3.6 V`, `-40 °C`) | `3.0989` | `2.9100` | `-188.9` | `0.000` | `96.840` | `90.935` | `3.74` |
-| | `SS` (`3.0 V`, `125 °C`) | `2.8720` | `2.7089` | `-163.1` | `0.000` | `89.754` | `84.653` | `3.15` |
-| **`rf_lc_l10_pgs`**<br/>($L_{\text{diff}} = 5.68\text{ nH}$, Slot B PGS) | `TT` (`3.3 V`, `25 °C`) | `2.3195` | `2.1945` | `-125.0` | `0.000` | `72.485` | `68.579` | `3.45` |
-| | `FF` (`3.6 V`, `-40 °C`) | `2.4051` | `2.2762` | `-128.9` | `0.000` | `75.161` | `71.127` | `3.74` |
-| | `SS` (`3.0 V`, `125 °C`) | `2.2493` | `2.1315` | `-117.8` | `0.000` | `70.289` | `66.604` | `3.15` |
+| **`rf_lc_l1_base`**<br/>($L_{\text{diff}} = 4.03\text{ nH}$, Slot A & B) | `TT` (`3.3 V`, `25 °C`) | `2.7377` | `2.5972` | `-140.5` | `0.000` | `85.559` | `81.167` | `3.44` |
+| | `FF` (`3.6 V`, `-40 °C`) | `2.8517` | `2.7047` | `-147.0` | `0.000` | `89.118` | `84.522` | `3.73` |
+| | `SS` (`3.0 V`, `125 °C`) | `2.6457` | `2.5162` | `-129.5` | `0.000` | `82.682` | `78.633` | `3.14` |
+| **`rf_lc_l8_sym_din180`**<br/>($L_{\text{diff}} = 3.92\text{ nH}$, Slot B) | `TT` (`3.3 V`, `25 °C`) | `2.8627` | `2.7015` | `-161.2` | `0.000` | `89.461` | `84.424` | `3.44` |
+| | `FF` (`3.6 V`, `-40 °C`) | `2.9876` | `2.8171` | `-170.5` | `0.000` | `93.365` | `88.037` | `3.73` |
+| | `SS` (`3.0 V`, `125 °C`) | `2.7666` | `2.6182` | `-148.4` | `0.000` | `86.457` | `81.817` | `3.14` |
+| **`rf_lc_l10_pgs`**<br/>($L_{\text{diff}} = 5.68\text{ nH}$, Slot B PGS) | `TT` (`3.3 V`, `25 °C`) | `2.2456` | `2.1314` | `-114.2` | `0.000` | `70.175` | `66.608` | `3.44` |
+| | `FF` (`3.6 V`, `-40 °C`) | `2.3302` | `2.2124` | `-117.8` | `0.000` | `72.819` | `69.139` | `3.73` |
+| | `SS` (`3.0 V`, `125 °C`) | `2.1762` | `2.0685` | `-107.7` | `0.000` | `68.008` | `64.640` | `3.14` |
 
 ---
 
@@ -144,12 +144,12 @@ Running `iverilog -g2012 -gspecify -DUSE_POWER_PINS` + `vvp` `$sdf_annotate` on 
 
 | Die & Netlist (`chip_top.pnl.v`) | Timing Corner | OpenSTA Hold / Setup WNS (ns) | SDF Cells / Core DFFs | 4-State Watchdog Samples | `X`/`Z` Leaks / Strobe Glitches | 5-CS Signatures & Async `62.5 MHz` CDC | Slot-Specific Post-PnR End-to-End Proof | Verdict |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :---: |
-| **Slot A (`Release A.4`)**<br/>`98,003` cells, `74` pads<br/>(`sha256: 7b5328a9...ee703`) | `min_ff_n40C_5v50` | `+0.09` / `+13.99` | `19,724` / `1,956` | `77,365` | `0` / `0` | `0xA0`, `0x52`, `0xC1`, `0xE8`, `'W'=0x57`, `ADC=8`, `FC=250` | NIST SP 800-90B + FIPS 180-4 `SHA-256` `0d9243e3...04b0` (**bit-exact vs. `hashlib.sha256`**) | **PASS** |
-| | `nom_tt_025C_5v00` | `+0.31` / `+13.52` | `19,724` / `1,956` | `77,365` | `0` / `0` | `0xA0`, `0x52`, `0xC1`, `0xE8`, `'W'=0x57`, `ADC=8`, `FC=250` | NIST SP 800-90B + FIPS 180-4 `SHA-256` `ee87c463...c9c2` (**bit-exact vs. `hashlib.sha256`**) | **PASS** |
-| | `max_ss_125C_4v50` | `+0.83` / `+9.91` | `19,724` / `1,956` | `77,365` | `0` / `0` | `0xA0`, `0x52`, `0xC1`, `0xE8`, `'W'=0x57`, `ADC=8`, `FC=250` | NIST SP 800-90B + FIPS 180-4 `SHA-256` `b55b43bd...d2c7` (**bit-exact vs. `hashlib.sha256`**) | **PASS** |
-| **Slot B (`Release B.0`)**<br/>`58,973` cells, `74` pads<br/>(`sha256: 110a5b5b...64b8b`) | `min_ff_n40C_5v50` | `+0.20` / `+18.19` | `6,061` / `565` | `41,102` | `0` / `0` | `0xB0`, `0x52`, `0xC1`, `0xEB`, `'W'=0x57`, `ADC=8`, `FC=250` | `256b` eFuse bit `213` (`0xD5`) `0xA2`+`ARM`, `64`-step HV load `0x2D`, `16b` LFSR PRBS (`17` steps) | **PASS** |
-| | `nom_tt_025C_5v00` | `+0.48` / `+17.32` | `6,061` / `565` | `41,102` | `0` / `0` | `0xB0`, `0x52`, `0xC1`, `0xEB`, `'W'=0x57`, `ADC=8`, `FC=250` | `256b` eFuse bit `213` (`0xD5`) `0xA2`+`ARM`, `64`-step HV load `0x2D`, `16b` LFSR PRBS (`17` steps) | **PASS** |
-| | `max_ss_125C_4v50` | `+1.13` / `+15.31` | `6,061` / `565` | `41,102` | `0` / `0` | `0xB0`, `0x52`, `0xC1`, `0xEB`, `'W'=0x57`, `ADC=8`, `FC=250` | `256b` eFuse bit `213` (`0xD5`) `0xA2`+`ARM`, `64`-step HV load `0x2D`, `16b` LFSR PRBS (`17` steps) | **PASS** |
+| **Slot A (`Release A.4 r6c`)**<br/>`98,829` cells, `74` pads<br/>(`sha256: 49e21a9e...55d9e`) | `min_ff_n40C_5v50` | `+0.09` / `+13.99` | `19,893` / `1,956` | `77,365` | `0` / `0` | `0xA0`, `0x52`, `0xC1`, `0xE8`, `'W'=0x57`, `ADC=8`, `FC=249` | NIST SP 800-90B + FIPS 180-4 `SHA-256` `1bae13be...f6e1` (**bit-exact vs. `hashlib.sha256`**) | **PASS** |
+| | `nom_tt_025C_5v00` | `+0.31` / `+13.52` | `19,893` / `1,956` | `77,365` | `0` / `0` | `0xA0`, `0x52`, `0xC1`, `0xE8`, `'W'=0x57`, `ADC=8`, `FC=250` | NIST SP 800-90B + FIPS 180-4 `SHA-256` `b34ee000...88da` (**bit-exact vs. `hashlib.sha256`**) | **PASS** |
+| | `max_ss_125C_4v50` | `+0.83` / `+8.52` | `19,893` / `1,956` | `77,365` | `0` / `0` | `0xA0`, `0x52`, `0xC1`, `0xE8`, `'W'=0x57`, `ADC=8`, `FC=250` | NIST SP 800-90B + FIPS 180-4 `SHA-256` `c327392d...4bd8` (**bit-exact vs. `hashlib.sha256`**) | **PASS** |
+| **Slot B (`Release B.0 r5`)**<br/>`59,061` cells, `74` pads<br/>(`sha256: a98a6696...c87497`) | `min_ff_n40C_5v50` | `+0.20` / `+18.28` | `6,029` / `565` | `41,102` | `0` / `0` | `0xB0`, `0x52`, `0xC1`, `0xEB`, `'W'=0x57`, `ADC=8`, `FC=250` | `256b` eFuse bit `213` (`0xD5`) `0xA2`+`ARM`, `64`-step HV load `0x2D`, `16b` LFSR PRBS (`17` steps) | **PASS** |
+| | `nom_tt_025C_5v00` | `+0.48` / `+17.48` | `6,029` / `565` | `41,102` | `0` / `0` | `0xB0`, `0x52`, `0xC1`, `0xEB`, `'W'=0x57`, `ADC=8`, `FC=250` | `256b` eFuse bit `213` (`0xD5`) `0xA2`+`ARM`, `64`-step HV load `0x2D`, `16b` LFSR PRBS (`17` steps) | **PASS** |
+| | `max_ss_125C_4v50` | `+1.13` / `+15.62` | `6,029` / `565` | `41,102` | `0` / `0` | `0xB0`, `0x52`, `0xC1`, `0xEB`, `'W'=0x57`, `ADC=8`, `FC=250` | `256b` eFuse bit `213` (`0xD5`) `0xA2`+`ARM`, `64`-step HV load `0x2D`, `16b` LFSR PRBS (`17` steps) | **PASS** |
 
 ---
 
@@ -169,9 +169,11 @@ In flattened `chip_top` post-synthesis ODB databases, top-level analog and high-
 | **`LEG_VDD`, `VDDL`, `VSS_ANALOG`** | `i_antifuse.{LEG_VDD,VDDL,VSS_ANALOG}` | `bidir[23..25].pad` (`asig_5p0`) | `analog_PAD[12]`, `analog_PAD[13]`, `analog_PAD[14]` | `HV_ANALOG_WIDE` (`2–3 µm`, `2×2` 4-cut vias) |
 | **`F1..F4` & `GUARD`** (4-wire Kelvin force + triaxial guard) | `i_{cryo,yield}_char.{F1..F4,GUARD}` | `analog[0]`, `bidir[39,37,35,33]` (`asig_5p0`) | `analog_PAD[0]`, `analog_PAD[10]`, `analog_PAD[8]`, `analog_PAD[6]`, `analog_PAD[4]` | `HV_ANALOG_WIDE` (`2–3 µm`, `2×2` 4-cut vias) |
 
-### 5.2 Tested OpenROAD Tcl Hook (`librelane/pdn/pdn_cfg.tcl`)
+### 5.2 Production OpenROAD Pre-Strapping + Selective NDR Hook (`librelane/pdn/pdn_cfg.tcl`)
 
-`librelane/config.yaml` already invokes `PDN_CFG: dir::pdn/pdn_cfg.tcl` during `OpenROAD.GeneratePDN` prior to global and detailed routing, with full `[ord::get_db_block]` access and all `gf180mcu_fd_sc_mcu7t5v0__nom.tlef` `2×2` (`4`-cut) via definitions loaded. Appending the following tested block to `librelane/pdn/pdn_cfg.tcl` enforces wide `Metal2..Metal5` wires, generous HV spacing, and `4`-cut (`2×2`) vias on every HV, supply, and Kelvin Force trunk without requiring any custom LibreLane Python plugin:
+`librelane/config.yaml` invokes `PDN_CFG: dir::pdn/pdn_cfg.tcl` during `OpenROAD.GeneratePDN` prior to global and detailed routing. While `create_ndr` / `assign_ndr` works directly on uncongested 4-wire Kelvin Force trunks (`analog_PAD[0,4,6,8,10]`) and low-current analog trunks (`analog_PAD[12..14]`), assigning wide NDR across all `26` `DoNotTouch` trunks at `90–91.5%` core utilization triggers `GRT-0273` pin-access congestion around `BLG_*` and limits single-via-stack `VPROG` blow capacity.
+
+In the shipped `librelane/pdn/pdn_cfg.tcl` (`v3`), high-current HV trunks (`hv_PAD[0..8]`) are pre-strapped as deterministic `SPECIAL` `odb::dbSWire` `STRIPE` segments (`6.00 µm` wide + `9×9` `81`-cut `1.00 µm`-pitch `Via2/3/4` towers on `hv_PAD[4]` `VPROG` achieving **`7.22 Ω` Slot A / `7.64 Ω` Slot B `< 10 Ω`**; `2.00 µm` wide + `3×3` `9`-cut `Via2/3/4` grids on `VPP`, `VDDH_*`, and `PUMP_OUT`; `1.52 µm` wide + `2×3` `6`-cut grids on `BLG_*`) using `10 nm`-snapped (`20 DBU`) standard 1-cut TechLEF vias (`0` Magic-vs-KLayout XOR, `0` DRC, `0` strict ERC/EM findings), while `create_ndr` + `assign_ndr` routes the remaining low-congestion analog/Kelvin Force trunks (`analog_PAD[0,4,6,8,10,12,13,14]`):
 
 ```tcl
 # Enforce wide Metal2..Metal5 traces, HV spacing, and 2x2 (4-cut) vias on HV & Kelvin Force trunks

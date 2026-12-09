@@ -1,0 +1,37 @@
+{
+  "macro": "rf_char_block",
+  "companion_rtl": "src/rf_sel_reg.sv",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-rf-char",
+  "upstream_commit": "8394c2bf25ab5226e4238239707cb3c78ea8cc51",
+  "upstream_pr": 34,
+  "upstream_inputs": {
+    "layout/rf_char_mvp/build/rf_char_block.gds": "07153ac1178b92f6aeb3fe3736a4afdc76fe871d4990dcb490c68074c6734e37",
+    "layout/rf_char_mvp/build/rf_char_block.lef": "4da5d6672bb338e9be8c7d7e476c221260ef1099a16f86112b44d3c62558eff2",
+    "layout/rf_char_mvp/build/rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
+    "layout/rf_char_mvp/build/rf_char_block.spice": "20c9ef7fb498228ed78cf7c1f01066c26edeac14e904e9af2327e51b254816b1",
+    "layout/rf_char_mvp/build/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
+    "layout/rf_char_mvp/build/rf_char_block.pnl.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
+    "layout/rf_char_mvp/build/rf_char_block.socket.json": "d1d986fc6199b8aca60a705ccffbcc62e9892aab810b3dae5a6b95f7f6ab030b",
+    "rtl/rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421"
+  },
+  "size_um": [
+    1400.0,
+    2200.0
+  ],
+  "origin_shift_um": [
+    0.0,
+    0.0
+  ],
+  "gds_subcell_prefix": "rf_char_block__",
+  "generated_outputs_sha256": {
+    "gds/rf_char_block.gds": "db5f5d6eaf9d7a26d867d0fd0bef7dc47580edc9b63049e8fec62afd4f44b59c",
+    "lef/rf_char_block.lef": "4085c41f3f3c15f1a7b7ee31f5498b52136c34b10944fe6f3e3ab30ed6aeed88",
+    "lib/rf_char_block.lib": "1390c6b66a422c0ba97135e31e5f75cc24e479220340857e460aef5dc33ea720",
+    "vh/rf_char_block.v": "3eb21868888bbeaf97d8d8e9391462de00baaaaccbef75721c97c93f09a0b601",
+    "vh/rf_char_block__pp.v": "28d3206621f4c65ecfc21c3ae41a5048cf0bfb2dd5723ba4731555311ae3672f",
+    "vh/rf_char_block_behav.v": "659d7953537350ce069e464fc3bb6b668a115d96b3249dff1606115fee411028",
+    "spice/rf_char_block.spice": "20c9ef7fb498228ed78cf7c1f01066c26edeac14e904e9af2327e51b254816b1",
+    "rf_char_block.socket.json": "d1d986fc6199b8aca60a705ccffbcc62e9892aab810b3dae5a6b95f7f6ab030b",
+    "../../src/rf_sel_reg.sv": "a66b347f5171bbf09af3785f0a5c09a195db6fc563183233d03a9bc81ce7f421"
+  }
+}
