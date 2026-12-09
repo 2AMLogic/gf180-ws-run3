@@ -153,7 +153,11 @@ class FlowSourceTest(unittest.TestCase):
                 path = REPO_ROOT / entry["path"]
                 self.assertTrue(path.is_file(), f"{entry['path']} is missing")
                 self.assertEqual(sha256_file(path), entry["sha256"], f"{entry['path']} differs from flow-source.json")
-                self.assertRegex(entry["source_sha256"], SHA64)
+                if entry["kind"] == "added":
+                    self.assertIsNone(entry["source_path"])
+                    self.assertIsNone(entry["source_sha256"])
+                else:
+                    self.assertRegex(entry["source_sha256"], SHA64)
                 self.assertIn(entry["kind"], FLOW_SOURCE["kinds"])
                 self.assertTrue(entry["change"])
 
@@ -195,6 +199,14 @@ class FlowSourceTest(unittest.TestCase):
                 "layout/spot_record.py",
             },
         )
+        added = {entry["path"] for entry in FLOW_SOURCE["files"] if entry["kind"] == "added"}
+        self.assertEqual(
+            added,
+            {
+                "layout/lvs.sh",
+                "layout/jobs/lvs.sh",
+            },
+        )
         self.assertEqual({entry["kind"] for entry in FLOW_SOURCE["files"]}, set(FLOW_SOURCE["kinds"]))
 
     def test_the_records_module_knows_only_this_repository_schemas(self):
@@ -203,7 +215,7 @@ class FlowSourceTest(unittest.TestCase):
             for name in dir(records)
             if name.startswith("SCHEMA_")
         }
-        self.assertEqual(schemas, {"SCHEMA_BUILD", "SCHEMA_PRECHECK"})
+        self.assertEqual(schemas, {"SCHEMA_BUILD", "SCHEMA_PRECHECK", "SCHEMA_LVS"})
         for name in schemas:
             self.assertTrue(getattr(records, name).startswith(SCHEMA_PREFIX))
 
@@ -334,6 +346,7 @@ class ImageProfileTest(unittest.TestCase):
     SUBMIT_STAGES = (
         ("build", []),
         ("precheck", ["--gds", "die.gds", "--label", "die"]),
+        ("lvs", ["--gds", "die.gds", "--pnl", "die.pnl.v", "--label", "die"]),
     )
 
     def test_the_image_profile_is_forwarded_heavy_by_default(self):

@@ -1,7 +1,8 @@
-"""The owl art macro is pinned on the standard-cell site grid, inside the
-floorplan's reserve region, at the same location in both macro configs."""
+# SPDX-License-Identifier: Apache-2.0
+"""Verify the three padring-corner optical art macros in macros_5v.yaml and macros_3v3.yaml."""
 
-import csv
+from __future__ import annotations
+
 import re
 import unittest
 from pathlib import Path
@@ -9,58 +10,72 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MACRO_CONFIGS = ("macros_5v.yaml", "macros_3v3.yaml")
 
-# Die origin of the core and of the first standard-cell row (LibreLane's
-# placement of the gf180mcu 7-track site, 0.56 x 3.92 um).
-CORE_ORIGIN = (442.0, 442.0)
-ROW_ORIGIN = (442.4, 442.96)
-SITE = (0.56, 3.92)
+DIE_W, DIE_H = 3932.0, 5122.0
+CORE_X0, CORE_Y0, CORE_X1, CORE_Y1 = 442.40, 442.96, 3490.48, 4680.48
+
+CORNER_ART_MACROS = {
+    "wafer_space_logo": "gf180_chip_art__wafer_space_171",
+    "corner_swatch": "gf180_chip_art__corner_swatch",
+    "owl_logo": "gf180_chip_art__owl_166",
+}
 
 
-def owl_location(config: str) -> tuple[float, float]:
+def _eval_coord(token: str) -> float:
+    s = token.strip().strip('"').strip("'")
+    if s.startswith("expr::"):
+        expr = (
+            s[len("expr::") :]
+            .replace("$DIE_AREA[2]", str(DIE_W))
+            .replace("$DIE_AREA[3]", str(DIE_H))
+        )
+        return float(eval(expr, {"__builtins__": {}}, {}))  # noqa: S307
+    return float(s)
+
+
+def art_location(config: str, inst_name: str) -> tuple[float, float]:
     text = (REPO_ROOT / "librelane" / "macros" / config).read_text(encoding="utf-8")
     m = re.search(
-        r"^\s+owl_art:\s*\n\s+location:\s*\[([\d.]+),\s*([\d.]+)\]", text, re.M
+        rf"^\s+{re.escape(inst_name)}:\s*\n\s+location:\s*\[([^,]+),\s*(.+)\]\s*$",
+        text,
+        re.M,
     )
     if m is None:
-        raise AssertionError(f"{config} has no owl_art instance location")
-    return float(m.group(1)), float(m.group(2))
+        raise AssertionError(f"{config} has no {inst_name} instance location")
+    return _eval_coord(m.group(1)), _eval_coord(m.group(2))
 
 
-def owl_size() -> tuple[float, float]:
-    lef = REPO_ROOT / "ip/gf180_chip_art__owl_200/lef/gf180_chip_art__owl_200.lef"
+def macro_size(macro_name: str) -> tuple[float, float]:
+    lef = REPO_ROOT / "ip" / macro_name / "lef" / f"{macro_name}.lef"
     m = re.search(r"SIZE\s+([\d.]+)\s+BY\s+([\d.]+)", lef.read_text(encoding="utf-8"))
-    assert m, "owl LEF has no SIZE"
+    assert m, f"{macro_name} LEF has no SIZE"
     return float(m.group(1)), float(m.group(2))
 
 
-class OwlArtPlacementTest(unittest.TestCase):
-    def test_both_macro_configs_pin_the_same_location(self):
-        self.assertEqual(owl_location(MACRO_CONFIGS[0]), owl_location(MACRO_CONFIGS[1]))
-
-    def test_location_is_on_the_site_grid(self):
-        x, y = owl_location(MACRO_CONFIGS[0])
-        for value, origin, pitch, axis in (
-            (x, ROW_ORIGIN[0], SITE[0], "x"),
-            (y, ROW_ORIGIN[1], SITE[1], "y"),
-        ):
-            steps = (value - origin) / pitch
-            self.assertAlmostEqual(
-                steps, round(steps), places=6, msg=f"{axis} {value} is off the site grid"
+class CornerArtPlacementTest(unittest.TestCase):
+    def test_both_macro_configs_pin_identical_corner_art_locations(self) -> None:
+        for inst_name in CORNER_ART_MACROS:
+            self.assertEqual(
+                art_location(MACRO_CONFIGS[0], inst_name),
+                art_location(MACRO_CONFIGS[1], inst_name),
+                inst_name,
             )
 
-    def test_footprint_lies_inside_the_reserve_region(self):
-        x, y = owl_location(MACRO_CONFIGS[0])
-        w, h = owl_size()
-        x0, y0 = x - CORE_ORIGIN[0], y - CORE_ORIGIN[1]
-        with (REPO_ROOT / "floorplan" / "regions.csv").open(encoding="utf-8") as f:
-            reserve = next(r for r in csv.DictReader(f) if r["region"] == "reserve")
-        rx0, ry0, rx1, ry1 = (float(reserve[k]) for k in ("x0", "y0", "x1", "y1"))
-        self.assertTrue(
-            rx0 <= x0 and x0 + w <= rx1 and ry0 <= y0 and y0 + h <= ry1,
-            f"owl core {x0},{y0}..{x0 + w},{y0 + h} is outside reserve "
-            f"{rx0},{ry0}..{rx1},{ry1}",
-        )
-        self.assertIn(f"{x0:g},{y0:g} to {x0 + w:g},{y0 + h:g}", reserve["note"])
+    def test_corner_art_footprints_lie_inside_die_and_outside_core_area(self) -> None:
+        for inst_name, macro_name in CORNER_ART_MACROS.items():
+            x0, y0 = art_location(MACRO_CONFIGS[0], inst_name)
+            w, h = macro_size(macro_name)
+            x1, y1 = x0 + w, y0 + h
+            self.assertTrue(
+                0.0 <= x0 and x1 <= DIE_W and 0.0 <= y0 and y1 <= DIE_H,
+                f"{inst_name} ({x0},{y0})..({x1},{y1}) exceeds die boundary",
+            )
+            overlaps_core = not (
+                x1 <= CORE_X0 or x0 >= CORE_X1 or y1 <= CORE_Y0 or y0 >= CORE_Y1
+            )
+            self.assertFalse(
+                overlaps_core,
+                f"{inst_name} ({x0},{y0})..({x1},{y1}) intrudes into CORE_AREA",
+            )
 
 
 if __name__ == "__main__":

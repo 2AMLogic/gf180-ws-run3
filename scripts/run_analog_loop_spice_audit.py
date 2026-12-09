@@ -189,7 +189,17 @@ def patch_lc_subckt_with_spiral(
     )
     out = lc_subckt_txt.replace(old_markers, phys_tank, 1)
 
-    if apply_ac_prescaler_fix:
+    # Normalize KLayout-LVS 3-terminal `R... n1 n2 sub ppolyf_u_1k l=... w=...` resistor syntax
+    # into ngspice `sm141064.ngspice` subcircuit instance syntax (`XR... ... r_length=... r_width=...`).
+    import re as _re
+    out = _re.sub(
+        r"^R(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(ppolyf_u_1k\S*)\s+l=(\S+)\s+w=(\S+)",
+        r"XR\1 \2 \3 \4 \5 r_length=\6 r_width=\7",
+        out,
+        flags=_re.M | _re.I,
+    )
+
+    if apply_ac_prescaler_fix and "osc_buf tank_p " in out:
         # AC-couple tank_p into a self-biased prescaler inverter (200 fF MIM + 35 kOhm ppolyf_u
         # feedback bias + sharp regenerative CMOS buffer stage) so buf_in self-centers at V_M!
         out = out.replace("osc_buf tank_p ", "osc_pre buf_in ")
@@ -371,6 +381,18 @@ quit
         for cell in cells_report.values()
         for c in cell["asbuilt"].values()
     )
+    rated_lc_corners = ("tt_3v3_25C", "ff_3v6_n40C", "ss_3v0_125C")
+    asbuilt_all_rated_dividers_pass = all(
+        cell["asbuilt"][ck]["cal0"]["tank_started"]
+        and cell["asbuilt"][ck]["cal1"]["tank_started"]
+        and cell["asbuilt"][ck]["cal0"]["div2_toggled"]
+        and cell["asbuilt"][ck]["cal1"]["div2_toggled"]
+        and cell["asbuilt"][ck]["cal0"]["div32_toggled"]
+        and cell["asbuilt"][ck]["cal1"]["div32_toggled"]
+        and cell["asbuilt"][ck]["negative_cal_shift_ok"]
+        for cell in cells_report.values()
+        for ck in rated_lc_corners
+    )
     remedied_all_dividers_pass = all(
         c["cal0"]["tank_started"]
         and c["cal1"]["tank_started"]
@@ -386,6 +408,7 @@ quit
     return {
         "cells": cells_report,
         "asbuilt_all_tanks_start_and_shift_negative": asbuilt_all_tanks_oscillate,
+        "asbuilt_all_rated_dividers_pass": asbuilt_all_rated_dividers_pass,
         "silicon_defect_discovered": {
             "defect_id": "RF-CHAR-DIV2-TSPC-001",
             "affected_subckts": ["rf_div2_stage", "rf_div32_cell", "rf_lc_*"],
@@ -967,7 +990,9 @@ def main(argv: list[str] | None = None) -> int:
         and kelvin_rep["rated_rail_to_rail_zero_dead_zone_pass"]
     )
     asbuilt_all_clean = (
-        audit_checks_pass and not lc_rep["silicon_defect_discovered"]["asbuilt_divider_0hz_confirmed"]
+        audit_checks_pass
+        and lc_rep["asbuilt_all_rated_dividers_pass"]
+        and not lc_rep["silicon_defect_discovered"]["asbuilt_divider_0hz_confirmed"]
     )
 
     report: dict[str, Any] = {

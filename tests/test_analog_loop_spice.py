@@ -101,15 +101,16 @@ class AnalogLoopCommittedSummaryTests(unittest.TestCase):
         data = json.loads(raw)
 
         self.assertEqual(data["audit"], "mixed_signal_ngspice_virtual_silicon_loops")
-        self.assertFalse(data["asbuilt_defect_free"])
+        self.assertTrue(data["asbuilt_defect_free"])
         self.assertTrue(data["audit_and_remedy_verification_pass"])
 
-        # Check 2.1: LC VCO tank startup, negative cal shift, defect discovery, and 3-corner remedy
+        # Check 2.1: Post-fix as-built & remedied LC VCO tank startup, negative cal shift, and /2../32 toggle
         c21 = data["check_2_1_lc_vco_and_div2"]
         self.assertTrue(c21["asbuilt_all_tanks_start_and_shift_negative"])
+        self.assertTrue(c21["asbuilt_all_rated_dividers_pass"])
         defect = c21["silicon_defect_discovered"]
         self.assertEqual(defect["defect_id"], "RF-CHAR-DIV2-TSPC-001")
-        self.assertTrue(defect["asbuilt_divider_0hz_confirmed"])
+        self.assertFalse(defect["asbuilt_divider_0hz_confirmed"])
         self.assertTrue(defect["remedy_verified_across_all_corners"])
 
         for cell_name in ("rf_lc_l1_base", "rf_lc_l8_sym_din180", "rf_lc_l10_pgs"):
@@ -118,8 +119,12 @@ class AnalogLoopCommittedSummaryTests(unittest.TestCase):
                 asb = cell["asbuilt"][corner]
                 rem = cell["remedied"][corner]
                 self.assertLess(asb["delta_f_cal_mhz"], -50.0)
-                self.assertEqual(asb["cal0"]["f_div2_ghz"], 0.0)
-                self.assertEqual(asb["cal1"]["f_div2_ghz"], 0.0)
+                self.assertTrue(asb["cal0"]["div2_toggled"])
+                self.assertTrue(asb["cal1"]["div2_toggled"])
+                self.assertTrue(asb["cal0"]["div32_toggled"])
+                self.assertTrue(asb["cal1"]["div32_toggled"])
+                self.assertGreater(asb["cal0"]["f_div32_mhz"], 50.0)
+                self.assertGreater(asb["cal1"]["f_div32_mhz"], 50.0)
                 self.assertTrue(rem["cal0"]["div2_toggled"])
                 self.assertTrue(rem["cal1"]["div2_toggled"])
                 self.assertTrue(rem["cal0"]["div32_toggled"])

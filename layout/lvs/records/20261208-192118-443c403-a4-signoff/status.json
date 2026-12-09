@@ -1,0 +1,21 @@
+{
+  "job_id": "ws3-lvs-a4-signoff-32t-s00",
+  "state": "done",
+  "detail": "",
+  "instance_id": "EC2_INSTANCE_1",
+  "instance_type": "r7i.8xlarge",
+  "availability_zone": "us-east-1d",
+  "region": "us-east-1",
+  "ami_id": "EC2_IMAGE_1",
+  "lifecycle": "spot",
+  "spot": true,
+  "concurrency": "16",
+  "physical_cores": "16",
+  "vcpus": "32",
+  "tool": "repo-script",
+  "exit_code": "0",
+  "cpu_busy_fraction": "0.0323",
+  "started_at": "2026-12-08T17:21:44Z",
+  "updated_at": "2026-12-08T19:20:33Z",
+  "elapsed_seconds": 7129
+}

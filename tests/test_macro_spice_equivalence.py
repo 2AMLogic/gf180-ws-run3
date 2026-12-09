@@ -313,12 +313,21 @@ class TestMacroSpiceEquivalence(unittest.TestCase):
         self.assertEqual(t1["slot_b"]["antifuse_macro"]["unique_bitcell_count"], 1024)
         self.assertEqual(t1["slot_b"]["efuse_otp"]["prog_bijection_count"], 256)
 
-        # Slot A records the exact pre-fix cryo_char_block v2 Mode-B LVS-tautology findings
+        # Slot A 4/4 custom macros pass 100% after upstream PR #432 (cryo), PR #34 (rf), and PR #556 (efuse)
+        for macro_name in (
+            "cryo_char_block",
+            "rf_char_block",
+            "antifuse_macro",
+            "efuse_otp",
+        ):
+            self.assertTrue(t1["slot_a"][macro_name]["ok"], macro_name)
+            self.assertEqual(t1["slot_a"][macro_name]["findings"], [], macro_name)
         cryo = t1["slot_a"]["cryo_char_block"]
+        self.assertEqual(cryo["active_connected_code_count"], 386)
         self.assertEqual(cryo["extracted_sw_tg_count"], 2664)
-        self.assertEqual(cryo["floating_gate_sw_tg_count"], 22)
-        self.assertEqual(cryo["dead_active_codes"], [418, 427, 428, 429])
-        self.assertFalse(cryo["cal_short_511_f1_f2_bridged"])
+        self.assertEqual(cryo["floating_gate_sw_tg_count"], 0)
+        self.assertEqual(cryo["dead_active_codes"], [])
+        self.assertTrue(cryo["cal_short_511_f1_f2_bridged"])
 
     def test_live_staged_ip_audits_when_configured(self) -> None:
         a_ip = os.environ.get("WS3_A4_IP_DIR")

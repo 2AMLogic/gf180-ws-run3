@@ -1,0 +1,21 @@
+{
+  "job_id": "ws3-precheck-a4-signoff-s00",
+  "state": "done",
+  "detail": "",
+  "instance_id": "EC2_INSTANCE_1",
+  "instance_type": "r7i.8xlarge",
+  "availability_zone": "us-east-1c",
+  "region": "us-east-1",
+  "ami_id": "EC2_IMAGE_1",
+  "lifecycle": "spot",
+  "spot": true,
+  "concurrency": "16",
+  "physical_cores": "16",
+  "vcpus": "32",
+  "tool": "repo-script",
+  "exit_code": "0",
+  "cpu_busy_fraction": "0.1057",
+  "started_at": "2026-12-08T13:03:35Z",
+  "updated_at": "2026-12-08T13:53:37Z",
+  "elapsed_seconds": 3002
+}

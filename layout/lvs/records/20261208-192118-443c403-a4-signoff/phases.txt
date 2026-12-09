@@ -1,0 +1,11 @@
+2026-12-08T17:22:03Z 1796750523 install nix 2.28.4
+2026-12-08T17:22:15Z 1796750535 fetch the PDK (open_pdks 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74)
+2026-12-08T17:23:26Z 1796750606 check the PDK revision
+2026-12-08T17:23:26Z 1796750606 record the toolchain
+2026-12-08T17:23:29Z 1796750609 stitch_whole_die_spice + verify CMP dummy-fill isolation top=chip_top
+2026-12-08T17:24:51Z 1796750691 stitch_whole_die_spice negative control break_pin=bidir[14].pad.PAD
+2026-12-08T17:24:58Z 1796750698 verify_whole_die a4-signoff.gds threads=32 require_vpp=1 rtl_unbound_waivers=128
+2026-12-08T17:25:45Z 1796750745 klayout gf180mcu.lvs a4-signoff.gds thr=32
+2026-12-08T19:20:01Z 1796757601 summarize chip_top.lvsdb
+2026-12-08T19:20:12Z 1796757612 verify open-pin negative control (bidir[14].pad.PAD) against extracted chip_top.lvsdb
+2026-12-08T19:20:32Z 1796757632 done: lvs_matched=1 phys_rc=0 neg_ok=1 exit=0

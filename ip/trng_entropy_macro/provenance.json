@@ -1,0 +1,39 @@
+{
+  "macro": "trng_entropy_macro",
+  "architecture": "Dual coprime 5.0V `06v0` `DUALGATE` current-starved ring oscillators (11-stage + 13-stage) + XOR2 combiner + 2-FF `DR-0014` synchronizer sampler",
+  "pdk": "gf180mcuD (5LM, 11K Metal5)",
+  "supply_domain": "5.0 V core VDD/VSS (`nfet_06v0`/`pfet_06v0` `DUALGATE` 55/0, 0 thin-oxide devices)",
+  "size_um": [
+    246.4,
+    196.0
+  ],
+  "area_mm2": 0.048294,
+  "isolation_channels_um": {
+    "comb_samp_to_ring2": 26.0,
+    "ring2_to_ring1": 26.0
+  },
+  "device_counts": {
+    "nfet_06v0": 94,
+    "pfet_06v0": 94,
+    "total": 188
+  },
+  "density_pct": {
+    "COMP": 25.55,
+    "Poly2": 24.22,
+    "Metal1": 40.98,
+    "Metal2": 40.67,
+    "Metal3": 38.61,
+    "Metal4": 52.03,
+    "Metal5": 45.45
+  },
+  "gds_subcell_prefix": "trng_entropy_macro__",
+  "generated_outputs_sha256": {
+    "gds/trng_entropy_macro.gds": "0c5d97c094e7cbc359095972679c13cfce257d30b44ab6349035400431c6bd60",
+    "lef/trng_entropy_macro.lef": "076c58e4dfdc2199520c1bd886ec2bc1a96a4cd92498f4d0d47af863e365780a",
+    "lib/trng_entropy_macro.lib": "86fe3e59b8889d1031f4ed6c4a6212263cd9d472a034dc4f23c218d71570f13f",
+    "vh/trng_entropy_macro.v": "0daea4606686e42149da6131a1f2f003c62eeb0901c5f5da2c602fea9551a0f8",
+    "vh/trng_entropy_macro__pp.v": "71a36dc8d556457121a05c54e893eb467509b787ea382c8d88555c2bba51e000",
+    "vh/trng_entropy_macro_behav.v": "7005dba1f4ff03b82adfbe669df60b53b048ad8d0fa1cbde85b10316ddffc204",
+    "spice/trng_entropy_macro.spice": "f49a0cfc6c882e9a63b1b835b1ff1d277a03d123ce0879093115d9028fa45adf"
+  }
+}

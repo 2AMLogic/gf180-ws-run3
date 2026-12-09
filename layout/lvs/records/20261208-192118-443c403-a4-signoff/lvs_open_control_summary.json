@@ -1,0 +1,15 @@
+{
+  "break_pin": "bidir[14].pad.PAD",
+  "fault_detected": true,
+  "injected_fault_nets": [
+    "__OPEN_BIDIR_14__PAD_PAD"
+  ],
+  "layout_top_net_count": 19996,
+  "open_schematic_top_net_count": 20061,
+  "open_spice_path": "/var/tmp/eda-job-ws3-lvs-a4-signoff-32t-s00/src/lvs/out/chip_top.open.spice",
+  "overall_matched": false,
+  "pos_lvsdb_path": "/var/tmp/eda-job-ws3-lvs-a4-signoff-32t-s00/src/lvs/out/chip_top.lvsdb",
+  "positive_schematic_top_net_count": 20060,
+  "top_circuit_status": "Skipped",
+  "top_unmatched_nets_sample": []
+}

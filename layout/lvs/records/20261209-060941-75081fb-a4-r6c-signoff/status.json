@@ -1,0 +1,21 @@
+{
+  "job_id": "ws3-lvs-a4-r6c-h2-s00",
+  "state": "done",
+  "detail": "",
+  "instance_id": "EC2_INSTANCE_1",
+  "instance_type": "m7i.8xlarge",
+  "availability_zone": "us-east-1c",
+  "region": "us-east-1",
+  "ami_id": "EC2_IMAGE_1",
+  "lifecycle": "spot",
+  "spot": true,
+  "concurrency": "16",
+  "physical_cores": "16",
+  "vcpus": "32",
+  "tool": "repo-script",
+  "exit_code": "0",
+  "cpu_busy_fraction": "0.0325",
+  "started_at": "2026-12-09T04:43:03Z",
+  "updated_at": "2026-12-09T06:06:29Z",
+  "elapsed_seconds": 5006
+}

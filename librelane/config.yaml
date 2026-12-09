@@ -36,6 +36,11 @@ VERILOG_FILES:
 - dir::../src/spi_reg_bridge.sv
 - dir::../src/freq_counter.sv
 - dir::../src/cbcm_drive.sv
+- dir::../src/efuse_spi_bridge.sv
+- dir::../src/rf_sel_reg.sv
+- dir::../src/current_adc_ctrl.sv
+- dir::../src/current_adc_aux_regs.sv
+- dir::../src/trng_nist_ctrl.sv
 
 # Enable plugin for better SystemVerilog support
 # USE_SLANG: True
@@ -55,30 +60,52 @@ VDD_NETS:
 GND_NETS:
 - VSS
 
+# Exclude multi-nanosecond delay lines (`dlya`..`dlyd`, up to 9.5 ns/cell) so
+# OpenROAD `repair_design` uses `buf_*`/`clkbuf_*` for high-fanout nets instead
+# of inserting 9.5 ns delay lines on 25 MHz data/reset trees.
+EXTRA_EXCLUDED_CELLS:
+- gf180mcu_fd_sc_mcu7t5v0__dly*
+MAX_TRANSITION_CONSTRAINT: 1.5
+
 # We need to add gf180mcu_fd_io__bi_24t
 # due to the unused Y output for output only pads
 IGNORE_DISCONNECTED_MODULES:
 - gf180mcu_fd_io__bi_24t
 - gf180mcu_fd_io__asig_5p0
 - gf180mcu_ws_ip__bare_hv_pad
+- gf180mcu_ws_ip__vpp_hv_pad_dw2ps
 - gf180mcu_ws_ip__qrcode_id
 - gf180mcu_ws_ip__shuttle_id
 - gf180mcu_ws_ip__project_id
-- gf180mcu_ws_ip__logo
+- gf180_chip_art__wafer_space_171
+- gf180_chip_art__corner_swatch
+- gf180_chip_art__owl_166
 - gf180mcu_ws_ip__marker
-- gf180_chip_art__owl_200
+- efuse_otp_array
+- antifuse_macro
+- charge_pump_5v_compact_macro
+- rf_char_block
+- cryo_char_block
+- current_adc_macro
+- trng_entropy_macro
 
-# Bare above-3.3 V bond pads (east 3..6 VPP/VDDH_I..III, east 11..12 VPROG/PUMP_OUT)
+# Above-3.3 V bond pads: VPP on east 3 uses vpp_hv_pad_dw2ps (#14);
+# east 4..6 (VDDH_I..III) and east 11..12 (VPROG, PUMP_OUT) use bare_hv_pad
 EXTRA_LEFS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/lef/gf180mcu_ws_ip__bare_hv_pad.lef
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/lef/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.lef
 EXTRA_GDS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/gds/gf180mcu_ws_ip__bare_hv_pad.gds
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/gds/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.gds
 EXTRA_VERILOG_MODELS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/vh/gf180mcu_ws_ip__bare_hv_pad.v
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/vh/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.v
 EXTRA_LIBS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/lib/gf180mcu_ws_ip__bare_hv_pad.lib
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/lib/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.lib
 EXTRA_SPICE_MODELS:
 - dir::../ip/gf180mcu_ws_ip__bare_hv_pad/spice/gf180mcu_ws_ip__bare_hv_pad.spice
+- dir::../ip/gf180mcu_ws_ip__vpp_hv_pad_dw2ps/spice/gf180mcu_ws_ip__vpp_hv_pad_dw2ps.spice
 
 PAD_PLACE_IO_TERMINALS:
 - gf180mcu_fd_io__asig_5p0/ASIG5V
@@ -89,15 +116,19 @@ PAD_PLACE_IO_TERMINALS:
 - gf180mcu_fd_io__dvss/DVSS
 - gf180mcu_fd_io__dvdd/DVDD
 - gf180mcu_ws_ip__bare_hv_pad/PAD
+- gf180mcu_ws_ip__vpp_hv_pad_dw2ps/PAD
 
 # Clock
 CLOCK_PORT: clk_PAD
 CLOCK_NET: clk_pad/Y
 CLOCK_PERIOD: 40 # 25 MHz
 
-# Overfix hold violations
+# Overfix hold violations and guardband setup against nom-LAYERS_RC -> max-RCX
+# 1.62x wire capacitance delta across the 3.05 x 4.24 mm core at ss_125C_4v50
 PL_RESIZER_HOLD_SLACK_MARGIN: 0.35
 GRT_RESIZER_HOLD_SLACK_MARGIN: 0.3
+PL_RESIZER_SETUP_SLACK_MARGIN: 14.8
+GRT_RESIZER_SETUP_SLACK_MARGIN: 14.8
 
 # Increase density for more 
 # logic on your die
@@ -109,11 +140,25 @@ PL_MAX_DISPLACEMENT_Y: 200
 
 # Fix antenna violations after DRT
 DRT_ANTENNA_REPAIR_ITERS: 10
-DRT_ANTENNA_REPAIR_MARGIN: 10 # %
+DRT_ANTENNA_REPAIR_MARGIN: 25 # %
+
+# Preserve local `rf_char_block` East `Metal3` output & `cryo_char_block` South `Metal2` input antenna-clamp clusters
+RSZ_DONT_TOUCH_RX: "i_rf_ant_|rf_ro.*_raw|rf_osc_raw|i_cryo_ant_d|cryo_.*_clamped"
 
 # PDN
 PDN_CFG: dir::pdn/pdn_cfg.tcl
 PDN_ENABLE_PINS: False
+
+# Site-aligned core area (5443 x 1081 GF018hv5v_mcu_sc7 sites = 3048.08 x 4237.52 um)
+# Prevents GPL-0120 when full-width 3048.00 um cryo_char_block sits in a snapped core
+# (stock [442, 442, 3490, 4680] snaps down to width 3047.52 um, 0.48 um narrower than 3048.00 um).
+CORE_AREA: [442.40, 442.96, 3490.48, 4680.48]
+
+# Row-cut halo must be >= PDN macro halo to prevent PDN-0008 row overlap errors
+FP_MACRO_HORIZONTAL_HALO: 10
+FP_MACRO_VERTICAL_HALO: 10
+PDN_HORIZONTAL_HALO: 2
+PDN_VERTICAL_HALO: 2
 
 # PDN - Straps
 PDN_VWIDTH: 5

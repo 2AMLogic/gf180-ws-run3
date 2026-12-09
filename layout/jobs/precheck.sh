@@ -33,7 +33,7 @@ if [ ! -s "$gds" ]; then
 fi
 cob=()
 id=FFFFFFFF
-threads=2
+threads=4
 workers=""
 while [ $# -gt 0 ]; do
 	case "$1" in

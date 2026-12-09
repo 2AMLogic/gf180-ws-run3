@@ -1,0 +1,22 @@
+{
+  "macro": "gf180_chip_art__owl_166",
+  "upstream_repo": "https://github.com/2AMLogic/gf180-chip-art",
+  "upstream_commit": "c6e230eeeeae4eec0047db351e9397af64eb98c5",
+  "size_um": [
+    166.0,
+    122.0
+  ],
+  "drawn_metal_size_um": [
+    159.65,
+    115.77
+  ],
+  "core_area_consumed_mm2": 0.0,
+  "placement": "SE padring corner [DIE_AREA[2]-195, 29]",
+  "generated_outputs_sha256": {
+    "gds/gf180_chip_art__owl_166.gds": "da43004e2f55e294c7527643a8d6357df749f4dad4dfbbf94f5e4468a328a37b",
+    "lef/gf180_chip_art__owl_166.lef": "84b54dcda44ea4c350b83e744d1734112dcd9f8c0e9f1063a443cda17a898e83",
+    "lib/gf180_chip_art__owl_166.lib": "998bc4246edd445ac0d51fb8dac495b5e280cc139e007133b59e07f0b300c654",
+    "vh/gf180_chip_art__owl_166.v": "e10d050fbdb81bbb6ec8dc55694bc2db8998adde6970be1ddac4fbaf88e92383",
+    "NOTICE": "4ce147043b3da3bf69c6ac4755f0d3ca52f7177162f243c834c6d45f402d0af1"
+  }
+}

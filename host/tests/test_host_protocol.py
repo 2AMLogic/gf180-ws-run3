@@ -235,18 +235,38 @@ def test_argument_validation():
 
 
 def test_select_register_block_encodes_the_rtl_register_map():
-    board, transport = board_with(*["OK XFER 0000"] * 8)
+    board, transport = board_with(*["OK XFER 0000"] * 12)
     select = board.select_register
     assert select.registers == {"SEL0": 0x00, "SEL1": 0x01}
+    assert (SelectRegisterBlock.SEL0, SelectRegisterBlock.SEL1) == (0x00, 0x01)
+    assert (
+        SelectRegisterBlock.SEL1_ADDR_HI_MASK,
+        SelectRegisterBlock.SEL1_MEAS_EN,
+        SelectRegisterBlock.SEL1_RO_EN,
+        SelectRegisterBlock.SEL1_RO_READ,
+    ) == (0x03, 0x04, 0x08, 0x10)
     assert isinstance(select, SelectRegisterBlock)
+    assert SelectRegisterBlock.encode(
+        addr=0x2A5, meas_en=True, ro_en=False, ro_read=True
+    ) == (0xA5, 0x16)
     select.commit(addr=0x2A5, meas_en=True, ro_en=False, ro_read=True)
     assert transport.lines[-2:] == ["XFER SEL 80A5", "XFER SEL 8116"]
     with pytest.raises(ValueError):
         select.commit(addr=0x400)
+    with pytest.raises(ValueError):
+        Selection(-1, False, False, False)
     with pytest.raises(KeyError):
         select.read("SEL2")
     transport.replies = ["OK XFER 00A5", "OK XFER 0016"]
     assert select.selection() == Selection(0x2A5, True, False, True)
+    # set_ro_read reads committed state when addr/meas_en/ro_en are omitted and toggles bit 4
+    transport.replies = ["OK XFER 00A5", "OK XFER 000E", "OK XFER 0000", "OK XFER 0000"]
+    updated = select.set_ro_read(True)
+    assert updated == Selection(0x2A5, True, True, True)
+    assert transport.lines[-2:] == ["XFER SEL 80A5", "XFER SEL 811E"]
+    transport.replies = ["OK XFER 0000", "OK XFER 0000"]
+    select.clear()
+    assert transport.lines[-2:] == ["XFER SEL 8000", "XFER SEL 8100"]
     assert Selection(0, False, False, False).all_branches_open
     assert not Selection(0, True, False, False).all_branches_open
     assert not Selection(1, False, False, False).all_branches_open
@@ -254,9 +274,109 @@ def test_select_register_block_encodes_the_rtl_register_map():
     assert not Selection(0, False, False, True).all_branches_open
 
 
+def test_aux_block_encodes_the_a0_digital_spine_register_map_and_helpers():
+    from wsboard import (
+        AuxBlock,
+        BoardTimeout,
+        CbcmConfig,
+        FreqCounterMeasurement,
+        FreqCounterStatus,
+        SpineStatus,
+    )
+
+    board, transport = board_with()
+    aux = board.aux
+    assert isinstance(aux, AuxBlock)
+    assert aux.registers["FREQ_CTRL"] == 0x00
+    assert aux.registers["FREQ_COUNT3"] == 0x0A
+    assert aux.registers["CBCM_CTRL"] == 0x10
+    assert aux.registers["CBCM_DEAD"] == 0x13
+    assert aux.registers["OBS_SEL0"] == 0x20
+    assert aux.registers["DIE_ID"] == 0x23
+
+    # Signature check and mismatch detection
+    transport.replies = ["OK XFER 00A0", "OK XFER 00FF"]
+    assert aux.verify_signature() == 0xA0
+    with pytest.raises(ProtocolViolation, match="expected AUX DIE_ID 0xA0, got 0xFF"):
+        aux.verify_signature()
+
+    # Observation helpers (0x20..0x22)
+    transport.replies = ["OK XFER 005A", "OK XFER 001D", "OK XFER 0003"]
+    assert aux.observe_selection() == Selection(0x15A, True, True, True)
+    assert aux.observe_status() == SpineStatus(
+        freq_done=True, cbcm_phi1=True, cbcm_phi2=False
+    )
+
+    # CBCM configuration, clamping math, and validation
+    transport.replies = ["OK XFER 0000"] * 4
+    aux.configure_cbcm(div=0x0104, dead=0x03, enable=True)
+    assert transport.lines[-4:] == [
+        "XFER AUX 9104",
+        "XFER AUX 9201",
+        "XFER AUX 9303",
+        "XFER AUX 9001",
+    ]
+    transport.replies = [
+        "OK XFER 0001",
+        "OK XFER 0004",
+        "OK XFER 0001",
+        "OK XFER 0003",
+    ]
+    cfg = aux.cbcm_config()
+    assert cfg == CbcmConfig(enabled=True, div=0x0104, dead=3)
+    assert (cfg.effective_dead, cfg.effective_div, cfg.effective_high) == (3, 260, 257)
+    assert cfg.frequency_hz(26_000_000) == 50_000.0
+    clamped = CbcmConfig(enabled=False, div=0, dead=0)
+    assert (clamped.effective_dead, clamped.effective_div, clamped.effective_high) == (
+        1,
+        2,
+        1,
+    )
+    assert clamped.frequency_hz(25_000_000) == 0.0
+    with pytest.raises(ValueError):
+        aux.configure_cbcm(div=0x1_0000)
+    with pytest.raises(ValueError):
+        aux.configure_cbcm(dead=0x100)
+
+    # Frequency counter gate/status/measurement and timeout handling
+    with pytest.raises(ValueError):
+        aux.select_freq_input(8)
+    with pytest.raises(ValueError):
+        aux.write_freq_gate(0x1_0000_0000)
+    with pytest.raises(ValueError):
+        aux.measure_frequency(max_polls=0)
+    with pytest.raises(ValueError):
+        aux.measure_frequency(clock_hz=0)
+
+    # Scripted measurement: 1st status poll BUSY (0x02), 2nd status poll DONE (0x01), COUNT = 50
+    transport.replies = [
+        *["OK XFER 0000"] * 6,  # IN_SEL, GATE0..3, CTRL.START
+        "OK XFER 0002",         # FREQ_STATUS = BUSY
+        "OK XFER 0001",         # FREQ_STATUS = DONE
+        "OK XFER 0032",         # COUNT0 = 50
+        "OK XFER 0000",
+        "OK XFER 0000",
+        "OK XFER 0000",
+    ]
+    meas = aux.measure_frequency(
+        channel=0, gate_cycles=200, clock_hz=25_000_000, max_polls=4
+    )
+    assert meas == FreqCounterMeasurement(
+        channel=0, gate_cycles=200, count=50, overflow=False, clock_hz=25_000_000
+    )
+    assert meas.frequency_hz == 6_250_000.0
+    assert FreqCounterStatus(done=True, busy=False, overflow=False).done
+
+    transport.replies = [*["OK XFER 0000"] * 6, "OK XFER 0002", "OK XFER 0002"]
+    with pytest.raises(BoardTimeout):
+        aux.measure_frequency(
+            channel=0, gate_cycles=200, clock_hz=25_000_000, max_polls=2
+        )
+
+
 def test_blocks_without_a_pinned_spec_take_raw_access_only():
     board, transport = board_with()
-    for block in (board.antifuse, board.efuse, board.aux):
+    for block in (board.antifuse, board.efuse):
         assert block.registers == {}
         with pytest.raises(KeyError):
             block.read("ANY")

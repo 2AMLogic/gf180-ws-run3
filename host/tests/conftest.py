@@ -10,8 +10,10 @@ from wsboard import (
     Board,
     DieInterfaceModel,
     FirmwareSimTransport,
+    RtlAuxSpine,
     RtlSelectRegister,
     SerialBusBlock,
+    compile_aux_sim,
     compile_sel_reg_sim,
     iverilog_available,
 )
@@ -63,3 +65,31 @@ def rtl_link(sel_reg_sim):
 @pytest.fixture
 def rtl_board(rtl_link):
     return Board(rtl_link)
+
+
+@pytest.fixture(scope="session")
+def aux_spine_sim():
+    if not iverilog_available():
+        pytest.skip("Icarus Verilog (iverilog, vvp) is not installed")
+    return compile_aux_sim()
+
+
+@pytest.fixture
+def aux_rtl_link(aux_spine_sim):
+    """A controller whose AUX and SEL selects both route into ``src/chip_core.sv`` in Icarus Verilog."""
+    spine = RtlAuxSpine(aux_spine_sim)
+    die = DieInterfaceModel(
+        blocks={
+            "AF": SerialBusBlock(),
+            "EF": SerialBusBlock(),
+            "AUX": spine,
+            "SEL": spine.sel_block(),
+        }
+    )
+    with FirmwareSimTransport(die) as transport:
+        yield transport
+
+
+@pytest.fixture
+def aux_rtl_board(aux_rtl_link):
+    return Board(aux_rtl_link)

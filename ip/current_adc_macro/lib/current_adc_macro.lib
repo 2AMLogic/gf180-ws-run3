@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* LibreLane timing/pin abstract for `current_adc_macro` (GF180MCU-D, analog 3.3 V `03v3` devices;
+ * Liberty units and slew/threshold headers matched to `gf180mcu_fd_sc_mcu7t5v0` for
+ * warning-free 9-corner OpenSTA integration in `gf180-ws-run3`).
+ * Digital boundary timing derived from `comparator_dut` post-layout regeneration
+ * (worst-case 3.19 ns at 0.1 mV overdrive, DR-0003 section 3) plus margin.
+ */
+library (current_adc_macro) {
+    technology (cmos) ;
+    delay_model : table_lookup ;
+    time_unit : "1ns" ;
+    voltage_unit : "1V" ;
+    current_unit : "1mA" ;
+    capacitive_load_unit (1, pf) ;
+    pulling_resistance_unit : "1ohm" ;
+    leakage_power_unit : "1uW" ;
+    input_threshold_pct_fall : 50.0 ;
+    input_threshold_pct_rise : 50.0 ;
+    output_threshold_pct_fall : 50.0 ;
+    output_threshold_pct_rise : 50.0 ;
+    slew_derate_from_library : 0.5 ;
+    slew_lower_threshold_pct_fall : 30.0 ;
+    slew_lower_threshold_pct_rise : 30.0 ;
+    slew_upper_threshold_pct_fall : 70.0 ;
+    slew_upper_threshold_pct_rise : 70.0 ;
+    nom_process : 1.0 ;
+    nom_temperature : 25.0 ;
+    nom_voltage : 5.0 ;
+    voltage_map (VDD, 5.0) ;
+    voltage_map (VSS, 0.0) ;
+
+    lu_table_template (delay_1x1) {
+        variable_1 : input_net_transition ;
+        variable_2 : total_output_net_capacitance ;
+        index_1 ("0.1") ;
+        index_2 ("0.05") ;
+    }
+
+    cell (current_adc_macro) {
+        dont_touch : true ;
+        dont_use : true ;
+        is_macro_cell : true ;
+        area : 43904.000 ;
+
+        pg_pin (VDD) {
+            pg_type : primary_power ;
+            voltage_name : "VDD" ;
+        }
+        pg_pin (VSS) {
+            pg_type : primary_ground ;
+            voltage_name : "VSS" ;
+        }
+
+        pin (i_in) {
+            direction : inout ;
+            capacitance : 0.030 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+        }
+        pin (vbias) {
+            direction : input ;
+            capacitance : 0.080 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+        }
+        pin (rst_sw) {
+            direction : input ;
+            capacitance : 0.015 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+        }
+        pin (range_r2) {
+            direction : input ;
+            capacitance : 0.020 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+        }
+        pin (comp_clk) {
+            direction : input ;
+            clock : true ;
+            capacitance : 0.035 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+        }
+        pin (comp_out) {
+            direction : output ;
+            max_capacitance : 0.400 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+            timing () {
+                related_pin : "comp_clk" ;
+                timing_type : rising_edge ;
+                timing_sense : non_unate ;
+                cell_rise (delay_1x1) { values ("3.50") ; }
+                cell_fall (delay_1x1) { values ("3.50") ; }
+                rise_transition (delay_1x1) { values ("0.30") ; }
+                fall_transition (delay_1x1) { values ("0.30") ; }
+            }
+        }
+        pin (comp_outb) {
+            direction : output ;
+            max_capacitance : 0.400 ;
+            related_power_pin : "VDD" ;
+            related_ground_pin : "VSS" ;
+            timing () {
+                related_pin : "comp_clk" ;
+                timing_type : rising_edge ;
+                timing_sense : non_unate ;
+                cell_rise (delay_1x1) { values ("3.50") ; }
+                cell_fall (delay_1x1) { values ("3.50") ; }
+                rise_transition (delay_1x1) { values ("0.30") ; }
+                fall_transition (delay_1x1) { values ("0.30") ; }
+            }
+        }
+    }
+}
