@@ -172,9 +172,70 @@ module chip_core #(
         .phi2  (cbcm_phi2)
     );
 
-    // 3b. P2a cryogenic device characterization block (`cryo_char_block` v1, 3048 x 1000 um)
+    // 3b. P2a cryogenic device characterization block (`cryo_char_block` v2, 3048 x 1700 um)
+    // Local antenna-clamp + dedicated driver clusters on `cryo_char_block` South `Metal2`
+    // inputs (`ADDR[9:0]`, `MEAS_EN`, `RO_EN`, `RO_READ`, `RST_N`):
+    // GF180MCU TechLEF specifies top-surface `ANTENNAAREARATIO 400` rather than sidewall-area,
+    // while `cryo_char_block.lef` `PIN ADDR[7]` carries `148.39 um^2` internal `Metal2` partial
+    // sidewall area (`244.9` internal ratio onto a `0.606 um^2` `Metal2` gate). Pairing a dedicated
+    // `gf180mcu_fd_sc_mcu7t5v0__clkbuf_8` with two `gf180mcu_fd_sc_mcu7t5v0__antenna` diodes
+    // (`2 x 0.4104 um^2` N-diode diffusion) on each 4-pin `cryo_*_clamped` scalar net co-places
+    // the driver drain and clamp diodes on `Metal1..Metal2` right outside `cryo_char_block` South.
     wire cryo_ro_out;
     wire cryo_ready;
+    wire cryo_rst_n_clamped;
+    wire cryo_meas_en_clamped;
+    wire cryo_ro_en_clamped;
+    wire cryo_ro_read_clamped;
+    wire cryo_addr0_clamped;
+    wire cryo_addr1_clamped;
+    wire cryo_addr2_clamped;
+    wire cryo_addr3_clamped;
+    wire cryo_addr4_clamped;
+    wire cryo_addr5_clamped;
+    wire cryo_addr6_clamped;
+    wire cryo_addr7_clamped;
+    wire cryo_addr8_clamped;
+    wire cryo_addr9_clamped;
+
+    `ifdef USE_POWER_PINS
+    `define CRYO_ANT_PG_PINS .VDD(VDD), .VSS(VSS), .VNW(VDD), .VPW(VSS),
+    `else
+    `define CRYO_ANT_PG_PINS
+    `endif
+
+    `define CRYO_INPUT_ANT_CLAMP(TAG, SRC_SIG, DST_SIG) \
+        (* keep *) gf180mcu_fd_sc_mcu7t5v0__clkbuf_8 i_cryo_ant_buf_``TAG ( \
+            `CRYO_ANT_PG_PINS \
+            .I (SRC_SIG), \
+            .Z (DST_SIG) \
+        ); \
+        (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_cryo_ant_d0_``TAG ( \
+            `CRYO_ANT_PG_PINS \
+            .I (DST_SIG) \
+        ); \
+        (* keep *) gf180mcu_fd_sc_mcu7t5v0__antenna i_cryo_ant_d1_``TAG ( \
+            `CRYO_ANT_PG_PINS \
+            .I (DST_SIG) \
+        );
+
+    `CRYO_INPUT_ANT_CLAMP(rst_n,   rst_n_sync,  cryo_rst_n_clamped)
+    `CRYO_INPUT_ANT_CLAMP(meas_en, sel_meas_en, cryo_meas_en_clamped)
+    `CRYO_INPUT_ANT_CLAMP(ro_en,   sel_ro_en,   cryo_ro_en_clamped)
+    `CRYO_INPUT_ANT_CLAMP(ro_read, sel_ro_read, cryo_ro_read_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr0,   sel_addr[0], cryo_addr0_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr1,   sel_addr[1], cryo_addr1_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr2,   sel_addr[2], cryo_addr2_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr3,   sel_addr[3], cryo_addr3_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr4,   sel_addr[4], cryo_addr4_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr5,   sel_addr[5], cryo_addr5_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr6,   sel_addr[6], cryo_addr6_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr7,   sel_addr[7], cryo_addr7_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr8,   sel_addr[8], cryo_addr8_clamped)
+    `CRYO_INPUT_ANT_CLAMP(addr9,   sel_addr[9], cryo_addr9_clamped)
+
+    `undef CRYO_INPUT_ANT_CLAMP
+    `undef CRYO_ANT_PG_PINS
 
     cryo_char_block i_cryo_char (
         `ifdef USE_POWER_PINS
@@ -182,11 +243,22 @@ module chip_core #(
         .VSS     (VSS),
         `endif
         .CLK     (clk),
-        .RST_N   (rst_n_sync),
-        .ADDR    (sel_addr),
-        .MEAS_EN (sel_meas_en),
-        .RO_EN   (sel_ro_en),
-        .RO_READ (sel_ro_read),
+        .RST_N   (cryo_rst_n_clamped),
+        .ADDR    ({
+            cryo_addr9_clamped,
+            cryo_addr8_clamped,
+            cryo_addr7_clamped,
+            cryo_addr6_clamped,
+            cryo_addr5_clamped,
+            cryo_addr4_clamped,
+            cryo_addr3_clamped,
+            cryo_addr2_clamped,
+            cryo_addr1_clamped,
+            cryo_addr0_clamped
+        }),
+        .MEAS_EN (cryo_meas_en_clamped),
+        .RO_EN   (cryo_ro_en_clamped),
+        .RO_READ (cryo_ro_read_clamped),
         .RO_OUT  (cryo_ro_out),
         .READY   (cryo_ready),
         .S1      (analog[ANA_S1]),
