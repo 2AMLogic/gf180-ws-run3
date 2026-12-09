@@ -1,0 +1,76 @@
+{
+  "abstracted_macro_subcells": [],
+  "dummy_to_drawn_overlap_clean": true,
+  "input_bytes": 170182570,
+  "input_gds": "/var/tmp/eda-job-ws3-lvs-b0-r5c-signoff-s00/src/layout/lvs/in/b0-r5-signoff.gds",
+  "input_sha256": "fdc5c2fc2627e0e002d16eebc450ccf52f28a0f3e4d29b77abb213b46204a2aa",
+  "layer_checks": [
+    {
+      "drawn_layer": "22/0",
+      "dummy_cell_shape_defs": 102480,
+      "dummy_layer": "22/4",
+      "overlap_polygons": 0
+    },
+    {
+      "drawn_layer": "30/0",
+      "dummy_cell_shape_defs": 86781,
+      "dummy_layer": "30/4",
+      "overlap_polygons": 0
+    },
+    {
+      "drawn_layer": "34/0",
+      "dummy_cell_shape_defs": 62309,
+      "dummy_layer": "34/4",
+      "overlap_polygons": 0
+    },
+    {
+      "drawn_layer": "36/0",
+      "dummy_cell_shape_defs": 65218,
+      "dummy_layer": "36/4",
+      "overlap_polygons": 0
+    },
+    {
+      "drawn_layer": "42/0",
+      "dummy_cell_shape_defs": 46058,
+      "dummy_layer": "42/4",
+      "overlap_polygons": 0
+    },
+    {
+      "drawn_layer": "46/0",
+      "dummy_cell_shape_defs": 60230,
+      "dummy_layer": "46/4",
+      "overlap_polygons": 0
+    },
+    {
+      "drawn_layer": "81/0",
+      "dummy_cell_shape_defs": 77318,
+      "dummy_layer": "81/4",
+      "overlap_polygons": 0
+    }
+  ],
+  "output_bytes": 98082156,
+  "output_gds": "/var/tmp/eda-job-ws3-lvs-b0-r5c-signoff-s00/src/lvs/work/chip_top_active.gds",
+  "output_sha256": "b0c9c367d89eaa3bd92e31b28205a2c36842e038ae1eeb77b031f80239be3215",
+  "removed_dummy_cells": [
+    "COMP_FILL",
+    "COMP_fill_cell",
+    "METAL1_FILL",
+    "METAL2_FILL",
+    "METAL3_FILL",
+    "METAL4_FILL",
+    "METAL5_FILL",
+    "Metal1_fill_cell",
+    "Metal2_fill_cell",
+    "Metal3_fill_cell",
+    "Metal4_fill_cell",
+    "Metal5_fill_cell",
+    "POLY2_FILL",
+    "Poly2_fill_cell",
+    "charge_pump_load_macro__density_fill",
+    "efuse_otp_array__density_fill",
+    "efuse_otp_ctrl__density_fill",
+    "yield_mismatch_char_block__def_site_fill",
+    "yield_mismatch_char_block__top_fill"
+  ],
+  "top_cell": "chip_top"
+}

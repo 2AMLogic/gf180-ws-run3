@@ -1,0 +1,24 @@
+{
+ "kind": "repo-script",
+ "repo": "2AMLogic/gf180-ws-run3",
+ "commit": "85e1b9396295f33341eadfe7b4de4b19a51e30a4",
+ "script": "layout/jobs/lvs.sh",
+ "shard": "s00",
+ "exit_code": 0,
+ "requirements_exit_code": 0,
+ "started_at": "2026-12-08T23:38:03Z",
+ "wall_seconds": 2206,
+ "instance_type": "m6i.4xlarge",
+ "image_id": "EC2_IMAGE_1",
+ "retry_count": 0,
+ "input_sha256": {
+  "source_tarball": "dcd6d69b63b5c77a5e4a647cf425b005c7df1a6035c86c812bd4d737da4e284b",
+  "runner": "6649ba4d3bec681d36e9a98304171ef99f1f097772dbac54bb91949b50ca5565"
+ },
+ "outputs": {
+  "found": [
+   "lvs/out"
+  ],
+  "missing": []
+ }
+}

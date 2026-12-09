@@ -1,0 +1,26 @@
+{
+  "break_pin": "bidir[14].pad.PAD",
+  "fault_detected": true,
+  "injected_fault_nets": [
+    "__OPEN_BIDIR_14__PAD_PAD"
+  ],
+  "layout_top_net_count": 6295,
+  "open_schematic_top_net_count": 6360,
+  "open_spice_path": "/var/tmp/eda-job-ws3-lvs-b0-r5c-signoff-s00/src/lvs/out/chip_top.open.spice",
+  "overall_matched": false,
+  "pos_lvsdb_path": "/var/tmp/eda-job-ws3-lvs-b0-r5c-signoff-s00/src/lvs/out/chip_top.lvsdb",
+  "positive_schematic_top_net_count": 6359,
+  "top_circuit_status": "NoMatch",
+  "top_unmatched_nets_sample": [
+    {
+      "layout_net": null,
+      "open_schematic_net": "__OPEN_BIDIR_14__PAD_PAD",
+      "status": "Mismatch"
+    },
+    {
+      "layout_net": "hv_PAD[0]",
+      "open_schematic_net": "HV_PAD[0]",
+      "status": "Mismatch"
+    }
+  ]
+}
