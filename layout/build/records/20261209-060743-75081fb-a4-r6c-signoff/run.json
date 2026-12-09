@@ -1,0 +1,24 @@
+{
+ "kind": "repo-script",
+ "repo": "2AMLogic/gf180-ws-run3",
+ "commit": "75081fb2d65b61660cf7a80f8a3ec212d41e3b16",
+ "script": "layout/jobs/build.sh",
+ "shard": "s00",
+ "exit_code": 0,
+ "requirements_exit_code": 0,
+ "started_at": "2026-12-09T01:35:38Z",
+ "wall_seconds": 1192,
+ "instance_type": "m6i.4xlarge",
+ "image_id": "EC2_IMAGE_1",
+ "retry_count": 0,
+ "input_sha256": {
+  "source_tarball": "d8a6769b83248cfd782a2f46eb9a5b2a737aa31ba7a42be5338c81674e6a46aa",
+  "runner": "6649ba4d3bec681d36e9a98304171ef99f1f097772dbac54bb91949b50ca5565"
+ },
+ "outputs": {
+  "found": [
+   "build/out"
+  ],
+  "missing": []
+ }
+}
