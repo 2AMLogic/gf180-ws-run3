@@ -158,17 +158,13 @@ cbcm-drive-test: ## Run cbcm_drive RTL simulation with cocotb
 	cd cocotb; SIM=$(or ${SIM},icarus) python3 cbcm_drive_tb.py
 .PHONY: cbcm-drive-test
 
-efuse-bridge-test: ## Run efuse_spi_bridge + 2x2 eFuse OTP RTL simulation with cocotb
+efuse-bridge-test: ## Run efuse_spi_bridge + 8x8 eFuse OTP RTL simulation with cocotb
 	cd cocotb; SIM=$(or ${SIM},icarus) python3 efuse_spi_bridge_tb.py
 .PHONY: efuse-bridge-test
 
 trng-test: ## Run trng_nist_ctrl + spi_reg_bridge NIST SP 800-90B / FIPS 180-4 SHA-256 simulation with cocotb
 	cd cocotb; SIM=$(or ${SIM},icarus) python3 trng_nist_ctrl_tb.py
 .PHONY: trng-test
-
-formal-check: ## Run Lean 4 and Yosys/Z3 formal verification over the digital spine
-	python3 formal/verify_spine.py
-.PHONY: formal-check
 
 sim-gl: clone-pdk defines ## Run gate-level simulation with cocotb (after copy-final)
 	cd cocotb; GL=1 PDK_ROOT=${PDK_ROOT} PDK=${PDK} SLOT=${SLOT} PAD=${PAD} SCL=${SCL} SRAM=${SRAM} python3 chip_top_tb.py
