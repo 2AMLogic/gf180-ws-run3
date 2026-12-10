@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-08T01:11:38Z (snapshot; compare against live labels)_
+_Generated: 2026-12-10T21:26:25Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -24,16 +24,13 @@ _None._
 
 `loom:important`; taken before unlabelled work.
 
-- **#3**: Integrate the device characterization structures (cryo-char) into the shared die *(held)*
 - **#4**: Freeze, disclosure review and release tag for the shared die *(held)*
-- **#52**: Integrate the antifuse block (antifuse_macro) into the shared die
-- **#53**: Integrate the RF characterization block (rf_char_block) into the shared die
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#20**: Test board: PCB layout, DRC and fabrication outputs
+_None._
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -45,8 +42,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#52**: Integrate the antifuse block (antifuse_macro) into the shared die
-- **#53**: Integrate the RF characterization block (rf_char_block) into the shared die
+_None._
 
 ## PRs Awaiting Review
 
@@ -64,11 +60,7 @@ _None._
 
 Issues carrying `loom:curated`.
 
-- **#3**: Integrate the device characterization structures (cryo-char) into the shared die *(curated)* *(held)*
-- **#14**: Optional: deep n-well diode on the bare VPP and PUMP_OUT pads (negative-strike protection) *(curated)* *(held)*
-- **#20**: Test board: PCB layout, DRC and fabrication outputs *(curated)*
-- **#52**: Integrate the antifuse block (antifuse_macro) into the shared die *(curated)*
-- **#53**: Integrate the RF characterization block (rf_char_block) into the shared die *(curated)*
+- **#4**: Freeze, disclosure review and release tag for the shared die *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -84,13 +76,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 4 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
-| In Progress (`loom:building`) | 2 |
-| Held, no other bucket | 2 |
+| Important | 1 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
+| In Progress (`loom:building`) | 0 |
+| Held, no other bucket | 1 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 5 |
+| Curated | 1 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

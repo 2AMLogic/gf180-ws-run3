@@ -10,8 +10,17 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-09
+
+- **PR #70**: chore(signoff): sync Release A.4 r6c & B.0 r5 0-defect assurance summaries on main
+
 ### 2026-12-08
 
+- **PR #69**: feat(verify): add 6-corner post-PnR 4-state GLS and ngspice analog loop signoff
+- **PR #67**: feat(board): add self-contained 3D VRML component library and pre-fab 70DP/CPL fixes
+- **Issue #14** (closed): Optional: deep n-well diode on the bare VPP and PUMP_OUT pads (negative-strike protection)
+- **Issue #8** (closed): Integrate sel_reg into the die: wiring, placement, routing, MEAS_EN timing check
+- **Issue #3** (closed): Integrate the device characterization structures (cryo-char) into the shared die
 - **PR #66**: Add post-LVS macro SPICE equivalence and whole-die physical ERC audits
 - **PR #65**: feat(hil,board): add zero-mock Digital Twin HIL co-sim and pre-fab safety audit
 - **PR #64**: docs: sync README and JLCPCB guide with cal_cob v2 and A.4/B.0 signoff
