@@ -3,7 +3,7 @@
 """Stage pinned P2a `gf180-cryo-char` (`cryo_char_block` v2, 3048 x 1700 um, 45/45 macros) views.
 
 Source repository: https://github.com/2AMLogic/gf180-cryo-char
-Pinned commit:     f3d0bee070de6f9f9bcf402341814cbbe6b83272 (PR #432 merged to main: sw_bank_26 MOScap routing + ADDR=511 4-wire Kelvin cal short)
+Pinned commit:     300558d0ccd05ee7ab4ae1ba2399785421ce74e7 (feature/thin-oxide-native-nmos: 13 thin-oxide native-VT NMOS cells 368-373, 387-393)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 5 upstream `layout/block/v2/cryo_char_block.*` views.
@@ -29,7 +29,7 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
-UPSTREAM_COMMIT = "f3d0bee070de6f9f9bcf402341814cbbe6b83272"
+UPSTREAM_COMMIT = "300558d0ccd05ee7ab4ae1ba2399785421ce74e7"
 MACRO_SIZE_UM = (3048.000, 1700.000)
 
 NORTH_KELVIN_PINS = {"F1", "S1", "F2", "S2", "F3", "S3", "F4", "S4", "GUARD"}
@@ -146,7 +146,7 @@ def extract_pin_antenna_lines(ly: db.Layout, top: db.Cell, raw_lef_body: str, ac
     return out
 
 UPSTREAM_SHA256 = {
-    "cryo_char_block.gds": "9601b6db90c2c8dc896867b2029e8ad247b8854deeb2870ea178b0f9183d6ea9",
+    "cryo_char_block.gds": "20e91faf803ea60018e2e36d57a3f12ed6f6c6dec5edb2107081d39b5f974a86",
     "cryo_char_block.lef": "34ed578c4ca089970b64a0b02daadb88a01063bed98d0b0c64fbb210a8d9648c",
     "cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
     "cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",
