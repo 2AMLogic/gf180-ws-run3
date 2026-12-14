@@ -1,10 +1,25 @@
 {
   "certified_inputs": {
-    "slot_a_build_record": "20261209-060743-75081fb-a4-r6c-signoff",
-    "slot_a_gds_sha256": "1561ab983c514b9caa65d13031cb937a4540d6fc0da2222d516bc80f53fc0451",
-    "slot_a_lvs_record": "20261209-060941-75081fb-a4-r6c-signoff",
-    "slot_a_precheck_record": "20261209-060940-75081fb-a4-r6c-signoff",
-    "slot_a_release": "Release A.4 (r6c)",
+    "slot_a_a4_baseline": {
+      "build_record": "20261209-060743-75081fb-a4-r6c-signoff",
+      "gds_sha256": "1561ab983c514b9caa65d13031cb937a4540d6fc0da2222d516bc80f53fc0451",
+      "lvs_record": "20261209-060941-75081fb-a4-r6c-signoff",
+      "precheck_record": "20261209-060940-75081fb-a4-r6c-signoff",
+      "release": "Release A.4 (r6c)",
+      "whole_die_lvs_circuits": 250,
+      "whole_die_lvs_devices": 534904
+    },
+    "slot_a_build_record": "20261214-175457-9ffe9e3-a5-signoff",
+    "slot_a_cryo_macro_patched_lvs_circuits": 475,
+    "slot_a_cryo_macro_patched_lvs_top_tree_devices": 21962,
+    "slot_a_cryo_macro_patched_lvs_unique_primitives": 8850,
+    "slot_a_cryo_macro_unmodified_lvs_circuits": 475,
+    "slot_a_cryo_macro_unmodified_lvs_top_tree_devices": 21949,
+    "slot_a_cryo_macro_unmodified_lvs_unique_primitives": 8837,
+    "slot_a_gds_sha256": "f1d4f6b426e7bc6a5405672cfde6ebf99c8ae6639cd295d82eecee54394c33ee",
+    "slot_a_lvs_record": "20261214-224732-d069837-a5-signoff",
+    "slot_a_precheck_record": "20261214-190806-d069837-a5-signoff",
+    "slot_a_release": "Candidate Release A.5",
     "slot_a_whole_die_lvs_circuits": 250,
     "slot_a_whole_die_lvs_devices": 534904,
     "slot_b_build_record": "20261209-004955-85e1b93-b0-r5-signoff",
@@ -47,9 +62,10 @@
           "diode_nd2ps_06v0": 10,
           "diode_pd2nw_06v0": 10,
           "nfet_03v3": 2647,
+          "nfet_03v3_nvt_unofficial": 13,
           "nfet_05v0": 7008,
           "nfet_06v0": 223,
-          "nfet_06v0_nvt": 75,
+          "nfet_06v0_nvt": 62,
           "pfet_03v3": 2511,
           "pfet_05v0": 7008,
           "pfet_06v0": 95,
@@ -66,9 +82,12 @@
         "floating_bus_exposed_codes": [],
         "floating_gate_sw_tg_count": 0,
         "macro": "cryo_char_block",
+        "modeled_active_code_count": 373,
         "ok": true,
         "switches_on_when_disabled": 0,
         "top_instance_count": 45,
+        "unmodeled_thin_oxide_native_code_count": 13,
+        "unmodified_extracted_primitive_count": 8837,
         "unpopulated_clean_open_count": 638,
         "unrouted_dut_pins": [],
         "unrouted_enable_pins": []
@@ -168,7 +187,7 @@
   },
   "track3_physical_die_erc": {
     "slot_a": {
-      "elapsed_sec": 21.68,
+      "elapsed_sec": 21.5,
       "findings": [],
       "high_current_em": {
         "efuse_vss_return": {

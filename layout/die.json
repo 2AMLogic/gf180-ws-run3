@@ -10,5 +10,6 @@
     "name": "build/20261214-175457-9ffe9e3-a5-signoff/chip_top.gds"
   },
   "build_record": "20261214-175457-9ffe9e3-a5-signoff",
-  "precheck_record": null
+  "precheck_record": "20261214-190806-d069837-a5-signoff",
+  "lvs_record": "20261214-224732-d069837-a5-signoff"
 }
