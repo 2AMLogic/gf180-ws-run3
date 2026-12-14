@@ -177,7 +177,7 @@ class FlowSourceTest(unittest.TestCase):
     def test_comment_only_files_differ_from_their_source_by_the_issue_prefix_only(self):
         prefixed = re.compile(rb"gf180-cryo-char#(\d+)")
         comments = [entry for entry in FLOW_SOURCE["files"] if entry["kind"] == "comments"]
-        self.assertEqual(len(comments), 3)
+        self.assertEqual(len(comments), 2)
         for entry in comments:
             data = (REPO_ROOT / entry["path"]).read_bytes()
             self.assertTrue(prefixed.search(data), f"{entry['path']} carries no prefixed issue reference")
@@ -191,6 +191,7 @@ class FlowSourceTest(unittest.TestCase):
             {
                 "layout/__init__.py",
                 "layout/jobs/build.sh",
+                "layout/jobs/nix-env.sh",
                 "layout/jobs/precheck.sh",
                 "layout/jobs/summary.py",
                 "layout/records.py",
