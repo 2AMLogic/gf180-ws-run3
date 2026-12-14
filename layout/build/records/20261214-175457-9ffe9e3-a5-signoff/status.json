@@ -1,0 +1,21 @@
+{
+  "job_id": "ws3-build-20261214T173510Z-s00",
+  "state": "done",
+  "detail": "",
+  "instance_id": "EC2_INSTANCE_1",
+  "instance_type": "m7i.4xlarge",
+  "availability_zone": "us-east-1a",
+  "region": "us-east-1",
+  "ami_id": "EC2_IMAGE_1",
+  "lifecycle": "spot",
+  "spot": true,
+  "concurrency": "8",
+  "physical_cores": "8",
+  "vcpus": "16",
+  "tool": "repo-script",
+  "exit_code": "0",
+  "cpu_busy_fraction": "0.2177",
+  "started_at": "2026-12-14T17:35:57Z",
+  "updated_at": "2026-12-14T17:53:06Z",
+  "elapsed_seconds": 1029
+}
