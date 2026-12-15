@@ -660,7 +660,7 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
     def test_cryo_char_pinned_to_merged_main_and_all_ip_gds_have_top_pr_bndry(self):
         cryo_dir = REPO_ROOT / "ip" / "cryo_char_block"
         cryo_prov = json.loads((cryo_dir / "provenance.json").read_text(encoding="utf-8"))
-        self.assertEqual(cryo_prov["upstream_commit"], "3effca442d5ede48527964dd352699073f3cb62f")
+        self.assertEqual(cryo_prov["upstream_commit"], "e1da1b4cdc6bb19ebc96f4bbb734d8672e587768")
         for rel_path, expected_sha in cryo_prov["generated_outputs_sha256"].items():
             actual = hashlib.sha256((cryo_dir / rel_path).read_bytes()).hexdigest()
             self.assertEqual(actual, expected_sha, f"Digest mismatch for cryo_char_block/{rel_path}")

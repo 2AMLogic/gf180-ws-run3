@@ -3,7 +3,7 @@
 """Stage pinned P2a `gf180-cryo-char` (`cryo_char_block` v2, 3048 x 1700 um, 45/45 macros) views.
 
 Source repository: https://github.com/2AMLogic/gf180-cryo-char
-Pinned commit:     3effca442d5ede48527964dd352699073f3cb62f (feature/thin-oxide-native-nmos: 13 thin-oxide native-VT NMOS cells 368-373, 387-393)
+Pinned commit:     e1da1b4cdc6bb19ebc96f4bbb734d8672e587768 (PR #440, Decision 0007: 13 thin-oxide native-VT NMOS cells 368-373, 387-393)
 
 Safety & physical signoff invariants:
   1. Verifies exact SHA-256 digests of all 5 upstream `layout/block/v2/cryo_char_block.*` views.
@@ -29,7 +29,7 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
-UPSTREAM_COMMIT = "3effca442d5ede48527964dd352699073f3cb62f"
+UPSTREAM_COMMIT = "e1da1b4cdc6bb19ebc96f4bbb734d8672e587768"
 MACRO_SIZE_UM = (3048.000, 1700.000)
 
 NORTH_KELVIN_PINS = {"F1", "S1", "F2", "S2", "F3", "S3", "F4", "S4", "GUARD"}
