@@ -19,7 +19,7 @@
     "slot_a_gds_sha256": "f1d4f6b426e7bc6a5405672cfde6ebf99c8ae6639cd295d82eecee54394c33ee",
     "slot_a_lvs_record": "20261214-224732-d069837-a5-signoff",
     "slot_a_precheck_record": "20261214-190806-d069837-a5-signoff",
-    "slot_a_release": "Candidate Release A.5",
+    "slot_a_release": "Release A.5",
     "slot_a_whole_die_lvs_circuits": 250,
     "slot_a_whole_die_lvs_devices": 534904,
     "slot_b_build_record": "20261209-004955-85e1b93-b0-r5-signoff",
