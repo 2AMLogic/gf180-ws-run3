@@ -5,22 +5,22 @@
   "active_code_count": 386,
   "cut_codes": [],
   "upstream_repo": "https://github.com/2AMLogic/gf180-cryo-char",
-  "upstream_commit": "f3d0bee070de6f9f9bcf402341814cbbe6b83272",
-  "upstream_pr": 432,
+  "upstream_commit": "e1da1b4cdc6bb19ebc96f4bbb734d8672e587768",
+  "upstream_pr": 440,
   "size_um": [
     3048.0,
     1700.0
   ],
   "gds_subcell_prefix": "cryo_char_block__",
   "upstream_inputs": {
-    "layout/block/v2/cryo_char_block.gds": "9601b6db90c2c8dc896867b2029e8ad247b8854deeb2870ea178b0f9183d6ea9",
+    "layout/block/v2/cryo_char_block.gds": "20e91faf803ea60018e2e36d57a3f12ed6f6c6dec5edb2107081d39b5f974a86",
     "layout/block/v2/cryo_char_block.lef": "34ed578c4ca089970b64a0b02daadb88a01063bed98d0b0c64fbb210a8d9648c",
     "layout/block/v2/cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
     "layout/block/v2/cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",
     "layout/block/v2/cryo_char_block.spice": "abc1996c7e63162ef62fe5cb7a1ca4ef6efba46adbf274104c5304a37dddc045"
   },
   "generated_outputs_sha256": {
-    "gds/cryo_char_block.gds": "ebf85fe9a64cb4883c53498c16b7e793874876ed39797494e100b82018b6fda2",
+    "gds/cryo_char_block.gds": "60ccf85a5afc89924df4b647fa2510fc0d8dfc0840cbb3f0ba37672e7dc4d570",
     "lef/cryo_char_block.lef": "d8f6a6a74ad5c6c165af0e15e2dd86c3f7d91cb74cde63bd5acdebfe5cc28d61",
     "lib/cryo_char_block.lib": "8ba7bcbf17a81dacd0ab63a27d455dadd225c258e4ecc7a936e43dfd44aa0fd6",
     "vh/cryo_char_block.v": "081dea2fb0c93550bd798d59f63577d9ddc3d6e03a7adad625edec61f2fb4007",

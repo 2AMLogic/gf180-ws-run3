@@ -27,6 +27,9 @@ LAYOUT_JOBS_HELPER="$LAYOUT_JOB_DIR/jobs/summary.py"
 # the setting is emptied: the same nix.conf the official nixos/nix image ships.
 export NIX_CONFIG="experimental-features = nix-command flakes
 build-users-group ="
+# Clear any runner-supplied PDK_ROOT/PDK (e.g. /opt/pdk on eda-batch-runner@v15)
+# so Makefile `PDK_ROOT ?=` uses the job-local Ciel checkout ($upstream/gf180mcu).
+unset PDK_ROOT PDK
 
 ws_pin() {
 	python3 "$LAYOUT_JOBS_HELPER" pin "$1"

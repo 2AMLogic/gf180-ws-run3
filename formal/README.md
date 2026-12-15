@@ -1,7 +1,7 @@
 # Formal Verification of the Shared Digital Spine
 
-Dual-layer machine-checked formal verification for Slot A (`Release A.0..A.4` including
-NIST SP 800-90B TRNG), Slot B (`Release B.0`), top-level `chip_top` padring/`SPI_MISO`,
+Dual-layer machine-checked formal verification for Slot A (`Release A.0..A.5`, including
+NIST SP 800-90B TRNG; `chip_top.pnl.v` is byte-identical across `A.4` and `A.5`), Slot B (`Release B.0`), top-level `chip_top` padring/`SPI_MISO`,
 and on-die metrology estimators:
 
 - Shared digital spine & SPI bridges: [src/sel_reg.sv](../src/sel_reg.sv),
@@ -24,7 +24,7 @@ and on-die metrology estimators:
   [formal/rtl_a2/rf_dut_osc_decoder_v2.sv](rtl_a2/rf_dut_osc_decoder_v2.sv) (`256`-code `dut_sel` & `32`-oscillator gating),
   [formal/rtl_a2/a2_macro_models.sv](rtl_a2/a2_macro_models.sv),
   [formal/rtl_a2/chip_core_a2.sv](rtl_a2/chip_core_a2.sv).
-- Release A.4 NIST SP 800-90B TRNG controller & atomic pop-on-read SPI bridge (`CS_N_AUX 0x70..0x7F`):
+- Release A.4 / A.5 NIST SP 800-90B TRNG controller & atomic pop-on-read SPI bridge (`CS_N_AUX 0x70..0x7F`):
   [formal/rtl_a4/trng_nist_ref.sv](rtl_a4/trng_nist_ref.sv),
   [formal/lean/TrngNistProofs.lean](lean/TrngNistProofs.lean).
 - Slot B (`Release B.0`), top-level `chip_top` padring/`SPI_MISO`, & Metrology estimators:

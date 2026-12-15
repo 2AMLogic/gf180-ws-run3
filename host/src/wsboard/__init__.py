@@ -116,6 +116,8 @@ from .sweeps import (
     MAX_VOLTAGE_06V0_V,
     MUX_CODE_OPEN,
     MUX_CODE_SHORT,
+    SLOT_A_NNATIVE_MUX_CODES,
+    SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES,
     DutDescriptor,
     DutSweepResult,
     GuardedDutSweepRunner,
@@ -134,6 +136,7 @@ from .sweeps import (
     compute_f95_floor,
     default_silicon_dut_models,
     identify_die_slot,
+    slot_a_nnative_voltage_domain,
 )
 from .transport import SerialTransport, Transport, TransportError, TransportTimeout
 
@@ -213,6 +216,9 @@ __all__ = [
     "MAX_VOLTAGE_06V0_V",
     "MUX_CODE_OPEN",
     "MUX_CODE_SHORT",
+    "SLOT_A_NNATIVE_MUX_CODES",
+    "SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES",
+    "slot_a_nnative_voltage_domain",
     "AuxSpineRegisterModel",
     "BackPoweringError",
     "BenchInstrumentSuite",

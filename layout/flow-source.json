@@ -42,10 +42,10 @@
     {
       "path": "layout/jobs/nix-env.sh",
       "source_path": "layout/jobs/nix-env.sh",
-      "kind": "comments",
-      "change": "comment text only: the source repository's issue reference is prefixed with its name",
+      "kind": "edited",
+      "change": "comment text only: the source repository's issue reference is prefixed with its name. Added after the copy (2026-12-14): unset any runner-supplied PDK_ROOT and PDK (e.g. /opt/pdk on eda-batch-runner@v15) so Makefile PDK_ROOT ?= uses the job-local Ciel checkout",
       "source_sha256": "51c9f93fe971bdbbe15672a7b0bc3256e63ddde97f3bda9891c0e2f1665ffff3",
-      "sha256": "674fd4604214aaa2b8951af957795ea3ba4fd59a75165ae289a1f2debb44fc20"
+      "sha256": "f48b836436acaa8205f0f2bc2e75aba1431bfa801888644920eaa604443350a2"
     },
     {
       "path": "layout/jobs/precheck.sh",

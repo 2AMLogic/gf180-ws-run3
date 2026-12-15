@@ -983,3 +983,130 @@ def test_pmos_negative_sweep_and_pre_stopped_clock_preservation():
     finally:
         transport.close()
 
+
+def test_slot_a_thin_oxide_nnative_13_codes_enforced_as_03v3_domain(capsys):
+    """Verify the 13 thin-oxide native NMOS codes (368..373, 387..393) enforce '03v3' limits on Slot A."""
+    from wsboard import (
+        SLOT_A_NNATIVE_MUX_CODES,
+        SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES,
+        slot_a_nnative_voltage_domain,
+    )
+
+    expected_thin = {*range(368, 374), *range(387, 394)}
+    assert len(expected_thin) == 13
+    assert set(SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES) == expected_thin
+    assert set(SLOT_A_NNATIVE_MUX_CODES) == set(range(361, 401))
+    for code in range(361, 401):
+        assert slot_a_nnative_voltage_domain(code) == ("03v3" if code in expected_thin else "06v0")
+
+    bench, board = _make_powered_silicon_session(slot_id=0xA0)
+    try:
+        runner = GuardedDutSweepRunner(board, bench)
+        for code in sorted(expected_thin):
+            transitions_before = len(bench.mux_transitions)
+
+            # 1. Misdeclaring a converted thin-oxide code as '06v0' or 'hv' on Slot A is blocked immediately
+            for wrong_domain in ("06v0", "hv"):
+                bad_domain_dut = DutDescriptor(
+                    name=f"nnative_c{code}_wrong",
+                    mux_addr=code,
+                    voltage_domain=wrong_domain,  # type: ignore[arg-type]
+                    force_channel="F1",
+                    gate_channel="F2",
+                )
+                with pytest.raises(OxideOverstressError, match="368..373, 387..393"):
+                    runner.sweep_2d(
+                        bad_domain_dut,
+                        step_voltages_v=[0.0, 1.0],
+                        sweep_voltages_v=[0.0, 1.0],
+                    )
+
+            # 2. Declared as '03v3', voltages > 3.60 V are rejected before arming SMU or writing CS_N_SEL
+            thin_nvt = DutDescriptor(
+                name=f"nnative_c{code}",
+                mux_addr=code,
+                voltage_domain="03v3",
+                force_channel="F1",
+                gate_channel="F2",
+            )
+            with pytest.raises(OxideOverstressError, match="exceeds \\|V\\| <= 3.60 V"):
+                runner.sweep_2d(
+                    thin_nvt,
+                    step_voltages_v=[0.0, 1.8, 3.8],
+                    sweep_voltages_v=[0.0, 1.8],
+                )
+            assert len(bench.mux_transitions) == transitions_before
+            assert bench.active_guarded_smus() == {}
+
+            # 3. Legal 0..3.3 V '03v3' sweep succeeds cleanly on Slot A
+            ok = runner.sweep_2d(
+                thin_nvt,
+                step_voltages_v=[0.0, 1.8, 3.3],
+                sweep_voltages_v=[0.0, 1.8, 3.3],
+            )
+            assert ok.slot == "slot_a"
+            assert ok.dut.voltage_domain == "03v3"
+            assert len(ok.points_2d) == 9
+
+        # 4. Neighbouring thick-oxide nfet_06v0_nvt codes (e.g. 367, 374, 386, 394) retain '06v0' classification
+        for thick_code in (361, 367, 374, 386, 394, 400):
+            thick_nvt = DutDescriptor(
+                name=f"nnative_c{thick_code}",
+                mux_addr=thick_code,
+                voltage_domain=slot_a_nnative_voltage_domain(thick_code),
+                force_channel="F1",
+                gate_channel="F2",
+            )
+            assert thick_nvt.voltage_domain == "06v0"
+
+        # 5. CLI rejects --voltage-domain 06v0 on mux 368 for slot_a and accepts 03v3
+        capsys.readouterr()
+        rc_bad, _ = _run_cli(
+            "sweep-list",
+            "--simulate",
+            "--sim-slot",
+            "slot_a",
+            "--mux-addr",
+            "368",
+            "--voltage-domain",
+            "06v0",
+            "--channel",
+            "F1",
+            "--gate-channel",
+            "F2",
+            "--voltages",
+            "0.0,1.0,2.0",
+            "--gate-voltages",
+            "0.0,1.0",
+        )
+        err_bad = capsys.readouterr().err
+        assert rc_bad == 1
+        assert "368..373, 387..393" in err_bad
+
+        rc_ok, out_ok = _run_cli(
+            "sweep-list",
+            "--simulate",
+            "--sim-slot",
+            "slot_a",
+            "--mux-addr",
+            "387",
+            "--voltage-domain",
+            "03v3",
+            "--channel",
+            "F1",
+            "--gate-channel",
+            "F2",
+            "--voltages",
+            "0.0,1.8,3.3",
+            "--gate-voltages",
+            "0.0,1.8,3.3",
+        )
+        assert rc_ok == 0, out_ok
+        parsed = json.loads(out_ok)
+        assert parsed["slot"] == "slot_a"
+        assert parsed["dut"]["mux_addr"] == 387
+        assert parsed["dut"]["voltage_domain"] == "03v3"
+    finally:
+        board.transport.close()
+
+

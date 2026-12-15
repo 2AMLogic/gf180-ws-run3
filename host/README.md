@@ -28,15 +28,15 @@ wsboard -c "power up" -c "xfer AF 8001"
 Commands: `identify`, `status`, `safe`, `power up|down`, `reset`, `clock on|off|freq KHZ`,
 `ready`, `ro [GATE_MS]`, `monitors`, `supplies`, `temp`, `hv arm|disarm [VPP|VPROG]`,
 `pump measure|short`, `xfer SEL HEX`, `reg-write SEL NAME|ADDR VALUE`,
-`reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`. `--port` names the controller's
+`reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`, `sweep-list`. `--port` names the controller's
 USB serial port for a real board; `--scpi-supply HOST[:PORT]` and `--tsp-smu HOST[:PORT]`
-connect `cold-check` / `qualify-fixture` to a live Keysight `E36312A` and Keithley
-`2602B`/`2636B` over raw TCP socket `:5025`.
+connect `cold-check`, `qualify-fixture`, and `sweep-list` to a live Keysight `E36312A` and Keithley
+`2602B`/`2636B` (or SCPI SourceMeter) over raw TCP socket `:5025`.
 
 ## Step-0 Cold-COB Safety Screen & `cal_cob.kicad_pcb` Qualification
 
 Before applying `3.3 V` to a newly delivered wafer.space COB, or on Day-1 bench bring-up with
-the `14.0 × 16.0 mm` Surrogate Calibration COB (`board/cal_cob.kicad_pcb`), run:
+the `43.0 × 46.75 mm` active-SPI Surrogate Metrology Mezzanine (`board/cal_cob.kicad_pcb`), run:
 
 ```
 wsboard cold-check --format markdown
@@ -54,7 +54,37 @@ wsboard qualify-fixture --smu-mode 2602b --format json
   `100 fA @ 10 mV`), the `R2 + R3 + R4` (`22 Ω + 1.000 kΩ + 22 Ω`) 4-wire Kelvin bridge,
   `R5 = 1 GΩ`, the `< 20 fA` open-circuit guarded floor on `S4`, `K1`/`K2`/`K3` relays (`R6 =
   100 kΩ`, `R7 = 220 Ω`, `R8 = 100 kΩ`), `R9 = 3.3 kΩ` (`1.000 mA` `INA228` signature), and
-  `R10`/`R11`/`R12` digital loopbacks (`CLK→RO_OUT`, `SPI_MOSI→SPI_MISO`, `CS_N_AF→READY`).
+  `R10`/`R11`/`R12` digital loopbacks (`CLK→RO_OUT`, `SPI_MOSI→SPI_MISO`, `CS_N_AF→READY`), plus
+  `cal_cob` v2's `F4` `10.0 pF` witness, switched `ADDR` `510/511/1/2/3/452/454/256` `10 TΩ`
+  reed-relay standards (`0.000 Ω` Star Short, `10 pF`/`100 pF` `C0G`, `BSS138` NMOS), and 4-CS
+  SPI + FIPS 180-4 `SHA-256` KAT.
+
+## Hardware `LIST`-Sweep Engine & Per-Domain Oxide Protection (`wsboard sweep-list`)
+
+`wsboard.sweeps` (`GuardedDutSweepRunner`, `KeithleyTspListSweepDriver`, `ScpiListSweepDriver`,
+`SLOT_A_THIN_OXIDE_NATIVE_CODES`, `resolve_slot_voltage_domain`) executes 1D Kelvin and 2D
+`(V_G × V_D)` MOSFET sweeps inside the SourceMeter's hardware trigger engine (`~21 ms/point`,
+one O(1) bulk buffer read per curve):
+
+```
+# Simulate a 2D MOSFET sweep on Slot A thin-oxide native-VT NMOS code 368 (W=0.9 um, L=1.80 um)
+wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 368 --channel F1 --gate-channel F2 \
+  --voltages 0.0,0.5,1.0,1.8,3.3 --gate-voltages 0.0,0.6,1.2,1.8,3.3 --voltage-domain 06v0
+```
+
+- **Break-before-make & quiet-substrate interlocks:** Parks all SMUs at `0 V` / `OUTPUT_OFF`
+  before changing `CS_N_SEL` `ADDR[9:0]`, verifies `SPI_MISO` readback and `READY=1`, clears
+  `RO_EN=0`, and freezes `CLK` at `0 Hz` (`quiet_digital=True` default) during every analog sweep.
+- **Per-domain oxide & ESD clamp protection (`"03v3"` vs. `"06v0"`):** Enforces `|V| ≤ 3.60 V` on
+  `"03v3"` (`|V| ≤ 6.00 V` on `"06v0"` where `DVDD` allows) and `V ≤ DVDD + 0.30 V` across all
+  channels so `gf180mcu_fd_io__asig_5p0` upper `D3` clamps and `sw_tg.Xp` body diodes never
+  forward-bias into the source-only `LT3045` LDO (`U2`).
+- **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
+  (`SLOT_ID = 0xA0`, `JP12 = 3.3 V` so `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
+  bounded to `0–3.3 V`), `SLOT_A_THIN_OXIDE_NATIVE_CODES` (`368–373` and `387–393`, `Dualgate`
+  removed) are automatically overridden to `"03v3"` (`|V| ≤ 3.60 V`, `V ≤ DVDD + 0.30 V`) even if
+  a caller requests `--voltage-domain 06v0` for the surrounding `array_nnative` bank (`361–400`),
+  while Slot B (`0xB0`) codes `368–373` and `387–393` remain unaffected.
 
 ## Library
 

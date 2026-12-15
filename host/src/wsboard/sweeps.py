@@ -62,6 +62,23 @@ SlotTag = Literal["slot_a", "slot_b", "cal_cob", "unknown"]
 MUX_CODE_OPEN: int = 510
 MUX_CODE_SHORT: int = 511
 
+SLOT_A_NNATIVE_MUX_CODES: frozenset[int] = frozenset(range(361, 401))
+SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES: frozenset[int] = frozenset(
+    (*range(368, 374), *range(387, 394))
+)
+
+
+def slot_a_nnative_voltage_domain(mux_addr: int) -> VoltageDomain:
+    """Return the oxide voltage domain for a Slot A ``array_nnative`` code (361..400).
+
+    Codes 368..373 (W = 0.9 um) and 387..393 (W = 5.3 um) have ``Dualgate`` (55/0)
+    removed (thin 3.3 V gate oxide) and are strictly in the ``"03v3"`` domain; the
+    remaining 27 ``array_nnative`` codes retain ``Dualgate`` (``nfet_06v0_nvt``, ``"06v0"``).
+    """
+    if mux_addr not in SLOT_A_NNATIVE_MUX_CODES:
+        raise ValueError(f"mux_addr {mux_addr} is outside Slot A array_nnative (361..400)")
+    return "03v3" if mux_addr in SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES else "06v0"
+
 AUX_CBCM_CTRL_ADDR: int = 0x10
 AUX_OBS_SEL0_ADDR: int = 0x20
 AUX_OBS_SEL1_ADDR: int = 0x21
@@ -363,7 +380,7 @@ class MosfetDutModel(SimulatedDutModel):
 def default_silicon_dut_models() -> dict[int, SimulatedDutModel]:
     """Standard offline DUT table including ``510`` Open, ``511`` Short, resistor, and FETs."""
     open_m = OpenDutModel()
-    return {
+    models: dict[int, SimulatedDutModel] = {
         1: ResistorDutModel(resistance_ohms=1000.0, open_model=open_m),
         2: MosfetDutModel(polarity="nmos", voltage_domain="03v3", vth_v=0.72, open_model=open_m),
         3: MosfetDutModel(
@@ -376,6 +393,16 @@ def default_silicon_dut_models() -> dict[int, SimulatedDutModel]:
         MUX_CODE_OPEN: open_m,
         MUX_CODE_SHORT: ShortDutModel(),
     }
+    for code in sorted(SLOT_A_NNATIVE_MUX_CODES):
+        domain = slot_a_nnative_voltage_domain(code)
+        models[code] = MosfetDutModel(
+            polarity="nmos",
+            voltage_domain=domain,
+            vth_v=0.05 if domain == "03v3" else 0.12,
+            beta_a_per_v2=9.5e-4 if domain == "03v3" else 6.0e-4,
+            open_model=open_m,
+        )
+    return models
 
 
 def compute_f95_floor(currents_a: Sequence[float]) -> float:
@@ -729,7 +756,11 @@ class GuardedDutSweepRunner:
         return identify_die_slot(self.board)
 
     def validate_voltage_envelope(
-        self, dut: DutDescriptor, voltages_v: Sequence[float]
+        self,
+        dut: DutDescriptor,
+        voltages_v: Sequence[float],
+        *,
+        slot: SlotTag | None = None,
     ) -> float:
         """Enforce ``DVDD >= 2.7 V``, thin-oxide domain limits, and ``DVDD + 0.3 V`` upper clamp."""
         if not voltages_v:
@@ -743,15 +774,27 @@ class GuardedDutSweepRunner:
                 f"(< {DVDD_MIN_POWERED_V:.1f} V); would back-power DVDD through pad clamps"
             )
 
-        max_allowed = dut.max_allowed_voltage_v
+        effective_domain: VoltageDomain = dut.voltage_domain
+        if dut.mux_addr in SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES:
+            detected_slot = slot if slot is not None else self.detect_slot()[0]
+            if detected_slot == "slot_a":
+                effective_domain = "03v3"
+                if dut.voltage_domain != "03v3":
+                    raise OxideOverstressError(
+                        f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}, slot='slot_a'): "
+                        f"thin-oxide native NMOS codes (368..373, 387..393) are in the '03v3' "
+                        f"(<= {MAX_VOLTAGE_03V3_V:.2f} V) domain, got domain={dut.voltage_domain!r}"
+                    )
+
+        max_allowed = min(dut.max_allowed_voltage_v, DOMAIN_MAX_VOLTAGE_V[effective_domain])
         worst_v = max(voltages_v, key=lambda x: abs(float(x)))
         if abs(float(worst_v)) > max_allowed + 1e-12:
             raise OxideOverstressError(
-                f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}, domain={dut.voltage_domain!r}): "
+                f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}, domain={effective_domain!r}): "
                 f"requested {float(worst_v):.3f} V exceeds |V| <= {max_allowed:.2f} V oxide rating"
             )
 
-        if dut.voltage_domain == "03v3":
+        if effective_domain == "03v3":
             clamp_ceiling = dvdd_v + DVDD_CLAMP_MARGIN_V
             max_pos_v = max(float(v) for v in voltages_v)
             if max_pos_v > clamp_ceiling + 1e-12:
