@@ -13,6 +13,7 @@ import csv
 import importlib.util
 from itertools import product
 import math
+import re
 import struct
 import subprocess
 import sys
@@ -456,6 +457,32 @@ class SmuTriaxPcbTest(unittest.TestCase):
                 px, py = pad["wx"], pad["wy"]
                 check_envelope(f"{ref} solder pin", px - .78, px + .78, py - .78, py + .78, -2.36, 1.93,
                                radius=.78)
+
+        # KiCad exports a B.Cu part with a 180 deg X rotation, so for this
+        # model pcb_y = placement_y + (VRML local y, 0.1 in units * 2.54).
+        # The housing and mated plug must land on the footprint's B.Fab span.
+        wrl = (REPO_ROOT / "board/lib/3dmodels/Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl").read_text()
+        local_y = [float(m) * 2.54 for m in re.findall(r"(?m)^\s*-?[\d.]+ (-?[\d.]+) -?[\d.]+,?\s*$", wrl)]
+        self.assertTrue(local_y)
+        self.assertAlmostEqual(min(local_y), -3.90, delta=0.05)
+        self.assertAlmostEqual(max(local_y), 11.10, delta=0.05)
+
+        # Installed parts must also clear each other: J1 housing and flanges
+        # against the J5 M3 nut and the jack solder legs.
+        j1y = j1["y"]
+        boxes = [("J1 housing", j1["x"] - 21.07, j1["x"] + 21.07, j1y - 3.90, j1y + 6.30, -19.00, 0.0)]
+        boxes += [("J1 flange", m["wx"] - 2.52, m["wx"] + 2.52, j1y - 2.50, j1y + 2.50, -10.70, 0.0)
+                  for m in j1["pads"] if m["ptype"] == "np_thru_hole"]
+        j5 = self.pcb.footprints["J5"]
+        nut = (j5["x"] - 3.10, j5["x"] + 3.10, j5["y"] - 3.10, j5["y"] + 3.10, -3.40, -1.60)
+        legs = [(p["wx"] - .78, p["wx"] + .78, p["wy"] - .78, p["wy"] + .78, -2.36, 0.0)
+                for ref in ("J2", "J3", "J4") for p in self.pcb.footprints[ref]["pads"]]
+        for label, ax0, ax1, ay0, ay1, az0, az1 in boxes:
+            for other in [("J5 nut",) + nut] + [("jack leg",) + leg for leg in legs]:
+                _, bx0, bx1, by0, by1, bz0, bz1 = other
+                overlap = (min(ax1, bx1) > max(ax0, bx0) and min(ay1, by1) > max(ay0, by0)
+                           and min(az1, bz1) > max(az0, bz0))
+                self.assertFalse(overlap, f"{label} intersects {other[0]} at {other[1:]}")
 
         jp1 = self.pcb.footprints["JP1"]
         x, y = jp1["x"], jp1["y"]

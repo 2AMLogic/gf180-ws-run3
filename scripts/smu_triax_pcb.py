@@ -100,7 +100,7 @@ TRIAX_HI_X_MM = 29.00
 TRIAX_SENSE_HI_X_MM = 43.00
 
 LO_LUG_X_MM = 5.20
-LO_LUG_Y_MM = 14.35
+LO_LUG_Y_MM = 11.90
 JP_LO_X_MM = 40.60
 JP_LO_Y_MM = 26.50
 
@@ -586,7 +586,7 @@ def generate() -> dict[str, str]:
             f'(uuid "{uid("gr:lbl:hi")}") (effects (font (size 0.85 0.85) (thickness 0.15))))',
             f'\t(gr_text "SENSE HI" (at 47.5 24.0 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:shi")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "LO LUG" (at 5.8 9.2 0) (layer "F.SilkS") '
+            f'\t(gr_text "LO LUG" (at {LO_LUG_X_MM:g} {LO_LUG_Y_MM - 3.70:g} 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:lo")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
             f'\t(gr_text "SHD=LO" (at 35.2 24.3 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:jp")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',

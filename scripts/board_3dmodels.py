@@ -719,10 +719,13 @@ def build_triax_bulkhead_bj78(name: str = "Triax_Bulkhead_BJ78") -> str:
 def build_phoenix_1825750() -> str:
     """Clearance model of the vertical 1825750 and the mated 1825378 plug."""
     m = VrmlModelBuilder("Phoenix_ICV_2.5_8-GF-5.08_1825750 (mated with 1825378)")
-    # Model +Z points out of the mounting face. KiCad flips it for the B.Cu footprint.
+    # Model +Z points out of the mounting face. KiCad flips a B.Cu part about X, so
+    # model Y is the negative of the footprint-local Y that the board shows. The
+    # housing is written mirrored so it lands on the footprint's own B.Fab outline
+    # (footprint-local Y -3.90..+6.30, mated plug out to +11.10).
     # Phoenix dimensioned drawing, p. 3: 19 mm receptacle, 29.9 mm mated stack.
-    m.add_box(MAT_PHOENIX_GRN, -21.07, -3.90, 0.00, 21.07, 6.30, 19.00)
-    m.add_box(MAT_PHOENIX_GRN, -21.07, -3.90, 19.00, 21.07, 11.10, 29.90)
+    m.add_box(MAT_PHOENIX_GRN, -21.07, -6.30, 0.00, 21.07, 3.90, 19.00)
+    m.add_box(MAT_PHOENIX_GRN, -21.07, -11.10, 19.00, 21.07, 3.90, 29.90)
     for x in (-22.86, 22.86):
         m.add_box(MAT_PHOENIX_GRN, x - 2.52, -2.50, 0.00, x + 2.52, 2.50, 10.70)
         m.add_cylinder_z(MAT_NICKEL, x, 0.00, 10.70, 19.00, 1.45, segments=16)
