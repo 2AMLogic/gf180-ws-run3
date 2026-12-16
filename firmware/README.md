@@ -3,7 +3,7 @@
 The firmware of the test board's on-board low-noise controller, an
 `STM32G431RBT6` (`LQFP-64`, `150 MHz`, pure linear internal core regulator —
 no internal SMPS), speaking the [controller protocol](../docs/board/protocol.md)
-over USB Full-Speed (`12 Mbps` CDC on USB-C `J18`). It powers and clocks the
+over USB Full-Speed (`12 Mbps` CDC on vertical USB Type-A `J18`). It powers and clocks the
 die, drives the shared serial bus one select at a time, reads the readouts and
 the monitors, supports a zero-clock-edge dark `QUIET <ms>` integration window,
 and holds the board in its safe state whenever no host is driving it.

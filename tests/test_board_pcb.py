@@ -387,7 +387,7 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 242)
+        self.assertEqual(len(self.pcb.footprints), 240)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -1196,8 +1196,8 @@ class FabricationOutputsTest(unittest.TestCase):
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 234 schematic footprints - 14 DNP (J8 + U10-U22) + 4 global SMT fiducials (FID1-FID4) = 224
-        self.assertEqual(len(pos_refs), 224)
+        # 232 schematic footprints - 14 DNP (J8 + U10-U22) + 4 global SMT fiducials (FID1-FID4) = 222
+        self.assertEqual(len(pos_refs), 222)
         for must_have in (
             "J1",
             "J2",
@@ -1269,7 +1269,7 @@ class FabricationOutputsTest(unittest.TestCase):
 
         cpl_refs = {row["Designator"] for row in jlc_cpl}
         self.assertEqual(bom_refs, cpl_refs)
-        for turnkey_smt in ("J1", "U1", "U7", "U8", "Y1", "J18"):
+        for turnkey_smt in ("J1", "U1", "U7", "U8", "Y1"):
             self.assertIn(turnkey_smt, bom_refs)
         for hand_or_dnp in (
             "J3",
@@ -1278,6 +1278,7 @@ class FabricationOutputsTest(unittest.TestCase):
             "J6",
             "J7",
             "J12",
+            "J18",
             "J8",
             "J20",
             "J28",
@@ -1414,6 +1415,95 @@ class MechanicalAndFiducialTest(unittest.TestCase):
             for x, y in expected_fids.values()
         }
         self.assertNotEqual(orig_set, rot180_set)
+
+
+class UsbDifferentialPairTest(unittest.TestCase):
+    """Verify J18 vertical THT USB Type-A and 90-ohm zero-via flow-through F.Cu differential routing."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.pcb = get_pcb()
+
+    def test_j18_is_vertical_tht_usb_type_a_inside_board_outline(self) -> None:
+        j18 = self.pcb.footprints["J18"]
+        self.assertEqual(j18["fp_id"], "Connector_USB:USB_A_Molex_105057_Vertical")
+        self.assertIn("through_hole", j18["attrs"])
+        for pad in j18["pads"]:
+            self.assertEqual(pad["ptype"], "thru_hole")
+            self.assertGreaterEqual(pad["wx"] - pad["w"] / 2, 2.0)
+            self.assertLessEqual(pad["wx"] + pad["w"] / 2, bp.BOARD_W - 2.0)
+            self.assertGreaterEqual(pad["wy"] - pad["h"] / 2, 2.0)
+            self.assertLessEqual(pad["wy"] + pad["h"] / 2, bp.BOARD_H - 2.0)
+
+    def test_usb_dm_and_dp_are_zero_via_zero_stub_flow_through_90_ohm_f_cu_pair(self) -> None:
+        # 1. Zero vias on USB_DM and USB_DP across the entire 4-layer PCB
+        usb_vias = [v for v in self.pcb.vias if v["net"] in ("USB_DM", "USB_DP")]
+        self.assertEqual(usb_vias, [])
+
+        lengths: dict[str, float] = {}
+        expected_chain = {
+            "USB_DM": (("J18", "2"), ("U8", "1"), ("U8", "6"), ("U1", "45")),
+            "USB_DP": (("J18", "3"), ("U8", "3"), ("U8", "4"), ("U1", "46")),
+        }
+        pad_xy = {(p["ref"], p["num"]): (round(p["wx"], 4), round(p["wy"], 4)) for p in self.pcb.pads}
+
+        for net, chain in expected_chain.items():
+            segs = [s for s in self.pcb.segments if s["net"] == net]
+            self.assertGreaterEqual(len(segs), 8, net)
+            deg: dict[tuple[float, float], int] = {}
+            total_len = 0.0
+            for s in segs:
+                # 100% F.Cu microstrip, controlled 90-ohm trunk width 0.26 mm (0.24 mm LQFP-64 pad entry)
+                self.assertEqual(s["layer"], "F.Cu", s)
+                self.assertIn(round(s["w"], 3), (0.24, 0.26), s)
+                dx = abs(s["x2"] - s["x1"])
+                dy = abs(s["y2"] - s["y1"])
+                # Strictly 0/45/90-degree mitered routing (zero acute or arbitrary angles)
+                self.assertTrue(
+                    dx < 1e-4 or dy < 1e-4 or abs(dx - dy) < 1e-3,
+                    f"non-45-deg segment on {net}: {s}",
+                )
+                total_len += math.hypot(dx, dy)
+                p1 = (round(s["x1"], 4), round(s["y1"], 4))
+                p2 = (round(s["x2"], 4), round(s["y2"], 4))
+                deg[p1] = deg.get(p1, 0) + 1
+                deg[p2] = deg.get(p2, 0) + 1
+
+            # 2. Unbranched flow-through topology (0 T-stubs): endpoints J18 & U1 have degree 1,
+            #    inline U8 pads 1/6 (or 3/4) and all intermediate bends have degree 2!
+            p_start, p_u8_in, p_u8_out, p_end = (pad_xy[rp] for rp in chain)
+            self.assertEqual(deg.get(p_start), 1, f"{net} J18 endpoint must have degree 1")
+            self.assertEqual(deg.get(p_end), 1, f"{net} U1 endpoint must have degree 1")
+            self.assertEqual(deg.get(p_u8_in), 2, f"{net} U8 input pad must be inline flow-through (deg 2)")
+            self.assertEqual(deg.get(p_u8_out), 2, f"{net} U8 output pad must be inline flow-through (deg 2)")
+            self.assertTrue(
+                all(d in (1, 2) for d in deg.values()),
+                f"{net} must have zero T-stubs (found vertex degrees {deg})",
+            )
+            self.assertEqual(sum(1 for d in deg.values() if d == 1), 2, net)
+            lengths[net] = total_len
+
+            # 3. Continuous unbroken In1.Cu GND reference plane underneath every F.Cu microstrip segment
+            #    (outside J18's THT pad anti-pad clearance ring r <= 1.25 mm)
+            j18_pad_x, j18_pad_y = p_start
+            for s in segs:
+                seg_len = math.hypot(s["x2"] - s["x1"], s["y2"] - s["y1"])
+                steps = max(2, int(math.ceil(seg_len / 0.25)))
+                for k in range(steps + 1):
+                    t = k / steps
+                    sx = s["x1"] + t * (s["x2"] - s["x1"])
+                    sy = s["y1"] + t * (s["y2"] - s["y1"])
+                    if math.hypot(sx - j18_pad_x, sy - j18_pad_y) <= 1.35:
+                        continue
+                    self.assertTrue(
+                        bp.point_in_poly(sx, sy, self.pcb.gnd_fill_poly),
+                        f"{net} crosses In1.Cu GND void/slot at ({sx:.2f}, {sy:.2f})",
+                    )
+
+        # 4. Tight length matching (< 0.05 mm intra-pair skew, < 25 mm total length)
+        self.assertLess(lengths["USB_DM"], 25.0)
+        self.assertLess(lengths["USB_DP"], 25.0)
+        self.assertLess(abs(lengths["USB_DM"] - lengths["USB_DP"]), 0.05)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # wsboard: host library and command line for the test board
 
 `wsboard` drives the test board's on-board low-noise `STM32G431RBT6` controller
-([protocol](../docs/board/protocol.md)) from Python or the command line over one USB-C cable
+([protocol](../docs/board/protocol.md)) from Python or the command line over one USB Type-A cable
 (`J18`): power, clock, reset, dark/zero-clock `QUIET <ms>` integration windows, a raw frame to
 any block through its select line, the readouts, the monitors and the program-path enables.
 

@@ -584,8 +584,16 @@ class PowerTest(unittest.TestCase):
         self.assertEqual(self.netlist.net_of(temp[0], "2"), "SCL0")
 
     def test_usb_power_enters_the_rail_through_one_diode(self):
-        usb_conn = self.netlist.find(part="USB_C_Receptacle_USB2.0_16P")[0]
-        self.assertEqual(self.netlist.net_of(usb_conn, "A4"), "VUSB_RAW")
+        usb_conn = self.netlist.find(part="USB_A")[0]
+        self.assertEqual(
+            self.netlist.components[usb_conn].footprint,
+            "Connector_USB:USB_A_Molex_105057_Vertical",
+        )
+        self.assertEqual(self.netlist.net_of(usb_conn, "1"), "VUSB_RAW")
+        self.assertEqual(self.netlist.net_of(usb_conn, "2"), "USB_DM")
+        self.assertEqual(self.netlist.net_of(usb_conn, "3"), "USB_DP")
+        self.assertEqual(self.netlist.net_of(usb_conn, "4"), "GND")
+        self.assertEqual(self.netlist.net_of(usb_conn, "SH"), "GND")
         jp_usb = check.two_pin_between(self.netlist, "Jumper_2_Open", "VUSB_RAW", "VUSB")
         self.assertEqual(len(jp_usb), 1)
         diode = check.two_pin_between(self.netlist, "D_Schottky", "VUSB", "5V_RAIL")
@@ -830,8 +838,10 @@ class FailureTest(unittest.TestCase):
         self.assertFails(text, "CLK: 0 ohm bridge")
 
     def test_blg_esd_jumper_value_not_zero_fails(self):
+        netlist = check.read_netlist(NETLIST)
+        r_jmp = check.two_pin_between(netlist, "R", "BLG_I_MON_H", "BLG_I_MON_ESD", value="0R")[0]
         text = re.sub(
-            r'(\(comp\s+\(ref "R93"\)\s+\(value ")0R("\))',
+            rf'(\(comp\s+\(ref "{re.escape(r_jmp)}"\)\s+\(value ")0R("\))',
             r"\g<1>10k\g<2>",
             self.text,
             count=1,

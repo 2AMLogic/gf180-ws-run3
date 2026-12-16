@@ -245,7 +245,7 @@ class SimHardware:
 
     @property
     def hv_relays_energized(self) -> dict[str, bool]:
-        """The physical source relays also need 5 V through the J18 lid contact."""
+        """The physical source relays also need 5 V through the J19 lid coil cutoff contact."""
         return {
             path: enabled and self.lid_coil_contact_closed
             for path, enabled in self.hv_armed.items()

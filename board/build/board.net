@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-16T13:05:45")
+		(date "2026-12-16T15:09:52")
 		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
@@ -57,7 +57,7 @@
 			(name "/controller/")
 			(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			(title_block
-				(title "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and USB-C host link")
+				(title "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and vertical USB Type-A host link")
 				(company "wafer.space GF180MCU Run 3 shuttle")
 				(rev "A")
 				(date "2026-12-06")
@@ -1920,34 +1920,34 @@
 		)
 		(comp
 			(ref "J18")
-			(value "USB_C_16P")
-			(footprint "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12")
-			(datasheet "https://www.lcsc.com/product-detail/C165948.html")
-			(description "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)")
+			(value "USB_A")
+			(footprint "Connector_USB:USB_A_Molex_105057_Vertical")
+			(datasheet "https://www.molex.com/en-us/products/part-detail/1050570001")
+			(description "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)")
 			(fields
 				(field
-					(name "Function") "USB-C 2.0 Full-Speed host receptacle")
+					(name "Function") "Vertical THT USB 2.0 Type-A host receptacle (mates TOJOIN 79PS USB-A EMI feedthrough)")
 				(field
-					(name "LCSC") "C165948")
+					(name "LCSC") "C586225")
 				(field
-					(name "Footprint") "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+					(name "Footprint") "Connector_USB:USB_A_Molex_105057_Vertical")
 				(field
-					(name "Datasheet") "https://www.lcsc.com/product-detail/C165948.html")
+					(name "Datasheet") "https://www.molex.com/en-us/products/part-detail/1050570001")
 				(field
-					(name "Description") "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)")
+					(name "Description") "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)")
 			)
 			(libsource
 				(lib "board")
-				(part "USB_C_Receptacle_USB2.0_16P")
-				(description "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)")
+				(part "USB_A")
+				(description "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)")
 			)
 			(property
 				(name "Function")
-				(value "USB-C 2.0 Full-Speed host receptacle")
+				(value "Vertical THT USB 2.0 Type-A host receptacle (mates TOJOIN 79PS USB-A EMI feedthrough)")
 			)
 			(property
 				(name "LCSC")
-				(value "C165948")
+				(value "C586225")
 			)
 			(property
 				(name "Sheetname")
@@ -1959,11 +1959,11 @@
 			)
 			(property
 				(name "ki_keywords")
-				(value "usb usb2.0 type-c receptacle")
+				(value "usb usb2.0 type-a vertical receptacle")
 			)
 			(property
 				(name "ki_fp_filters")
-				(value "USB*C*Receptacle*")
+				(value "USB*A*")
 			)
 			(sheetpath
 				(names "/controller/")
@@ -1975,52 +1975,16 @@
 					(name "A")
 					(pins
 						(pin
-							(num "A1")
+							(num "1")
 						)
 						(pin
-							(num "A4")
+							(num "2")
 						)
 						(pin
-							(num "A5")
+							(num "3")
 						)
 						(pin
-							(num "A6")
-						)
-						(pin
-							(num "A7")
-						)
-						(pin
-							(num "A8")
-						)
-						(pin
-							(num "A9")
-						)
-						(pin
-							(num "A12")
-						)
-						(pin
-							(num "B1")
-						)
-						(pin
-							(num "B4")
-						)
-						(pin
-							(num "B5")
-						)
-						(pin
-							(num "B6")
-						)
-						(pin
-							(num "B7")
-						)
-						(pin
-							(num "B8")
-						)
-						(pin
-							(num "B9")
-						)
-						(pin
-							(num "B12")
+							(num "4")
 						)
 						(pin
 							(num "SH")
@@ -2035,7 +1999,7 @@
 			(footprint "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
 			(fields
 				(field
-					(name "Function") "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB-C without ST-Link)")
+					(name "Function") "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB Type-A J18 without ST-Link)")
 				(field
 					(name "LCSC") "C32713261")
 				(field
@@ -2054,7 +2018,7 @@
 			)
 			(property
 				(name "Function")
-				(value "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB-C without ST-Link)")
+				(value "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB Type-A J18 without ST-Link)")
 			)
 			(property
 				(name "LCSC")
@@ -2361,138 +2325,6 @@
 		)
 		(comp
 			(ref "R70")
-			(value "5.1k")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "USB-C CC1 5.1k Rd device pull-down")
-				(field
-					(name "LCSC") "C23186")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "USB-C CC1 5.1k Rd device pull-down")
-			)
-			(property
-				(name "LCSC")
-				(value "C23186")
-			)
-			(property
-				(name "Sheetname")
-				(value "controller")
-			)
-			(property
-				(name "Sheetfile")
-				(value "controller.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/controller/")
-				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
-			)
-			(tstamps "430e9381-40d3-55da-8b9c-7c0b6e503812")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R71")
-			(value "5.1k")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "USB-C CC2 5.1k Rd device pull-down")
-				(field
-					(name "LCSC") "C23186")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "USB-C CC2 5.1k Rd device pull-down")
-			)
-			(property
-				(name "LCSC")
-				(value "C23186")
-			)
-			(property
-				(name "Sheetname")
-				(value "controller")
-			)
-			(property
-				(name "Sheetfile")
-				(value "controller.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/controller/")
-				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
-			)
-			(tstamps "c315c65f-53f1-599b-b3c5-a14f48767aae")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R72")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2542,7 +2374,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "fcd02c1e-9071-56c4-a1b8-757efd2fb3aa")
+			(tstamps "430e9381-40d3-55da-8b9c-7c0b6e503812")
 			(units
 				(unit
 					(name "A")
@@ -2558,7 +2390,7 @@
 			)
 		)
 		(comp
-			(ref "R73")
+			(ref "R71")
 			(value "10k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2608,7 +2440,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "1d622d49-2c49-57a8-8c4a-249d79f60006")
+			(tstamps "c315c65f-53f1-599b-b3c5-a14f48767aae")
 			(units
 				(unit
 					(name "A")
@@ -2624,7 +2456,7 @@
 			)
 		)
 		(comp
-			(ref "R74")
+			(ref "R72")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2674,7 +2506,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "8843382e-302c-5cff-b4c8-ebab7d7967b1")
+			(tstamps "fcd02c1e-9071-56c4-a1b8-757efd2fb3aa")
 			(units
 				(unit
 					(name "A")
@@ -2690,7 +2522,7 @@
 			)
 		)
 		(comp
-			(ref "R75")
+			(ref "R73")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2740,7 +2572,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "507a46a7-9a77-5963-8751-d02912122f73")
+			(tstamps "1d622d49-2c49-57a8-8c4a-249d79f60006")
 			(units
 				(unit
 					(name "A")
@@ -2756,7 +2588,7 @@
 			)
 		)
 		(comp
-			(ref "R76")
+			(ref "R74")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2806,7 +2638,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "d3ae24cf-1b80-5a5a-932f-bf14d7a64b7b")
+			(tstamps "8843382e-302c-5cff-b4c8-ebab7d7967b1")
 			(units
 				(unit
 					(name "A")
@@ -2822,7 +2654,7 @@
 			)
 		)
 		(comp
-			(ref "R77")
+			(ref "R75")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2872,7 +2704,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "aad11ad7-3e47-52d3-9ddb-f834e0ab5975")
+			(tstamps "507a46a7-9a77-5963-8751-d02912122f73")
 			(units
 				(unit
 					(name "A")
@@ -2888,7 +2720,7 @@
 			)
 		)
 		(comp
-			(ref "R78")
+			(ref "R76")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -2938,7 +2770,7 @@
 				(names "/controller/")
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
-			(tstamps "66767bf2-cb0e-512d-9a64-13823bc405a7")
+			(tstamps "d3ae24cf-1b80-5a5a-932f-bf14d7a64b7b")
 			(units
 				(unit
 					(name "A")
@@ -3213,7 +3045,7 @@
 			(description "USB 2.0 Full-Speed ESD protection array, SOT-23-6 (STMicroelectronics USBLC6-2SC6, LCSC C7519)")
 			(fields
 				(field
-					(name "Function") "Low-capacitance rail-to-rail ESD clamp on USB-C D+/D- and VBUS")
+					(name "Function") "Flow-through low-capacitance rail-to-rail ESD clamp on USB Type-A D+/D- and VBUS")
 				(field
 					(name "LCSC") "C7519")
 				(field
@@ -3230,7 +3062,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Low-capacitance rail-to-rail ESD clamp on USB-C D+/D- and VBUS")
+				(value "Flow-through low-capacitance rail-to-rail ESD clamp on USB Type-A D+/D- and VBUS")
 			)
 			(property
 				(name "LCSC")
@@ -4346,7 +4178,7 @@
 			)
 		)
 		(comp
-			(ref "R89")
+			(ref "R87")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4396,7 +4228,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "4b8f79b2-8af1-560d-8f74-7097667e290c")
+			(tstamps "acc46e38-108d-5d0b-8056-cb6f0f28ba2f")
 			(units
 				(unit
 					(name "A")
@@ -4412,7 +4244,7 @@
 			)
 		)
 		(comp
-			(ref "R90")
+			(ref "R88")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4462,7 +4294,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "0332812a-d30c-5fbf-b556-4bc0e06cdbcb")
+			(tstamps "6649db83-d3fe-535b-9414-fc7f92d262f5")
 			(units
 				(unit
 					(name "A")
@@ -4478,7 +4310,7 @@
 			)
 		)
 		(comp
-			(ref "R91")
+			(ref "R89")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4528,7 +4360,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "99e9bdaf-1286-588b-ad24-01e942cd517e")
+			(tstamps "4b8f79b2-8af1-560d-8f74-7097667e290c")
 			(units
 				(unit
 					(name "A")
@@ -4544,7 +4376,7 @@
 			)
 		)
 		(comp
-			(ref "R92")
+			(ref "R90")
 			(value "1k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4594,7 +4426,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "621f696e-8487-5425-b606-7636a3a5b647")
+			(tstamps "0332812a-d30c-5fbf-b556-4bc0e06cdbcb")
 			(units
 				(unit
 					(name "A")
@@ -4610,7 +4442,7 @@
 			)
 		)
 		(comp
-			(ref "R93")
+			(ref "R91")
 			(value "0R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4660,7 +4492,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "57de5d7c-a9eb-5238-9c04-d3d6c53c3129")
+			(tstamps "99e9bdaf-1286-588b-ad24-01e942cd517e")
 			(units
 				(unit
 					(name "A")
@@ -4676,7 +4508,7 @@
 			)
 		)
 		(comp
-			(ref "R94")
+			(ref "R92")
 			(value "1k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4726,7 +4558,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "2be5d578-6e09-541c-850f-2d0aa7960d85")
+			(tstamps "621f696e-8487-5425-b606-7636a3a5b647")
 			(units
 				(unit
 					(name "A")
@@ -4742,7 +4574,7 @@
 			)
 		)
 		(comp
-			(ref "R95")
+			(ref "R93")
 			(value "0R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4792,7 +4624,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "7eb395ba-6679-5b7a-a9cc-eccef83e7a8c")
+			(tstamps "57de5d7c-a9eb-5238-9c04-d3d6c53c3129")
 			(units
 				(unit
 					(name "A")
@@ -4808,7 +4640,7 @@
 			)
 		)
 		(comp
-			(ref "R96")
+			(ref "R94")
 			(value "1k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4858,7 +4690,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "df46039b-04af-52dc-94ca-7f69de44d519")
+			(tstamps "2be5d578-6e09-541c-850f-2d0aa7960d85")
 			(units
 				(unit
 					(name "A")
@@ -4874,7 +4706,7 @@
 			)
 		)
 		(comp
-			(ref "R97")
+			(ref "R95")
 			(value "0R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -4924,7 +4756,7 @@
 				(names "/headers/")
 				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
 			)
-			(tstamps "30a6ed06-cf58-5e9e-9223-8fd7026da871")
+			(tstamps "7eb395ba-6679-5b7a-a9cc-eccef83e7a8c")
 			(units
 				(unit
 					(name "A")
@@ -7642,7 +7474,7 @@
 			)
 		)
 		(comp
-			(ref "R84")
+			(ref "R82")
 			(value "100k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -7692,7 +7524,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "123a1965-85d0-59b3-bb6f-4c3c0ad4a0c6")
+			(tstamps "a359e936-e953-5675-af85-c314f38560d2")
 			(units
 				(unit
 					(name "A")
@@ -7708,7 +7540,7 @@
 			)
 		)
 		(comp
-			(ref "R85")
+			(ref "R83")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -7758,7 +7590,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "ef0d90db-c8b1-521a-9c66-8ee4bd9590aa")
+			(tstamps "4a21914d-635b-5652-a9c5-ecacd73d2353")
 			(units
 				(unit
 					(name "A")
@@ -7774,7 +7606,7 @@
 			)
 		)
 		(comp
-			(ref "R86")
+			(ref "R84")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -7824,7 +7656,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "38fad2fe-4405-5dca-be88-b0ea6843dbc0")
+			(tstamps "123a1965-85d0-59b3-bb6f-4c3c0ad4a0c6")
 			(units
 				(unit
 					(name "A")
@@ -7840,7 +7672,7 @@
 			)
 		)
 		(comp
-			(ref "R87")
+			(ref "R85")
 			(value "100k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -7890,7 +7722,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "9ff3c515-d90c-5504-af72-abe4434dcb3d")
+			(tstamps "ef0d90db-c8b1-521a-9c66-8ee4bd9590aa")
 			(units
 				(unit
 					(name "A")
@@ -7906,7 +7738,7 @@
 			)
 		)
 		(comp
-			(ref "R88")
+			(ref "R86")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -7956,7 +7788,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "ac80e733-d305-5e99-90a8-9b0d208d29ef")
+			(tstamps "38fad2fe-4405-5dca-be88-b0ea6843dbc0")
 			(units
 				(unit
 					(name "A")
@@ -13634,7 +13466,7 @@
 			(description "Schottky diode from VUSB into the 5 V rail")
 			(fields
 				(field
-					(name "Function") "USB power into the 5 V rail; blocks the bench input from the USB-C connector")
+					(name "Function") "USB power into the 5 V rail; blocks the bench input from the USB Type-A connector")
 				(field
 					(name "LCSC") "C8678")
 				(field
@@ -13652,7 +13484,7 @@
 			)
 			(property
 				(name "Function")
-				(value "USB power into the 5 V rail; blocks the bench input from the USB-C connector")
+				(value "USB power into the 5 V rail; blocks the bench input from the USB Type-A connector")
 			)
 			(property
 				(name "LCSC")
@@ -15477,7 +15309,7 @@
 			)
 		)
 		(comp
-			(ref "R79")
+			(ref "R77")
 			(value "100k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -15527,7 +15359,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "cfbbb7b8-1628-5f04-bf5c-1d95d353fbcf")
+			(tstamps "2876e5ef-3e1a-521a-bf1f-d1ee90505e27")
 			(units
 				(unit
 					(name "A")
@@ -15543,7 +15375,7 @@
 			)
 		)
 		(comp
-			(ref "R80")
+			(ref "R78")
 			(value "150k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -15593,7 +15425,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "6623b6b5-2708-5d3d-b59f-7a9646dd50b7")
+			(tstamps "f020d57f-607f-5070-bfd5-66ecb9b4f337")
 			(units
 				(unit
 					(name "A")
@@ -15609,7 +15441,7 @@
 			)
 		)
 		(comp
-			(ref "R81")
+			(ref "R79")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -15659,7 +15491,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "43a8f2c4-ed5b-5a38-9542-baa0f8c21612")
+			(tstamps "cfbbb7b8-1628-5f04-bf5c-1d95d353fbcf")
 			(units
 				(unit
 					(name "A")
@@ -15675,7 +15507,7 @@
 			)
 		)
 		(comp
-			(ref "R82")
+			(ref "R80")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -15725,7 +15557,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "dcc58014-8b61-5c6d-8d15-7dfc268779be")
+			(tstamps "6623b6b5-2708-5d3d-b59f-7a9646dd50b7")
 			(units
 				(unit
 					(name "A")
@@ -15741,7 +15573,7 @@
 			)
 		)
 		(comp
-			(ref "R83")
+			(ref "R81")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -15791,7 +15623,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "f4b16617-8910-577a-b662-3223bdc9f678")
+			(tstamps "43a8f2c4-ed5b-5a38-9542-baa0f8c21612")
 			(units
 				(unit
 					(name "A")
@@ -18851,103 +18683,43 @@
 		)
 		(libpart
 			(lib "board")
-			(part "USB_C_Receptacle_USB2.0_16P")
-			(description "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)")
-			(docs "https://www.usb.org/sites/default/files/documents/usb_type-c.zip")
+			(part "USB_A")
+			(description "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)")
+			(docs "https://www.molex.com/en-us/products/part-detail/1050570001")
 			(footprints
-				(fp "USB*C*Receptacle*")
+				(fp "USB*A*")
 			)
 			(fields
 				(field
 					(name "Reference") "J")
 				(field
-					(name "Value") "USB_C_16P")
+					(name "Value") "USB_A")
 				(field
-					(name "Footprint") "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+					(name "Footprint") "Connector_USB:USB_A_Molex_105057_Vertical")
 				(field
-					(name "Datasheet") "https://www.usb.org/sites/default/files/documents/usb_type-c.zip")
+					(name "Datasheet") "https://www.molex.com/en-us/products/part-detail/1050570001")
 				(field
-					(name "Description") "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)")
+					(name "Description") "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)")
 			)
 			(pins
 				(pin
-					(num "A1")
-					(name "GND_A1")
+					(num "1")
+					(name "VBUS")
 					(type "passive")
 				)
 				(pin
-					(num "A4")
-					(name "VBUS_A4")
+					(num "2")
+					(name "D-")
 					(type "passive")
 				)
 				(pin
-					(num "A5")
-					(name "CC1")
+					(num "3")
+					(name "D+")
 					(type "passive")
 				)
 				(pin
-					(num "A6")
-					(name "DP_A6")
-					(type "passive")
-				)
-				(pin
-					(num "A7")
-					(name "DM_A7")
-					(type "passive")
-				)
-				(pin
-					(num "A8")
-					(name "SBU1")
-					(type "passive")
-				)
-				(pin
-					(num "A9")
-					(name "VBUS_A9")
-					(type "passive")
-				)
-				(pin
-					(num "A12")
-					(name "GND_A12")
-					(type "passive")
-				)
-				(pin
-					(num "B1")
-					(name "GND_B1")
-					(type "passive")
-				)
-				(pin
-					(num "B4")
-					(name "VBUS_B4")
-					(type "passive")
-				)
-				(pin
-					(num "B5")
-					(name "CC2")
-					(type "passive")
-				)
-				(pin
-					(num "B6")
-					(name "DP_B6")
-					(type "passive")
-				)
-				(pin
-					(num "B7")
-					(name "DM_B7")
-					(type "passive")
-				)
-				(pin
-					(num "B8")
-					(name "SBU2")
-					(type "passive")
-				)
-				(pin
-					(num "B9")
-					(name "VBUS_B9")
-					(type "passive")
-				)
-				(pin
-					(num "B12")
-					(name "GND_B12")
+					(num "4")
+					(name "GND")
 					(type "passive")
 				)
 				(pin
@@ -19037,12 +18809,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R73")
+				(ref "R71")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R82")
+				(ref "R80")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19290,17 +19062,17 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R79")
+				(ref "R77")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R81")
+				(ref "R79")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "R87")
+				(ref "R85")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19414,7 +19186,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R94")
+				(ref "R92")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19430,7 +19202,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R96")
+				(ref "R94")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19446,7 +19218,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R97")
+				(ref "R95")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -19462,12 +19234,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R96")
+				(ref "R94")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R97")
+				(ref "R95")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19483,7 +19255,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R95")
+				(ref "R93")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -19499,12 +19271,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R94")
+				(ref "R92")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R95")
+				(ref "R93")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19520,7 +19292,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R92")
+				(ref "R90")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19536,7 +19308,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R93")
+				(ref "R91")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -19552,12 +19324,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R92")
+				(ref "R90")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R93")
+				(ref "R91")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19687,7 +19459,7 @@
 			(name "CLK_LED")
 			(class "Default")
 			(node
-				(ref "R76")
+				(ref "R74")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19709,7 +19481,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R76")
+				(ref "R74")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -20560,7 +20332,7 @@
 			(name "FAULT_LED")
 			(class "Default")
 			(node
-				(ref "R78")
+				(ref "R76")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -20582,7 +20354,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R78")
+				(ref "R76")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21023,26 +20795,8 @@
 			)
 			(node
 				(ref "J18")
-				(pin "A1")
-				(pinfunction "GND_A1_A1")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "A12")
-				(pinfunction "GND_A12_A12")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "B1")
-				(pinfunction "GND_B1_B1")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "B12")
-				(pinfunction "GND_B12_B12")
+				(pin "4")
+				(pinfunction "GND_4")
 				(pintype "passive")
 			)
 			(node
@@ -21422,17 +21176,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R70")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "R71")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "R80")
+				(ref "R78")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21723,7 +21467,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R84")
+				(ref "R82")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -21745,7 +21489,7 @@
 				(pintype "input")
 			)
 			(node
-				(ref "R84")
+				(ref "R82")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21761,12 +21505,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R85")
+				(ref "R83")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "R86")
+				(ref "R84")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -21805,7 +21549,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R82")
+				(ref "R80")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21838,7 +21582,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R81")
+				(ref "R79")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21895,12 +21639,12 @@
 				(pintype "input")
 			)
 			(node
-				(ref "R79")
+				(ref "R77")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "R80")
+				(ref "R78")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -21922,7 +21666,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R83")
+				(ref "R81")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21966,12 +21710,12 @@
 			(name "LID_CLOSED_N")
 			(class "Default")
 			(node
-				(ref "R72")
+				(ref "R70")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R73")
+				(ref "R71")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -21987,7 +21731,7 @@
 			(name "LID_LED")
 			(class "Default")
 			(node
-				(ref "R75")
+				(ref "R73")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -22009,7 +21753,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R75")
+				(ref "R73")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -22031,7 +21775,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R72")
+				(ref "R70")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -22247,7 +21991,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R88")
+				(ref "R86")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -22269,7 +22013,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R87")
+				(ref "R85")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -22302,7 +22046,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R88")
+				(ref "R86")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -22958,7 +22702,7 @@
 			(name "SPI_LED")
 			(class "Default")
 			(node
-				(ref "R77")
+				(ref "R75")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -22980,7 +22724,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R77")
+				(ref "R75")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -23137,7 +22881,7 @@
 			(name "STATUS_LED")
 			(class "Default")
 			(node
-				(ref "R74")
+				(ref "R72")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -23159,7 +22903,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R74")
+				(ref "R72")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -23339,50 +23083,12 @@
 		)
 		(net
 			(code "147")
-			(name "USB_CC1")
-			(class "Default")
-			(node
-				(ref "J18")
-				(pin "A5")
-				(pinfunction "CC1_A5")
-				(pintype "passive")
-			)
-			(node
-				(ref "R70")
-				(pin "1")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "148")
-			(name "USB_CC2")
-			(class "Default")
-			(node
-				(ref "J18")
-				(pin "B5")
-				(pinfunction "CC2_B5")
-				(pintype "passive")
-			)
-			(node
-				(ref "R71")
-				(pin "1")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "149")
 			(name "USB_DM")
 			(class "Default")
 			(node
 				(ref "J18")
-				(pin "A7")
-				(pinfunction "DM_A7_A7")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "B7")
-				(pinfunction "DM_B7_B7")
+				(pin "2")
+				(pinfunction "D-_2")
 				(pintype "passive")
 			)
 			(node
@@ -23405,19 +23111,13 @@
 			)
 		)
 		(net
-			(code "150")
+			(code "148")
 			(name "USB_DP")
 			(class "Default")
 			(node
 				(ref "J18")
-				(pin "A6")
-				(pinfunction "DP_A6_A6")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "B6")
-				(pinfunction "DP_B6_B6")
+				(pin "3")
+				(pinfunction "D+_3")
 				(pintype "passive")
 			)
 			(node
@@ -23440,7 +23140,7 @@
 			)
 		)
 		(net
-			(code "151")
+			(code "149")
 			(name "VCLAMP")
 			(class "Default")
 			(node
@@ -23463,7 +23163,7 @@
 			)
 		)
 		(net
-			(code "152")
+			(code "150")
 			(name "VDD")
 			(class "Default")
 			(node
@@ -23490,7 +23190,7 @@
 			)
 		)
 		(net
-			(code "153")
+			(code "151")
 			(name "VDDA_MCU")
 			(class "Default")
 			(node
@@ -23522,13 +23222,45 @@
 			)
 		)
 		(net
-			(code "154")
+			(code "152")
 			(name "VDDH_I")
 			(class "Default")
 			(node
 				(ref "J1")
 				(pin "12")
 				(pinfunction "pad_20_12")
+				(pintype "passive")
+			)
+			(node
+				(ref "R87")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "153")
+			(name "VDDH_II")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "13")
+				(pinfunction "pad_21_13")
+				(pintype "passive")
+			)
+			(node
+				(ref "R88")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "154")
+			(name "VDDH_III")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "14")
+				(pinfunction "pad_22_14")
 				(pintype "passive")
 			)
 			(node
@@ -23539,38 +23271,6 @@
 		)
 		(net
 			(code "155")
-			(name "VDDH_II")
-			(class "Default")
-			(node
-				(ref "J1")
-				(pin "13")
-				(pinfunction "pad_21_13")
-				(pintype "passive")
-			)
-			(node
-				(ref "R90")
-				(pin "1")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "156")
-			(name "VDDH_III")
-			(class "Default")
-			(node
-				(ref "J1")
-				(pin "14")
-				(pinfunction "pad_22_14")
-				(pintype "passive")
-			)
-			(node
-				(ref "R91")
-				(pin "1")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "157")
 			(name "VDDH_III_H")
 			(class "Default")
 			(node
@@ -23586,13 +23286,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R91")
+				(ref "R89")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "158")
+			(code "156")
 			(name "VDDH_II_H")
 			(class "Default")
 			(node
@@ -23608,13 +23308,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R90")
+				(ref "R88")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "159")
+			(code "157")
 			(name "VDDH_I_H")
 			(class "Default")
 			(node
@@ -23630,13 +23330,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R89")
+				(ref "R87")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "160")
+			(code "158")
 			(name "VDDL")
 			(class "Default")
 			(node
@@ -23653,7 +23353,7 @@
 			)
 		)
 		(net
-			(code "161")
+			(code "159")
 			(name "VDIE_BENCH")
 			(class "Default")
 			(node
@@ -23670,7 +23370,7 @@
 			)
 		)
 		(net
-			(code "162")
+			(code "160")
 			(name "VDIE_DIE")
 			(class "Default")
 			(node
@@ -23690,7 +23390,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R83")
+				(ref "R81")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -23708,7 +23408,7 @@
 			)
 		)
 		(net
-			(code "163")
+			(code "161")
 			(name "VDIE_MON")
 			(class "Default")
 			(node
@@ -23729,7 +23429,7 @@
 			)
 		)
 		(net
-			(code "164")
+			(code "162")
 			(name "VDIE_PGFB")
 			(class "Default")
 			(node
@@ -23750,7 +23450,7 @@
 			)
 		)
 		(net
-			(code "165")
+			(code "163")
 			(name "VDIE_REG")
 			(class "Default")
 			(node
@@ -23783,7 +23483,7 @@
 			)
 		)
 		(net
-			(code "166")
+			(code "164")
 			(name "VDIE_SET")
 			(class "Default")
 			(node
@@ -23805,7 +23505,7 @@
 			)
 		)
 		(net
-			(code "167")
+			(code "165")
 			(name "VDIE_SET_3V3")
 			(class "Default")
 			(node
@@ -23821,7 +23521,7 @@
 			)
 		)
 		(net
-			(code "168")
+			(code "166")
 			(name "VDIE_SET_5V")
 			(class "Default")
 			(node
@@ -23837,7 +23537,7 @@
 			)
 		)
 		(net
-			(code "169")
+			(code "167")
 			(name "VDIE_SRC")
 			(class "Default")
 			(node
@@ -23865,7 +23565,7 @@
 			)
 		)
 		(net
-			(code "170")
+			(code "168")
 			(name "VDIE_SW_G")
 			(class "Default")
 			(node
@@ -23887,7 +23587,7 @@
 			)
 		)
 		(net
-			(code "171")
+			(code "169")
 			(name "VIN")
 			(class "Default")
 			(node
@@ -23915,7 +23615,7 @@
 			)
 		)
 		(net
-			(code "172")
+			(code "170")
 			(name "VPP")
 			(class "Default")
 			(node
@@ -23931,7 +23631,7 @@
 			)
 		)
 		(net
-			(code "173")
+			(code "171")
 			(name "VPP_COIL")
 			(class "Default")
 			(node
@@ -23960,7 +23660,7 @@
 			)
 		)
 		(net
-			(code "174")
+			(code "172")
 			(name "VPP_DIV")
 			(class "Default")
 			(node
@@ -23981,7 +23681,7 @@
 			)
 		)
 		(net
-			(code "175")
+			(code "173")
 			(name "VPP_EN")
 			(class "Default")
 			(node
@@ -24003,7 +23703,7 @@
 			)
 		)
 		(net
-			(code "176")
+			(code "174")
 			(name "VPP_LED_A")
 			(class "Default")
 			(node
@@ -24013,13 +23713,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R85")
+				(ref "R83")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "177")
+			(code "175")
 			(name "VPP_LED_K")
 			(class "Default")
 			(node
@@ -24036,7 +23736,7 @@
 			)
 		)
 		(net
-			(code "178")
+			(code "176")
 			(name "VPP_MON")
 			(class "Default")
 			(node
@@ -24058,7 +23758,7 @@
 			)
 		)
 		(net
-			(code "179")
+			(code "177")
 			(name "VPP_PROT")
 			(class "Default")
 			(node
@@ -24085,7 +23785,7 @@
 			)
 		)
 		(net
-			(code "180")
+			(code "178")
 			(name "VPP_SRC")
 			(class "Default")
 			(node
@@ -24108,7 +23808,7 @@
 			)
 		)
 		(net
-			(code "181")
+			(code "179")
 			(name "VPROG")
 			(class "Default")
 			(node
@@ -24136,7 +23836,7 @@
 			)
 		)
 		(net
-			(code "182")
+			(code "180")
 			(name "VPROG_COIL")
 			(class "Default")
 			(node
@@ -24165,7 +23865,7 @@
 			)
 		)
 		(net
-			(code "183")
+			(code "181")
 			(name "VPROG_EN")
 			(class "Default")
 			(node
@@ -24187,7 +23887,7 @@
 			)
 		)
 		(net
-			(code "184")
+			(code "182")
 			(name "VPROG_LED_A")
 			(class "Default")
 			(node
@@ -24197,13 +23897,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R86")
+				(ref "R84")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "185")
+			(code "183")
 			(name "VPROG_LED_K")
 			(class "Default")
 			(node
@@ -24220,7 +23920,7 @@
 			)
 		)
 		(net
-			(code "186")
+			(code "184")
 			(name "VPROG_MON")
 			(class "Default")
 			(node
@@ -24241,7 +23941,7 @@
 			)
 		)
 		(net
-			(code "187")
+			(code "185")
 			(name "VPROG_R")
 			(class "Default")
 			(node
@@ -24257,7 +23957,7 @@
 			)
 		)
 		(net
-			(code "188")
+			(code "186")
 			(name "VPROG_SRC")
 			(class "Default")
 			(node
@@ -24279,7 +23979,7 @@
 			)
 		)
 		(net
-			(code "189")
+			(code "187")
 			(name "VSS_ANALOG")
 			(class "Default")
 			(node
@@ -24296,7 +23996,7 @@
 			)
 		)
 		(net
-			(code "190")
+			(code "188")
 			(name "VUSB")
 			(class "Default")
 			(node
@@ -24313,7 +24013,7 @@
 			)
 		)
 		(net
-			(code "191")
+			(code "189")
 			(name "VUSB_RAW")
 			(class "Default")
 			(node
@@ -24323,26 +24023,8 @@
 			)
 			(node
 				(ref "J18")
-				(pin "A4")
-				(pinfunction "VBUS_A4_A4")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "A9")
-				(pinfunction "VBUS_A9_A9")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "B4")
-				(pinfunction "VBUS_B4_B4")
-				(pintype "passive")
-			)
-			(node
-				(ref "J18")
-				(pin "B9")
-				(pinfunction "VBUS_B9_B9")
+				(pin "1")
+				(pinfunction "VBUS_1")
 				(pintype "passive")
 			)
 			(node
@@ -24359,7 +24041,7 @@
 			)
 		)
 		(net
-			(code "192")
+			(code "190")
 			(name "XTAL_IN")
 			(class "Default")
 			(node
@@ -24381,7 +24063,7 @@
 			)
 		)
 		(net
-			(code "193")
+			(code "191")
 			(name "XTAL_OUT")
 			(class "Default")
 			(node
@@ -24403,7 +24085,7 @@
 			)
 		)
 		(net
-			(code "194")
+			(code "192")
 			(name "unconnected-(J8-Pin_27-Pad27)")
 			(class "Default")
 			(node
@@ -24414,7 +24096,7 @@
 			)
 		)
 		(net
-			(code "195")
+			(code "193")
 			(name "unconnected-(J8-Pin_29-Pad29)")
 			(class "Default")
 			(node
@@ -24425,7 +24107,7 @@
 			)
 		)
 		(net
-			(code "196")
+			(code "194")
 			(name "unconnected-(J8-Pin_31-Pad31)")
 			(class "Default")
 			(node
@@ -24436,7 +24118,7 @@
 			)
 		)
 		(net
-			(code "197")
+			(code "195")
 			(name "unconnected-(J11-Pin_35-Pad35)")
 			(class "Default")
 			(node
@@ -24447,29 +24129,7 @@
 			)
 		)
 		(net
-			(code "198")
-			(name "unconnected-(J18-SBU1-PadA8)")
-			(class "Default")
-			(node
-				(ref "J18")
-				(pin "A8")
-				(pinfunction "SBU1_A8")
-				(pintype "passive+no_connect")
-			)
-		)
-		(net
-			(code "199")
-			(name "unconnected-(J18-SBU2-PadB8)")
-			(class "Default")
-			(node
-				(ref "J18")
-				(pin "B8")
-				(pinfunction "SBU2_B8")
-				(pintype "passive+no_connect")
-			)
-		)
-		(net
-			(code "200")
+			(code "196")
 			(name "unconnected-(U1-PA9-Pad43)")
 			(class "Default")
 			(node
@@ -24480,7 +24140,7 @@
 			)
 		)
 		(net
-			(code "201")
+			(code "197")
 			(name "unconnected-(U1-PA10-Pad44)")
 			(class "Default")
 			(node
@@ -24491,7 +24151,7 @@
 			)
 		)
 		(net
-			(code "202")
+			(code "198")
 			(name "unconnected-(U1-PA15-Pad51)")
 			(class "Default")
 			(node
@@ -24502,7 +24162,7 @@
 			)
 		)
 		(net
-			(code "203")
+			(code "199")
 			(name "unconnected-(U1-PB3-Pad56)")
 			(class "Default")
 			(node
@@ -24513,7 +24173,7 @@
 			)
 		)
 		(net
-			(code "204")
+			(code "200")
 			(name "unconnected-(U1-PB4-Pad57)")
 			(class "Default")
 			(node
@@ -24524,7 +24184,7 @@
 			)
 		)
 		(net
-			(code "205")
+			(code "201")
 			(name "unconnected-(U1-PB5-Pad58)")
 			(class "Default")
 			(node
@@ -24535,7 +24195,7 @@
 			)
 		)
 		(net
-			(code "206")
+			(code "202")
 			(name "unconnected-(U1-PB6-Pad59)")
 			(class "Default")
 			(node
@@ -24546,7 +24206,7 @@
 			)
 		)
 		(net
-			(code "207")
+			(code "203")
 			(name "unconnected-(U1-PB7-Pad60)")
 			(class "Default")
 			(node
@@ -24557,7 +24217,7 @@
 			)
 		)
 		(net
-			(code "208")
+			(code "204")
 			(name "unconnected-(U1-PB9-Pad62)")
 			(class "Default")
 			(node
@@ -24568,7 +24228,7 @@
 			)
 		)
 		(net
-			(code "209")
+			(code "205")
 			(name "unconnected-(U1-PB11-Pad33)")
 			(class "Default")
 			(node
@@ -24579,7 +24239,7 @@
 			)
 		)
 		(net
-			(code "210")
+			(code "206")
 			(name "unconnected-(U1-PC13-Pad2)")
 			(class "Default")
 			(node
@@ -24590,7 +24250,7 @@
 			)
 		)
 		(net
-			(code "211")
+			(code "207")
 			(name "unconnected-(U1-PC14-Pad3)")
 			(class "Default")
 			(node
@@ -24601,7 +24261,7 @@
 			)
 		)
 		(net
-			(code "212")
+			(code "208")
 			(name "unconnected-(U1-PC15-Pad4)")
 			(class "Default")
 			(node
@@ -24612,7 +24272,7 @@
 			)
 		)
 		(net
-			(code "213")
+			(code "209")
 			(name "unconnected-(U4-~{Alert}-Pad3)")
 			(class "Default")
 			(node
@@ -24623,7 +24283,7 @@
 			)
 		)
 		(net
-			(code "214")
+			(code "210")
 			(name "unconnected-(U6-O.S.-Pad3)")
 			(class "Default")
 			(node
@@ -24634,7 +24294,7 @@
 			)
 		)
 		(net
-			(code "215")
+			(code "211")
 			(name "unconnected-(U7-NC-Pad4)")
 			(class "Default")
 			(node

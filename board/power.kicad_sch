@@ -2992,7 +2992,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "Board input: 5 V from USB-C through isolation link JP_USB (VUSB), or 6-12 V from a"
+	(text "Board input: 5 V from vertical USB Type-A (J18) through isolation link JP_USB"
 		(exclude_from_sim no)
 		(at 38.1 30.48 0)
 		(effects
@@ -3003,7 +3003,7 @@
 		)
 		(uuid "01eb9776-f219-5430-b77d-9818fcebafe6")
 	)
-	(text "bench supply on 0.1-inch header J6."
+	(text "(VUSB), or 6-12 V from a bench supply on 0.1-inch header J6."
 		(exclude_from_sim no)
 		(at 38.1 31.75 0)
 		(effects
@@ -4660,7 +4660,7 @@
 			)
 		)
 	)
-	(text "USB power comes in from USB-C VUSB_RAW through jumper JP_USB and one Schottky diode"
+	(text "USB power comes in from vertical USB Type-A VUSB_RAW (J18) through jumper JP_USB and"
 		(exclude_from_sim no)
 		(at 132.08 63.5 0)
 		(effects
@@ -4671,7 +4671,7 @@
 		)
 		(uuid "91316731-249b-52bf-a046-5a0f18b6a8d3")
 	)
-	(text "into 5V_RAIL. Open JP_USB during closed-box <20 fA bench-powered sweeps to"
+	(text "one Schottky diode into 5V_RAIL. Open JP_USB during closed-box <20 fA bench-powered"
 		(exclude_from_sim no)
 		(at 132.08 64.77 0)
 		(effects
@@ -4682,7 +4682,7 @@
 		)
 		(uuid "4e56bc50-5176-57eb-bc29-8ef19b0c7ad3")
 	)
-	(text "disconnect host-PC USB 5 V ripple while keeping 12 Mbps USB data live."
+	(text "sweeps to disconnect host-PC USB 5 V ripple while keeping 12 Mbps USB data live."
 		(exclude_from_sim no)
 		(at 132.08 67.31 0)
 		(effects
@@ -4818,7 +4818,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "USB power into the 5 V rail; blocks the bench input from the USB-C connector"
+		)		(property "Function" "USB power into the 5 V rail; blocks the bench input from the USB Type-A connector"
 			(at 78.74 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11201,8 +11201,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "cfbbb7b8-1628-5f04-bf5c-1d95d353fbcf")
-		(property "Reference" "R79"
+		(uuid "2876e5ef-3e1a-521a-bf1f-d1ee90505e27")
+		(property "Reference" "R77"
 			(at 172.72 210.82 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11278,15 +11278,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "b180a035-8219-5984-8252-f7c8cc163d40")
+			(uuid "a8a09d9c-1f6a-5894-aace-37d40f994c24")
 		)
 		(pin "2"
-			(uuid "ec7aee47-5df7-5548-9253-8302342bb0ec")
+			(uuid "6760b27b-f783-5439-8599-3112e7f226d0")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R79")
+					(reference "R77")
 					(unit 1)
 				)
 			)
@@ -11363,8 +11363,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "6623b6b5-2708-5d3d-b59f-7a9646dd50b7")
-		(property "Reference" "R80"
+		(uuid "f020d57f-607f-5070-bfd5-66ecb9b4f337")
+		(property "Reference" "R78"
 			(at 266.7 212.09 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11440,15 +11440,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "683a4a2f-7df4-5d4a-8160-ecec701d4b0b")
+			(uuid "d381d5ec-4ab7-58de-b814-abf7163e0702")
 		)
 		(pin "2"
-			(uuid "c0ec3f99-ea50-5327-ad23-b40386275d37")
+			(uuid "67762e28-a5e3-5c8e-9f88-9d3e577cb2af")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R80")
+					(reference "R78")
 					(unit 1)
 				)
 			)
@@ -12173,8 +12173,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "43a8f2c4-ed5b-5a38-9542-baa0f8c21612")
-		(property "Reference" "R81"
+		(uuid "cfbbb7b8-1628-5f04-bf5c-1d95d353fbcf")
+		(property "Reference" "R79"
 			(at 172.72 242.57 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12250,15 +12250,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "aa4341e2-fb38-5c99-9e82-0a9ba23c642e")
+			(uuid "b180a035-8219-5984-8252-f7c8cc163d40")
 		)
 		(pin "2"
-			(uuid "5bc5411e-61b4-54d2-aeb7-8617f28ec06a")
+			(uuid "ec7aee47-5df7-5548-9253-8302342bb0ec")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R81")
+					(reference "R79")
 					(unit 1)
 				)
 			)
@@ -12497,8 +12497,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "dcc58014-8b61-5c6d-8d15-7dfc268779be")
-		(property "Reference" "R82"
+		(uuid "6623b6b5-2708-5d3d-b59f-7a9646dd50b7")
+		(property "Reference" "R80"
 			(at 78.74 246.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12574,15 +12574,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "8bf30fde-6ec7-5519-b6e1-adf42e1e5674")
+			(uuid "683a4a2f-7df4-5d4a-8160-ecec701d4b0b")
 		)
 		(pin "2"
-			(uuid "ffe7cbb5-959c-5d77-ae01-193ffef2473b")
+			(uuid "c0ec3f99-ea50-5327-ad23-b40386275d37")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R82")
+					(reference "R80")
 					(unit 1)
 				)
 			)
@@ -12821,8 +12821,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "f4b16617-8910-577a-b662-3223bdc9f678")
-		(property "Reference" "R83"
+		(uuid "43a8f2c4-ed5b-5a38-9542-baa0f8c21612")
+		(property "Reference" "R81"
 			(at 266.7 251.46 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12898,15 +12898,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "d9cb1943-9297-5956-aaba-51e3a81c5bd2")
+			(uuid "aa4341e2-fb38-5c99-9e82-0a9ba23c642e")
 		)
 		(pin "2"
-			(uuid "3f809347-1fdd-5e2e-ac97-1c18c1bfba6d")
+			(uuid "5bc5411e-61b4-54d2-aeb7-8617f28ec06a")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R83")
+					(reference "R81")
 					(unit 1)
 				)
 			)

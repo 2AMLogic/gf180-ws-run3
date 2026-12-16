@@ -226,7 +226,6 @@ R_LED_EN_TOP = "100k"
 R_LED_EN_BOTTOM = "150k"
 R_I2C_PULLUP = "4.7k"
 R_LED = "2.2k"
-R_USB_CC = "5.1k"
 R_VDDA_FILTER = "10R"
 
 FP = {
@@ -261,7 +260,7 @@ FP = {
     "sma": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
     "guarded_sma": "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
     "mcu": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
-    "usbc": "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+    "usba": "Connector_USB:USB_A_Molex_105057_Vertical",
     "xtal": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
     "triax": "board:Triax_Trompeter_CBJ70",
 }
@@ -273,7 +272,7 @@ FP = {
 LCSC_BY_VALUE_FP = {
     ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089292",
     ("STM32G431RBT6", FP["mcu"]): "C529368",
-    ("USB_C_16P", FP["usbc"]): "C165948",
+    ("USB_A", FP["usba"]): "C586225",
     ("USBLC6-2SC6", FP["lvc"]): "C7519",
     ("AP2112K-3.3", FP["ldo_sot23_5"]): "C51118",
     ("25MHz", FP["xtal"]): "C9006",
@@ -867,7 +866,7 @@ def build(rows, grounds):
     controller = Sheet(
         "controller",
         "A2",
-        "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and USB-C host link",
+        "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and vertical USB Type-A host link",
         [86.36, 198.12, 309.88, 421.64],
     )
     control = Sheet(
@@ -1089,7 +1088,7 @@ def build(rows, grounds):
             f"50 ohm SMA coaxial jack for shielded bench SMU connection to {net}",
         )
     power.heading(
-        "Board input: 5 V from USB-C through isolation link JP_USB (VUSB), or 6-12 V from a bench supply on 0.1-inch header J6."
+        "Board input: 5 V from vertical USB Type-A (J18) through isolation link JP_USB (VUSB), or 6-12 V from a bench supply on 0.1-inch header J6."
     )
     power.connector(
         "board:Conn_01x02",
@@ -1160,7 +1159,7 @@ def build(rows, grounds):
         "5V_RAIL", GROUND_NET, "22u/10V", "Output capacitor, 5 V rail", FP["c_big"]
     )
     power.heading(
-        "USB power comes in from USB-C VUSB_RAW through jumper JP_USB and one Schottky diode into 5V_RAIL. "
+        "USB power comes in from vertical USB Type-A VUSB_RAW (J18) through jumper JP_USB and one Schottky diode into 5V_RAIL. "
         "Open JP_USB during closed-box <20 fA bench-powered sweeps to disconnect host-PC USB 5 V ripple while keeping 12 Mbps USB data live."
     )
     power.diode(
@@ -1168,7 +1167,7 @@ def build(rows, grounds):
         "SS34",
         RAIL_NET,
         USB_NET,
-        "USB power into the 5 V rail; blocks the bench input from the USB-C connector",
+        "USB power into the 5 V rail; blocks the bench input from the USB Type-A connector",
         FP["schottky"],
         description="Schottky diode from VUSB into the 5 V rail",
     )
@@ -1655,7 +1654,7 @@ def build(rows, grounds):
     controller.jumper2(
         "MCU_BOOT0",
         "3V3",
-        "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB-C without ST-Link)",
+        "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB Type-A J18 without ST-Link)",
     )
     controller.connector(
         "board:Conn_01x05",
@@ -1667,39 +1666,27 @@ def build(rows, grounds):
     )
 
     controller.heading(
-        "J18: USB 2.0 Full-Speed (12 Mbps, no 480 Mbps HS microframe burst noise) Type-C host port with USBLC6-2SC6 ESD array (U8) "
-        "and JP_USB VBUS isolation jumper so host USB 5 V ripple can be completely disconnected during bench-powered <20 fA runs."
+        "J18: Vertical THT USB 2.0 Type-A host port (mates directly to the TOJOIN MS4345-C 79PS interior USB-A EMI feedthrough "
+        "without side-wall cable bend radius; Full-Speed 12 Mbps, no 480 Mbps HS microframe burst noise) routed as a 90-ohm "
+        "zero-via F.Cu differential pair over solid In1.Cu GND inline through flow-through USBLC6-2SC6 ESD array (U8), with "
+        "JP_USB VBUS isolation jumper so host USB 5 V ripple can be completely disconnected during bench-powered <20 fA runs."
     )
     controller.symbol(
-        "board:USB_C_Receptacle_USB2.0_16P",
+        "board:USB_A",
         "J18",
-        "USB_C_16P",
-        FP["usbc"],
+        "USB_A",
+        FP["usba"],
         {
-            "A1": GROUND_NET,
-            "A4": "VUSB_RAW",
-            "A5": "USB_CC1",
-            "A6": "USB_DP",
-            "A7": "USB_DM",
-            "A8": None,
-            "A9": "VUSB_RAW",
-            "A12": GROUND_NET,
-            "B1": GROUND_NET,
-            "B4": "VUSB_RAW",
-            "B5": "USB_CC2",
-            "B6": "USB_DP",
-            "B7": "USB_DM",
-            "B8": None,
-            "B9": "VUSB_RAW",
-            "B12": GROUND_NET,
+            "1": "VUSB_RAW",
+            "2": "USB_DM",
+            "3": "USB_DP",
+            "4": GROUND_NET,
             "SH": GROUND_NET,
         },
-        function="USB-C 2.0 Full-Speed host receptacle",
-        datasheet="https://www.lcsc.com/product-detail/C165948.html",
-        description="USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)",
+        function="Vertical THT USB 2.0 Type-A host receptacle (mates TOJOIN 79PS USB-A EMI feedthrough)",
+        datasheet="https://www.molex.com/en-us/products/part-detail/1050570001",
+        description="USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)",
     )
-    controller.resistor("USB_CC1", GROUND_NET, R_USB_CC, "USB-C CC1 5.1k Rd device pull-down")
-    controller.resistor("USB_CC2", GROUND_NET, R_USB_CC, "USB-C CC2 5.1k Rd device pull-down")
     controller.symbol(
         "board:USBLC6-2SC6",
         "U8",
@@ -1713,7 +1700,7 @@ def build(rows, grounds):
             "5": "VUSB_RAW",
             "6": "USB_DM",
         },
-        function="Low-capacitance rail-to-rail ESD clamp on USB-C D+/D- and VBUS",
+        function="Flow-through low-capacitance rail-to-rail ESD clamp on USB Type-A D+/D- and VBUS",
         datasheet="https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
         description="USB 2.0 Full-Speed ESD protection array, SOT-23-6 (STMicroelectronics USBLC6-2SC6, LCSC C7519)",
     )

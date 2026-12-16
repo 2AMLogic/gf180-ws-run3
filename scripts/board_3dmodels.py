@@ -686,6 +686,37 @@ def build_usb_c_hro_type_c_31_m_12() -> str:
     return m.to_wrl()
 
 
+def build_usb_a_molex_105057_vertical() -> str:
+    """Molex 105057-0001 vertical THT USB 2.0 Type-A receptacle (13.10 x 5.72 x 10.50 mm, 3-tab shield)."""
+    m = VrmlModelBuilder("USB_A_Molex_105057_Vertical")
+    # Molded black LCP lower insulator base inside F.Fab (-3.05..+10.05 x -4.76..+0.96, Z = 0.05..2.80 mm)
+    m.add_box(MAT_PLASTIC_BLK, -2.75, -4.46, 0.05, 9.75, 0.66, 2.80)
+    # Drawn nickel-plated steel vertical shroud walls (Z = 0.05..10.20 mm) framing top-entry mating opening
+    m.add_box(MAT_NICKEL, -3.05, -4.76, 0.05, 10.05, -4.44, 10.20)  # North (-y_fp) shell wall
+    m.add_box(MAT_NICKEL, -3.05, 0.64, 0.05, 10.05, 0.96, 10.20)    # South (+y_fp) shell wall
+    m.add_box(MAT_NICKEL, -3.05, -4.44, 0.05, -2.73, 0.64, 10.20)   # West (-x_fp) shell wall
+    m.add_box(MAT_NICKEL, 9.73, -4.44, 0.05, 10.05, 0.64, 10.20)    # East (+x_fp) shell wall
+    # Flared top guide lips around the vertical USB Type-A entry mouth (Z = 10.20..10.50 mm)
+    m.add_box(MAT_NICKEL, -3.20, -4.92, 10.20, 10.20, -4.44, 10.50)
+    m.add_box(MAT_NICKEL, -3.20, 0.64, 10.20, 10.20, 1.12, 10.50)
+    m.add_box(MAT_NICKEL, -3.20, -4.44, 10.20, -2.73, 0.64, 10.50)
+    m.add_box(MAT_NICKEL, 9.73, -4.44, 10.20, 10.20, 0.64, 10.50)
+    # Upright black LCP contact tongue along the +y_fp (pins 1..4) wall with 4 gold leaf contacts facing -y_fp cavity
+    m.add_box(MAT_PLASTIC_BLK, -1.25, -1.45, 2.80, 8.25, 0.55, 9.55)
+    for px in (0.0, 2.5, 4.5, 7.0):
+        m.add_box(MAT_GOLD, px - 0.35, -1.56, 3.20, px + 0.35, -1.45, 9.10)
+        # 4 THT solder tails protruding 2.80 mm below PCB at y_fp = 0.0
+        m.add_box(MAT_TIN, px - 0.30, -0.22, -2.80, px + 0.30, 0.22, 0.15)
+    # 3 beveled tripod THT shield retention tabs at (-3.07, -0.60), (3.50, -4.78), and (10.07, -0.60)
+    for sx, sy, hx, hy in (
+        (-3.07, -0.60, 0.25, 0.95),
+        (3.50, -4.78, 0.95, 0.25),
+        (10.07, -0.60, 0.25, 0.95),
+    ):
+        m.add_box(MAT_TIN, sx - hx, sy - hy, -2.80, sx + hx, sy + hy, 0.25)
+    return m.to_wrl()
+
+
 def build_gullwing_ic(
     name: str,
     body_w_x: float,
@@ -1218,6 +1249,7 @@ def generate_all_models() -> dict[str, str]:
         "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": build_phoenix_1825750(),
         "Lug_Chassis_M3_4mm.wrl": build_lug_chassis_m3(),
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": build_usb_c_hro_type_c_31_m_12(),
+        "USB_A_Molex_105057_Vertical.wrl": build_usb_a_molex_105057_vertical(),
         # Wafer.space 70-pin 0.40 mm mezzanine connectors
         "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(),
         "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": build_mezzanine_70dp_plug(),

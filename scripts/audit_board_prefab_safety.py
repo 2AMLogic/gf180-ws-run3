@@ -81,6 +81,7 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "QFN-28_4x4mm_P0.5mm": 0.65,
     "LQFP-64_10x10mm_P0.5mm": 1.60,
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": 3.30,
+    "USB_A_Molex_105057_Vertical": 10.50,
     "Crystal_SMD_3225-4Pin_3.2x2.5mm": 0.80,
     "PinHeader_1x05_P2.54mm_Vertical": 8.60,
     "PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right": 8.60,
@@ -992,6 +993,7 @@ def audit_jlcpcb_cpl_and_polarity(
         "U6": {"1": "SDA0", "2": "SCL0", "4": "GND", "8": "3V3"},
         "U7": {"1": "5V_RAIL", "2": "GND", "3": "5V_RAIL", "5": "3V3"},
         "U8": {"1": "USB_DM", "2": "GND", "3": "USB_DP", "4": "USB_DP", "5": "VUSB_RAW", "6": "USB_DM"},
+        "J18": {"1": "VUSB_RAW", "2": "USB_DM", "3": "USB_DP", "4": "GND"},
         "Y1": {"1": "XTAL_IN", "2": "GND", "3": "XTAL_OUT", "4": "GND"},
     }
     # Plus D1-D13 bidirectional ESD diodes (one side on *_H signal, one side on GND)

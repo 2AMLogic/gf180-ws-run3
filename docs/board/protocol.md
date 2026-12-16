@@ -4,7 +4,7 @@ Protocol version 1, as `firmware/` implements it and `host/` speaks it. The
 controller is the on-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`) on the
 test board ([requirements](requirements.md), [board](../../board/README.md));
 it is the only master of the die's serial bus, and a host reaches every block
-through it over one USB-C cable (`J18`).
+through it over one USB Type-A cable (`J18`, mating the `TOJOIN MS4345-C` `79PS` USB-A feedthrough).
 
 ## Link
 
