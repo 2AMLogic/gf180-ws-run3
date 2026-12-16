@@ -26,6 +26,8 @@ from .protocol import (
 from .transport import Transport, TransportTimeout
 
 _WINDOW_REPLY_MARGIN_S = 1.0
+# kMaxGateMs and kMaxQuietMs in firmware/src/protocol.h
+_MAX_WINDOW_MS = 60_000
 
 
 @dataclass(frozen=True)
@@ -277,10 +279,17 @@ class Board:
 
         The wait for the reply is widened to the window plus a margin, and never
         shortened below the transport's configured timeout. A transport that cannot
-        be bounded has no timeout to widen.
+        be bounded has no timeout to widen. An active ``bounded()`` block is the
+        caller's explicit deadline and is respected, and a window the firmware
+        rejects (above ``_MAX_WINDOW_MS``) keeps the ordinary timeout so its prompt
+        error reply is not waited out.
         """
         bounded = getattr(self.transport, "bounded", None)
-        if bounded is None:
+        if (
+            bounded is None
+            or getattr(self.transport, "capped", False)
+            or window_ms > _MAX_WINDOW_MS
+        ):
             return self.query(*tokens)
         wait = max(
             getattr(self.transport, "timeout", 0.0),

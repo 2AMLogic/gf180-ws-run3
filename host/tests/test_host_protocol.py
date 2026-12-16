@@ -648,6 +648,28 @@ def test_quiet_and_ro_accept_a_reply_that_arrives_after_the_port_timeout():
     assert fake.timeout == 0.05, "the port timeout is restored"
 
 
+def test_an_explicit_caller_deadline_is_not_widened():
+    fake = _WindowedSerial(pause=0.25)
+    link = SerialTransport("p", timeout=5.0, serial=fake)
+    board = Board(link, check_version=False)
+    with link.bounded(0.05):
+        with pytest.raises(TransportTimeout):
+            board.quiet(250)
+        with pytest.raises(TransportTimeout):
+            board.ring_oscillator(250)
+    assert fake.waits == [0.05, 0.05]
+    assert fake.timeout == 5.0
+
+
+def test_a_gate_above_the_firmware_limit_keeps_the_configured_timeout():
+    fake = _WindowedSerial()
+    board = Board(SerialTransport("p", timeout=0.05, serial=fake), check_version=False)
+    with pytest.raises(TransportTimeout):
+        board.ring_oscillator(3_600_000)
+    assert fake.waits == [0.05]
+    assert fake.timeout == 0.05
+
+
 def test_a_link_that_drops_in_the_window_leaves_the_timeout_as_configured():
     class Silent(Transport):
         def query(self, line):
