@@ -247,6 +247,7 @@ void test_stm32_target_drives_pb8_from_spi_and_elapsed_time() {
         void begin_frame() { miso_enabled = true; tx = 0; }
         void end_frame() { miso_enabled = false; }
         void load_reply(uint8_t byte) { tx = byte; }
+        void set_ro_divisor(uint8_t) {}  // Timer registers are covered by test_stm32g031_pins.
         void apply_outputs(uint16_t mask, bool settled, bool level) {
             relays = mask;
             ready = settled;

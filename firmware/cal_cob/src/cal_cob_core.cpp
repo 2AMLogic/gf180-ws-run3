@@ -186,16 +186,21 @@ void Core::set_clock_hz(uint32_t clk_hz) {
     }
 }
 
-uint32_t Core::ro_out_hz() const {
+uint8_t Core::ro_divisor() const {
     const bool enabled = sel_ro_en() || ((ro_ctrl_ & 0x01u) != 0);
-    if (!enabled || clk_hz_ == 0) {
+    if (!enabled) {
         return 0u;
     }
     uint8_t n_shift = static_cast<uint8_t>((ro_ctrl_ >> 4) & 0x07u);
     if (n_shift == 0u) {
         n_shift = 2u;  // Default CLK / 2^2 = CLK / 4 (6.25 MHz @ 25 MHz)
     }
-    return clk_hz_ >> n_shift;
+    return static_cast<uint8_t>(1u << n_shift);
+}
+
+uint32_t Core::ro_out_hz() const {
+    const uint8_t divisor = ro_divisor();
+    return divisor ? clk_hz_ / divisor : 0u;
 }
 
 void Core::advance_us(uint32_t dt_us) {
