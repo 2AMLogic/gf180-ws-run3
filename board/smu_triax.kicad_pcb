@@ -1501,6 +1501,8 @@
 	)
 	(gr_line (start 15.4181 15.35) (end 16.3 16.51) (stroke (width 0.39) (type solid)) (layer "F.Mask") (uuid "59e33c60-f911-55f1-88a6-ccbd4bfbc9ab"))
 	(gr_line (start 28.0441 15.35) (end 26.46 16.51) (stroke (width 0.44) (type solid)) (layer "F.Mask") (uuid "4f0368ee-76d0-507c-ba47-f4fd823b056d"))
+	(gr_line (start 43 15.8) (end 46.78 16.51) (stroke (width 0.39) (type solid)) (layer "F.Mask") (uuid "2a543344-2047-5f73-bf40-5bbf060b9ba6"))
+	(gr_line (start 43 15.35) (end 43 15.8) (stroke (width 0.39) (type solid)) (layer "F.Mask") (uuid "e182b59e-0a93-5da9-b843-9f7685d84e87"))
 	(gr_rect (start 0 0) (end 58 28.5) (stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "6baa8d04-481f-59de-a05d-c72c5b983532"))
 	(gr_text "SENSE LO" (at 17.6 24.5 0) (layer "F.SilkS") (uuid "a6d649f3-f079-50fc-b163-1f290d872a2d") (effects (font (size 0.8 0.8) (thickness 0.14))))
 	(gr_text "HI" (at 29 21.3 0) (layer "F.SilkS") (uuid "b3037695-81d3-5614-8d6c-412bdff98121") (effects (font (size 0.85 0.85) (thickness 0.15))))

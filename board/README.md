@@ -370,8 +370,9 @@ Teensy VUSB (USB, about 4.6 V) ── SS34 (D16) ──────────�
   board joins them at the regulator through one 0 Ω link, `R44`. If the die is
   built with separate domains, that link opens and `VDD` gets its own
   regulator; nothing else in the schematic changes.
-- **3.3 V by default.** The linear regulator runs from the 5 V rail (`JP11` set
-  to `3.3 V`) and is enabled by `DIE_EN`; its power-good comes back on `DIE_PG`.
+- **3.3 V by default.** Set `JP11` to `3.3 V`, shunt `JP12` pins 1–2 to
+  select the onboard regulator, and leave `JP13` open. The regulator runs from
+  the 5 V rail and is enabled by `DIE_EN`. Its power-good comes back on `DIE_PG`.
   `ILIM` is tied to ground (no current-limit programming), `PGFB` is divided
   down from the output so power-good asserts at about 91 % of 3.3 V (it is not
   meaningful in the 5 V setting, where the regulator is bypassed), and `SET` has
@@ -386,11 +387,14 @@ Teensy VUSB (USB, about 4.6 V) ── SS34 (D16) ──────────�
   the adjustable `LMR16006YQ` and a feedback divider for 5.5 V, and use the
   `JP11` SET link instead.** The fixed-5 V part has no feedback resistor to change. That is left for
   #20 and for the die's I/O decision, open item 2.
-- **Bench source.** `JP12` selects the regulator or `J7`. The bench source
-  enters before the enable switch, so the controller still sequences the die,
-  and a bench meter goes in series with it outside the board. `VDIE_MON` reads
-  the switched supply in that mode, where the regulator's power-good says
-  nothing about the die.
+- **Bench source.** Shunt `JP12` pins 2–3 to select `J7` and leave `JP13` open.
+  For nominal Slot A bring-up, verify that the `J7` source is set to `3.3 V`
+  before selecting it. The bench source enters before the enable switch, so
+  the controller still sequences the die, and a bench meter goes in series
+  with it outside the board. Use `VDIE_MON` to read the switched bench supply.
+  `DIE_PG` still reflects the onboard regulator.
+  Follow the [bring-up procedure](../docs/scientific-goals.md#6-phased-silicon-experiment-plan--automated-per-die-sweep-budget)
+  before mating a Slot A COB.
 - **USB alone** runs the controller and the 3.3 V setting: the Teensy's `VUSB`
   feeds the 5 V rail through `D16`, a Schottky, and the linear regulator drops
   from the rail, about 4.3 V after the cable and the diode.
@@ -531,14 +535,20 @@ PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
   J4-1`) are enclosed on all four copper layers by low-impedance `GUARD` (`J1-3,
   5, 6, 7 -> J3-2, J4-2`) with `F.Mask`/`B.Mask` solder-mask openings around the
   high-impedance pins. `SENSE_LO` (`J1-2 -> J2-1`) is guarded by `FORCE_LO`
-  (`J1-1 -> J2-2` + `J5` `M3` ring-terminal `LO` chassis-link lug for a `4 mm`
-  safety-banana lead to the SMU rear Low-Noise Chassis Ground jack). A 2-pin
-  `2.54 mm` header `JP1` (`Pin 1 = FORCE_LO`, `Pin 2 = CHASSIS_GND`) is shunted
-  by default to bond all three outer bayonet shells (`J2-3, J3-3, J4-3`) to
-  `FORCE_LO` (standard `2600-TRIAX` 2-wire/4-wire mode), or opened to float the
-  SMU up to `42 Vpk` inside an earth-referenced `CHASSIS_GND` Faraday shield
-  across a `>= 1.50 mm` 4-layer copper clearance moat outside JP1.
-  JP1 itself has a `0.84 mm` copper gap between pads.
+  (`J1-1 -> J2-2`). The `J5` M3 ring-terminal lug and `JP1` pin 1 also
+  connect to `FORCE_LO`. `JP1` pin 2 connects to `CHASSIS_GND`, which joins
+  all three outer bayonet shells (`J2-3, J3-3, J4-3`) and the Faraday liner.
+  - **Chassis-bonded LO (standard `2600-TRIAX` 2-wire/4-wire mode).** Fit the
+    `JP1` shunt. If the outer braids already provide a chassis bond, the
+    `J5` lead is optional. Otherwise connect `J5` to the SMU rear Low-Noise
+    Chassis Ground jack with the `4 mm` safety-banana lead.
+  - **Floating LO (up to `42 Vpk` LO-to-chassis).** Remove the `JP1` shunt
+    and disconnect the `J5` chassis lead. Bond `CHASSIS_GND` independently
+    through an outer triax braid to the grounded Faraday bulkhead, or through
+    a separate chassis lead at `JP1` pin 2. With power off, check outer-shell
+    continuity to chassis and that `J5` is isolated from chassis before use.
+    The 4-layer copper clearance is `>= 1.50 mm` outside `JP1`, whose pads
+    have a `0.84 mm` copper gap.
 - **Watertight 2-part nested snap-fit 3D-printable Faraday enclosure
   (`board/fab/smu_triax/`).** `--fab` emits four binary 2-manifold STLs forming
   a nested conductive-liner + tool-free snap-fit insulating-armor clamshell that

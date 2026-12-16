@@ -35,13 +35,15 @@ PA-905 Table 2, and PA-916 2600-TRIAX Connector Pathway Specification):
     3-lug TRB vertical THT Virgin-PTFE triaxial jacks (Trompeter CBJ70 or
     pin-compatible Virgin-PTFE cost-down equivalent) at 14.00 mm pitch.
   * J5 (``board:Lug_Chassis_M3_4mm``): M3 plated ring-terminal screw lug on
-    FORCE_LO for the external 4 mm safety banana jumper (CA-186-1 equivalent)
-    to the SMU rear-panel Low-Noise Chassis Ground jack.
+    FORCE_LO for an optional 4 mm safety banana lead (CA-186-1 equivalent)
+    to the SMU rear-panel Low-Noise Chassis Ground jack in chassis-bonded mode.
   * JP1 (2-pin 2.54 mm jumper): straps ``FORCE_LO`` to ``CHASSIS_GND`` (outer
-    triax braids + H1-H4 conductive Faraday liner) by default to match standard
-    2600-TRIAX 2-wire/4-wire operation, or opens for isolated earth-shielded
-    floating-LO operation up to 42 Vpk (``>= 1.50 mm`` 4-layer isolation moat
-    enforced by ``smu_triax.kicad_dru``).
+    triax braids + H1-H4 conductive Faraday liner) for standard 2600-TRIAX
+    2-wire/4-wire operation. Use the J5 lead if the outer braids do not already
+    bond the shield to chassis. For floating LO, open JP1, disconnect the J5
+    lead, and bond ``CHASSIS_GND`` separately through the outer braid or JP1
+    pin 2. The 42 Vpk isolation moat is ``>= 1.50 mm`` outside JP1, as enforced
+    by ``smu_triax.kicad_dru``.
 """
 
 from __future__ import annotations
@@ -559,7 +561,7 @@ def generate() -> dict[str, str]:
     # Bare-ENIG F.Mask openings over guarded center traces (clipped strictly to Y >= 15.35 to clear CBJ70 F.SilkS arcs at Y <= 14.85)
     y_mask_min = 15.35
     for idx_s, s in enumerate(segments[len(J1_NETS) * 2:], start=len(J1_NETS) * 2):
-        if s.layer == "F.Cu" and s.net in ("FORCE_HI", "SENSE_LO"):
+        if s.layer == "F.Cu" and s.net in ("FORCE_HI", "SENSE_LO", "SENSE_HI"):
             ax, ay, bx, by = s.x1, s.y1, s.x2, s.y2
             if ay > by:
                 ax, ay, bx, by = bx, by, ax, ay
@@ -761,7 +763,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "",
-            "Description": "M3 stainless screw + ring lug + 4mm safety banana lead (CA-186-1 equivalent) to SMU Low-Noise Chassis Ground",
+            "Description": "M3 stainless screw + ring lug, with optional 4mm safety banana lead (CA-186-1 equivalent) to SMU chassis for chassis-bonded LO",
         },
         {
             "Refs": "JP1",
@@ -770,7 +772,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "",
-            "Description": "2-pin 2.54mm header + jumper shunt (shunted = 2600-TRIAX mode outer shield tied to LO; open = isolated 42 Vpk CHASSIS_GND)",
+            "Description": "2-pin 2.54mm header + shunt. For floating LO, open JP1, disconnect the J5 lead, and bond CHASSIS_GND separately",
         },
     ]
 
@@ -1170,6 +1172,9 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
     if not kicad_cli:
         raise SmuTriaxError("kicad-cli not found on PATH; cannot run --fab")
 
+    # Resolve paths against the caller's cwd before KiCad runs from board_dir.
+    board_dir = board_dir.resolve()
+    fab_dir = fab_dir.resolve()
     pcb_path = board_dir / "smu_triax.kicad_pcb"
     gerber_dir = fab_dir / "gerbers"
     fab_dir.mkdir(parents=True, exist_ok=True)

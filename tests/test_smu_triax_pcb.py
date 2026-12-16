@@ -13,12 +13,15 @@ import csv
 import importlib.util
 from itertools import product
 import math
+import os
 import re
 import struct
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
@@ -194,6 +197,45 @@ class SmuTriaxPcbTest(unittest.TestCase):
         self.assertEqual(gen["smu_triax.kicad_pcb"], PCB_FILE.read_text(encoding="utf-8"))
         self.assertEqual(gen["smu_triax.kicad_dru"], DRU_FILE.read_text(encoding="utf-8"))
         self.assertEqual(gen["smu_triax.kicad_pro"], PRO_FILE.read_text(encoding="utf-8"))
+
+    def test_fabrication_paths_are_relative_to_invoking_directory(self):
+        with TemporaryDirectory() as temp_dir:
+            project = Path(temp_dir).resolve()
+            cwd = Path.cwd()
+            try:
+                os.chdir(project)
+                with (
+                    patch.object(st.shutil, "which", return_value="/usr/bin/kicad-cli"),
+                    patch.object(st, "build_enclosure_stls", return_value={}),
+                    patch.object(st.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "")) as run,
+                ):
+                    result = st.main(["--write", "--fab", "--output", "board", "--fab-dir", "fab", "--quiet"])
+            finally:
+                os.chdir(cwd)
+
+            self.assertEqual(result, 0)
+            board_path = project / "board" / PCB_FILE.name
+            self.assertTrue(board_path.is_file())
+            self.assertTrue((project / "fab" / "smu_triax-bom.csv").is_file())
+            self.assertTrue(run.call_args_list)
+            for call in run.call_args_list:
+                command = call.args[0]
+                cli_cwd = project / call.kwargs["cwd"]
+                self.assertEqual((cli_cwd / command[-1]).resolve(), board_path)
+                output = (cli_cwd / command[command.index("-o") + 1]).resolve()
+                self.assertTrue(output.is_relative_to(project / "fab"), output)
+
+    def test_sense_hi_trace_is_exposed_in_top_mask_gerber(self):
+        mask = (FAB_DIR / "gerbers" / "smu_triax-F_Mask.gts").read_text(encoding="utf-8")
+        self.assertIn("%FSLAX46Y46*%", mask)
+        # KiCad plots in millionths of a millimeter with Y inverted. Require
+        # both strokes from the mask cutoff through the bend to J1 pin 8.
+        for start, end in (
+            ("X43000000Y-15350000", "X43000000Y-15800000"),
+            ("X43000000Y-15800000", "X46780000Y-16510000"),
+        ):
+            with self.subTest(start=start, end=end):
+                self.assertRegex(mask, rf"(?m)^(?:{start}D02\*\n{end}D01|{end}D02\*\n{start}D01)\*$")
 
     def test_tht_only_zero_smt_architecture_and_keithley_2600_pinout(self):
         # Zero SMD pads anywhere on smu_triax.kicad_pcb -> bare-PCB fab only (no SMT assembly)
