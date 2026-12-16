@@ -188,7 +188,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 61)
+        self.assertEqual(len(wrl_files), 62)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -220,6 +220,9 @@ class Board3DModelsTests(unittest.TestCase):
             "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": (3.20, 2.50, 0.0, 0.78, 0.15),
             "SOT-23-5.wrl": (2.62, 2.90, 0.0, 1.16, 0.15),
             "PinHeader_1x05_P2.54mm_Vertical.wrl": (2.50, 12.66, -3.00, 8.84, 0.20),
+            "LED_0603_1608Metric.wrl": (1.60, 0.80, 0.0, 0.68, 0.10),
+            "LED_0603_1608Metric_Yellow.wrl": (1.60, 0.80, 0.0, 0.68, 0.10),
+            "LED_0603_1608Metric_Red.wrl": (1.60, 0.80, 0.0, 0.68, 0.10),
         }
         for fname, (exp_dx, exp_dy, exp_z0, exp_z1, tol) in expected_spans.items():
             x0, x1, y0, y1, z0, z1 = bboxes[fname]
@@ -241,10 +244,10 @@ class Board3DModelsTests(unittest.TestCase):
         self.assertEqual(rows["U8"]["Rotation"], "270.0")
         self.assertEqual(rows["J18"]["Package"], "USB_C_Receptacle_HRO_TYPE-C-31-M-12")
         self.assertEqual(rows["J18"]["Rotation"], "270.0")
-        for q_ref in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"):
+        for q_ref in (f"Q{n}" for n in range(1, 13)):
             self.assertEqual(rows[q_ref]["Package"], "SOT-23")
             self.assertEqual(rows[q_ref]["Rotation"], "180.0")
-        for led_ref in ("D23", "D24", "D25", "D26"):
+        for led_ref in ("D23", "D24", "D25", "D26", "D27", "D28", "D29", "D30", "D31", "D33", "D35"):
             self.assertEqual(rows[led_ref]["Package"], "LED_0603_1608Metric")
             self.assertEqual(rows[led_ref]["Rotation"], "180.0")
 

@@ -24,6 +24,7 @@ public:
   virtual uint32_t countEdges(Sig sig, uint32_t gateMs) = 0;
   virtual void delayMs(uint32_t ms) = 0;
   virtual void delayUs(uint32_t us) = 0;
+  virtual uint32_t nowMs() = 0;
   virtual void quietSleepMs(uint32_t ms) { delayMs(ms); }
   virtual const char *serialNumber() = 0;
 };
@@ -46,12 +47,15 @@ private:
   void selectsHigh();
   void disarmHv();
   void applyHvOutputs();
+  void forceAllLedsDark();
   void applyLedOutputs();
+  void latchFault();
   bool lidClosed();
   void safeState();
   void powerOff();
   PowerResult powerUp();
   bool resetDie();
+  void transfer(Select select, const uint8_t *mosi, const uint8_t *miso_unused, size_t n) = delete;
   void transfer(Select select, const uint8_t *mosi, uint8_t *miso, size_t n);
   bool clearSelectRegister();
   bool dieReady() const { return powerOn_ && clockOn_; }
@@ -73,6 +77,10 @@ private:
   bool hvVprogArmed_ = false;
   bool pumpMeasuring_ = false;
   bool ledsEnabled_ = true;
+  bool spiLedActive_ = false;
+  bool faultLatched_ = false;
+  bool lastLidClosed_ = false;
+  uint32_t spiLedOffAtMs_ = 0;
   bool selZero_ = false;
   bool selectHigh_[kSelectCount] = {true, true, true, true, true};
   uint32_t clockKhz_ = kDefaultClockKhz;

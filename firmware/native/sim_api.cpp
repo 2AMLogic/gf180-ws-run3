@@ -10,6 +10,7 @@ namespace {
 
 struct Sim final : ws::BoardIO {
   const ws_callbacks &cb;
+  uint64_t timeUs = 0;
 
   explicit Sim(const ws_callbacks &callbacks) : cb(callbacks) {}
 
@@ -25,6 +26,9 @@ struct Sim final : ws::BoardIO {
   }
 
   void shift(const uint8_t *mosi, uint8_t *miso, size_t n, uint32_t sclkHz, uint32_t csUs) override {
+    if (sclkHz > 0) {
+      timeUs += (static_cast<uint64_t>(n) * 8ULL * 1000000ULL + sclkHz - 1ULL) / sclkHz;
+    }
     cb.shift(cb.ctx, mosi, miso, n, sclkHz, csUs);
   }
 
@@ -39,12 +43,21 @@ struct Sim final : ws::BoardIO {
   }
 
   uint32_t countEdges(ws::Sig sig, uint32_t gateMs) override {
+    timeUs += static_cast<uint64_t>(gateMs) * 1000ULL;
     return cb.count_edges(cb.ctx, static_cast<int>(sig), gateMs);
   }
 
-  void delayMs(uint32_t ms) override { cb.delay_ms(cb.ctx, ms); }
+  void delayMs(uint32_t ms) override {
+    timeUs += static_cast<uint64_t>(ms) * 1000ULL;
+    cb.delay_ms(cb.ctx, ms);
+  }
 
-  void delayUs(uint32_t us) override { cb.delay_us(cb.ctx, us); }
+  void delayUs(uint32_t us) override {
+    timeUs += us;
+    cb.delay_us(cb.ctx, us);
+  }
+
+  uint32_t nowMs() override { return static_cast<uint32_t>(timeUs / 1000ULL); }
 
   const char *serialNumber() override { return "SIM"; }
 };

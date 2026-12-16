@@ -11064,7 +11064,7 @@
 			)
 		)
 	)
-	(text "Bring-up rail LEDs (+5V_RAIL and switched VDIE_DIE upstream of INA228 shunt R_SHUNT)"
+	(text "Bring-up rail LEDs (+5V_RAIL, +3V3 controller LDO, and switched VDIE_DIE upstream of"
 		(exclude_from_sim no)
 		(at 38.1 212.09 0)
 		(effects
@@ -11075,7 +11075,7 @@
 		)
 		(uuid "55495b02-580a-5ed3-8dd1-a4dc6962bc80")
 	)
-	(text "with separate 2N7002 low-side dark-mode switches (Q6, Q7) gated by LED_EN. Pulled up"
+	(text "INA228 shunt R_SHUNT) with separate 2N7002 low-side dark-mode switches (Q6, Q8, Q7)"
 		(exclude_from_sim no)
 		(at 38.1 213.36 0)
 		(effects
@@ -11086,7 +11086,7 @@
 		)
 		(uuid "b9aaefd1-cd04-500e-8c0e-ebd7f4ef145a")
 	)
-	(text "to 3.3 V so rail LEDs light automatically at power-on; driven LOW (0 V) by STM32"
+	(text "gated by LED_EN (5V-tolerant STM32 PC7). The 100k/150k divider biases LED_EN to ~3.0"
 		(exclude_from_sim no)
 		(at 38.1 214.63 0)
 		(effects
@@ -11097,7 +11097,7 @@
 		)
 		(uuid "73adc88c-d7d8-5808-a1e9-c61205a93c3d")
 	)
-	(text "during closed-box <20 fA sweeps for 100% darkness with zero galvanic path between"
+	(text "V from 5V_RAIL at cold power-on so the 5V LED lights even if U7 (3V3) is faulted"
 		(exclude_from_sim no)
 		(at 38.1 215.9 0)
 		(effects
@@ -11108,7 +11108,7 @@
 		)
 		(uuid "7d5bd066-b72c-554d-9011-e0cdd4b7c445")
 	)
-	(text "5V_RAIL and VDIE_DIE."
+	(text "(<3.6 V unpowered FT limit); driving LED_EN LOW (0 V) turns every rail LED 100% dark"
 		(exclude_from_sim no)
 		(at 38.1 217.17 0)
 		(effects
@@ -11119,6 +11119,17 @@
 		)
 		(uuid "12c8dfcf-f931-5c49-ab2c-399b9cbae33c")
 	)
+	(text "(0.000 uA)."
+		(exclude_from_sim no)
+		(at 38.1 219.71 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "2cd88958-674a-5969-8da8-22083850d1ef")
+	)
 	(wire
 		(pts
 			(xy 166.37 213.36) (xy 163.83 213.36)
@@ -11127,7 +11138,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "4ef60a79-7ff2-518a-b20c-d51764bfead1")
+		(uuid "500151ca-a876-5422-90e8-fc2b5b77fd79")
 	)
 	(global_label "LED_EN"
 		(shape bidirectional)
@@ -11139,7 +11150,7 @@
 			)
 			(justify left)
 		)
-		(uuid "31aa9c7b-cb59-55ab-a46f-65011e7b58f2")
+		(uuid "9b6657fd-e8ec-5487-997c-3882c2bd64c2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -11158,9 +11169,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d568ba10-257d-55ff-8e54-2ed2753870d1")
+		(uuid "511c32c5-9788-595c-bcc5-27d7d6a4d434")
 	)
-	(global_label "3V3"
+	(global_label "5V_RAIL"
 		(shape bidirectional)
 		(at 176.53 213.36 0)
 		(fields_autoplaced yes)
@@ -11170,7 +11181,7 @@
 			)
 			(justify left)
 		)
-		(uuid "a9c89eb2-cc04-5445-8c69-eb42a592072a")
+		(uuid "33fbcb89-fcb8-5b42-8c89-285012d4c61a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -11190,8 +11201,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "1face307-072f-5e2f-aacd-c3c0b92aa1ba")
-		(property "Reference" "R75"
+		(uuid "cfbbb7b8-1628-5f04-bf5c-1d95d353fbcf")
+		(property "Reference" "R79"
 			(at 172.72 210.82 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11244,7 +11255,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Bring-up LED enable pull-up: rail LEDs on at power-up before firmware boots; drive LED_EN LOW for dark mode"
+		)		(property "Function" "Bring-up LED enable upper bias from 5V_RAIL: lights 5V LED at power-up even if 3V3 LDO is down"
 			(at 172.72 219.71 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11267,15 +11278,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "1daead95-b2e4-5fe2-ad19-6d60c59c3ff4")
+			(uuid "b180a035-8219-5984-8252-f7c8cc163d40")
 		)
 		(pin "2"
-			(uuid "10891d37-9a3b-5a2a-87e5-7cdc4661f6a7")
+			(uuid "ec7aee47-5df7-5548-9253-8302342bb0ec")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R75")
+					(reference "R79")
 					(unit 1)
 				)
 			)
@@ -11283,17 +11294,17 @@
 	)
 	(wire
 		(pts
-			(xy 259.08 222.25) (xy 256.54 222.25)
+			(xy 260.35 214.63) (xy 257.81 214.63)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d608a673-f2a3-509d-b221-2986c1a18671")
+		(uuid "25600e4c-fdf0-554e-b593-c18fcd143d3e")
 	)
 	(global_label "LED_EN"
 		(shape bidirectional)
-		(at 256.54 222.25 180)
+		(at 257.81 214.63 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11301,7 +11312,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6a1a34b2-7c47-50af-ab41-28577dc213e5")
+		(uuid "904a98b0-ea91-5baa-acdf-daa57c6dffec")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -11314,17 +11325,7 @@
 	)
 	(wire
 		(pts
-			(xy 266.7 227.33) (xy 266.7 229.87)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "53b497fd-5552-5d71-a085-a892842675b1")
-	)
-	(wire
-		(pts
-			(xy 266.7 229.87) (xy 261.62 229.87)
+			(xy 267.97 214.63) (xy 270.51 214.63)
 		)
 		(stroke
 			(width 0)
@@ -11334,7 +11335,7 @@
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 261.62 229.87 180)
+		(at 270.51 214.63 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11353,19 +11354,109 @@
 			)
 		)
 	)
-	(wire
-		(pts
-			(xy 266.7 217.17) (xy 266.7 214.63)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 214.63 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "6623b6b5-2708-5d3d-b59f-7a9646dd50b7")
+		(property "Reference" "R80"
+			(at 266.7 212.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "150k"
+			(at 266.7 214.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 217.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 218.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Bring-up LED enable lower divider resistor: caps cold-MCU LED_EN Thevenin bias to 0.60 x 5V_RAIL (~3.0 V < 3.6 V FT limit)"
+			(at 266.7 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C22807"
+			(at 266.7 222.25 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "683a4a2f-7df4-5d4a-8160-ecec701d4b0b")
 		)
-		(stroke
-			(width 0)
-			(type default)
+		(pin "2"
+			(uuid "c0ec3f99-ea50-5327-ad23-b40386275d37")
 		)
-		(uuid "c0be4a89-e3db-54eb-bf63-ac0f784f5104")
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "R80")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(wire
 		(pts
-			(xy 266.7 214.63) (xy 261.62 214.63)
+			(xy 165.1 229.87) (xy 162.56 229.87)
 		)
 		(stroke
 			(width 0)
@@ -11373,9 +11464,9 @@
 		)
 		(uuid "68f176e1-1331-54f6-833f-04e56e6c95f3")
 	)
-	(global_label "LED_5V_K"
+	(global_label "LED_EN"
 		(shape bidirectional)
-		(at 261.62 214.63 180)
+		(at 162.56 229.87 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11394,112 +11485,19 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "board:Q_NMOS_GSD")
-		(at 264.16 222.25 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "a8e1399a-b7bb-5368-b0ce-a6aac7e6de72")
-		(property "Reference" "Q6"
-			(at 266.7 219.71 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "2N7002"
-			(at 266.7 222.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 266.7 224.79 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 266.7 226.06 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 266.7 227.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "5V_RAIL bring-up LED dark-mode low-side switch"
-			(at 266.7 228.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C8545"
-			(at 266.7 229.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "8422f0d3-97ad-5dc5-98c4-b4fbe4cb2f27")
+	(wire
+		(pts
+			(xy 172.72 234.95) (xy 172.72 237.49)
 		)
-		(pin "2"
-			(uuid "4ebd5e2f-743b-572b-90c8-d1bbde6ee62d")
+		(stroke
+			(width 0)
+			(type default)
 		)
-		(pin "3"
-			(uuid "983d58d2-8c0f-557a-ab4c-1264f9e579db")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "Q6")
-					(unit 1)
-				)
-			)
-		)
+		(uuid "53689b0f-ac10-59ec-950a-a7c751f5dacb")
 	)
 	(wire
 		(pts
-			(xy 165.1 229.87) (xy 162.56 229.87)
+			(xy 172.72 237.49) (xy 167.64 237.49)
 		)
 		(stroke
 			(width 0)
@@ -11507,9 +11505,9 @@
 		)
 		(uuid "9ca3dcbb-1b78-5f34-bdf1-2aec599d7e85")
 	)
-	(global_label "LED_EN"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 162.56 229.87 180)
+		(at 167.64 237.49 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11530,7 +11528,7 @@
 	)
 	(wire
 		(pts
-			(xy 172.72 234.95) (xy 172.72 237.49)
+			(xy 172.72 224.79) (xy 172.72 222.25)
 		)
 		(stroke
 			(width 0)
@@ -11540,7 +11538,7 @@
 	)
 	(wire
 		(pts
-			(xy 172.72 237.49) (xy 167.64 237.49)
+			(xy 172.72 222.25) (xy 167.64 222.25)
 		)
 		(stroke
 			(width 0)
@@ -11548,48 +11546,7 @@
 		)
 		(uuid "4de74cc0-2da4-5996-9df2-70f946bc3293")
 	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 167.64 237.49 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "12ed544f-1f96-5f20-8845-44cb5e768709")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 172.72 224.79) (xy 172.72 222.25)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e18477df-24fc-5efd-ad68-8246a1f37e74")
-	)
-	(wire
-		(pts
-			(xy 172.72 222.25) (xy 167.64 222.25)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e3b96e36-b164-580d-bb4f-a9bca59301eb")
-	)
-	(global_label "LED_VDIE_K"
+	(global_label "LED_5V_K"
 		(shape bidirectional)
 		(at 167.64 222.25 180)
 		(fields_autoplaced yes)
@@ -11599,7 +11556,7 @@
 			)
 			(justify left)
 		)
-		(uuid "daf0b824-7aa6-5ff1-8c7f-ead1c23f0223")
+		(uuid "12ed544f-1f96-5f20-8845-44cb5e768709")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -11619,8 +11576,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "f56e7e76-1327-5dc8-b5f5-5e5cac3609f6")
-		(property "Reference" "Q7"
+		(uuid "a8e1399a-b7bb-5368-b0ce-a6aac7e6de72")
+		(property "Reference" "Q6"
 			(at 172.72 227.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11673,7 +11630,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL)"
+		)		(property "Function" "5V_RAIL bring-up LED dark-mode low-side switch"
 			(at 172.72 236.22 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11686,6 +11643,222 @@
 			)
 		)		(property "LCSC" "C8545"
 			(at 172.72 237.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "8422f0d3-97ad-5dc5-98c4-b4fbe4cb2f27")
+		)
+		(pin "2"
+			(uuid "4ebd5e2f-743b-572b-90c8-d1bbde6ee62d")
+		)
+		(pin "3"
+			(uuid "983d58d2-8c0f-557a-ab4c-1264f9e579db")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "Q6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 259.08 231.14) (xy 256.54 231.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e3b96e36-b164-580d-bb4f-a9bca59301eb")
+	)
+	(global_label "LED_EN"
+		(shape bidirectional)
+		(at 256.54 231.14 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "daf0b824-7aa6-5ff1-8c7f-ead1c23f0223")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 266.7 236.22) (xy 266.7 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8ef62618-de00-5432-9859-cb02be42d66e")
+	)
+	(wire
+		(pts
+			(xy 266.7 238.76) (xy 261.62 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cd868832-c764-591c-a28f-8240cd8ca841")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 261.62 238.76 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2cb3a5bb-b220-5b72-9c78-06f56a560218")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 266.7 226.06) (xy 266.7 223.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1cfed9db-1590-532a-9569-3b7d8d390dce")
+	)
+	(wire
+		(pts
+			(xy 266.7 223.52) (xy 261.62 223.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "192f0086-2c0a-5a18-b342-6286a15de63d")
+	)
+	(global_label "LED_VDIE_K"
+		(shape bidirectional)
+		(at 261.62 223.52 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2fa7b316-2964-5a8e-ad10-59fa6be317d2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:Q_NMOS_GSD")
+		(at 264.16 231.14 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "f56e7e76-1327-5dc8-b5f5-5e5cac3609f6")
+		(property "Reference" "Q7"
+			(at 266.7 228.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2N7002"
+			(at 266.7 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 266.7 233.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 234.95 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 236.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL and 3V3)"
+			(at 266.7 237.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C8545"
+			(at 266.7 238.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -11715,17 +11888,17 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 224.79) (xy 69.85 224.79)
+			(xy 71.12 233.68) (xy 68.58 233.68)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "cd868832-c764-591c-a28f-8240cd8ca841")
+		(uuid "cc911fb6-7702-5e26-a782-c48bf05b5991")
 	)
-	(global_label "5V_RAIL"
+	(global_label "LED_EN"
 		(shape bidirectional)
-		(at 69.85 224.79 180)
+		(at 68.58 233.68 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11733,7 +11906,7 @@
 			)
 			(justify left)
 		)
-		(uuid "2cb3a5bb-b220-5b72-9c78-06f56a560218")
+		(uuid "601c364e-9607-562d-9404-b2687026b972")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -11746,148 +11919,27 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 224.79) (xy 82.55 224.79)
+			(xy 78.74 238.76) (xy 78.74 241.3)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1cfed9db-1590-532a-9569-3b7d8d390dce")
-	)
-	(global_label "LED_5V_A"
-		(shape bidirectional)
-		(at 82.55 224.79 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f01d0aff-7c99-5c2d-8976-79e538f52261")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 76.2 224.79 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "9fe4ff82-6d44-5907-91a1-3872bf751429")
-		(property "Reference" "R76"
-			(at 78.74 222.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "2.2k"
-			(at 78.74 224.79 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 78.74 227.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 78.74 228.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 78.74 229.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Current-limiting resistor for 5V_RAIL bring-up LED"
-			(at 78.74 231.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C25879"
-			(at 78.74 232.41 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "2e338b47-a3f1-5dda-ae0e-285b81865860")
-		)
-		(pin "2"
-			(uuid "805e9391-563b-5014-906b-87a33df64103")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R76")
-					(unit 1)
-				)
-			)
-		)
+		(uuid "a4522f39-c188-57df-a572-aa6a405342dd")
 	)
 	(wire
 		(pts
-			(xy 72.39 232.41) (xy 69.85 232.41)
+			(xy 78.74 241.3) (xy 73.66 241.3)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "775d37b9-ef58-5bdf-8e6a-480b211593ea")
+		(uuid "4a3bccab-a413-5955-9e37-79542e5f5d94")
 	)
-	(global_label "LED_5V_K"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 69.85 232.41 180)
+		(at 73.66 241.3 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11895,7 +11947,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1f81436f-2665-50f0-b7e4-495852bdaefe")
+		(uuid "32fab50d-c353-5711-a6ae-0c63b2590c42")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -11908,169 +11960,17 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 232.41) (xy 82.55 232.41)
+			(xy 78.74 228.6) (xy 78.74 226.06)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e7e468fc-bfa0-5921-8157-3fcbe1bac655")
-	)
-	(global_label "LED_5V_A"
-		(shape bidirectional)
-		(at 82.55 232.41 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "15e26442-db43-5271-a612-abcbfef6fc09")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:LED")
-		(at 76.2 232.41 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "93f2dc91-12f3-5930-b33c-5c0627e9106d")
-		(property "Reference" "D24"
-			(at 78.74 229.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "GREEN"
-			(at 78.74 232.41 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 78.74 234.95 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 78.74 236.22 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
-			(at 78.74 237.49 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "5V_RAIL power bring-up LED (dark when LED_EN=0)"
-			(at 78.74 238.76 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C72043"
-			(at 78.74 240.03 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "b2f126b0-d447-5004-9230-53db456a2db1")
-		)
-		(pin "2"
-			(uuid "a5aabf35-9eaa-511d-b40a-c40609e748e9")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "D24")
-					(unit 1)
-				)
-			)
-		)
+		(uuid "20ed3a94-1aea-56a6-b62c-df4a6127d377")
 	)
 	(wire
 		(pts
-			(xy 260.35 238.76) (xy 257.81 238.76)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "844792c8-efa5-5af9-8699-0f71de972b37")
-	)
-	(global_label "VDIE_DIE"
-		(shape bidirectional)
-		(at 257.81 238.76 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "3dfbba50-a3d8-5598-bd51-6971c9fb1816")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 267.97 238.76) (xy 270.51 238.76)
+			(xy 78.74 226.06) (xy 73.66 226.06)
 		)
 		(stroke
 			(width 0)
@@ -12078,9 +11978,9 @@
 		)
 		(uuid "2ef4fa56-95bb-54b6-afa6-60e9776950fe")
 	)
-	(global_label "LED_VDIE_A"
+	(global_label "LED_3V3_K"
 		(shape bidirectional)
-		(at 270.51 238.76 0)
+		(at 73.66 226.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12100,17 +12000,17 @@
 		)
 	)
 	(symbol
-		(lib_id "board:R")
-		(at 264.16 238.76 90)
+		(lib_id "board:Q_NMOS_GSD")
+		(at 76.2 233.68 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "2876e5ef-3e1a-521a-bf1f-d1ee90505e27")
-		(property "Reference" "R77"
-			(at 266.7 236.22 0)
+		(uuid "02b19c67-ec6e-515f-892d-495fba4d6bef")
+		(property "Reference" "Q8"
+			(at 78.74 231.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12119,8 +12019,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "2.2k"
-			(at 266.7 238.76 0)
+		)		(property "Value" "2N7002"
+			(at 78.74 233.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12129,8 +12029,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 266.7 241.3 0)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 78.74 236.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12141,7 +12041,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 266.7 242.57 0)
+			(at 78.74 237.49 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12152,7 +12052,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 266.7 243.84 0)
+			(at 78.74 238.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12162,8 +12062,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Current-limiting resistor for switched VDIE_DIE bring-up LED (upstream of R_SHUNT)"
-			(at 266.7 245.11 0)
+		)		(property "Function" "3V3 controller LDO bring-up LED dark-mode low-side switch"
+			(at 78.74 240.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12173,8 +12073,8 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C25879"
-			(at 266.7 246.38 0)
+		)		(property "LCSC" "C8545"
+			(at 78.74 241.3 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12185,15 +12085,18 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "a8a09d9c-1f6a-5894-aace-37d40f994c24")
+			(uuid "d6d532d7-fd7d-5f8d-bd49-20efc747484c")
 		)
 		(pin "2"
-			(uuid "6760b27b-f783-5439-8599-3112e7f226d0")
+			(uuid "1de82edd-2a3a-5d40-ab90-6f503f22107b")
+		)
+		(pin "3"
+			(uuid "42855b78-86e5-54b7-bdfd-d04287a3040e")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "R77")
+					(reference "Q8")
 					(unit 1)
 				)
 			)
@@ -12201,7 +12104,7 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 240.03) (xy 69.85 240.03)
+			(xy 166.37 245.11) (xy 163.83 245.11)
 		)
 		(stroke
 			(width 0)
@@ -12209,9 +12112,9 @@
 		)
 		(uuid "7d81bd9d-d3af-5657-8030-36b41bef6212")
 	)
-	(global_label "LED_VDIE_K"
+	(global_label "5V_RAIL"
 		(shape bidirectional)
-		(at 69.85 240.03 180)
+		(at 163.83 245.11 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12232,7 +12135,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 240.03) (xy 82.55 240.03)
+			(xy 173.99 245.11) (xy 176.53 245.11)
 		)
 		(stroke
 			(width 0)
@@ -12240,9 +12143,9 @@
 		)
 		(uuid "4de126ba-64a5-5df8-963e-a83bc9f80d09")
 	)
-	(global_label "LED_VDIE_A"
+	(global_label "LED_5V_A"
 		(shape bidirectional)
-		(at 82.55 240.03 0)
+		(at 176.53 245.11 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12262,17 +12165,17 @@
 		)
 	)
 	(symbol
-		(lib_id "board:LED")
-		(at 76.2 240.03 0)
+		(lib_id "board:R")
+		(at 170.18 245.11 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "77915a02-b449-560c-99a6-a3d8cd114b0f")
-		(property "Reference" "D25"
-			(at 78.74 237.49 0)
+		(uuid "43a8f2c4-ed5b-5a38-9542-baa0f8c21612")
+		(property "Reference" "R81"
+			(at 172.72 242.57 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12281,8 +12184,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "GREEN"
-			(at 78.74 240.03 0)
+		)		(property "Value" "2.2k"
+			(at 172.72 245.11 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12291,8 +12194,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 78.74 242.57 0)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 172.72 247.65 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12303,7 +12206,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 78.74 243.84 0)
+			(at 172.72 248.92 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12313,8 +12216,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
-			(at 78.74 245.11 0)
+		)		(property "Description" ""
+			(at 172.72 250.19 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12324,8 +12227,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)"
-			(at 78.74 246.38 0)
+		)		(property "Function" "Current-limiting resistor for 5V_RAIL bring-up LED"
+			(at 172.72 251.46 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12335,8 +12238,8 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C72043"
-			(at 78.74 247.65 0)
+		)		(property "LCSC" "C25879"
+			(at 172.72 252.73 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -12347,15 +12250,825 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "4472be2b-e0ec-597a-b02f-90697179965b")
+			(uuid "aa4341e2-fb38-5c99-9e82-0a9ba23c642e")
 		)
 		(pin "2"
-			(uuid "fd468ee6-5071-5973-867b-63ac42d91124")
+			(uuid "5bc5411e-61b4-54d2-aeb7-8617f28ec06a")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
-					(reference "D25")
+					(reference "R81")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 246.38) (xy 257.81 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d48c7892-9b8c-54ac-a037-a19bae3ac879")
+	)
+	(global_label "LED_5V_K"
+		(shape bidirectional)
+		(at 257.81 246.38 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "5838ed12-c904-52ad-a29f-d6681c9b9571")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 246.38) (xy 270.51 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1e11b063-a9b3-57c5-9a09-1b5a56d1161a")
+	)
+	(global_label "LED_5V_A"
+		(shape bidirectional)
+		(at 270.51 246.38 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2daca275-ec2c-5348-85bf-4733a914fed7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 264.16 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "8bd606a8-d75d-5d0c-b1bc-5c13bdacb4b3")
+		(property "Reference" "D28"
+			(at 266.7 243.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "GREEN"
+			(at 266.7 246.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 266.7 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 250.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+			(at 266.7 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 1/11: 5V_RAIL power present (lights even if 3V3 is down; dark when LED_EN=0)"
+			(at 266.7 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C72043"
+			(at 266.7 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "54e10060-75e3-5ad1-ba71-8a54ff33f630")
+		)
+		(pin "2"
+			(uuid "eda7edd5-509a-5eb9-95ee-895cde58af24")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "D28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 72.39 248.92) (xy 69.85 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "76620bcf-e894-5c81-8cd4-416ccd34b2c4")
+	)
+	(global_label "3V3"
+		(shape bidirectional)
+		(at 69.85 248.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ba3e22e7-c443-5dea-a388-68be1378e9d7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 80.01 248.92) (xy 82.55 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2050bca2-c14d-58d7-a1df-c9d950eb414d")
+	)
+	(global_label "LED_3V3_A"
+		(shape bidirectional)
+		(at 82.55 248.92 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "562ce6df-fca1-5516-8521-1e32a30a4dc7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 76.2 248.92 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dcc58014-8b61-5c6d-8d15-7dfc268779be")
+		(property "Reference" "R82"
+			(at 78.74 246.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 78.74 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 78.74 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 78.74 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 78.74 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for 3V3 controller LDO bring-up LED"
+			(at 78.74 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 78.74 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "8bf30fde-6ec7-5519-b6e1-adf42e1e5674")
+		)
+		(pin "2"
+			(uuid "ffe7cbb5-959c-5d77-ae01-193ffef2473b")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "R82")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 254) (xy 163.83 254)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e11bf837-72a1-5b6b-a563-7c913307faad")
+	)
+	(global_label "LED_3V3_K"
+		(shape bidirectional)
+		(at 163.83 254 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "32f8e9e2-5378-51fb-9cb9-65f70b4f1a59")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 254) (xy 176.53 254)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ed9eee25-92a4-547f-8a03-685e0c32c081")
+	)
+	(global_label "LED_3V3_A"
+		(shape bidirectional)
+		(at 176.53 254 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2e3e8758-9c0a-5e40-9f0f-b17867356a2b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 170.18 254 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "07af5a5b-26b5-5dca-a784-0477e8a689f3")
+		(property "Reference" "D29"
+			(at 172.72 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "GREEN"
+			(at 172.72 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 172.72 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+			(at 172.72 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 2/11: 3V3 controller LDO U7 healthy (dark when LED_EN=0)"
+			(at 172.72 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C72043"
+			(at 172.72 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "2a9e209b-cacc-5434-a665-0e39525ff23a")
+		)
+		(pin "2"
+			(uuid "6488d434-629f-5704-9efe-52792a1d461e")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "D29")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 254) (xy 257.81 254)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a5c43bc9-9f2e-5319-9ebc-5e9681ead23d")
+	)
+	(global_label "VDIE_DIE"
+		(shape bidirectional)
+		(at 257.81 254 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "5d2dc7c5-0f50-5e39-a64b-cab283bdcd85")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 254) (xy 270.51 254)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7b8d8c5b-1848-5c6a-9ead-7a2f4524e85b")
+	)
+	(global_label "LED_VDIE_A"
+		(shape bidirectional)
+		(at 270.51 254 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c6c6ad47-b605-52f2-8c10-9faf01f4d4dd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 254 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "f4b16617-8910-577a-b662-3223bdc9f678")
+		(property "Reference" "R83"
+			(at 266.7 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 266.7 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for switched VDIE_DIE bring-up LED (upstream of R_SHUNT)"
+			(at 266.7 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 266.7 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "d9cb1943-9297-5956-aaba-51e3a81c5bd2")
+		)
+		(pin "2"
+			(uuid "3f809347-1fdd-5e2e-ac97-1c18c1bfba6d")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "R83")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 72.39 257.81) (xy 69.85 257.81)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "67ef3ddd-6f89-5b83-8d2c-510b0c3ebcea")
+	)
+	(global_label "LED_VDIE_K"
+		(shape bidirectional)
+		(at 69.85 257.81 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "51ee3b52-73ee-51ad-b0ee-74092ca6d1d5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 80.01 257.81) (xy 82.55 257.81)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ba306d55-8acb-5f29-a0b9-10a2e6509cab")
+	)
+	(global_label "LED_VDIE_A"
+		(shape bidirectional)
+		(at 82.55 257.81 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "18187cf8-a4fe-55da-8b80-c862e7bcd7ed")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 76.2 257.81 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b74ec12f-f400-5786-a32e-8935f5618ea1")
+		(property "Reference" "D30"
+			(at 78.74 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "GREEN"
+			(at 78.74 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 78.74 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 78.74 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+			(at 78.74 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 3/11: VDIE switched die supply upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)"
+			(at 78.74 264.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C72043"
+			(at 78.74 265.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "3b9db75c-aaa6-5b2d-8eee-8052583fe197")
+		)
+		(pin "2"
+			(uuid "66d7429d-edf9-59c5-8336-7f1ddd483f3c")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/01fa402e-46e0-5814-ad4f-6c2d1fd58bb9"
+					(reference "D30")
 					(unit 1)
 				)
 			)

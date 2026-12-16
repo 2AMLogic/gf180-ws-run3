@@ -394,11 +394,14 @@ def test_guarded_samples_are_taken_with_leds_dark():
     original = bench.measure_guarded_smu
 
     def recording(channel, *args, **kwargs):
+        all_board_leds_on = any(
+            bool(transport.hardware.level(sig))
+            for sig in ("LED_EN", "STATUS_LED", "LID_LED", "CLK_LED", "SPI_LED", "FAULT_LED")
+        )
         samples.append(
             (
                 channel,
-                transport.hardware.level("LED_EN"),
-                transport.hardware.level("STATUS_LED"),
+                all_board_leds_on,
                 cal_cob.led_act_level,
                 cal_cob.active_relay_mask,
             )
@@ -412,8 +415,8 @@ def test_guarded_samples_are_taken_with_leds_dark():
         transport.close()
     assert report.passed is True and report.pass_count == 16
     assert samples, "no guarded sample was taken"
-    assert all(not led_en and not status and pb8 for _, led_en, status, pb8, _ in samples), samples
-    assert {channel for channel, _, _, _, mask in samples if mask == 0} >= {"S4", "F4"}
+    assert all(not any_led_on and pb8 for _, any_led_on, pb8, _ in samples), samples
+    assert {channel for channel, _, _, mask in samples if mask == 0} >= {"S4", "F4"}
 
 
 def test_coil_contact_cuts_both_program_sources_during_a_blocking_gate(monkeypatch):
@@ -580,8 +583,8 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(m
         sampled_addresses = set()
 
         def dark_sample(*args, **kwargs):
-            assert not sweep_transport.hardware.level("LED_EN")
-            assert not sweep_transport.hardware.level("STATUS_LED")
+            for sig in ("LED_EN", "STATUS_LED", "LID_LED", "CLK_LED", "SPI_LED", "FAULT_LED"):
+                assert not sweep_transport.hardware.level(sig), sig
             assert cal_cob.led_act_level
             sampled_addresses.add(cal_cob.sel_addr)
             return measure(*args, **kwargs)

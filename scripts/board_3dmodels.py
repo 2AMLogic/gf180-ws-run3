@@ -64,6 +64,7 @@ MAT_HVC_BLUE = Material("HvcBlue", (0.09, 0.30, 0.68), (0.30, 0.42, 0.65), shini
 MAT_PORCELAIN = Material("PorcelainWhite", (0.93, 0.94, 0.96), (0.45, 0.46, 0.48), shininess=0.48, ambient=0.36)
 MAT_SHUNT_BLU = Material("JumperBlue", (0.12, 0.26, 0.56), (0.28, 0.34, 0.48), shininess=0.34, ambient=0.26)
 MAT_LED_GRN = Material("EmeraldLens", (0.12, 0.80, 0.34), (0.60, 0.95, 0.70), emissive=(0.03, 0.18, 0.07), shininess=0.62, ambient=0.38, transparency=0.18)
+MAT_LED_YLW = Material("AmberLens", (0.94, 0.72, 0.08), (0.98, 0.88, 0.45), emissive=(0.20, 0.14, 0.01), shininess=0.62, ambient=0.38, transparency=0.18)
 MAT_LED_RED = Material("RubyLens", (0.86, 0.14, 0.16), (0.95, 0.55, 0.55), emissive=(0.18, 0.03, 0.03), shininess=0.62, ambient=0.38, transparency=0.18)
 
 
@@ -1101,6 +1102,7 @@ def generate_all_models() -> dict[str, str]:
         "D_SOD-323.wrl": build_diode_sod323(),
         "D_SMA.wrl": build_diode_sma(),
         "LED_0603_1608Metric.wrl": build_led_0603("LED_0603_1608Metric", lens_mat=MAT_LED_GRN),
+        "LED_0603_1608Metric_Yellow.wrl": build_led_0603("LED_0603_1608Metric_Yellow", lens_mat=MAT_LED_YLW),
         "LED_0603_1608Metric_Red.wrl": build_led_0603("LED_0603_1608Metric_Red", lens_mat=MAT_LED_RED),
         "L_Bourns_SRN6045TA.wrl": build_inductor_srn6045ta(),
         # Leadless DFN / QFN ICs, LQFP-64 MCU, & 3225 SMD quartz crystal
