@@ -11,6 +11,24 @@ G04 Created by KiCad 10.0 *
 %LPD*%
 G01*
 G04 APERTURE LIST*
+G04 Aperture macros list*
+%AMRoundRect*
+0 Rectangle with rounded corners*
+0 $1 Rounding radius*
+0 $2 $3 $4 $5 $6 $7 $8 $9 X,Y pos of 4 corners*
+0 Add a 4 corners polygon primitive as box body*
+4,1,4,$2,$3,$4,$5,$6,$7,$8,$9,$2,$3,0*
+0 Add four circle primitives for the rounded corners*
+1,1,$1+$1,$2,$3*
+1,1,$1+$1,$4,$5*
+1,1,$1+$1,$6,$7*
+1,1,$1+$1,$8,$9*
+0 Add four rect primitives between the rounded corners*
+20,1,$1+$1,$2,$3,$4,$5,0*
+20,1,$1+$1,$4,$5,$6,$7,0*
+20,1,$1+$1,$6,$7,$8,$9,0*
+20,1,$1+$1,$8,$9,$2,$3,0*%
+G04 Aperture macros list end*
 %ADD10C,0.390000*%
 %ADD11C,0.440000*%
 %ADD12C,6.400000*%
@@ -19,9 +37,7 @@ G04 APERTURE LIST*
 %ADD15C,2.400000*%
 %ADD16C,2.150000*%
 %ADD17C,2.600000*%
-%ADD18C,5.600000*%
-%ADD19R,1.700000X1.700000*%
-%ADD20C,1.700000*%
+%ADD18RoundRect,0.250000X-1.050000X-1.050000X1.050000X-1.050000X1.050000X1.050000X-1.050000X1.050000X0*%
 G04 APERTURE END LIST*
 D10*
 X15000000Y-15800000D02*
@@ -44,10 +60,10 @@ X4200000Y-4200000D03*
 X57800000Y-4200000D03*
 %TD*%
 %TO.C,H3*%
-X4200000Y-24300000D03*
+X4200000Y-31400000D03*
 %TD*%
 %TO.C,H4*%
-X57800000Y-24300000D03*
+X57800000Y-31400000D03*
 %TD*%
 D13*
 %TO.C,J1*%
@@ -104,12 +120,8 @@ X50810000Y-12210000D03*
 %TD*%
 D18*
 %TO.C,J5*%
-X5200000Y-11900000D03*
-%TD*%
-D19*
-%TO.C,JP1*%
-X42600000Y-26500000D03*
-D20*
-X45140000Y-26500000D03*
+X28500000Y-29800000D03*
+D17*
+X33500000Y-29800000D03*
 %TD*%
 M02*

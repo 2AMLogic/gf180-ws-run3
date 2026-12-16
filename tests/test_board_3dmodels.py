@@ -123,7 +123,7 @@ class Board3DModelsTests(unittest.TestCase):
         pcb_expectations = (
             ("board.kicad_pcb", 150),
             ("cal_cob.kicad_pcb", 49),
-            ("smu_triax.kicad_pcb", 6),
+            ("smu_triax.kicad_pcb", 5),
         )
         for pcb_name, min_modeled in pcb_expectations:
             pcb_path = BOARD_DIR / pcb_name
@@ -188,7 +188,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 62)
+        self.assertEqual(len(wrl_files), 63)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -223,6 +223,13 @@ class Board3DModelsTests(unittest.TestCase):
             "LED_0603_1608Metric.wrl": (1.60, 0.80, 0.0, 0.68, 0.10),
             "LED_0603_1608Metric_Yellow.wrl": (1.60, 0.80, 0.0, 0.68, 0.10),
             "LED_0603_1608Metric_Red.wrl": (1.60, 0.80, 0.0, 0.68, 0.10),
+            "TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal_Bridged.wrl": (
+                10.00,
+                10.90,
+                -3.40,
+                13.82,
+                0.20,
+            ),
         }
         for fname, (exp_dx, exp_dy, exp_z0, exp_z1, tol) in expected_spans.items():
             x0, x1, y0, y1, z0, z1 = bboxes[fname]

@@ -976,10 +976,11 @@ def build_teensy_41_socketed() -> str:
     return m.to_wrl()
 
 
-def build_phoenix_mkds(num_pins: int, pitch: float = 5.00) -> str:
-    """Phoenix Contact MKDS 1,5 5.00 mm horizontal screw terminal block (2P or 9P)."""
+def build_phoenix_mkds(num_pins: int, pitch: float = 5.00, *, bridged_12: bool = False) -> str:
+    """Phoenix Contact MKDS 1,5 5.00 mm horizontal screw terminal block (2P or 9P, optional EBP 2-5 bridge)."""
     span = (num_pins - 1) * pitch
-    m = VrmlModelBuilder(f"TerminalBlock_Phoenix_MKDS-1,5-{num_pins}_1x{num_pins:02d}_P5.00mm_Horizontal")
+    suffix = "_Bridged" if bridged_12 else ""
+    m = VrmlModelBuilder(f"TerminalBlock_Phoenix_MKDS-1,5-{num_pins}_1x{num_pins:02d}_P5.00mm_Horizontal{suffix}")
     # Classic Phoenix green polyamide body (-2.5 .. span+2.5, y_fp = -4.9 .. +4.5, Z = 0..13.8 mm)
     m.add_chamfered_box(
         MAT_PHOENIX_GRN,
@@ -996,13 +997,29 @@ def build_phoenix_mkds(num_pins: int, pitch: float = 5.00) -> str:
         px = i * pitch
         # THT solder pin
         m.add_cylinder_z(MAT_TIN, px, 0.0, -3.40, 0.10, 0.48, segments=14)
-        # Top recessed screw well + slotted silver M3 screw head
-        m.add_cylinder_z(MAT_PLASTIC_BLK, px, 0.0, 13.55, 13.82, 1.75, segments=18)
-        m.add_cylinder_z(MAT_NICKEL, px, 0.0, 13.30, 13.68, 1.55, segments=18)
-        m.add_box(MAT_PLASTIC_BLK, px - 1.35, -0.22, 13.65, px + 1.35, 0.22, 13.72)
+        # Top screw-well collar + flush slotted silver M3 screw head (Z = 13.55..13.80 mm)
+        m.add_cylinder_z(MAT_PLASTIC_BLK, px, 0.0, 13.30, 13.60, 1.75, segments=18)
+        m.add_cylinder_z(MAT_NICKEL, px, 0.0, 13.55, 13.80, 1.50, segments=18)
+        m.add_box(MAT_PLASTIC_BLK, px - 1.35, -0.22, 13.74, px + 1.35, 0.22, 13.80)
         # Front wire-entry aperture + internal brass clamp cage on +y_fp face
         m.add_box(MAT_PLASTIC_BLK, px - 1.45, 4.10, 2.20, px + 1.45, 4.52, 6.20)
         m.add_box(MAT_BRASS, px - 1.25, 3.85, 2.40, px + 1.25, 4.15, 5.90)
+    if bridged_12 and num_pins >= 2:
+        # Phoenix EBP 2-5 (1733169) insulated 2-pole insertion comb bridge across pins 1 & 2
+        for i in (0, 1):
+            px = i * pitch
+            m.add_box(MAT_TIN, px - 0.55, 3.90, 3.40, px + 0.55, 4.85, 4.10)
+        m.add_chamfered_box(
+            MAT_RELAY_ORG,
+            0.5 * pitch,
+            5.35,
+            2.90,
+            pitch + 2.80,
+            1.30,
+            7.20,
+            chamfer_xy=0.20,
+            bevel_top=0.15,
+        )
     return m.to_wrl()
 
 
@@ -1208,6 +1225,9 @@ def generate_all_models() -> dict[str, str]:
         "Teensy_4.1_Socket.wrl": build_teensy_41_socketed(),
         # Phoenix 5.00 mm screw terminal blocks
         "TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl": build_phoenix_mkds(2),
+        "TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal_Bridged.wrl": build_phoenix_mkds(
+            2, bridged_12=True
+        ),
         "TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.wrl": build_phoenix_mkds(9),
         # Headers (1.27 mm SMD, 2.54 mm 1x05 staggered SMD SWD, & 2.54 mm THT 1x02, 1x03, shunted jumpers, 2x04..2x20)
         "PinHeader_2x05_P1.27mm_Vertical_SMD.wrl": build_pin_header_127_2x05_smd(),
