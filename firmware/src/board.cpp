@@ -91,7 +91,18 @@ void BoardController::setLink(bool up) {
   }
 }
 
+bool BoardController::lidClosed() {
+  return !io_.read(Sig::LID_CLOSED_N);
+}
+
+void BoardController::poll() {
+  if ((hvVppArmed_ || hvVprogArmed_) && !lidClosed()) {
+    disarmHv();
+  }
+}
+
 const char *BoardController::handleLine(const char *line) {
+  poll();
   Command cmd;
   const Err err = parseLine(line, cmd);
   if (err != Err::None) {
@@ -150,6 +161,8 @@ void BoardController::applyLedOutputs() {
 
 void BoardController::safeState() {
   disarmHv();
+  ledsEnabled_ = false;
+  applyLedOutputs();
   selectsHigh();
   io_.write(Sig::SPI_SCLK, false);
   io_.write(Sig::SPI_MOSI, false);
@@ -298,10 +311,11 @@ const char *BoardController::formatStatus() {
     cs[i] = selectHigh_[i] ? 'H' : 'L';
   }
   snprintf(reply_, kMaxReply,
-           "OK STATUS pwr=%s clk=%s clk_khz=%lu cs=%s hv_vpp=%s hv_vprog=%s pump=%s sel_zero=%u",
+           "OK STATUS pwr=%s clk=%s clk_khz=%lu cs=%s hv_vpp=%s hv_vprog=%s pump=%s sel_zero=%u lid=%s leds=%s",
            powerOn_ ? "on" : "off", clockOn_ ? "on" : "off", static_cast<unsigned long>(reportedKhz()), cs,
            hvVppArmed_ ? "armed" : "disarmed", hvVprogArmed_ ? "armed" : "disarmed",
-           pumpMeasuring_ ? "measuring" : "shorted", selZero_ ? 1 : 0);
+           pumpMeasuring_ ? "measuring" : "shorted", selZero_ ? 1 : 0, lidClosed() ? "closed" : "open",
+           ledsEnabled_ ? "on" : "off");
   return reply_;
 }
 
@@ -425,6 +439,10 @@ const char *BoardController::execute(const Command &cmd) {
         formatError(reply_, kMaxReply, Err::NotReady);
         return reply_;
       }
+      if (!lidClosed()) {
+        formatError(reply_, kMaxReply, Err::NotReady);
+        return reply_;
+      }
       if (cmd.path != Path::Vprog) {
         hvVppArmed_ = true;
       }
@@ -458,7 +476,7 @@ const char *BoardController::execute(const Command &cmd) {
     case Op::PumpQuery:
       return pumpMeasuring_ ? "OK PUMP MEASURING" : "OK PUMP SHORTED";
     case Op::LidQuery:
-      return io_.read(Sig::LID_CLOSED_N) ? "OK LID OPEN" : "OK LID CLOSED";
+      return lidClosed() ? "OK LID CLOSED" : "OK LID OPEN";
     case Op::Led:
       ledsEnabled_ = cmd.flag;
       applyLedOutputs();

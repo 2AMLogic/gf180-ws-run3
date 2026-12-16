@@ -120,7 +120,8 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
     assert bom["Q1"] == "BSS138"
     assert bom["J1"] == "HC-PBB40C-70DP-0.4V-02"
     assert bom["J2"] == "PZ2.54-1x5P-SMD"
-    assert bom["D1"] == "GREEN_SPI" and bom["D2"] == "RED_RELAY"
+    # D2/R21 (a relay-active LED on COIL_DRV1) were removed: it lit whenever the 100 Gohm standard was selected.
+    assert bom["D1"] == "GREEN_SPI" and "D2" not in bom and "R21" not in bom
     for idx in range(1, 19):
         assert bom[f"K{idx}"] == "CRF03-1A"
 
@@ -259,6 +260,30 @@ def test_safety_instrument_hooks_and_quiescent_overcurrent_abort():
         assert healthy_bench.read_supply_rail("DVDD")[0] == 0.0
         assert healthy_bench.read_supply_rail("VDD")[0] == 0.0
         assert not board.power_on()
+
+
+def test_guarded_samples_are_taken_with_leds_dark():
+    bench = SimulatedCalCobBench()
+    transport = bench.create_firmware_transport()
+    board = Board(transport)
+    samples = []
+    original = bench.measure_guarded_smu
+
+    def recording(channel, *args, **kwargs):
+        samples.append(
+            (channel, transport.hardware.level("LED_EN"), transport.hardware.level("STATUS_LED"))
+        )
+        return original(channel, *args, **kwargs)
+
+    bench.measure_guarded_smu = recording
+    try:
+        report = qualify_fixture(board=board, bench=bench, smu_mode="2636b")
+    finally:
+        transport.close()
+    assert report.passed is True and report.pass_count == 16
+    assert samples, "no guarded sample was taken"
+    assert all(led_en is False and status is False for _, led_en, status in samples), samples
+    assert any(channel == "S4" for channel, _, _ in samples)
 
 
 def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():

@@ -40,6 +40,7 @@ constexpr uint8_t kBlockIdRf      = 0x52;  // CS_N_RF 0x00 non-destructive ID ('
 
 constexpr uint32_t kRelayBreakOpenUs = 500;   // All-open break interval before closing target reed
 constexpr uint32_t kRelayMakeSettleUs = 2000; // Contact bounce settle interval before READY=1
+constexpr uint32_t kActivityStretchUs = 20000; // SPI activity LED (D1) stays lit this long after a frame
 
 // Portable FIPS 180-4 SHA-256 over an arbitrary byte buffer.
 void sha256_fips180_4(const uint8_t* msg, size_t len, std::array<uint8_t, 32>& digest);
@@ -74,6 +75,12 @@ public:
     uint16_t target_relay_mask() const { return target_relay_mask_; }
     RelayPhase relay_phase() const { return relay_phase_; }
     uint32_t ro_out_hz() const;
+
+    // SPI activity LED D1 (PB8 -> LED_ACT, cathode side: PB8 LOW lights it, HIGH is dark with
+    // zero bias since the anode resistor returns to VDD). Lit only for kActivityStretchUs after
+    // a SPI frame, and always dark while MEAS_EN is set (guarded measurements).
+    bool led_act_lit() const { return activity_remaining_us_ > 0 && !sel_meas_en(); }
+    bool led_act_pin_level() const { return !led_act_lit(); }
 
     // Select register decoded fields.
     uint16_t sel_outputs() const { return sel_outputs_; }
@@ -110,6 +117,7 @@ private:
     uint32_t phase_remaining_us_ = 0;
     bool ready_ = true;
     uint32_t bbm_count_ = 0;
+    uint32_t activity_remaining_us_ = 0;
 
     // CS_N_AUX registers
     uint8_t fc_ctrl_ = 0;

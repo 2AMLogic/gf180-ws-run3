@@ -35,7 +35,7 @@ or the library files under `lib/`, and regenerate.
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus clearance) |
 | `fab/bulkhead/bulkhead-plate.{dxf,svg}`, `bulkhead-fit-check.stl`, `bulkhead-bom.csv` | Generated TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) CNC / laser-cut `144.0 × 57.0 × 1.6 mm` bare or clear-chromate (`MIL-DTL-5541 Type II Class 3`, non-anodized) `5052-H32`/`6061-T6` aluminum Faraday Bulkhead Plate (`12 × Ø3.20 mm` M3 flange holes, `5 ×` symmetrically centered official Trompeter `D3` `Ø12.83 mm` `+5.54 mm` flat anti-rotation cutouts for passive `BJ78` female-to-female 3-lug TRB passthroughs; `2` identical plates/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines, USB/DC power, and Teensy `J2` lid interlock) |
 | `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `58.0 × 28.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `1825750` vertical receptacle on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` on `F.Cu` + `J5` `M3` `LO` chassis lug + `JP1` `FORCE_LO`/`CHASSIS_GND` strap, `>= 1.50 mm` `42 Vpk` isolation moat, `0` SMT parts) |
-| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `0.1"` (`2.54 mm`) `1×05` vertical SMD SWD header `J2`, 2 zero-quiescent `0603` bring-up LEDs (`D1`/`D2`), `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
+| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `0.1"` (`2.54 mm`) `1×05` vertical SMD SWD header `J2`, 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`), `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and `D23` `STATUS_LED` |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, `JP1` (`CLK`) jumper + `R59`–`R66` `0 Ω` links, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers (`J8` DNP probe footprint, `J11` `2 × 18` analog/antifuse header), supply/HV test points (`TP1`–`TP12`), and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
@@ -917,9 +917,12 @@ end-to-end before silicon arrives:
   portable C++17 firmware (`firmware/cal_cob/`):**
   - Powered from `DVDD` (`3.3 V`) with standard `0.1"` (`2.54 mm`) `1×05` vertical
     SMD SWD programming header `J2` (`HX PZ2.54-1x5P TP-YQ`, LCSC `C41417362`,
-    `0.00 mm` `B.Cu` underside protrusion) and 2 zero-quiescent `0603` bring-up
-    LEDs (`D1` `GREEN_SPI` on `PB8`, `D2` `RED_RELAY` on `COIL_DRV1`, 100% dark
-    during `< 20 fA` sweeps); drives `2 × ULN2003LVPWR` (`U2`, `U3`, LCSC `C2870605`,
+    `0.00 mm` `B.Cu` underside protrusion) and one `0603` SPI-activity bring-up
+    LED (`D1` `GREEN_SPI`, cathode on `PB8`: firmware drives `PB8` low for 20 ms
+    after each SPI frame and holds it high, 0 V across the LED, whenever `MEAS_EN`
+    is set, so it is dark during every `< 20 fA` measurement). There is no
+    relay-active LED: one on `COIL_DRV1` would conduct whenever `ADDR=2` selects
+    the `100 GΩ` standard, regardless of any dark-mode setting. Drives `2 × ULN2003LVPWR` (`U2`, `U3`, LCSC `C2870605`,
     `TSSOP-16` with `COM` flyback clamps to `VDD`) to sequence `18 × CRF03-1A`
     (`3.0 V` coil, `2.25 V` pull-in) coaxial-shielded reed relays with strict
     hardware break-before-make (`500 µs` all-open break + `2.0 ms` contact-bounce

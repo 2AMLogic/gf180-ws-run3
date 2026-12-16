@@ -42,6 +42,8 @@ class BoardStatus:
     hv_armed: dict[str, bool]
     pump_measuring: bool
     sel_zero: bool
+    lid_closed: bool
+    leds_on: bool
 
 
 @dataclass(frozen=True)
@@ -172,6 +174,8 @@ class Board:
             },
             pump_measuring=_flag(pairs, "pump", "measuring", "shorted"),
             sel_zero=_flag(pairs, "sel_zero", "1", "0"),
+            lid_closed=_flag(pairs, "lid", "closed", "open"),
+            leds_on=_flag(pairs, "leds", "on", "off"),
         )
 
     def safe(self) -> None:

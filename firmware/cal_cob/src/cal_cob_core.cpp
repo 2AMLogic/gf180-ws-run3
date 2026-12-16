@@ -154,6 +154,7 @@ void Core::reset() {
     phase_remaining_us_ = 0;
     ready_ = true;
     bbm_count_ = 0;
+    activity_remaining_us_ = 0;
 
     fc_ctrl_ = 0;
     fc_sel_ = 0;
@@ -198,6 +199,7 @@ uint32_t Core::ro_out_hz() const {
 }
 
 void Core::advance_us(uint32_t dt_us) {
+    activity_remaining_us_ = dt_us >= activity_remaining_us_ ? 0u : activity_remaining_us_ - dt_us;
     uint32_t rem = dt_us;
     while (rem > 0 && relay_phase_ != RelayPhase::kSettled) {
         if (rem < phase_remaining_us_) {
@@ -245,6 +247,7 @@ void Core::spi_transfer(Select sel, const uint8_t* mosi, uint8_t* miso, size_t l
     if (mosi == nullptr || len != 2u) {
         return;
     }
+    activity_remaining_us_ = kActivityStretchUs;
     const uint8_t cmd = mosi[0];
     const uint8_t data = mosi[1];
     const uint8_t addr = cmd & kRegAddrMask;

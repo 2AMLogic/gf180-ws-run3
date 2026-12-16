@@ -80,7 +80,7 @@ of the last clearing in `sel_zero`.
 | `MON?` | `OK MON VDIE_MON=<mV> VPP_MON=<mV> VPROG_MON=<mV> PUMP_MON=<mV>` | |
 | `SUPPLIES?` | `OK SUPPLIES VDIE_MON=<mV> i_nA=<nA>` | the current monitor answers |
 | `TEMP?` | `OK TEMP <m°C>` | the temperature sensor answers |
-| `HV ARM <VPP\|VPROG>` | `OK HV VPP ARMED` or `OK HV VPROG ARMED` | die powered |
+| `HV ARM <VPP\|VPROG>` | `OK HV VPP ARMED` or `OK HV VPROG ARMED` | die powered and lid closed |
 | `HV DISARM [VPP\|VPROG]` | `OK HV DISARMED`, or `OK HV VPP DISARMED` or `OK HV VPROG DISARMED` | |
 | `HV?` | `OK HV VPP <ARMED\|DISARMED> VPROG <ARMED\|DISARMED>` | |
 | `PUMP MEASURE` | `OK PUMP MEASURING` | |
@@ -135,12 +135,25 @@ What the commands do:
 - **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
   `LID_CLOSED_N` on Teensy pin `26` with `10 kΩ` pull-up `R68`, `100 Ω` series
   `R67` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
-  shorted to `GND` or `OK LID OPEN` when open.
+  shorted to `GND` or `OK LID OPEN` when open. The lid is an interlock for the
+  high-voltage relays, enforced in the controller firmware: `HV ARM` answers
+  `ERR 5 NOT READY` while the lid is open, and the controller's main loop opens
+  both relays within one pass when it sees the lid open while armed. The main
+  loop runs with or without a host connected. A reading of open also covers a
+  broken or unplugged switch lead, since `R68` pulls the input high. The check is
+  in firmware, so it does not protect against a hung controller; an instrument
+  that needs its own lid protection must keep it on that instrument.
 - **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, Teensy pin `28`)
   and `LED_EN` (`Q6`/`Q7` low-side dark-mode switches for `D24` `5V_RAIL` and
   `D25` `VDIE_DIE`, Teensy pin `27`) high for open-lid bench bring-up or low
-  (`0 µA`, 100% dark) before closed-box `< 20 fA` analog sweeps. `SAFE` and
-  `PWR DOWN` always force `LED OFF`.
+  (`0 µA`, 100% dark) before closed-box `< 20 fA` analog sweeps. `SAFE`,
+  `PWR DOWN` and a USB link drop always force `LED OFF`, and nothing turns the
+  LEDs back on except `LED ON`, so a power-up after any of them starts dark.
+  `STATUS?` reports the state as `leds=on|off`, and the lid as `lid=closed|open`.
+  The host's guarded-measurement qualification sends `LED OFF` before its first
+  guarded sample. The calibration board has no relay-active LED. Its one LED
+  (`D1`, SPI activity) is driven by the calibration controller and is dark whenever
+  `MEAS_EN` is set.
 
 ## Error replies
 
@@ -150,7 +163,7 @@ What the commands do:
 | 2 | `BAD ARGUMENT COUNT` | too few or too many tokens |
 | 3 | `BAD ARGUMENT` | a token has the wrong form: not a decimal number, not a whole number of hex digits, not one of the keywords |
 | 4 | `OUT OF RANGE` | a well-formed number is outside its limits |
-| 5 | `NOT READY` | the die is not powered or not clocked, or did not answer at power-up |
+| 5 | `NOT READY` | the die is not powered or not clocked, or did not answer at power-up; or `HV ARM` with the lid open |
 | 6 | `NOT FITTED` | the current monitor or the temperature sensor gives no answer on the I²C bus |
 | 7 | `TOO LONG` | the line was longer than 128 characters |
 | 8 | `TIMEOUT` | power-good did not come within 1 s |

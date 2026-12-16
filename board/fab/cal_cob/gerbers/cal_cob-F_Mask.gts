@@ -1,4 +1,4 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.8*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.8-10.0.8~ubuntu24.04.1*%
 %TF.CreationDate,2026-12-08T00:00:00+00:00*%
 %TF.ProjectId,cal_cob,63616c5f-636f-4622-9e6b-696361645f70,B*%
 %TF.SameCoordinates,Original*%
@@ -420,16 +420,6 @@ D36*
 %TO.C,R20*%
 X40325000Y-9550000D03*
 X41975000Y-9550000D03*
-%TD*%
-D35*
-%TO.C,D2*%
-X5587500Y-41550000D03*
-X4012500Y-41550000D03*
-%TD*%
-D36*
-%TO.C,R21*%
-X3975000Y-43200000D03*
-X5625000Y-43200000D03*
 %TD*%
 D20*
 %TO.C,C8*%

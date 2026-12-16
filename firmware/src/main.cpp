@@ -42,6 +42,7 @@ void setup() {
 }
 
 void loop() {
+  controller.poll();
   pollLink();
   if (!linkUp) {
     delay(5);

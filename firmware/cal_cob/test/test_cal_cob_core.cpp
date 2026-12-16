@@ -189,10 +189,40 @@ void test_ro_out_divider_freq_counter_and_four_cs_isolation() {
 
 }  // namespace
 
+void test_spi_activity_led_lights_after_a_frame_and_is_dark_while_measuring() {
+    cal_cob::Core core;
+    // Idle: PB8 high, D1 dark.
+    assert(core.led_act_pin_level() && !core.led_act_lit());
+
+    // A SPI frame lights D1 (PB8 low) for the stretch interval, then it goes dark again.
+    (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
+    assert(core.led_act_lit() && !core.led_act_pin_level());
+    core.advance_us(cal_cob::kActivityStretchUs - 1u);
+    assert(core.led_act_lit());
+    core.advance_us(1u);
+    assert(!core.led_act_lit() && core.led_act_pin_level());
+
+    // Selecting the 100 Gohm standard (ADDR=2, MEAS_EN=1) drives the relay but keeps D1 dark,
+    // even though the select write itself was a SPI frame.
+    select_dut(core, 2u, true);
+    core.advance_us(2500u);
+    assert(core.ready());
+    assert(core.active_relay_mask() == (cal_cob::kDrv1 | cal_cob::kDrv5));
+    assert(core.led_act_pin_level());
+    (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
+    assert(core.led_act_pin_level());
+
+    // Leaving measurement mode lets activity show again.
+    select_dut(core, 510u, false);
+    (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
+    assert(!core.led_act_pin_level());
+}
+
 int main() {
     test_aux_witness_slot_id_and_fips180_4_sha256_kat();
     test_break_before_make_relay_sequencing_and_truth_table();
     test_ro_out_divider_freq_counter_and_four_cs_isolation();
+    test_spi_activity_led_lights_after_a_frame_and_is_dark_while_measuring();
     std::puts("cal_cob_core: all C++17 protocol & break-before-make tests passed");
     return 0;
 }

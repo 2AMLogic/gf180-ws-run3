@@ -96,6 +96,8 @@ def load_library(path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
     lib.ws_sim_free.restype = None
     lib.ws_sim_link.argtypes = [ctypes.c_void_p, ctypes.c_int]
     lib.ws_sim_link.restype = None
+    lib.ws_sim_poll.argtypes = [ctypes.c_void_p]
+    lib.ws_sim_poll.restype = None
     lib.ws_sim_feed.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
     lib.ws_sim_feed.restype = ctypes.c_char_p
     lib.ws_sim_putc.argtypes = [ctypes.c_void_p, ctypes.c_int]
@@ -417,6 +419,10 @@ class FirmwareSimTransport(Transport):
             if reply:
                 replies.append(reply.decode("ascii"))
         return replies
+
+    def poll(self) -> None:
+        """Run the firmware's main-loop poll, which runs whether or not the host is connected."""
+        self._lib.ws_sim_poll(self._sim)
 
     def set_link(self, up: bool) -> None:
         if up == self._link_up:

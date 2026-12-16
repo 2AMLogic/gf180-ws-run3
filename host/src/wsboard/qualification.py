@@ -19,6 +19,7 @@ from typing import Literal
 
 from .client import Board
 from .firmware_sim import FirmwareSimTransport
+from .protocol import ProtocolViolation
 from .safety import (
     BOARD_R_PUMP_MON_DIV_OHMS,
     BOARD_R_PUMP_SERIES_OHMS,
@@ -441,6 +442,11 @@ def qualify_fixture(
                 detail="STM32G031 CLK->RO_OUT programmable 2^N divider and CS_N_AUX gated frequency counter",
             )
         )
+
+        # Every guarded measurement below runs dark: LED_EN and STATUS_LED low before the first sample.
+        board.set_leds(False)
+        if board.leds_enabled():
+            raise ProtocolViolation("the board did not enter dark mode before the guarded measurements")
 
         # 7. Permanent Unswitched Open-Circuit Guarded System Leakage Floor on S4 (< 20 fA on 2636B)
         sequencer.drive_guarded_smu("S4", 1.000, 1.0e-9, True, guard_enabled=True)

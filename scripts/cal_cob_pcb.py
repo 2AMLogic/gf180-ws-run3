@@ -37,9 +37,10 @@ Architecture ("Surrogate Silicon Metrology Mezzanine"):
   * Active SPI MCU & Flyback-Clamped Coil Driver Bay (strictly outside ``GUARD_KEEPOUT_POLY``):
       - ``U1`` (``STM32G031G8U6`` UFQFN-28 on ``DVDD``, LCSC C432211) + ``J2``
         (``PZ2.54-1x5P-SMD`` standard 0.1-inch / 2.54 mm 1x05 vertical SMD SWD header,
-        LCSC C41417362, 0.00 mm B.Cu protrusion) + ``D1``/``D2`` software-darkenable
-        0603 bring-up LEDs (``SPI_ACT`` green + ``RELAY_ACT`` red, extinguished during
-        < 20 fA analog sweeps) wired to ``CLK``,
+        LCSC C41417362, 0.00 mm B.Cu protrusion) + ``D1`` software-darkenable
+        0603 ``SPI_ACT`` green bring-up LED (extinguished during < 20 fA analog sweeps; there is
+        deliberately no relay-active LED, since any LED on a coil driver conducts whenever that
+        relay is selected) wired to ``CLK``,
         ``RST_N``, ``SPI_SCLK``, ``SPI_MOSI``, tri-stated ``SPI_MISO``, ``CS_N_SEL``,
         ``CS_N_AUX``, ``CS_N_AF``, ``CS_N_EF``, ``READY``, and ``RO_OUT``.
       - ``U2``, ``U3`` (TI ``ULN2003LVPWR`` TSSOP-16 7-ch 3.3V CMOS-input low-side
@@ -464,8 +465,6 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         raw = raw.replace("R_1206_3216Metric.wrl", "R_1206_3216Metric_HVC.wrl")
     elif part.ref in {"C3", "C5"}:
         raw = raw.replace("C_0603_1608Metric.wrl", "C_0603_1608Metric_Porcelain.wrl")
-    elif part.ref == "D2":
-        raw = raw.replace("LED_0603_1608Metric.wrl", "LED_0603_1608Metric_Red.wrl")
     return "\n".join("\t" + line for line in raw.strip().splitlines())
 
 
@@ -1124,7 +1123,6 @@ def generate() -> dict[str, str]:
         "SWD_NRST",
         "LED_ACT",
         "LED_ACT_A",
-        "LED_REL_A",
         *(f"GPIO_DRV{i}" for i in range(1, 10)),
         *(f"COIL_DRV{i}" for i in range(1, 10)),
     }
@@ -1530,31 +1528,6 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "LED_ACT_A", "2": "VDD"},
                 description="2.2 kohm 0603 series resistor from VDD to D1 SPI/status bring-up LED (U1 PB8 FT_f 5V-tolerant open-drain sink)",
-                lcsc="C25879",
-            ),
-            PlacedPart(
-                ref="D2",
-                value="RED_RELAY",
-                fp_id=LED_FP,
-                x=4.80,
-                y=41.55,
-                rot=180.0,
-                side="F.Cu",
-                pad_nets={"1": "COIL_DRV1", "2": "LED_REL_A"},
-                datasheet="https://www.lcsc.com/product-detail/C2286.html",
-                description="0603 red relay-active bring-up LED (KT-0603R, LCSC C2286; Pad 1=K on COIL_DRV1, Pad 2=A; 0 uA dark when relays open during <20 fA sweeps)",
-                lcsc="C2286",
-            ),
-            PlacedPart(
-                ref="R21",
-                value="2.2k",
-                fp_id="Resistor_SMD:R_0603_1608Metric",
-                x=4.80,
-                y=43.20,
-                rot=0.0,
-                side="F.Cu",
-                pad_nets={"1": "LED_REL_A", "2": "VDD"},
-                description="2.2 kohm 0603 series resistor from VDD to D2 relay-active bring-up LED",
                 lcsc="C25879",
             ),
             PlacedPart(
@@ -2369,11 +2342,10 @@ def generate() -> dict[str, str]:
                 "GPIO_DRV1": 8,
             }
             return (4, gpio_order[nname], nname)
-        if nname in ("LED_ACT_A", "LED_REL_A", "LED_ACT"):
+        if nname in ("LED_ACT_A", "LED_ACT"):
             led_order = {
                 "LED_ACT_A": 0,
-                "LED_REL_A": 1,
-                "LED_ACT": 2,
+                "LED_ACT": 1,
             }
             return (6, led_order[nname], nname)
         if nname == "DVDD":
@@ -2800,15 +2772,6 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "0603 emerald-green SPI/status bring-up LED (KT-0603G, LCSC C72043; software-off during <20 fA open-floor sweeps)",
         },
         {
-            "Refs": "D2",
-            "Value": "RED_RELAY",
-            "Footprint": LED_FP,
-            "Qty": "1",
-            "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C2286.html",
-            "Description": "0603 red relay-active bring-up LED (KT-0603R, LCSC C2286; driven via U2.12, software-off during <20 fA open-floor sweeps)",
-        },
-        {
             "Refs": "U1",
             "Value": "STM32G031G8U6",
             "Footprint": MCU_FP,
@@ -2971,13 +2934,13 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "10 kohm 0603 pull-up resistor on MCU SWD_NRST",
         },
         {
-            "Refs": "R20,R21",
+            "Refs": "R20",
             "Value": "2.2k",
             "Footprint": "Resistor_SMD:R_0603_1608Metric",
-            "Qty": "2",
+            "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C25879.html",
-            "Description": "2.2 kohm 0603 series current-limiting resistors for D1 (SPI_ACT) and D2 (RELAY_ACT) bring-up LEDs",
+            "Description": "2.2 kohm 0603 series current-limiting resistor for the D1 (SPI_ACT) bring-up LED",
         },
         {
             "Refs": "C3,C5",

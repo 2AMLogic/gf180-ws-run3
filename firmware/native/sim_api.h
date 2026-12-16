@@ -28,6 +28,7 @@ typedef struct ws_callbacks {
 ws_sim *ws_sim_new(const ws_callbacks *callbacks, int link_up);
 void ws_sim_free(ws_sim *sim);
 void ws_sim_link(ws_sim *sim, int up);
+void ws_sim_poll(ws_sim *sim);
 const char *ws_sim_feed(ws_sim *sim, const char *line);
 const char *ws_sim_putc(ws_sim *sim, int ch);
 

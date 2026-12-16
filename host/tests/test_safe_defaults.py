@@ -177,3 +177,85 @@ def test_lid_interlock_and_software_darkenable_bringup_leds(link, board):
     assert link.hardware.level("STATUS_LED") is True
     board.power_down()
     assert link.hardware.level("STATUS_LED") is False
+
+
+def test_status_reports_lid_and_leds(link, board):
+    assert board.status().lid_closed and board.status().leds_on
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    assert not board.status().lid_closed
+    board.set_leds(False)
+    assert not board.status().leds_on
+    link.hardware.inputs["LID_CLOSED_N"] = False
+    board.set_leds(True)
+    status = board.status()
+    assert status.lid_closed and status.leds_on
+
+
+def test_hv_arm_refused_with_lid_open(link, board):
+    board.power_up()
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    for path in ("VPP", "VPROG"):
+        with pytest.raises(NotReady):
+            board.hv_arm(path)
+    assert link.hardware.level("VPP_EN") is False
+    assert link.hardware.level("VPROG_EN") is False
+    link.hardware.inputs["LID_CLOSED_N"] = False
+    board.hv_arm("VPROG")
+    assert link.hardware.level("VPROG_EN") is True
+
+
+def test_lid_opening_while_armed_disarms_even_with_host_disconnected(link, board):
+    board.power_up()
+    board.hv_arm("VPP")
+    board.hv_arm("VPROG")
+    assert link.hardware.level("VPP_EN") and link.hardware.level("VPROG_EN")
+    # The lid opens; the main-loop poll acts with no host command in flight.
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    link.poll()
+    assert link.hardware.level("VPP_EN") is False
+    assert link.hardware.level("VPROG_EN") is False
+    # Closing the lid again does not re-arm anything by itself.
+    link.hardware.inputs["LID_CLOSED_N"] = False
+    link.poll()
+    assert link.hardware.level("VPP_EN") is False
+    assert link.hardware.level("VPROG_EN") is False
+    # With the host link down the poll still runs.
+    board.hv_arm("VPP")
+    link.set_link(False)
+    assert link.hardware.level("VPP_EN") is False
+    link.set_link(True)
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    link.poll()
+    assert link.hardware.level("VPP_EN") is False
+
+
+def test_lid_opening_between_commands_disarms_before_the_next_reply(link, board):
+    board.power_up()
+    board.hv_arm("VPP")
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    assert board.hv_state()["VPP"] is False
+    assert link.hardware.level("VPP_EN") is False
+
+
+@pytest.mark.parametrize("transition", ["safe", "power_down", "usb_drop"])
+def test_leds_go_dark_on_safe_transitions(link, board, transition):
+    board.power_up()
+    board.set_leds(True)
+    assert link.hardware.level("LED_EN") and link.hardware.level("STATUS_LED")
+    if transition == "safe":
+        board.safe()
+    elif transition == "power_down":
+        board.power_down()
+    else:
+        link.set_link(False)
+        link.set_link(True)
+    assert link.hardware.level("LED_EN") is False
+    assert link.hardware.level("STATUS_LED") is False
+    assert board.leds_enabled() is False
+    assert board.status().leds_on is False
+    # Power-up alone never turns them back on.
+    if transition != "power_down":
+        board.power_down()
+    board.power_up()
+    assert link.hardware.level("LED_EN") is False
+    assert link.hardware.level("STATUS_LED") is False

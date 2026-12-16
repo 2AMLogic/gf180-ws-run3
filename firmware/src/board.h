@@ -34,6 +34,8 @@ public:
   void begin();
   void setLink(bool up);
   const char *handleLine(const char *line);
+  // Call from the main loop on every pass, link up or not: opens both HV relays when the lid is open.
+  void poll();
 
 private:
   enum class PowerResult : uint8_t { Ok, NoPowerGood, NoAnswer };
@@ -44,6 +46,7 @@ private:
   void disarmHv();
   void applyHvOutputs();
   void applyLedOutputs();
+  bool lidClosed();
   void safeState();
   void powerOff();
   PowerResult powerUp();

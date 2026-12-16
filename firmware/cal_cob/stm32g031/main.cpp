@@ -28,7 +28,8 @@
 //   Pin 25: PB5      -> GPIO_DRV7 (U2 3B -> K13 CRF03-1A)
 //   Pin 26: PB6      -> GPIO_DRV8 (U2 2B -> K14 CRF03-1A)
 //   Pin 27: PB7      -> GPIO_DRV9 (U2 1B -> K15..K18 CRF03-1A)
-//   Pin 28: PB8      -> LED_ACT (D1 GREEN_SPI bring-up LED; 0 during <20 fA sweeps)
+//   Pin 28: PB8      -> LED_ACT (D1 GREEN_SPI cathode: LOW lights it for 20 ms after each SPI frame;
+//                       HIGH is dark and is held whenever MEAS_EN is set, i.e. during <20 fA sweeps)
 
 #include "cal_cob_core.h"
 
@@ -40,6 +41,7 @@ struct GpioShadow {
     uint16_t relay_mask = 0;
     bool ready = false;
     bool miso_oe = false;
+    bool led_act_level = true;  // PB8: false lights D1
     uint32_t ro_out_hz = 0;
 };
 
@@ -49,6 +51,7 @@ void apply_hardware_outputs(const cal_cob::Core& core, bool any_cs_active, GpioS
     // Strictly tri-state SPI_MISO (PA6 -> Hi-Z) whenever all 4 chip-selects are deasserted
     hw.miso_oe = any_cs_active;
     hw.ro_out_hz = core.ro_out_hz();
+    hw.led_act_level = core.led_act_pin_level();
 }
 
 }  // namespace
