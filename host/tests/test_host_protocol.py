@@ -27,12 +27,14 @@ WELL_FORMED = {
     "MON?": "OK MON VDIE_MON=0",
     "SUPPLIES?": "OK SUPPLIES VDIE_MON=0 i_nA=0",
     "TEMP?": "OK TEMP 23500",
+    "LID?": "OK LID CLOSED",
     "HV ARM": "OK HV VPP ARMED",
     "HV DISARM": "OK HV DISARMED",
     "HV?": "OK HV VPP DISARMED VPROG DISARMED",
     "PUMP?": "OK PUMP SHORTED",
     "PWR?": "OK PWR OFF",
     "READY?": "OK READY 0",
+    "QUIET": "OK QUIET 250",
 }
 
 
@@ -103,24 +105,47 @@ def test_errors_and_violations():
 
 
 def test_status_parsing():
-    reply = "OK STATUS pwr=on clk=off clk_khz=25000 cs=HLLHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1"
+    reply = "OK STATUS pwr=on clk=off clk_khz=25000 cs=HLLHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1 lid=open leds=on"
     board, _ = board_with(reply)
     status = board.status()
     assert status.power_on and not status.clock_on and status.clock_khz == 25000
     assert status.selects_high == dict(zip(SELECTS, (True, False, False, True, True)))
     assert status.hv_armed == {"VPP": True, "VPROG": False}
     assert status.pump_measuring and status.sel_zero
+    assert not status.lid_closed and status.leds_on
     for broken in (
         "OK STATUS pwr=on clk=off clk_khz=25000 cs=HL hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
         "OK STATUS pwr=on clk=off clk_khz=x cs=HHHHH hv_vpp=armed hv_vprog=disarmed pump=measuring sel_zero=1",
         "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHHH hv_vpp=armed hv_vprog=disarmed pump=maybe sel_zero=1",
         "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHHH hv_vpp=armed pump=shorted sel_zero=1",
+        "OK STATUS pwr=on clk=off clk_khz=1 cs=HHHHH hv_vpp=armed hv_vprog=disarmed pump=shorted sel_zero=1 lid=ajar leds=on",
         "OK STATUS pwr on",
         "OK STATE pwr=on",
     ):
         board, _ = board_with(broken)
         with pytest.raises(ProtocolViolation):
             board.status()
+
+
+def test_legacy_status_remains_readable_without_lid_or_led_capabilities():
+    transport = Recorder(
+        "OK IDN 2AMLogic,gf180-run3-testboard,SIM,0.1.0,1",
+        "OK STATUS pwr=off clk=off clk_khz=25000 cs=HHHHH hv_vpp=disarmed hv_vprog=disarmed pump=shorted sel_zero=0",
+        "ERR 1 UNKNOWN COMMAND",
+        "ERR 1 UNKNOWN COMMAND",
+    )
+    board = Board(transport)
+    status = board.status()
+    assert not status.power_on and not status.clock_on and status.clock_khz == 25000
+    assert all(status.selects_high.values())
+    assert status.hv_armed == {"VPP": False, "VPROG": False}
+    assert not status.pump_measuring and not status.sel_zero
+    assert status.lid_closed is None and status.leds_on is None
+    with pytest.raises(ERROR_CLASSES[1]):
+        board.hv_arm("VPP")
+    with pytest.raises(ERROR_CLASSES[1]):
+        board.enter_dark_mode()
+    assert transport.lines == ["*IDN?", "STATUS?", "LID?", "LED OFF"]
 
 
 def test_reply_grammar():
@@ -157,10 +182,10 @@ def test_reply_grammar():
     board, _ = board_with("OK MON VDIE_MON")
     with pytest.raises(ProtocolViolation):
         board.monitors()
-    board, _ = board_with("OK HV VPROG ARMED")
+    board, _ = board_with("OK LID CLOSED", "OK HV VPROG ARMED")
     with pytest.raises(ProtocolViolation):
         board.hv_arm("VPP")
-    board, _ = board_with("OK HV VPP ARMED")
+    board, _ = board_with("OK LID CLOSED", "OK HV VPP ARMED")
     board.hv_arm("VPP")
     board, _ = board_with("OK HV VPROG DISARMED")
     with pytest.raises(ProtocolViolation):
@@ -197,6 +222,7 @@ def test_commands_are_built_as_the_spec_writes_them():
     board.pump_measure()
     board.pump_short()
     board.pump_measuring()
+    board.quiet(250)
     board.transfer("SEL", b"\x80\x01\x5a")
     assert transport.lines == [
         "*IDN?",
@@ -211,6 +237,7 @@ def test_commands_are_built_as_the_spec_writes_them():
         "MON?",
         "SUPPLIES?",
         "TEMP?",
+        "LID?",
         "HV ARM VPROG",
         "HV DISARM VPP",
         "HV DISARM",
@@ -218,6 +245,7 @@ def test_commands_are_built_as_the_spec_writes_them():
         "PUMP MEASURE",
         "PUMP SHORT",
         "PUMP?",
+        "QUIET 250",
         "XFER SEL 80015A",
     ]
 
@@ -228,6 +256,15 @@ def test_argument_validation():
         board.set_clock_khz(0)
     with pytest.raises(ValueError):
         board.ring_oscillator(0)
+    with pytest.raises(ValueError):
+        board.quiet(0)
+    with pytest.raises(ValueError):
+        board.quiet(60_001)
+    with pytest.raises(ValueError):
+        board.quiet(True)
+    board_mismatch, _ = board_with("OK QUIET 100")
+    with pytest.raises(ProtocolViolation):
+        board_mismatch.quiet(250)
     with pytest.raises(ValueError):
         board.hv_arm("XX")
     with pytest.raises(ValueError):
@@ -431,7 +468,7 @@ def test_hv_after_hooks_do_not_run_on_malformed_reply():
         def after_hv_disarm(self, board, path):
             calls.append(f"after_hv_disarm {path}")
 
-    board, _ = board_with("OK HV VPROG ARMED", hooks=Hooks())
+    board, _ = board_with("OK LID CLOSED", "OK HV VPROG ARMED", hooks=Hooks())
     with pytest.raises(ProtocolViolation):
         board.hv_arm("VPP")
     board, _ = board_with("OK HV VPROG DISARMED", hooks=Hooks())
@@ -492,3 +529,59 @@ def test_serial_transport_frames_a_line_per_request():
         with pytest.raises(TransportError):
             port.query("PWR?")
     assert issubclass(TransportTimeout, TransportError)
+
+
+class _SlowSerial:
+    """A serial stand-in whose controller answers after ``delay`` s, within the port timeout."""
+
+    def __init__(self, delay, reply=b"OK READY 1\r\n"):
+        self.delay, self.reply = delay, reply
+        self.timeout = self.write_timeout = 5.0
+
+    def Serial(self, **kwargs):
+        self.timeout = self.write_timeout = kwargs["timeout"]
+        return self
+
+    def reset_input_buffer(self):
+        pass
+
+    def write(self, data):
+        pass
+
+    def readline(self):
+        import time
+
+        if self.delay is None or self.delay > self.timeout:
+            time.sleep(self.timeout)
+            return b""
+        time.sleep(self.delay)
+        return self.reply
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("delay", [0.25, None])
+def test_wait_ready_enforces_its_deadline_through_the_serial_read(delay):
+    import time
+
+    fake = _SlowSerial(delay)
+    board = Board(SerialTransport("p", timeout=5.0, serial=fake), check_version=False)
+    start = time.monotonic()
+    assert board.wait_ready() is False
+    assert time.monotonic() - start < 0.2
+    assert fake.timeout == 5.0, "the port timeout is restored"
+
+
+def test_wait_ready_accepts_a_prompt_high_reply_and_rejects_a_late_one_on_any_transport():
+    board = Board(SerialTransport("p", serial=_SlowSerial(0.0)), check_version=False)
+    assert board.wait_ready() is True
+
+    class Late(Recorder):
+        def query(self, line):
+            import time
+
+            time.sleep(0.12)
+            return "OK READY 1"
+
+    assert Board(Late(), check_version=False).wait_ready() is False

@@ -96,6 +96,8 @@ void ws_sim_link(ws_sim *sim, int up) {
   }
 }
 
+void ws_sim_poll(ws_sim *sim) { sim->board.poll(); }
+
 const char *ws_sim_feed(ws_sim *sim, const char *line) {
   if (!sim->linkUp || line == nullptr) {
     return nullptr;

@@ -21,10 +21,16 @@ struct FakeSPIClass {
   void setMOSI(int p) { mosiPin = p; }
   void setMISO(int p) { misoPin = p; }
   void setSCK(int p) { sckPin = p; }
+  void setSCLK(int p) { sckPin = p; }
   void begin();
   void end();
   void beginTransaction(SPISettings s);
   void transfer(const void *txBuf, void *rxBuf, uint32_t count);
+  uint8_t transfer(uint8_t tx) {
+    uint8_t rx = 0;
+    transfer(&tx, &rx, 1);
+    return rx;
+  }
   void endTransaction();
 };
 

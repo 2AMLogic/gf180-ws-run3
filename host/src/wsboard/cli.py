@@ -171,6 +171,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="optional file path to write the scorecard report",
     )
     qualify.add_argument(
+        "--r9-cold-ohms",
+        type=float,
+        help="measured cold DVDD-to-GND resistance of the unmated coupon (required for live qualification)",
+    )
+    qualify.add_argument(
         "--two-wire-kelvin",
         action="store_true",
         help="use 2-wire local sense instead of 4-wire remote sense on F2/S2/S3/F3",
@@ -505,6 +510,7 @@ def _qualify_fixture(board: Board, args: argparse.Namespace) -> str:
             bench=bench,
             smu_mode=args.smu_mode,
             kelvin_four_wire=not args.two_wire_kelvin,
+            r9_cold_ohms=args.r9_cold_ohms,
         )
     finally:
         _close_bench(bench)

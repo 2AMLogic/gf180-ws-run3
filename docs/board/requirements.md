@@ -1,13 +1,17 @@
 # Test board for the chip-on-board assemblies: requirements and architecture
 
+> [!NOTE]
+> **Initial Requirements Baseline (`2026-12-06`) vs. As-Built v3 Low-Noise Fixture:** This document records the initial `2026-12-06` architecture baseline (updated selectively where triaxial connector decisions changed). For the final as-built v3 schematic and layout — replacing the socketed Teensy 4.1 (`600 MHz` internal core buck switcher + `480 Mbps` USB-HS microframe bursts), Phoenix `MKDS` screw terminals, and standalone `TP1`–`TP12` test points with an on-board low-noise **`STM32G431RBT6` (`LQFP-64`)** (pure linear regulator, dedicated `AP2112K-3.3` LDO `U7`, RC-filtered `VDDA_MCU`, `25.000 MHz` crystal `Y1` direct zero-PLL-jitter `MCO` die clock, `12 Mbps` USB-C `J18` + `JP_USB` VBUS isolation jumper, `QUIET <ms>` zero-clock dark sleep, and matching `0.1"` `1×05` through-hole SWD headers `J12` on `board` and `J2` on `cal_cob`) plus convenient `0.1"` `1×02` through-hole headers (`J3`–`J7`) alongside the `50 Ω` coaxial SMAs (`J30`–`J36`), 3-layer buried `In1.Cu` coaxial guard tunnels, bare-metal `BJ78` bulkhead plate, and `smu_triax` adapter — see **[`board/README.md`](../../board/README.md)**, **[`docs/board/jlcpcb-ordering.md`](jlcpcb-ordering.md)**, and **[`docs/board/protocol.md`](protocol.md)**.
+
 Status: requirements and architecture, 2026-12-06. Nothing is drawn here. The
 pin map (#10), the schematic and layout (#11) and the firmware and host library
 (#12) take their inputs from this document. No change to the die is in scope.
 
 The board takes the die's wafer.space chip-on-board (COB) assembly and lets a
-computer drive every block over one USB cable. Every pad a bench measurement
-needs is on a labelled header or connector. Bare dies stay available for
-on-wafer probing of the RF structures. Run 3 ships in Q2 2027.
+computer drive its bonded measurement interfaces over one USB cable. The
+as-built RF macro's local analog terminals sit under passivation. Probing them
+requires a separately prepared die with the Metal3 terminals exposed. Run 3
+ships in Q2 2027.
 
 ## Sources
 
@@ -44,8 +48,8 @@ Checked against the sources above.
   instantiated separately in `src/chip_top.sv`, and the slot lists all 74. #2
   settles the count. The board is built for 74 either way, because the
   connector is fixed.
-- **Mezzanine connector.** 70 pins at 0.4 mm pitch: LCSC C19089236 on the COB,
-  mating part C19089262 on the board. 56 signal pins, one per signal pad, and
+- **Mezzanine connector.** 70 pins at 0.4 mm pitch: LCSC `C19089236` (or `C55084521`) on the COB,
+  mating `3.0 mm` receptacle `C19089292` (`HC-PBB40C-70DS-0.4V-3.0-02`; `C19089262` is the `2.0 mm` height variant on the same land pattern) on the board. 56 signal pins, one per signal pad, and
   14 power pins: 4 `VDD_IO`, 2 `VDD_CORE`, 2 `PWR_AUX` and 6 `GND`. The ten
   ground pads share the six `GND` pins. No signal pad shares a pin, and each
   supply pad keeps its own.
@@ -236,36 +240,44 @@ separately and does not replace any of these.
 
 `F1`–`F4`, `S1`–`S4` and `GUARD` carry currents at the fA–pA scale.
 
-- **Connector: guarded-shell SMT PTFE Gold SMA inside Faraday dark box, mating
-  to 3-lug PTFE triaxial bulkhead (open item 4, #20 operator ruling).** Each line needs its own
-  driven guard conductor (`0 V` potential difference across the insulator). The
-  test board operates inside a grounded Faraday dark box (TOJOIN `MS4345-C` or
-  equivalent), where the enclosure itself is the outer grounded shield
-  (`CHASSIS_GND`). On the test PCB, each of the nine lines (`F1`–`F4`, `S1`–`S4`,
-  `GUARD`) terminates on a vertical gull-wing **SMT Virgin-PTFE Gold SMA jack**
-  (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, `J20`–`J28`, zero
-  through-holes) whose **center contact (pin 1)** carries the `F.Cu`-only
-  signal trace and whose **outer shell (pin 2, 4 SMT legs)** is driven
-  **strictly by that channel's isolated `SHIELD_<net>` guard ring** (never
-  `GND`). Short interior PTFE coaxial jumpers connect `J20`–`J28` to the
-  matching 4-layer ENIG **Modular Faraday Bulkhead PCB**
-  (`board/bulkhead.kicad_pcb`), which transitions each line through a 4-layer
-  stitched `GUARD_k` cylinder to an exterior panel-mount 3-lug PTFE triaxial
-  feedthrough (`Trompeter BJ78` / `Pomona 5218` / `Keithley 7078-TBC`: center =
-  signal, inner lug = driven guard, outer shell = Faraday enclosure
-  `CHASSIS_GND`) for direct connection to bench triax SMU cables.
+- **Connector: 3-lug TRB vertical THT Virgin-PTFE triaxial PCB jack (`CBJ70`)
+  mating over `0.3 m` 3-lug TRB cables to passive female-to-female `BJ78`
+  3-lug PTFE triaxial bulkhead passthroughs (open item 4).** Each line needs its
+  own driven guard conductor (`0 V` potential difference across the insulator)
+  plus an outer grounded Faraday shield. On the test PCB (`board/board.kicad_pcb`),
+  each of the nine lines (`F1`–`F4`, `S1`–`S4`, `GUARD`) terminates on a vertical
+  through-hole **3-lug TRB Virgin-PTFE triaxial PCB jack**
+  (`board:Triax_Trompeter_CBJ70`, `Cinch / Trompeter CBJ70` or pin-compatible
+  equivalent, `J20`–`J28`) whose **center contact (pin 1)** carries the buried
+  `In1.Cu` signal trace (`1` dogboned `J1` entry via, `0` via at `CBJ70`), whose
+  **inner guard lug (pin 2)** is driven **strictly by that channel's isolated
+  3-layer `SHIELD_<net>` rectangular coaxial guard tunnel** (`F.Cu` roof +
+  `In1.Cu` sidewalls + `In2.Cu` floor + dual-wall stitching vias, never `GND`),
+  and whose **outer bayonet shell (pin 3, 4 legs)** ties
+  to `In1.Cu` `GND` outside the guarded keepout. Short `0.3 m` 3-lug TRB
+  triaxial cables connect `J20`–`J28` inside the grounded Faraday dark box
+  (TOJOIN `MS4345-C` or equivalent) directly to the passive female-to-female
+  3-lug PTFE triaxial bulkhead passthroughs (`Trompeter BJ78` or pin-compatible
+  equivalent in official `D3` `Ø12.83 mm` `+5.54 mm` flat anti-rotation cutouts)
+  on the **Bare-Metal Modular Faraday Bulkhead Plate**
+  (`board/fab/bulkhead/bulkhead-plate.{dxf,svg}`),
+  preserving continuous 3-conductor triaxial shielding with zero bulkhead PCB
+  dielectric in the fA signal path.
 - **No controller pin on any of these nets.** Between the mezzanine pin and
-  the guarded-shell SMT PTFE SMA connector a line has only its `F.Cu` trace, its
-  4-layer guard ring and the connector center pad: no grounded bench SMA, no ESD
+  the `CBJ70` 3-lug triaxial PCB jack a line has only its buried `In1.Cu` trace, its
+  3-layer coaxial guard tunnel and the connector center pad: no grounded bench SMA, no ESD
   device, no test point, no header.
-- **Guarded routing.** A guard trace on every layer around each line, tied to
-  that line's shield. No solder mask over the guarded area. Keep-out for other
+- **Guarded routing.** Each guarded signal runs buried on `In1.Cu` inside a
+  3-layer rectangular coaxial box (`F.Cu` solid top cover + `In1.Cu` sidewalls +
+  `In2.Cu` solid bottom cover + dual-wall `SHIELD_<net>` stitching vias, `B.Cu`
+  empty across the trunk), with bare-ENIG solder-mask openings around the `J1`
+  entry via collar and `CBJ70` `Pad 1`/`Pad 2` collar. Keep-out for other
   signals and for power planes.
 - **`GUARD`.** Whether the die's `GUARD` pad takes the instrument's guard or
   drives the shield itself is stated by the block that owns the bus. The board
-  keeps the nine shields separate and brings them to a terminal block where
-  they can be strapped together, so instruments at different guard potentials
-  can be mixed.
+  keeps all nine `SHIELD_<net>` driven guards isolated to their own `CBJ70`
+  inner guard lug (`Pad 2`) so instruments at different guard potentials never
+  cross-couple.
 - **Risk.** The COB's plug and PCB carry every fA-scale current, and their
   leakage is unknown. If the floor with the COB fitted is not below the current
   to resolve, that measurement needs a bare die on a probe station.
@@ -298,10 +310,10 @@ separately and does not replace any of these.
 - Analog reference and bias lines on the antifuse/analog header (`IREF`,
   `VCLAMP`, and named external current/bias inputs when assigned) may carry a
   parallel 50 Ω SMA coaxial jack for shielded bench SMU drive.
-- The guarded bus has no 0.1" header and no grounded bench SMA connector
-  (leakage; guarded-shell SMT Virgin-PTFE Gold SMA jacks `J20`–`J28` inside the
-  Faraday box mating to 3-lug PTFE triaxial bulkhead feedthroughs only). The
-  program paths have no 0.1" header (voltage).
+- The guarded bus has no 0.1" header and no 2-conductor bench SMA connector
+  (leakage; 3-lug TRB Virgin-PTFE triaxial PCB jacks `J20`–`J28` mating over
+  3-lug TRB cables to passive `BJ78` 3-lug triaxial bulkhead passthroughs only).
+  The program paths have no 0.1" header (voltage).
 
 ### Coaxial bench ports (50 Ω SMA)
 
@@ -324,9 +336,9 @@ terminals:
   Placed in parallel with the antifuse/analog header `J11` (and extended to any
   additional named external current/bias nets assigned in the pad table).
 - **Never on the guarded bus.** Grounded 50 Ω bench SMA jacks are strictly
-  excluded from `F1`–`F4`, `S1`–`S4`, and `GUARD`, which use only the
-  driven-guard SMT Virgin-PTFE Gold SMA jacks `J20`–`J28` inside the Faraday
-  enclosure.
+  excluded from `F1`–`F4`, `S1`–`S4`, and `GUARD`, which use only the 3-lug TRB
+  Virgin-PTFE triaxial PCB jacks `J20`–`J28` (`CBJ70`: center = signal, inner
+  lug = driven `SHIELD_<net>`, outer shell = `GND`).
 
 ## Environment
 
@@ -374,7 +386,7 @@ This bears on the die before the 2026-12-16 submission, so it is settled first.
 | 1 | Bonding of bare high-voltage pads | Open | Q1 below; finding in the previous section | wafer.space |
 | 2 | I/O voltage and level translation | Open | Which I/O supply the die is built for. Board: 3.3 V by default, 5 V capable | #2 with the blocks |
 | 3 | Controller alone or Pi as well; which controller | Decided | Teensy 4.1 alone, socketed. Pi over USB or UART. No HAT outline, no 40-pin header | review of this document |
-| 4 | Connector for the guarded low-current bus | Decided | Guarded-shell vertical SMT Virgin-PTFE Gold SMA on test PCB (`J20`–`J28`, shell = driven `SHIELD_<net>`, never `GND`) inside Faraday dark box, mating to `BJ78` 3-lug PTFE triaxial feedthroughs on `board/bulkhead.kicad_pcb` | #20 operator ruling (issuecomment-7502811482, #56) |
+| 4 | Connector for the guarded low-current bus | Decided | 3-lug TRB vertical THT Virgin-PTFE triaxial PCB jacks on test PCB (`J20`–`J28`, `board:Triax_Trompeter_CBJ70`: `Pad 1 = <net>`, `Pad 2 = SHIELD_<net>`, `Pad 3 = GND`) connected via `0.3 m` 3-lug TRB cables to passive female-to-female `BJ78` 3-lug PTFE triaxial bulkhead passthroughs (`D3` cutouts) on the bare-metal bulkhead plate (`board/fab/bulkhead/bulkhead-plate.{dxf,svg}`) | architecture update |
 | 5 | Operating temperature range | Open | Q4 below | measurement plan; wafer.space |
 
 Other open inputs: the maximum program voltage, series resistor and current

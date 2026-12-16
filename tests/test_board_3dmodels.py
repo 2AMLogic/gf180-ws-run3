@@ -122,8 +122,8 @@ class Board3DModelsTests(unittest.TestCase):
     def test_all_three_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
         pcb_expectations = (
             ("board.kicad_pcb", 150),
-            ("bulkhead.kicad_pcb", 11),
             ("cal_cob.kicad_pcb", 49),
+            ("smu_triax.kicad_pcb", 6),
         )
         for pcb_name, min_modeled in pcb_expectations:
             pcb_path = BOARD_DIR / pcb_name
@@ -183,12 +183,12 @@ class Board3DModelsTests(unittest.TestCase):
 
             self.assertGreaterEqual(modeled_count, min_modeled, pcb_name)
             if pcb_name == "board.kicad_pcb":
-                self.assertEqual(dnp_hidden_refs, {f"U{i}" for i in range(10, 23)})
-                self.assertEqual(visible_sot23_6_refs, {"U2"})
+                self.assertEqual(dnp_hidden_refs, {"J8", *(f"U{i}" for i in range(10, 23))})
+                self.assertEqual(visible_sot23_6_refs, {"U2", "U8"})
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 50)
+        self.assertEqual(len(wrl_files), 61)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -208,10 +208,18 @@ class Board3DModelsTests(unittest.TestCase):
             "QFN-28_4x4mm_P0.5mm.wrl": (4.12, 4.12, 0.0, 0.62, 0.15),
             "Relay_Reed_Coaxial_CRF03-1A.wrl": (7.55, 3.44, 0.0, 3.44, 0.40),
             "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": (6.75, 6.75, 0.0, 9.65, 0.45),
-            "Triax_Bulkhead_BJ78.wrl": (17.90, 22.85, -9.40, 20.50, 0.80),
+            "Triax_Trompeter_CBJ70.wrl": (12.70, 12.70, -3.96, 21.44, 0.45),
+            "Triax_Bulkhead_BJ78.wrl": (18.54, 18.54, -19.69, 13.08, 0.45),
+            "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": (50.76, 15.0, -3.60, 29.90, 0.10),
+            "Lug_Chassis_M3_4mm.wrl": (6.20, 8.00, -3.80, 3.00, 0.45),
             "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": (15.60, 3.76, 0.0, 2.88, 0.15),
             "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": (15.00, 3.36, 0.0, 2.15, 0.15),
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
+            "LQFP-64_10x10mm_P0.5mm.wrl": (11.89, 11.89, 0.0, 1.52, 0.20),
+            "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": (9.08, 8.30, -1.60, 3.26, 0.25),
+            "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": (3.20, 2.50, 0.0, 0.78, 0.15),
+            "SOT-23-5.wrl": (2.62, 2.90, 0.0, 1.16, 0.15),
+            "PinHeader_1x05_P2.54mm_Vertical.wrl": (2.50, 12.66, -3.00, 8.84, 0.20),
         }
         for fname, (exp_dx, exp_dy, exp_z0, exp_z1, tol) in expected_spans.items():
             x0, x1, y0, y1, z0, z1 = bboxes[fname]
@@ -223,11 +231,22 @@ class Board3DModelsTests(unittest.TestCase):
     def test_sot23_6_u2_turnkey_cpl_rotation_is_270_deg(self):
         with (BOARD_DIR / "fab" / "board-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             rows = {r["Designator"]: r for r in csv.DictReader(f)}
+        self.assertEqual(rows["U1"]["Package"], "LQFP-64_10x10mm_P0.5mm")
+        self.assertEqual(rows["U1"]["Rotation"], "90.0")
         self.assertEqual(rows["U2"]["Package"], "SOT-23-6")
         self.assertEqual(rows["U2"]["Rotation"], "270.0")
-        for q_ref in ("Q1", "Q2", "Q3", "Q4", "Q5"):
+        self.assertEqual(rows["U7"]["Package"], "SOT-23-5")
+        self.assertEqual(rows["U7"]["Rotation"], "270.0")
+        self.assertEqual(rows["U8"]["Package"], "SOT-23-6")
+        self.assertEqual(rows["U8"]["Rotation"], "270.0")
+        self.assertEqual(rows["J18"]["Package"], "USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+        self.assertEqual(rows["J18"]["Rotation"], "270.0")
+        for q_ref in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"):
             self.assertEqual(rows[q_ref]["Package"], "SOT-23")
             self.assertEqual(rows[q_ref]["Rotation"], "180.0")
+        for led_ref in ("D23", "D24", "D25", "D26"):
+            self.assertEqual(rows[led_ref]["Package"], "LED_0603_1608Metric")
+            self.assertEqual(rows[led_ref]["Rotation"], "180.0")
 
 
 if __name__ == "__main__":

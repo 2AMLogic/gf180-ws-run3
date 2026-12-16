@@ -88,17 +88,22 @@ def test_select_is_held_low_around_the_frame(board, link):
     board.power_up()
     board.set_clock_khz(1000)
     board.transfer("AF", b"\x11\x22")
+    board.transfer("AF", b"\x11\x22")
     events = link.hardware.events
     cs_low = [e for e in events if e[1:3] == ("write", "CS_N_AF") and e[3] is False][-1]
     shift = shifts(link)[-1]
-    cs_high = [e for e in events if e[1:3] == ("write", "CS_N_AF") and e[3] is True][-1]
+    previous_cs_high, cs_high = [
+        e for e in events if e[1:3] == ("write", "CS_N_AF") and e[3] is True
+    ][-2:]
     settle = shift[3][3]
     half_period = 1_000_000 // (2 * shift[3][2])
     assert (settle, half_period) == (4, 4)
-    assert shift[0] - cs_low[0] == settle
-    frame_ns = len(b"\x11\x22") * 16 * 2 * half_period
-    assert cs_high[0] - shift[0] == settle + frame_ns
-    assert cs_high[0] - cs_low[0] == 2 * settle + frame_ns
+    # The STM32 gets time to observe both CS edges. After the shift, the die
+    # still gets the original four-cycle hold before CS releases.
+    assert cs_low[0] - previous_cs_high[0] == settle + 16
+    assert shift[0] - cs_low[0] == 16
+    frame_us = len(b"\x11\x22") * 16 * 2 * half_period
+    assert cs_high[0] - shift[0] == settle + frame_us
 
 
 def test_raw_frames(board, link):

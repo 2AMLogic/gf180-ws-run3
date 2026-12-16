@@ -19,6 +19,7 @@ constexpr uint32_t kPowerGoodTimeoutMs = 1000;
 constexpr uint32_t kPowerGoodPollMs = 10;
 constexpr uint32_t kResetLowMs = 1;
 constexpr uint32_t kSettleClocks = 4;
+constexpr uint32_t kMinSpiSelectUs = 16;
 constexpr uint32_t kClocksPerSclk = 8;
 
 constexpr uint8_t kRegWrite = 0x80;
@@ -72,9 +73,11 @@ int32_t signExtend(uint32_t value, uint8_t bits) {
 void BoardController::begin() {
   powerOn_ = false;
   clockOn_ = false;
+  ledsEnabled_ = true;
   selZero_ = false;
   applyClock();
   disarmHv();
+  applyLedOutputs();
   selectsHigh();
   io_.write(Sig::RST_N, false);
   io_.write(Sig::SPI_SCLK, false);
@@ -89,7 +92,18 @@ void BoardController::setLink(bool up) {
   }
 }
 
+bool BoardController::lidClosed() {
+  return !io_.read(Sig::LID_CLOSED_N);
+}
+
+void BoardController::poll() {
+  if ((hvVppArmed_ || hvVprogArmed_) && !lidClosed()) {
+    disarmHv();
+  }
+}
+
 const char *BoardController::handleLine(const char *line) {
+  poll();
   Command cmd;
   const Err err = parseLine(line, cmd);
   if (err != Err::None) {
@@ -141,8 +155,15 @@ void BoardController::applyHvOutputs() {
   io_.write(Sig::PUMP_SW, pumpMeasuring_);
 }
 
+void BoardController::applyLedOutputs() {
+  io_.write(Sig::LED_EN, ledsEnabled_);
+  io_.write(Sig::STATUS_LED, ledsEnabled_ && powerOn_);
+}
+
 void BoardController::safeState() {
   disarmHv();
+  ledsEnabled_ = false;
+  applyLedOutputs();
   selectsHigh();
   io_.write(Sig::SPI_SCLK, false);
   io_.write(Sig::SPI_MOSI, false);
@@ -164,6 +185,7 @@ void BoardController::powerOff() {
   io_.write(Sig::DIE_EN, false);
   powerOn_ = false;
   selZero_ = false;
+  applyLedOutputs();
 }
 
 BoardController::PowerResult BoardController::powerUp() {
@@ -188,6 +210,7 @@ BoardController::PowerResult BoardController::powerUp() {
   io_.write(Sig::RST_N, true);
   io_.delayUs(settleUs());
   powerOn_ = true;
+  applyLedOutputs();
   selZero_ = clearSelectRegister();
   if (!selZero_) {
     powerOff();
@@ -214,15 +237,17 @@ bool BoardController::resetDie() {
 
 void BoardController::transfer(Select select, const uint8_t *mosi, uint8_t *miso, size_t n) {
   const auto index = static_cast<uint8_t>(select);
-  const uint32_t wait = settleUs();
+  const uint32_t dieWait = settleUs();
+  // Allow the calibration mezzanine to observe both edges of chip select.
+  io_.delayUs(kMinSpiSelectUs);
   selectHigh_[index] = false;
   io_.write(kSelectSigs[index], false);
-  io_.delayUs(wait);
-  io_.shift(mosi, miso, n, sclkHz(), wait);
-  io_.delayUs(wait);
+  io_.delayUs(dieWait < kMinSpiSelectUs ? kMinSpiSelectUs : dieWait);
+  io_.shift(mosi, miso, n, sclkHz(), dieWait);
+  io_.delayUs(dieWait);
   selectHigh_[index] = true;
   io_.write(kSelectSigs[index], true);
-  io_.delayUs(wait);
+  io_.delayUs(dieWait);
 }
 
 bool BoardController::clearSelectRegister() {
@@ -289,10 +314,11 @@ const char *BoardController::formatStatus() {
     cs[i] = selectHigh_[i] ? 'H' : 'L';
   }
   snprintf(reply_, kMaxReply,
-           "OK STATUS pwr=%s clk=%s clk_khz=%lu cs=%s hv_vpp=%s hv_vprog=%s pump=%s sel_zero=%u",
+           "OK STATUS pwr=%s clk=%s clk_khz=%lu cs=%s hv_vpp=%s hv_vprog=%s pump=%s sel_zero=%u lid=%s leds=%s",
            powerOn_ ? "on" : "off", clockOn_ ? "on" : "off", static_cast<unsigned long>(reportedKhz()), cs,
            hvVppArmed_ ? "armed" : "disarmed", hvVprogArmed_ ? "armed" : "disarmed",
-           pumpMeasuring_ ? "measuring" : "shorted", selZero_ ? 1 : 0);
+           pumpMeasuring_ ? "measuring" : "shorted", selZero_ ? 1 : 0, lidClosed() ? "closed" : "open",
+           ledsEnabled_ ? "on" : "off");
   return reply_;
 }
 
@@ -416,6 +442,10 @@ const char *BoardController::execute(const Command &cmd) {
         formatError(reply_, kMaxReply, Err::NotReady);
         return reply_;
       }
+      if (!lidClosed()) {
+        formatError(reply_, kMaxReply, Err::NotReady);
+        return reply_;
+      }
       if (cmd.path != Path::Vprog) {
         hvVppArmed_ = true;
       }
@@ -448,6 +478,29 @@ const char *BoardController::execute(const Command &cmd) {
       return cmd.flag ? "OK PUMP MEASURING" : "OK PUMP SHORTED";
     case Op::PumpQuery:
       return pumpMeasuring_ ? "OK PUMP MEASURING" : "OK PUMP SHORTED";
+    case Op::LidQuery:
+      return lidClosed() ? "OK LID CLOSED" : "OK LID OPEN";
+    case Op::Led:
+      ledsEnabled_ = cmd.flag;
+      applyLedOutputs();
+      return cmd.flag ? "OK LED ON" : "OK LED OFF";
+    case Op::LedQuery:
+      return ledsEnabled_ ? "OK LED ON" : "OK LED OFF";
+    case Op::Quiet:
+      // Never suspend the Faraday-lid HV safety poll loop while HV is armed.
+      if (hvVppArmed_ || hvVprogArmed_) {
+        formatError(reply_, kMaxReply, Err::NotReady);
+        return reply_;
+      }
+      io_.write(Sig::LED_EN, false);
+      io_.write(Sig::STATUS_LED, false);
+      io_.clock(false, 0);
+      io_.quietSleepMs(cmd.arg);
+      applyClock();
+      applyLedOutputs();
+      poll();
+      snprintf(reply_, kMaxReply, "OK QUIET %lu", static_cast<unsigned long>(cmd.arg));
+      return reply_;
   }
   formatError(reply_, kMaxReply, Err::Internal);
   return reply_;

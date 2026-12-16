@@ -70,6 +70,7 @@ VPP_PROTECTED = "VPP_PROT"
 DIE_SUPPLY_IO = "DVDD"
 DIE_SUPPLY_CORE = "VDD"
 RAIL_NET = "5V_RAIL"
+HV_COIL_SUPPLY = "HV_COIL_5V"
 USB_NET = "VUSB"
 
 ANTIFUSE_HEADER_NETS = (
@@ -96,19 +97,19 @@ ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
 SMA_REF_START = 30
 
 CONTROL_LINES = (
-    ("CLK", "out", "6"),
-    ("RST_N", "out", "8"),
-    ("SPI_SCLK", "out", "13"),
-    ("SPI_MOSI", "out", "11"),
-    ("SPI_MISO", "in", "12"),
-    ("CS_N_AF", "out", "10"),
-    ("CS_N_EF", "out", "20"),
-    ("CS_N_AUX", "out", "21"),
-    ("CS_N_SEL", "out", "22"),
-    ("RO_OUT", "in", "9"),
-    ("READY", "in", "7"),
-    ("CS_N_RF", "out", "24"),
-    ("BUSY_AF", "in", "25"),
+    ("CLK", "out", "PA8"),
+    ("RST_N", "out", "PC4"),
+    ("SPI_SCLK", "out", "PB13"),
+    ("SPI_MOSI", "out", "PB15"),
+    ("SPI_MISO", "in", "PB14"),
+    ("CS_N_AF", "out", "PC5"),
+    ("CS_N_EF", "out", "PB0"),
+    ("CS_N_AUX", "out", "PB1"),
+    ("CS_N_SEL", "out", "PB2"),
+    ("RO_OUT", "in", "PA0"),
+    ("READY", "in", "PA2"),
+    ("CS_N_RF", "out", "PB10"),
+    ("BUSY_AF", "in", "PA3"),
 )
 PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
@@ -116,12 +117,78 @@ CONTROLLER_NET_PREFIX = "CTRL_"
 JUMPER_NET_PREFIX = "T_"
 HEADER_NET_SUFFIX = "_H"
 
-PROGRAM_MONITORS = (("VPP_MON", "14"), ("VPROG_MON", "15"), ("PUMP_MON", "16"))
-SWITCH_OUTPUTS = (("VPP_EN", "2"), ("VPROG_EN", "3"), ("PUMP_SW", "4"), ("DIE_EN", "5"))
-SUPPLY_INPUTS = (("DIE_PG", "23"), ("VDIE_MON", "17"))
-I2C_NETS = (("SDA0", "18"), ("SCL0", "19"))
-HOST_LINK = (("UART_TX1", "1"), ("UART_RX1", "0"))
-TEENSY_UNUSED = tuple(str(n) for n in range(26, 42))
+PROGRAM_MONITORS = (("VPP_MON", "PC0"), ("VPROG_MON", "PC1"), ("PUMP_MON", "PC2"))
+SWITCH_OUTPUTS = (("VPP_EN", "PA4"), ("VPROG_EN", "PA5"), ("PUMP_SW", "PA6"), ("DIE_EN", "PA7"))
+SUPPLY_INPUTS = (("DIE_PG", "PA1"), ("VDIE_MON", "PC3"))
+I2C_NETS = (("SDA0", "PC9"), ("SCL0", "PC8"))
+ENCLOSURE_INPUTS = (("LID_CLOSED_N", "PB12"),)
+LED_OUTPUTS = (("LED_EN", "PC7"), ("STATUS_LED", "PC6"))
+
+# Official ST STM32G431RBT6 LQFP-64 GPIO / special pin-name -> physical package pin-number map (DS12589 Table 12)
+STM32_PIN_TO_PAD = {
+    "PC13": "2",
+    "PC14": "3",
+    "PC15": "4",
+    "PF0": "5",
+    "PF1": "6",
+    "PG10": "7",
+    "PC0": "8",
+    "PC1": "9",
+    "PC2": "10",
+    "PC3": "11",
+    "PA0": "12",
+    "PA1": "13",
+    "PA2": "14",
+    "PA3": "17",
+    "PA4": "18",
+    "PA5": "19",
+    "PA6": "20",
+    "PA7": "21",
+    "PC4": "22",
+    "PC5": "23",
+    "PB0": "24",
+    "PB1": "25",
+    "PB2": "26",
+    "PB10": "30",
+    "PB11": "33",
+    "PB12": "34",
+    "PB13": "35",
+    "PB14": "36",
+    "PB15": "37",
+    "PC6": "38",
+    "PC7": "39",
+    "PC8": "40",
+    "PC9": "41",
+    "PA8": "42",
+    "PA9": "43",
+    "PA10": "44",
+    "PA11": "45",
+    "PA12": "46",
+    "PA13": "49",
+    "PA14": "50",
+    "PA15": "51",
+    "PC10": "52",
+    "PC11": "53",
+    "PC12": "54",
+    "PD2": "55",
+    "PB3": "56",
+    "PB4": "57",
+    "PB5": "58",
+    "PB6": "59",
+    "PB7": "60",
+    "PB8": "61",
+    "PB9": "62",
+}
+STM32_DEDICATED_NETS = {
+    "PF0": "XTAL_IN",
+    "PF1": "XTAL_OUT",
+    "PG10": "MCU_NRST",
+    "PA11": "USB_DM",
+    "PA12": "USB_DP",
+    "PA13": "MCU_SWDIO",
+    "PA14": "MCU_SWCLK",
+    "PB8": "MCU_BOOT0",
+}
 
 R_PGFB_TOP = "270k"
 R_PGFB_BOTTOM = "30k"
@@ -141,6 +208,9 @@ R_HEADER_SERIES = "100R"
 R_PULL = "10k"
 R_GATE = "100k"
 R_I2C_PULLUP = "4.7k"
+R_LED = "2.2k"
+R_USB_CC = "5.1k"
+R_VDDA_FILTER = "10R"
 
 FP = {
     "r": "Resistor_SMD:R_0603_1608Metric",
@@ -148,13 +218,12 @@ FP = {
     "c": "Capacitor_SMD:C_0603_1608Metric",
     "c_big": "Capacitor_SMD:C_1206_3216Metric",
     "esd": "Diode_SMD:D_SOD-323",
+    "led": "LED_SMD:LED_0603_1608Metric",
     "tvs": "Diode_SMD:D_SMA",
     "schottky": "Diode_SMD:D_SMA",
     "nfet": "Package_TO_SOT_SMD:SOT-23",
     "pfet": "Package_TO_SOT_SMD:SOT-23",
     "relay": "Relay_THT:Relay_1-Form-C_Schrack-RYII_RM3.2mm",
-    "term2": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
-    "term9": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal",
     "hdr_2x5": "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
     "hdr_2x10": "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical",
     "hdr_2x12": "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
@@ -163,9 +232,10 @@ FP = {
     "hdr_2x18": "Connector_PinHeader_2.54mm:PinHeader_2x18_P2.54mm_Vertical",
     "hdr_1x2": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
     "hdr_1x3": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
-    "tp": "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm",
+    "hdr_1x5": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
     "buck": "Package_TO_SOT_SMD:SOT-23-6",
     "ldo": "Package_DFN_QFN:DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm",
+    "ldo_sot23_5": "Package_TO_SOT_SMD:SOT-23-5",
     "ina": "Package_SO:TSSOP-10_3x3mm_P0.5mm",
     "opamp": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
     "temp": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
@@ -173,16 +243,23 @@ FP = {
     "inductor": "Inductor_SMD:L_Bourns_SRN6045TA",
     "sma": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
     "guarded_sma": "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
-    "teensy": "board:Teensy_4.1_Socket",
-    "triax": "board:Triax_PTFE",
+    "mcu": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
+    "usbc": "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+    "xtal": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "triax": "board:Triax_Trompeter_CBJ70",
 }
 
 # Verified live LCSC catalog map (2026-12-08) for JLCPCB SMT PCBA and LCSC cart ordering.
-# Bucket 3 specialty/post-clean parts (Teensy 4.1 U1, Samtec guarded PTFE SMAs J20-J28,
-# gold-contact relays K1-K3, 9-pin shield strap J13, and 400 kOhm 0.1% R51) intentionally
-# carry no LCSC SKU so turnkey SMT BOM/CPL exports never substitute unverified parts.
+# Bucket 3 specialty/post-clean parts (Trompeter CBJ70 3-lug TRB triaxial jacks J20-J28,
+# gold-contact relays K1-K3, and 400 kOhm 0.1% R51) intentionally carry no LCSC SKU so
+# turnkey SMT BOM/CPL exports never substitute unverified parts.
 LCSC_BY_VALUE_FP = {
     ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089292",
+    ("STM32G431RBT6", FP["mcu"]): "C529368",
+    ("USB_C_16P", FP["usbc"]): "C165948",
+    ("USBLC6-2SC6", FP["lvc"]): "C7519",
+    ("AP2112K-3.3", FP["ldo_sot23_5"]): "C51118",
+    ("25MHz", FP["xtal"]): "C9006",
     ("LMR16006YQ5", FP["buck"]): "C962072",
     ("LT3045", FP["ldo"]): "C514420",
     ("INA228", FP["ina"]): "C2887910",
@@ -193,10 +270,14 @@ LCSC_BY_VALUE_FP = {
     ("SS34", FP["schottky"]): "C8678",
     ("1N4148", FP["esd"]): "C2128",
     ("SMAJ18A", FP["tvs"]): "C134965",
+    ("GREEN", FP["led"]): "C72043",
+    ("RED", FP["led"]): "C2286",
     ("22uH", FP["inductor"]): "C2044314",
     ("AO3401A", FP["pfet"]): "C15127",
     ("2N7002", FP["nfet"]): "C8545",
+    ("18p", FP["c"]): "C1647",
     ("100n", FP["c"]): "C14663",
+    ("1u", FP["c"]): "C15849",
     ("10u", FP["c"]): "C326057",
     ("10u/25V", FP["c_big"]): "C54157530",
     ("10u", FP["c_big"]): "C54157530",
@@ -204,8 +285,11 @@ LCSC_BY_VALUE_FP = {
     ("4.7u", FP["c_big"]): "C380365",
     ("0R", FP["r"]): "C21189",
     ("1R", FP["r"]): "C22936",
+    ("10R", FP["r"]): "C22859",
     ("100R", FP["r"]): "C22775",
+    ("2.2k", FP["r"]): "C25879",
     ("4.7k", FP["r"]): "C23162",
+    ("5.1k", FP["r"]): "C23186",
     ("10k", FP["r"]): "C25804",
     ("10k", FP["r_big"]): "C17414",
     ("12k", FP["r"]): "C22790",
@@ -221,9 +305,9 @@ LCSC_BY_VALUE_FP = {
 
 LCSC_BY_FOOTPRINT = {
     FP["sma"]: "C3174425",
-    FP["term2"]: "C474881",
     FP["hdr_1x2"]: "C32713261",
     FP["hdr_1x3"]: "C49257",
+    FP["hdr_1x5"]: "C2337",
     FP["hdr_2x5"]: "C41376109",
     FP["hdr_2x10"]: "C5383109",
     FP["hdr_2x12"]: "C60563",
@@ -581,6 +665,19 @@ class Sheet:
             description=description,
         )
 
+    def led(self, value, cathode, anode, function, description=""):
+        return self.two(
+            "board:LED",
+            None,
+            value,
+            FP["led"],
+            cathode,
+            anode,
+            rot=0,
+            function=function,
+            description=description,
+        )
+
     def test_point(self, net, label=None):
         """A test point on ``net``; ``label`` names it on the board when that differs from the net."""
         label = label or net
@@ -626,13 +723,14 @@ class Sheet:
             function=function,
         )
 
-    def connector(self, lib_id, ref, value, footprint, nets, function=""):
+    def connector(self, lib_id, ref, value, footprint, nets, function="", dnp=False):
         return self.symbol(
             lib_id,
             ref,
             value,
             footprint,
             {str(i + 1): net for i, net in enumerate(nets)},
+            dnp=dnp,
             function=function,
         )
 
@@ -702,12 +800,12 @@ def split_header_positions(count, sizes):
     return chosen
 
 
-def header_connector(sheet, ref, value, lib_id, footprint, signals, function=""):
+def header_connector(sheet, ref, value, lib_id, footprint, signals, function="", dnp=False):
     """Two-row header with a ground pin opposite each signal pin."""
     nets = []
     for net in signals:
         nets.extend((net, GROUND_NET))
-    return sheet.connector(lib_id, ref, value, footprint, nets, function)
+    return sheet.connector(lib_id, ref, value, footprint, nets, function, dnp=dnp)
 
 
 def coax_jack(sheet, ref, value, signal_net, function=""):
@@ -746,9 +844,9 @@ def build(rows, grounds):
     root = Sheet("board", "A2", "Test board: mezzanine", [180.34])
     controller = Sheet(
         "controller",
-        "A3",
-        "Controller (Teensy 4.1 in a socket) and host link",
-        [76.2, 170.18, 264.16],
+        "A2",
+        "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and USB-C host link",
+        [86.36, 198.12, 309.88, 421.64],
     )
     control = Sheet(
         "control",
@@ -757,7 +855,7 @@ def build(rows, grounds):
         [76.2, 170.18, 264.16],
     )
     headers = Sheet(
-        "headers", "A3", "Bench headers and test points", [76.2, 170.18, 264.16]
+        "headers", "A3", "Through-hole bench headers and 50 ohm SMA jacks", [76.2, 170.18, 264.16]
     )
     power = Sheet(
         "power",
@@ -798,84 +896,73 @@ def build(rows, grounds):
     )
     root.power_flag(GROUND_NET)
 
-    teensy = {
-        "1": GROUND_NET,
-        "34": GROUND_NET,
+    stm32_pins = {
+        "1": "3V3",
+        "16": "3V3",
+        "32": "3V3",
+        "48": "3V3",
+        "64": "3V3",
+        "28": "VDDA_MCU",
+        "29": "VDDA_MCU",
+        "15": GROUND_NET,
+        "27": GROUND_NET,
+        "31": GROUND_NET,
         "47": GROUND_NET,
-        "15": "3V3",
-        "46": "3V3",
-        "48": RAIL_NET,
-        "49": USB_NET,
+        "63": GROUND_NET,
     }
-    teensy_name_to_number = {
-        name.split("/")[0]: str(i + 1) for i, name in enumerate(TEENSY_LEFT_NAMES)
-    }
-    teensy_name_to_number.update(
-        {name.split("/")[0]: str(i + 25) for i, name in enumerate(TEENSY_RIGHT_NAMES)}
-    )
-    for net, _direction, pin in CONTROL_LINES:
+    for pname, pad_num in STM32_PIN_TO_PAD.items():
+        stm32_pins[pad_num] = STM32_DEDICATED_NETS.get(pname)
+    for net, _direction, pin_name in CONTROL_LINES:
         driven = _direction == "out"
-        teensy[teensy_name_to_number[pin]] = (
+        stm32_pins[STM32_PIN_TO_PAD[pin_name]] = (
             f"{JUMPER_NET_PREFIX}{net}" if driven else f"{CONTROLLER_NET_PREFIX}{net}"
         )
-    for net, pin in (
-        PROGRAM_MONITORS + SWITCH_OUTPUTS + SUPPLY_INPUTS + I2C_NETS + HOST_LINK
+    for net, pin_name in (
+        PROGRAM_MONITORS
+        + SWITCH_OUTPUTS
+        + SUPPLY_INPUTS
+        + I2C_NETS
+        + ENCLOSURE_INPUTS
+        + LED_OUTPUTS
     ):
-        teensy[teensy_name_to_number[pin]] = net
-    for name in TEENSY_UNUSED:
-        teensy[teensy_name_to_number[name]] = f"AUX_{name}"
+        stm32_pins[STM32_PIN_TO_PAD[pin_name]] = net
     controller.heading(
-        "U1: Teensy 4.1, socketed. The only master of the die's serial bus. 3.3 V; not 5 V tolerant."
+        "U1: STM32G431RBT6 (LQFP-64, pure linear internal LDO regulator, zero SMPS switching noise, STOP1 clock-halt mode). "
+        "PA8 drives 25.000 MHz directly from Y1 quartz HSE (MCO, zero PLL jitter) or 150 MHz / N TIM1 PWM; PA0 counts RO_OUT on 32-bit TIM2."
     )
     controller.symbol(
-        "board:Teensy_4.1",
+        "board:STM32G431RBT6",
         "U1",
-        "Teensy_4.1",
-        FP["teensy"],
-        teensy,
-        function="Controller in a socket: the only master of the die's serial bus",
-        datasheet="https://www.pjrc.com/store/teensy41.html",
-        description="Teensy 4.1 in a socket: 3.3 V controller with USB, 48 header pins and the interior VUSB pad",
-    )
-    controller.heading(
-        "J2: host link to a Raspberry Pi over UART (transmit, receive, ground). Never on the die's serial bus."
-    )
-    controller.connector(
-        "board:Conn_01x03",
-        "J2",
-        "Host_UART",
-        FP["hdr_1x3"],
-        ["UART_TX1", "UART_RX1", GROUND_NET],
-        function="Host link: UART to a Raspberry Pi (transmit, receive, ground)",
-    )
-    controller.heading(
-        "J12: unused controller lines, with a ground pin opposite each, for later firmware needs."
-    )
-    header_connector(
-        controller,
-        "J12",
-        "Aux_controller",
-        "board:Conn_02x16_Odd_Even",
-        FP["hdr_2x16"],
-        [f"AUX_{name}" for name in TEENSY_UNUSED] + [None] * (16 - len(TEENSY_UNUSED)),
-        "Unused controller lines, ground opposite each",
+        "STM32G431RBT6",
+        FP["mcu"],
+        stm32_pins,
+        function="Low-noise STM32G431RBT6 controller: master of the die's serial bus, clock, and monitors",
+        datasheet="https://www.st.com/resource/en/datasheet/stm32g431rb.pdf",
+        description="STM32G431RBT6 Arm Cortex-M4F 170 MHz MCU, 128 KB Flash, pure linear LDO core, USB FS, LQFP-64 (LCSC C529368)",
     )
 
     control.heading(
         "Level-translator footprints rated for 5 V, bridged at 3.3 V. A = controller side (VCCA = 3.3 V), "
         "B = die side (VCCB = die I/O supply). Fit the translator and remove its 0R bridge when the die I/O supply is 5 V."
     )
+    deferred_ctrl_links = []
     for index, (net, direction, pin) in enumerate(CONTROL_LINES):
         driven = direction == "out"
         if driven:
-            control.heading(
-                f"{net}: controller drives the die. JP opens the controller so the bench can drive the header pin."
-            )
-            control.jumper2(
-                f"{JUMPER_NET_PREFIX}{net}",
-                f"{CONTROLLER_NET_PREFIX}{net}",
-                f"Bench-drive jumper {net}",
-            )
+            if net == "CLK":
+                control.heading(
+                    "CLK: controller drives the die. JP1 opens the controller so an external clock on SMA_CLK (J30) can drive the die."
+                )
+                control.jumper2(
+                    f"{JUMPER_NET_PREFIX}{net}",
+                    f"{CONTROLLER_NET_PREFIX}{net}",
+                    f"Bench-drive jumper {net}",
+                )
+            else:
+                control.heading(
+                    f"{net}: controller drives the die via a 0R SMD isolation link."
+                )
+                deferred_ctrl_links.append(net)
         else:
             control.heading(f"{net}: die drives the controller.")
         control.symbol(
@@ -922,8 +1009,8 @@ def build(rows, grounds):
         )
 
     headers.heading(
-        "J8: the 13 control lines, each with a ground pin opposite. Headers sit at the die's I/O supply. "
-        "CLK and RO_OUT also carry parallel 50 ohm SMA coaxial jacks on their protected header branches."
+        "J8 (DNP): unpopulated 2x16 logic-analyzer probe header footprint for the 13 ESD-protected control lines, "
+        "each with a ground pin opposite. CLK and RO_OUT carry populated 50 ohm SMA coaxial jacks (J30, J31)."
     )
     header_connector(
         headers,
@@ -933,7 +1020,8 @@ def build(rows, grounds):
         FP["hdr_2x16"],
         [f"{net}{HEADER_NET_SUFFIX}" for net, _d, _p in CONTROL_LINES]
         + [None] * (16 - len(CONTROL_LINES)),
-        "The 13 control lines, ground opposite each, at the die's I/O voltage",
+        "Unpopulated logic-analyzer probe footprint for the 13 control lines, ground opposite each",
+        dnp=True,
     )
     sma_next = SMA_REF_START
     for net in CONTROL_COAX_LINES:
@@ -946,26 +1034,7 @@ def build(rows, grounds):
         )
         sma_next += 1
     headers.heading(
-        "J9, J10: every unassigned signal pad. Spares carry no ESD part or series resistor until the pad table names them."
-    )
-    spare_nets = [net for _pin, net in spares]
-    start = 0
-    for index, (size, count) in enumerate(
-        split_header_positions(len(spare_nets), SPARE_HEADER_SIZES)
-    ):
-        spare_ref = SPARE_HEADER_REFS[index]
-        header_connector(
-            headers,
-            spare_ref,
-            f"Spare_header_{index + 1}",
-            f"board:Conn_02x{size:02d}_Odd_Even",
-            FP[f"hdr_2x{size}"],
-            spare_nets[start : start + count] + [None] * (size - count),
-            f"Unassigned signal pads {start + 1} to {start + count}, labelled by mezzanine pin",
-        )
-        start += count
-    headers.heading(
-        "J11: antifuse, charge-pump and current-ADC bias, rail and monitor pads: bench-supplied, a ground pin opposite, a test point each."
+        "J11: antifuse, charge-pump and current-ADC bias, rail and monitor pads: bench-supplied, a ground pin opposite each."
     )
     header_connector(
         headers,
@@ -976,8 +1045,6 @@ def build(rows, grounds):
         list(ANTIFUSE_HEADER_NETS) + [None] * (18 - len(ANTIFUSE_HEADER_NETS)),
         "Antifuse, charge-pump and current-ADC bias, rail and monitor pads, bench-supplied, ground opposite each",
     )
-    for net in ANTIFUSE_HEADER_NETS:
-        headers.test_point(net)
     analog_coax_present = [net for net in ANALOG_COAX_NETS if net in all_nets]
     if analog_coax_present:
         headers.heading(
@@ -993,35 +1060,16 @@ def build(rows, grounds):
             net,
             f"50 ohm SMA coaxial jack for shielded bench SMU connection to {net}",
         )
-    headers.heading(
-        "Test points on each supply net, on ground and on each program path. The PUMP_OUT test point sits behind its series resistor."
-    )
-    for net in (
-        "VIN",
-        "5V_RAIL",
-        "3V3",
-        "VDIE_REG",
-        "VDIE_SRC",
-        "VDIE_DIE",
-        DIE_SUPPLY_IO,
-        DIE_SUPPLY_CORE,
-        GROUND_NET,
-        "VPROG",
-    ):
-        headers.test_point(net)
-    headers.test_point(VPP_PROTECTED, label="VPP")
-    headers.test_point(PUMP_PROTECTED, label="PUMP_OUT")
-
     power.heading(
-        "Board input: 5 V from USB through the Teensy (VUSB), or 6-12 V from a bench supply by link JP9."
+        "Board input: 5 V from USB-C through isolation link JP_USB (VUSB), or 6-12 V from a bench supply on 0.1-inch header J6."
     )
     power.connector(
         "board:Conn_01x02",
         "J6",
         "Bench_6-12V",
-        FP["term2"],
+        FP["hdr_1x2"],
         ["BENCH_VIN", GROUND_NET],
-        function="Bench input, 6-12 V",
+        function="Bench input header (0.1-inch THT), 6-12 V",
     )
     power.jumper2(
         "BENCH_VIN", "BENCH_FUSED", "Bench input link: 6-12 V from a bench supply"
@@ -1084,17 +1132,17 @@ def build(rows, grounds):
         "5V_RAIL", GROUND_NET, "22u/10V", "Output capacitor, 5 V rail", FP["c_big"]
     )
     power.heading(
-        "USB power comes in through one Schottky diode, so the bench input has no path on this board back into the USB cable. "
-        "An unmodified Teensy 4.1 joins VUSB and VIN inside: to run the bench input with USB connected, cut the two pads apart on the Teensy (PJRC)."
+        "USB power comes in from USB-C VUSB_RAW through jumper JP_USB and one Schottky diode into 5V_RAIL. "
+        "Open JP_USB during closed-box <20 fA bench-powered sweeps to disconnect host-PC USB 5 V ripple while keeping 12 Mbps USB data live."
     )
     power.diode(
         "board:D_Schottky",
         "SS34",
         RAIL_NET,
         USB_NET,
-        "USB power into the 5 V rail; blocks the bench input from the USB connector",
+        "USB power into the 5 V rail; blocks the bench input from the USB-C connector",
         FP["schottky"],
-        description="Schottky diode from the controller's VUSB pad into the 5 V rail",
+        description="Schottky diode from VUSB into the 5 V rail",
     )
     power.heading(
         "U3: low-noise linear regulator making the die supply. 3.3 V by default; the SET link gives 5 V when the input allows. "
@@ -1161,9 +1209,9 @@ def build(rows, grounds):
         "board:Conn_01x02",
         "J7",
         "Bench_die_supply",
-        FP["term2"],
+        FP["hdr_1x2"],
         ["VDIE_BENCH", GROUND_NET],
-        function="Bench source for the die supply; enters before the enable switch, a bench meter in series",
+        function="Bench source header (0.1-inch THT) for the die supply; enters before the enable switch, a bench meter in series",
     )
     power.jumper3(
         "VDIE_REG",
@@ -1281,9 +1329,9 @@ def build(rows, grounds):
             "board:Conn_01x02",
             f"J{3 + index}",
             f"{net}_source",
-            FP["term2"],
+            FP["hdr_1x2"],
             [f"{net}_SRC", GROUND_NET],
-            function=f"{net} source connector: external source with its own current limit",
+            function=f"{net} 0.1-inch THT bench header in parallel with SMA_{net}: external source with its own current limit",
         )
         coax_jack(
             program,
@@ -1318,7 +1366,7 @@ def build(rows, grounds):
                 "11": common,
                 "12": GROUND_NET,
                 "14": f"{net}_SRC" if die_side else f"{net}_R",
-                "A1": "5V_RAIL",
+                "A1": HV_COIL_SUPPLY,
                 "A2": f"{net}_COIL",
             },
             description="1 Form C (SPDT) relay: common 11, normally closed 12, normally open 14",
@@ -1341,7 +1389,7 @@ def build(rows, grounds):
         program.diode(
             "board:D_Schottky",
             "1N4148",
-            "5V_RAIL",
+            HV_COIL_SUPPLY,
             f"{net}_COIL",
             f"{net} relay coil flyback diode",
         )
@@ -1389,9 +1437,9 @@ def build(rows, grounds):
         "board:Conn_01x02",
         "J5",
         "PUMP_OUT_monitor",
-        FP["term2"],
+        FP["hdr_1x2"],
         [PUMP_PROTECTED, GROUND_NET],
-        function="PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven",
+        function="PUMP_OUT 0.1-inch THT monitor header in parallel with SMA_PUMP_OUT, behind the series resistor; never driven",
     )
     coax_jack(
         program,
@@ -1493,32 +1541,22 @@ def build(rows, grounds):
     )
 
     bus.heading(
-        "Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks (J20-J28), one per line, used inside the "
-        "grounded Faraday dark box with the matching BJ78 3-lug triaxial bulkhead PCB. Pin 1 (center) is on the "
-        "guarded signal net; Pin 2 (4 outer SMT shell legs) is STRICTLY on SHIELD_<net> (driven guard, NEVER GND)."
+        "Nine 3-lug TRB vertical THT Virgin-PTFE triaxial jacks (J20-J28, Trompeter CBJ70), one per line, mating via "
+        "0.3 m 3-lug TRB cables to the bare-metal BJ78 Faraday bulkhead plate. Pin 1 (Centre) routes on buried In1.Cu "
+        "inside a per-channel 3-layer driven-guard coaxial tunnel (F.Cu + In1.Cu walls + In2.Cu) tied exclusively to "
+        "Pin 2 (SHIELD_<net>, NEVER strapped across channels on the PCB and NEVER GND); Pin 3 (Shell) is on outer shield GND."
     )
     for index, net in enumerate(GUARDED_BUS):
         bus.symbol(
-            "board:Conn_Coaxial",
+            "board:Conn_Triax",
             f"J{20 + index}",
-            f"SMA_GUARD_{net}",
-            FP["guarded_sma"],
-            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}"},
-            datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
-            description="Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box",
-            function=f"Guarded-shell SMT PTFE SMA {net} (shell on {BUS_SHIELD_PREFIX}{net}, never GND; mates to Faraday triaxial bulkhead)",
+            f"TRIAX_{net}",
+            FP["triax"],
+            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}", "3": GROUND_NET},
+            datasheet="https://www.belfuse.com/product/part-details?partn=CBJ70",
+            description="3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND",
+            function=f"3-lug TRB triaxial jack {net} (Pin 1={net}, Pin 2={BUS_SHIELD_PREFIX}{net} isolated driven guard tunnel, Pin 3=GND outer shield)",
         )
-    bus.heading(
-        "J13: the nine driven guard shields stay separate and meet here, to be strapped together at the bench."
-    )
-    bus.connector(
-        "board:Conn_01x09",
-        "J13",
-        "Shield_strap_block",
-        FP["term9"],
-        [f"{BUS_SHIELD_PREFIX}{net}" for net in GUARDED_BUS],
-        "The nine driven guard shields (SHIELD_F1..SHIELD_GUARD), to be strapped together at the bench",
-    )
 
     monitor.heading(
         "I2C monitor bus: the current monitor (address 0x40) and the temperature sensor position (0x48). "
@@ -1546,6 +1584,283 @@ def build(rows, grounds):
         description="Digital temperature sensor and thermostat, I2C, SOIC-8",
     )
 
+    # Deferred 0R controller isolation links, Faraday lid interlock (J2), and software-darkenable bring-up LEDs
+    # (appended after monitor so historical R1-R58, D1-D21, and Q1-Q5 references stay invariant).
+    control.heading(
+        "Controller-side 0R SMD isolation links for non-clock driven lines (desolder to isolate controller pin "
+        "for manual bench override); CLK retains jumper JP1."
+    )
+    for net in deferred_ctrl_links:
+        control.resistor(
+            f"{JUMPER_NET_PREFIX}{net}",
+            f"{CONTROLLER_NET_PREFIX}{net}",
+            "0R",
+            f"Controller-side 0R isolation link {net}",
+        )
+
+    controller.heading(
+        "Y1: low-jitter 25.000 MHz +/-10 ppm SMD quartz crystal (PF0/PF1) enabling zero-PLL-jitter direct MCO 25 MHz die clock, "
+        "plus filtered VDDA_MCU analog reference, 4x VDD decoupling, NRST filter, BOOT0 DFU jumper, and 0.1-inch THT SWD header J12 (matching cal_cob J2)."
+    )
+    controller.symbol(
+        "board:Crystal_GND24",
+        "Y1",
+        "25MHz",
+        FP["xtal"],
+        {"1": "XTAL_IN", "2": GROUND_NET, "3": "XTAL_OUT", "4": GROUND_NET},
+        function="25.000 MHz +/-10 ppm quartz crystal reference for STM32G431 HSE and direct PA8 MCO die clock",
+        datasheet="https://www.lcsc.com/product-detail/C9006.html",
+        description="25.000 MHz +/-10 ppm 12 pF 3.2x2.5mm 4-pad SMD quartz crystal (Yangxing X322525MOB4SI, LCSC C9006)",
+    )
+    controller.capacitor("XTAL_IN", GROUND_NET, "18p", "25 MHz crystal load capacitor, OSC_IN")
+    controller.capacitor("XTAL_OUT", GROUND_NET, "18p", "25 MHz crystal load capacitor, OSC_OUT")
+    controller.resistor("3V3", "VDDA_MCU", R_VDDA_FILTER, "RC low-pass filter feeding quiet STM32 VDDA/VREF+ domain")
+    controller.capacitor("VDDA_MCU", GROUND_NET, "1u", "Bulk decoupling, STM32 VDDA/VREF+ analog reference")
+    controller.capacitor("VDDA_MCU", GROUND_NET, "100n", "HF decoupling, STM32 VDDA/VREF+ analog reference")
+    controller.power_flag("VDDA_MCU")
+    for bank_idx in range(1, 5):
+        controller.capacitor("3V3", GROUND_NET, "100n", f"Local VDD decoupling {bank_idx}/4 for STM32G431RBT6")
+    controller.capacitor("3V3", GROUND_NET, "4.7u", "Bulk 3.3 V decoupling for STM32G431RBT6", FP["c_big"])
+    controller.resistor("MCU_NRST", "3V3", R_PULL, "Pull-up resistor on STM32 NRST")
+    controller.capacitor("MCU_NRST", GROUND_NET, "100n", "Filter capacitor on STM32 NRST")
+    controller.resistor("MCU_BOOT0", GROUND_NET, R_PULL, "Default Flash-boot pull-down on STM32 PB8-BOOT0")
+    controller.jumper2(
+        "MCU_BOOT0",
+        "3V3",
+        "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB-C without ST-Link)",
+    )
+    controller.connector(
+        "board:Conn_01x05",
+        "J12",
+        "SWD_1x05_THT",
+        FP["hdr_1x5"],
+        ["3V3", "MCU_SWCLK", GROUND_NET, "MCU_SWDIO", "MCU_NRST"],
+        function="Standard 0.1-inch (2.54 mm) 1x05 THT SWD programming header matching cal_cob J2 (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST)",
+    )
+
+    controller.heading(
+        "J18: USB 2.0 Full-Speed (12 Mbps, no 480 Mbps HS microframe burst noise) Type-C host port with USBLC6-2SC6 ESD array (U8) "
+        "and JP_USB VBUS isolation jumper so host USB 5 V ripple can be completely disconnected during bench-powered <20 fA runs."
+    )
+    controller.symbol(
+        "board:USB_C_Receptacle_USB2.0_16P",
+        "J18",
+        "USB_C_16P",
+        FP["usbc"],
+        {
+            "A1": GROUND_NET,
+            "A4": "VUSB_RAW",
+            "A5": "USB_CC1",
+            "A6": "USB_DP",
+            "A7": "USB_DM",
+            "A8": None,
+            "A9": "VUSB_RAW",
+            "A12": GROUND_NET,
+            "B1": GROUND_NET,
+            "B4": "VUSB_RAW",
+            "B5": "USB_CC2",
+            "B6": "USB_DP",
+            "B7": "USB_DM",
+            "B8": None,
+            "B9": "VUSB_RAW",
+            "B12": GROUND_NET,
+            "SH": GROUND_NET,
+        },
+        function="USB-C 2.0 Full-Speed host receptacle",
+        datasheet="https://www.lcsc.com/product-detail/C165948.html",
+        description="USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)",
+    )
+    controller.resistor("USB_CC1", GROUND_NET, R_USB_CC, "USB-C CC1 5.1k Rd device pull-down")
+    controller.resistor("USB_CC2", GROUND_NET, R_USB_CC, "USB-C CC2 5.1k Rd device pull-down")
+    controller.symbol(
+        "board:USBLC6-2SC6",
+        "U8",
+        "USBLC6-2SC6",
+        FP["lvc"],
+        {
+            "1": "USB_DM",
+            "2": GROUND_NET,
+            "3": "USB_DP",
+            "4": "USB_DP",
+            "5": "VUSB_RAW",
+            "6": "USB_DM",
+        },
+        function="Low-capacitance rail-to-rail ESD clamp on USB-C D+/D- and VBUS",
+        datasheet="https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
+        description="USB 2.0 Full-Speed ESD protection array, SOT-23-6 (STMicroelectronics USBLC6-2SC6, LCSC C7519)",
+    )
+    controller.capacitor("VUSB_RAW", GROUND_NET, "100n", "USB VBUS ESD clamp bypass capacitor")
+    controller.jumper2(
+        "VUSB_RAW",
+        USB_NET,
+        "USB VBUS power link (close for USB-powered desk use; open on bench DC to block host USB 5 V ripple)",
+    )
+
+    controller.heading(
+        "J2: Faraday-box lid interlock microswitch input (closed to GND when lid is shut; ESD-clamped and pulled up to 3.3 V) "
+        "and software-darkenable firmware bring-up LED."
+    )
+    controller.connector(
+        "board:Conn_01x02",
+        "J2",
+        "Lid_interlock",
+        FP["hdr_1x2"],
+        ["LID_SW_H", GROUND_NET],
+        function="Faraday enclosure lid interlock switch header (Pin 1 = switch, Pin 2 = GND)",
+    )
+    controller.resistor(
+        "LID_SW_H",
+        "LID_CLOSED_N",
+        R_HEADER_SERIES,
+        "Series protection resistor for Faraday lid interlock switch",
+    )
+    controller.resistor(
+        "LID_CLOSED_N",
+        "3V3",
+        R_PULL,
+        "Pull-up on active-low Faraday lid interlock input (HIGH = lid open, LOW = lid closed)",
+    )
+    controller.diode(
+        "board:D_TVS",
+        "PESD5V0S1BA",
+        "LID_SW_H",
+        GROUND_NET,
+        "ESD protection on Faraday lid interlock switch input",
+        description="Bidirectional low-capacitance ESD protection diode",
+    )
+    controller.resistor(
+        "STATUS_LED",
+        "STATUS_LED_A",
+        R_LED,
+        "Current-limiting resistor for controller bring-up status LED (software-off during fA sweeps)",
+    )
+    controller.led(
+        "GREEN",
+        GROUND_NET,
+        "STATUS_LED_A",
+        "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+    )
+
+    power.heading(
+        "U7: dedicated low-noise 3.3 V CMOS linear LDO regulator for the STM32G431 controller and digital/monitor domain, "
+        "keeping the ultra-low-noise LT3045 (U3) 100% isolated and dedicated to the die supply."
+    )
+    power.symbol(
+        "board:AP2112K-3.3",
+        "U7",
+        "AP2112K-3.3",
+        FP["ldo_sot23_5"],
+        {
+            "1": RAIL_NET,
+            "2": GROUND_NET,
+            "3": RAIL_NET,
+            "4": None,
+            "5": "3V3",
+        },
+        function="Dedicated 3.3 V linear LDO regulator for controller and monitor ICs",
+        datasheet="https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+        description="600mA CMOS Low-Noise 3.3V Linear LDO Regulator, SOT-23-5 (Diodes Inc AP2112K-3.3TRG1, LCSC C51118)",
+    )
+    power.capacitor(RAIL_NET, GROUND_NET, "1u", "Input capacitor, 3.3 V controller LDO")
+    power.capacitor("3V3", GROUND_NET, "10u", "Output capacitor, 3.3 V controller LDO")
+
+    power.heading(
+        "Bring-up rail LEDs (+5V_RAIL and switched VDIE_DIE upstream of INA228 shunt R_SHUNT) with separate "
+        "2N7002 low-side dark-mode switches (Q6, Q7) gated by LED_EN. Pulled up to 3.3 V so rail LEDs light "
+        "automatically at power-on; driven LOW (0 V) by STM32 during closed-box <20 fA sweeps for 100% darkness "
+        "with zero galvanic path between 5V_RAIL and VDIE_DIE."
+    )
+    power.resistor(
+        "LED_EN",
+        "3V3",
+        R_GATE,
+        "Bring-up LED enable pull-up: rail LEDs on at power-up before firmware boots; drive LED_EN LOW for dark mode",
+    )
+    power.symbol(
+        "board:Q_NMOS_GSD",
+        "Q6",
+        "2N7002",
+        FP["nfet"],
+        {"1": "LED_EN", "2": GROUND_NET, "3": "LED_5V_K"},
+        function="5V_RAIL bring-up LED dark-mode low-side switch",
+    )
+    power.symbol(
+        "board:Q_NMOS_GSD",
+        "Q7",
+        "2N7002",
+        FP["nfet"],
+        {"1": "LED_EN", "2": GROUND_NET, "3": "LED_VDIE_K"},
+        function="VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL)",
+    )
+    power.resistor(
+        RAIL_NET,
+        "LED_5V_A",
+        R_LED,
+        "Current-limiting resistor for 5V_RAIL bring-up LED",
+    )
+    power.led(
+        "GREEN",
+        "LED_5V_K",
+        "LED_5V_A",
+        "5V_RAIL power bring-up LED (dark when LED_EN=0)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+    )
+    power.resistor(
+        "VDIE_DIE",
+        "LED_VDIE_A",
+        R_LED,
+        "Current-limiting resistor for switched VDIE_DIE bring-up LED (upstream of R_SHUNT)",
+    )
+    power.led(
+        "GREEN",
+        "LED_VDIE_K",
+        "LED_VDIE_A",
+        "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+    )
+
+    program.heading(
+        "Hardware HV-armed red warning LED: diode-ORed directly across K1 (VPP_COIL) and K2 (VPROG_COIL) low-side "
+        "relay drains so it illuminates whenever either HV relay is energized and draws 0.000 uA (100% dark) "
+        "whenever both HV relays are disarmed."
+    )
+    program.resistor(
+        HV_COIL_SUPPLY,
+        "HV_LED_A",
+        R_LED,
+        "Current-limiting resistor for hardware HV-armed warning LED",
+    )
+    program.led(
+        "RED",
+        "HV_LED_K",
+        "HV_LED_A",
+        "Hardware HV-armed red warning LED (dark whenever VPP and VPROG relays are disarmed)",
+        description="0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)",
+    )
+    program.diode(
+        "board:D_Schottky",
+        "1N4148",
+        "VPP_COIL",
+        "HV_LED_K",
+        "HV-armed LED steering diode to K1 VPP_COIL",
+    )
+    program.diode(
+        "board:D_Schottky",
+        "1N4148",
+        "VPROG_COIL",
+        "HV_LED_K",
+        "HV-armed LED steering diode to K2 VPROG_COIL",
+    )
+    program.connector(
+        "board:Conn_01x02",
+        "J19",
+        "Lid_coil_cutoff",
+        FP["hdr_1x2"],
+        [RAIL_NET, HV_COIL_SUPPLY],
+        function="External lid interlock dry contact in series with both program relay coils; open removes coil power",
+    )
+
     sheets = [controller, control, headers, power, program, bus, monitor]
     for page, sheet in enumerate(sheets, start=2):
         x = 330.2 + ((page - 2) % 2) * 110
@@ -1561,62 +1876,6 @@ def build(rows, grounds):
             f'\t\t(instances\n\t\t\t(project "{PROJECT}"\n\t\t\t\t(path "/{ROOT_UUID}"\n\t\t\t\t\t(page "{page}")\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)'
         )
     return root, sheets
-
-
-# Teensy 4.1 header pads in top view, USB end at the top: left row 1-24 downward, right row 25-48
-# from the bottom upward (PJRC pinout). VUSB is the interior pad 49, beside pads 47 and 48.
-TEENSY_LEFT_NAMES = [
-    "GND",
-    "0",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "10",
-    "11",
-    "12",
-    "3.3V",
-    "24/A10",
-    "25/A11",
-    "26/A12",
-    "27/A13",
-    "28",
-    "29",
-    "30",
-    "31",
-    "32",
-]
-TEENSY_RIGHT_NAMES = [
-    "33",
-    "34",
-    "35",
-    "36",
-    "37",
-    "38/A14",
-    "39/A15",
-    "40/A16",
-    "41/A17",
-    "GND",
-    "13",
-    "14/A0",
-    "15/A1",
-    "16/A2",
-    "17/A3",
-    "18/A4",
-    "19/A5",
-    "20/A6",
-    "21/A7",
-    "22/A8",
-    "23/A9",
-    "3.3V",
-    "GND",
-    "VIN",
-]
 
 
 def generate():

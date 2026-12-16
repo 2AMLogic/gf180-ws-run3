@@ -101,8 +101,11 @@ POWER_NETS = {
     "BENCH_FUSED",
     "SW",
     "5V_RAIL",
+    "HV_COIL_5V",
+    "VUSB_RAW",
     "VUSB",
     "3V3",
+    "VDDA_MCU",
     "VDIE_REG",
     "VDIE_BENCH",
     "VDIE_SRC",
@@ -115,20 +118,21 @@ ROUTE_LAYERS = ("F.Cu", "In2.Cu", "B.Cu")
 ALL_CU_LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
 
 # Guarded low-current corridor polygon: no ground/power planes, no non-guarded signals.
-# Triax_0..8 sit at X = 110.2 + k * 13.1 (110.2 .. 215.0) at Y = 16.0, leaving >= 16.4 mm corner landing zones clear!
+# CBJ70 3-lug TRB jacks (J20-J28) sit at X = 89.0 + k * 16.0 (89.0 .. 217.0, 16.0 mm pitch clearing 14.48 mm plug collars) at Y = 16.5.
 GUARD_KEEPOUT_POLY = (
-    (106.5, 11.0),
-    (219.0, 11.0),
-    (219.0, 66.0),
-    (136.5, 68.8),
+    (83.0, 11.0),
+    (221.8, 11.0),
+    (221.8, 65.0),
+    (142.0, 65.0),
+    (142.0, 73.2),
     (126.0, 76.0),
-    (123.5, 76.0),
-    (123.5, 71.6),
-    (119.85, 71.6),
+    (122.6, 76.0),
+    (122.6, 73.2),
+    (119.85, 73.2),
     (119.85, 60.5),
     (119.5, 60.5),
     (119.5, 39.5),
-    (106.5, 39.5),
+    (83.0, 39.5),
 )
 J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
 
@@ -506,31 +510,62 @@ def place_components(
         raise PcbError(f"expected 1 mezzanine component, found {mezz_refs}")
     assign(mezz_refs[0], 116.0, 74.0, 0.0)
 
-    # 2. Guarded low-current bus: 9 guarded-shell SMT PTFE Gold SMA jacks along the dedicated NORTH edge (X = 110.2 .. 215.0)
+    # 2. Guarded low-current bus: 9 x CBJ70 3-lug TRB THT triaxial jacks along the dedicated NORTH edge
+    #    at 16.00 mm pitch (X = 89.0 .. 217.0, giving 1.52 mm clearance between 14.48 mm-OD Pomona 5223 plug collars)
     for idx, gnet in enumerate(GUARDED_ORDER):
         guarded_jacks = [
             r
             for r, p in nl.pins(gnet)
-            if r in metas and metas[r].fp_id == bnc.GUARDED_SMA_FOOTPRINT and p == "1"
+            if r in metas and metas[r].fp_id == bnc.TRIAX_FOOTPRINT and p == "1"
         ]
         if len(guarded_jacks) != 1:
-            raise PcbError(f"expected 1 guarded-shell SMT PTFE SMA on {gnet}, found {guarded_jacks}")
-        assign(guarded_jacks[0], 110.2 + idx * 13.1, 16.0, 0.0)
+            raise PcbError(f"expected 1 CBJ70 triaxial jack on {gnet}, found {guarded_jacks}")
+        assign(guarded_jacks[0], 89.0 + idx * 16.0, 16.5, 0.0)
 
-    # Shield strap terminal block (1x09) just West of Triax_0 along North-Center-West
+    # 3. West sector: STM32G431RBT6 low-noise controller, USB-C + ESD, 25 MHz crystal, SWD, lid interlock, status LED
+    for ref in nl.find(part="STM32G431RBT6"):
+        assign(ref, 27.0, 62.0, 180.0)
+    for ref in nl.find(part="USB_C_Receptacle_USB2.0_16P"):
+        assign(ref, 6.5, 62.0, 270.0)
+    for ref in nl.find(part="USBLC6-2SC6"):
+        assign(ref, 13.0, 77.0, 0.0)
+    for ref in nl.find(part="Crystal_GND24"):
+        assign(ref, 27.0, 35.0, 0.0)
+    for ref in nl.find(part="Conn_01x05"):
+        assign(ref, 10.0, 92.0, 0.0)
+    ctrl_slots = [
+        (gx, gy)
+        for gy in (22.5, 29.0, 42.0, 81.5, 88.0, 94.5, 101.0, 107.5, 114.0, 120.5)
+        for gx in (19.0, 27.0, 35.0)
+    ]
+    ctrl_slot_idx = 0
+    xtal_cap_x = [19.5, 34.5]
     for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
-        if "MKDS-1,5-9" in m.fp_id or (comp_nets(ref) & SHIELD_NETS and "TerminalBlock" in m.fp_id):
-            assign(ref, 94.0, 14.0, 270.0)
-
-    # 3. West sector: Teensy 4.1 controller, UART header, Aux 2x18 header
-    for ref in nl.find(part="Teensy_4.1"):
-        assign(ref, 24.0, 86.0, 0.0)
-    for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
+        if ref in placements or m.sheetname != "controller":
+            continue
         nets = comp_nets(ref)
-        if m.part == "Conn_01x03" and "UART_TX1" in nets:
-            assign(ref, 9.0, 38.0, 0.0)
-        elif "PinHeader_2x" in m.fp_id and any(n.startswith("AUX_") for n in nets):
-            assign(ref, 9.0, 113.0, 180.0)
+        if m.part == "Conn_01x02" and "LID_SW_H" in nets:
+            assign(ref, 10.0, 127.0, 0.0)
+        elif m.part == "D_TVS" and "LID_SW_H" in nets:
+            assign(ref, 17.5, 126.0, 0.0)
+        elif m.part == "R" and nets == {"LID_SW_H", "LID_CLOSED_N"}:
+            assign(ref, 17.5, 131.0, 0.0)
+        elif m.part == "R" and nets == {"LID_CLOSED_N", "3V3"}:
+            assign(ref, 25.5, 131.0, 0.0)
+        elif m.part == "R" and "STATUS_LED_A" in nets:
+            assign(ref, 17.5, 137.0, 0.0)
+        elif m.part == "LED" and "STATUS_LED_A" in nets:
+            assign(ref, 10.0, 137.0, 0.0)
+        elif m.part == "Jumper_2_Open" and "VUSB_RAW" in nets:
+            assign(ref, 10.0, 45.0, 0.0)
+        elif m.part == "Jumper_2_Open" and "MCU_BOOT0" in nets:
+            assign(ref, 10.0, 112.0, 0.0)
+        elif m.part == "C" and m.value == "18p" and xtal_cap_x:
+            assign(ref, xtal_cap_x.pop(0), 35.0, 0.0)
+        else:
+            gx, gy = ctrl_slots[ctrl_slot_idx]
+            ctrl_slot_idx += 1
+            assign(ref, gx, gy, 0.0)
 
     # 4. West-center digital control bank (up to 13 control channels, 12 mm east of U1 right row!)
     ctrl_names = [name for name, _driven in bnc.CONTROL_LINES]
@@ -541,6 +576,8 @@ def place_components(
         hdr_net = f"{net}_H"
         for ref in bnc.two_pin_between(nl, "Jumper_2_Open", t_net, ctrl_net):
             assign(ref, 43.5, y - 1.27, 0.0)
+        for ref in bnc.two_pin_between(nl, "R", t_net, ctrl_net, value="0R"):
+            assign(ref, 43.5, y, 0.0)
         for ref in nl.find(part="SN74LVC1T45"):
             if nl.net_of(ref, "3") == ctrl_net and nl.net_of(ref, "4") == net:
                 assign(ref, 49.5, y, 0.0)
@@ -589,10 +626,11 @@ def place_components(
         ("VPROG", "VPROG", "VPROG_SRC", "VPROG_EN", "VPROG_COIL", "VPROG_MON", 112.0),
         ("PUMP_OUT", "PUMP_PROT", "PUMP_PROT", "PUMP_SW", "PUMP_COIL", "PUMP_DIV", 146.0),
     ]
-    for _label, relay_common, jack_net, en_net, coil_net, div_net, cx in hv_cols:
-        # Screw terminal on South edge + parallel 50 ohm SMA jack right beside it
-        for ref in nl.find(part="Conn_01x02", footprint="TerminalBlock"):
-            if nl.net_of(ref, "1") == jack_net:
+    assign("J19", 96.0, 153.0, 0.0)
+    for label, relay_common, jack_net, en_net, coil_net, div_net, cx in hv_cols:
+        # 0.1-inch THT header on South edge + parallel 50 ohm SMA jack right beside it
+        for ref in nl.find(part="Conn_01x02", footprint="PinHeader_1x02"):
+            if nl.net_of(ref, "1") == jack_net and metas[ref].sheetname == "program":
                 assign(ref, cx - 4.0, 167.0, 0.0)
         for ref in nl.find(part="Conn_Coaxial"):
             if nl.net_of(ref, "1") == jack_net:
@@ -606,7 +644,8 @@ def place_components(
                 assign(ref, cx - 10.0, 126.0, 0.0)
         for ref in bnc.two_pin_between(nl, "R", en_net, "GND"):
             assign(ref, cx - 10.0, 120.0, 0.0)
-        for ref in bnc.two_pin_between(nl, "D_Schottky", "5V_RAIL", coil_net):
+        coil_supply = "5V_RAIL" if label == "PUMP_OUT" else "HV_COIL_5V"
+        for ref in bnc.two_pin_between(nl, "D_Schottky", coil_supply, coil_net):
             assign(ref, cx - 3.0, 126.0, 0.0)
         # TVS diode (VPP_PROT, PUMP_PROT)
         for ref in bnc.two_pin_between(nl, "D_TVS", relay_common, "GND"):
@@ -629,13 +668,14 @@ def place_components(
     for ref in nl.find(part="TLV9062xD"):
         assign(ref, 114.0, 104.0, 0.0)
 
-    # Any remaining program-sheet components
+    # Any remaining program-sheet components (e.g. hardware HV-armed warning LED + steering diodes, West of U5 at X=114)
     prog_rem = [
         ref for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0]))
         if m.sheetname == "program" and ref not in placements
     ]
+    prog_xs = (78.0, 86.0, 94.0, 102.0, 126.0, 134.0)
     for idx, ref in enumerate(prog_rem):
-        assign(ref, 82.0 + idx * 8.0, 104.0, 0.0)
+        assign(ref, prog_xs[idx], 104.0, 0.0)
 
     # 7. East sector: Die supply decoupling near J1 + Power stage
     decoup_y = 92.0
@@ -646,8 +686,8 @@ def place_components(
             assign(ref, 136.0, 97.0 + (decoup_y - 92.0), 0.0)
             decoup_y += 5.0
 
-    # Bench power terminal blocks on East edge
-    for ref in nl.find(part="Conn_01x02", footprint="TerminalBlock"):
+    # Bench power 0.1-inch THT headers on East edge
+    for ref in nl.find(part="Conn_01x02", footprint="PinHeader_1x02"):
         if nl.net_of(ref, "1") == "BENCH_VIN":
             assign(ref, 226.0, 72.0, 270.0)
         elif nl.net_of(ref, "1") == "VDIE_BENCH":
@@ -658,6 +698,8 @@ def place_components(
         assign(ref, 198.0, 75.0, 0.0)
     for ref in nl.find(part="L"):
         assign(ref, 186.0, 75.0, 0.0)
+    for ref in nl.find(part="AP2112K-3.3"):
+        assign(ref, 186.0, 90.0, 0.0)
     for ref in nl.find(part="LT3045xDD"):
         assign(ref, 172.0, 90.0, 0.0)
     for ref in nl.find(part="Q_PMOS_GSD"):
@@ -667,13 +709,14 @@ def place_components(
     for ref in bnc.two_pin_between(nl, "R", "VDIE_DIE", "DVDD"):
         assign(ref, 150.0, 100.0, 0.0)
 
-    # Remaining power-sheet components on a spacious grid (Y >= 70.0, avoiding U4 and U3 fanout zones)
+    # Remaining power-sheet components on a spacious grid (Y >= 70.0, avoiding U4, U3, and U7 fanout zones)
     pwr_slots = [
         (gx, gy)
         for gy in (70.0, 77.0, 84.0, 91.0, 98.0)
         for gx in (214.0, 206.0, 198.0, 190.0, 182.0, 174.0, 164.0, 156.0)
         if not (143.0 <= gx <= 157.0 and 85.0 <= gy <= 102.0)
         and not (165.0 <= gx <= 179.0 and 85.0 <= gy <= 95.0)
+        and not (182.0 <= gx <= 191.0 and 86.0 <= gy <= 94.0)
         and not (182.0 <= gx <= 202.0 and 71.0 <= gy <= 79.0)
         and not (158.0 <= gx <= 166.0 and 96.0 <= gy <= 103.0)
     ]
@@ -827,18 +870,10 @@ def route_guarded_bus(
     segments: list[Segment],
     vias: list[Via],
 ) -> None:
-    """Route the 9 guarded low-current lines + continuous 4-layer driven guard rings + J13 shield leads."""
+    """Route the 9 guarded low-current lines on buried In1.Cu inside per-channel 3-layer stitched coaxial boxes."""
     mezz_ref = nl.find(part=bnc.MEZZANINE_PART)[0]
     j1 = placed[mezz_ref]
     j1_pads = {p.num: p for p in j1.pads}
-
-    strap_refs = [
-        ref for ref, pc in placed.items() if "MKDS-1,5-9" in pc.meta.fp_id
-    ]
-    if len(strap_refs) != 1:
-        raise PcbError(f"expected 1 9-way shield strap block, found {strap_refs}")
-    j13 = placed[strap_refs[0]]
-    j13_by_net = {p.net: p for p in j13.pads if p.net}
 
     for k, gnet in enumerate(GUARDED_ORDER):
         shield_net = f"SHIELD_{gnet}"
@@ -851,15 +886,19 @@ def route_guarded_bus(
         triax = placed[triax_ref]
         p_sig = next(p for p in triax.pads if p.num == "1")
         tx = p_sig.wx
-        ty = p_sig.wy  # 16.0
+        ty = p_sig.wy  # 16.5
 
-        # 100% orthogonal river exit from J1 (zero diagonals!):
-        #   k = 8 (GUARD, rightmost) turns East at ry = 71.5; k = 0 (S1, leftmost) turns East at ry = 68.3 (0.40 mm Y-pitch!)
-        stem_x = round(120.8 + k * 1.70, 4)  # 120.80 .. 134.40
-        ry_k = round(68.3 + k * 0.40, 4)     # 68.30 .. 71.50
-        turn_y = round(37.2 + k * 3.3, 4)    # 37.2 (S1) .. 63.6 (GUARD): 3.3 mm vertical pitch!
+        # 2.20 mm X-pitch vertical stems and planar V-shaped Y-pitch horizontal turns
+        # (westbound k=0..2 turn at 35.6, 31.8, 28.0; eastbound k=3..8 turn at 29.9..48.9 -> zero crossings):
+        stem_x = round(121.2 + k * 2.20, 4)  # 121.20 .. 138.80
+        ry_k = round(68.2 + k * 0.42, 4)     # 68.20 .. 71.56 (F.Cu exit river just North of J1)
+        entry_vy = 66.6                      # Single dogboned F.Cu -> In1.Cu entry via (>=4.5 mm clear of J1 SMD pads)
+        cover_start_y = 65.25                # F.Cu & In2.Cu solid tunnel roofs start 1.35 mm North of entry via
+        cover_end_y = 19.35                  # F.Cu & In2.Cu solid tunnel roofs end 2.85 mm South of CBJ70 Pad 1
+        turn_y = (35.6, 31.8, 28.0, 29.9, 33.7, 37.5, 41.3, 45.1, 48.9)[k]
 
-        # 1. Guarded signal trace on F.Cu ONLY (zero vias, zero through-holes, minimal leakage/capacitance)
+        # 1. Short F.Cu stub from J1 SMD pad to single entry via at (stem_x, entry_vy), then 100% buried on In1.Cu
+        #    all the way into CBJ70 Pad 1's THT barrel (0 via at CBJ70).
         if gnet == "GUARD":
             east_x = 125.0
             segments.append(Segment(p_j1.wx, p_j1.wy, east_x, p_j1.wy, 0.14, "F.Cu", gnet))
@@ -868,80 +907,154 @@ def route_guarded_bus(
         else:
             segments.append(Segment(p_j1.wx, p_j1.wy, p_j1.wx, ry_k, 0.14, "F.Cu", gnet))
             segments.append(Segment(p_j1.wx, ry_k, stem_x, ry_k, 0.14, "F.Cu", gnet))
-        segments.append(Segment(stem_x, ry_k, stem_x, turn_y, 0.16, "F.Cu", gnet))
+        segments.append(Segment(stem_x, ry_k, stem_x, entry_vy, 0.14, "F.Cu", gnet))
+        vias.append(Via(stem_x, entry_vy, 0.50, 0.25, gnet))
+
+        segments.append(Segment(stem_x, entry_vy, stem_x, turn_y, 0.16, "In1.Cu", gnet))
         if abs(tx - stem_x) > 1e-4:
-            segments.append(Segment(stem_x, turn_y, tx, turn_y, 0.20, "F.Cu", gnet))
-        segments.append(Segment(tx, turn_y, tx, ty, 0.20, "F.Cu", gnet))
+            segments.append(Segment(stem_x, turn_y, tx, turn_y, 0.18, "In1.Cu", gnet))
+        segments.append(Segment(tx, turn_y, tx, ty, 0.18, "In1.Cu", gnet))
 
-        # 2. Continuous parallel-offset driven guard ring around this orthogonal river path AND all 4 SMT shell pads
-        #    (tx +/- 2.575, ty +/- 2.575) on ALL 4 copper layers!
-        d_stem = 0.56  # signal-to-guard-via = 0.56 - 0.08 - 0.25 = 0.23 mm > 0.20 mm!
-        d_turn = 1.15  # >= 1.05 mm clear of center signal trace and adjacent turns!
-        sw_x, sw_y = round(tx - 2.575, 4), round(ty + 2.575, 4)
-        nw_x, nw_y = round(tx - 2.575, 4), round(ty - 2.575, 4)
-        ne_x, ne_y = round(tx + 2.575, 4), round(ty - 2.575, 4)
-        se_x, se_y = round(tx + 2.575, 4), round(ty + 2.575, 4)
-        neck_y = round(ty + 5.2, 4)  # 21.2
-        vy_k = round(66.4 - (k % 2) * 1.0, 4)  # 66.4 / 65.4, strictly above ry_k <= 71.5!
+        # 2. Per-channel 3-layer rectangular coaxial tunnel on isolated SHIELD_<gnet>:
+        #    - In1.Cu left & right sidewalls flanking the buried In1.Cu center signal
+        #    - F.Cu solid top cover & In2.Cu solid bottom cover across the entire trunk
+        #    - Dual-wall stitching via fences along BOTH sidewalls (~2.2 mm spacing)
+        #    - Local bare-ENIG open-mask guard collars at (stem_x, entry_vy) and around CBJ70 Pad 1 -> Pad 2
+        d_stem = 0.62
+        d_turn = 0.85
+        p2_x, p2_y = tx, round(ty - 2.54, 4)  # (tx, 13.96)
+        gw_x, ge_x = round(tx - 2.35, 4), round(tx + 2.35, 4)
+        gn_y, gs_y = round(ty - 1.15, 4), round(ty + 1.15, 4)
+        neck_y = round(ty + 2.54, 4)  # 19.04
+        collar_s_y = 67.35
 
-        if tx >= stem_x:
-            left_rail = [
-                (stem_x - d_stem, vy_k),
-                (stem_x - d_stem, turn_y - d_turn),
-                (tx - d_turn, turn_y - d_turn),
-                (tx - d_turn, neck_y),
-                (sw_x, sw_y),
-                (nw_x, nw_y),
-                (ne_x, ne_y),
-                (se_x, se_y),
-                (tx + d_turn, neck_y),
-                (tx + d_turn, turn_y + d_turn),
-                (stem_x + d_stem, turn_y + d_turn),
-                (stem_x + d_stem, vy_k),
+        sw_x = round(stem_x - d_stem, 4)
+        se_x = round(stem_x + d_stem, 4)
+        nw_x = round(tx - d_turn, 4)
+        ne_x = round(tx + d_turn, 4)
+
+        if abs(tx - stem_x) <= 1e-4:
+            west_wall = [
+                (sw_x, entry_vy),
+                (sw_x, cover_start_y),
+                (sw_x, turn_y),
+                (nw_x, turn_y),
+                (nw_x, cover_end_y),
+            ]
+            east_wall = [
+                (se_x, entry_vy),
+                (se_x, cover_start_y),
+                (se_x, turn_y),
+                (ne_x, turn_y),
+                (ne_x, cover_end_y),
+            ]
+        elif tx > stem_x:
+            west_wall = [
+                (sw_x, entry_vy),
+                (sw_x, cover_start_y),
+                (sw_x, round(turn_y - d_turn, 4)),
+                (nw_x, round(turn_y - d_turn, 4)),
+                (nw_x, cover_end_y),
+            ]
+            east_wall = [
+                (se_x, entry_vy),
+                (se_x, cover_start_y),
+                (se_x, round(turn_y + d_turn, 4)),
+                (ne_x, round(turn_y + d_turn, 4)),
+                (ne_x, cover_end_y),
             ]
         else:
-            left_rail = [
-                (stem_x - d_stem, vy_k),
-                (stem_x - d_stem, turn_y + d_turn),
-                (tx - d_turn, turn_y + d_turn),
-                (tx - d_turn, neck_y),
-                (sw_x, sw_y),
-                (nw_x, nw_y),
-                (ne_x, ne_y),
-                (se_x, se_y),
-                (tx + d_turn, neck_y),
-                (tx + d_turn, turn_y - d_turn),
-                (stem_x + d_stem, turn_y - d_turn),
-                (stem_x + d_stem, vy_k),
+            west_wall = [
+                (sw_x, entry_vy),
+                (sw_x, cover_start_y),
+                (sw_x, round(turn_y + d_turn, 4)),
+                (nw_x, round(turn_y + d_turn, 4)),
+                (nw_x, cover_end_y),
+            ]
+            east_wall = [
+                (se_x, entry_vy),
+                (se_x, cover_start_y),
+                (se_x, round(turn_y - d_turn, 4)),
+                (ne_x, round(turn_y - d_turn, 4)),
+                (ne_x, cover_end_y),
             ]
 
-        for lyr in ALL_CU_LAYERS:
-            for i in range(len(left_rail) - 1):
-                ax, ay = left_rail[i]
-                bx, by = left_rail[i + 1]
-                w = 0.15 if (ay > 62.0 or by > 62.0) else 0.20
-                segments.append(Segment(ax, ay, bx, by, w, lyr, shield_net))
+        cbj_west = [(nw_x, cover_end_y), (nw_x, neck_y), (gw_x, gs_y), (gw_x, gn_y), (p2_x, p2_y)]
+        cbj_east = [(ne_x, cover_end_y), (ne_x, neck_y), (ge_x, gs_y), (ge_x, gn_y), (p2_x, p2_y)]
+
+        # Emit sidewalls + CBJ70 octagon on F.Cu, In1.Cu, In2.Cu
+        for lyr in ("F.Cu", "In1.Cu", "In2.Cu"):
+            for chain in (west_wall, east_wall, cbj_west, cbj_east):
+                for i in range(len(chain) - 1):
+                    ax, ay = chain[i]
+                    bx, by = chain[i + 1]
+                    w = 0.16 if (ay > 62.0 or by > 62.0) else 0.20
+                    segments.append(Segment(ax, ay, bx, by, w, lyr, shield_net))
+            # Extend both sidewall arms down to the southern collar vias at collar_s_y on F.Cu, In1.Cu, In2.Cu;
+            # close the horizontal bottom bar only on In1.Cu & In2.Cu (F.Cu stays open in the center for the J1 entry stub).
+            segments.append(Segment(sw_x, entry_vy, sw_x, collar_s_y, 0.16, lyr, shield_net))
+            segments.append(Segment(se_x, entry_vy, se_x, collar_s_y, 0.16, lyr, shield_net))
             if lyr != "F.Cu":
-                segments.append(Segment(stem_x - d_stem, vy_k, stem_x + d_stem, vy_k, 0.15, lyr, shield_net))
+                segments.append(Segment(sw_x, collar_s_y, se_x, collar_s_y, 0.16, lyr, shield_net))
+            if lyr == "In2.Cu":
+                segments.append(Segment(nw_x, neck_y, ne_x, neck_y, 0.20, lyr, shield_net))
 
-        # Both ends of the F.Cu guard loop terminate directly on staggered 4-layer stitching vias -> 0 dangling ends!
-        vias.append(Via(round(stem_x - d_stem, 4), vy_k, 0.50, 0.25, shield_net))
-        vias.append(Via(round(stem_x + d_stem, 4), vy_k, 0.50, 0.25, shield_net))
-        vias.append(Via(round(tx - d_turn, 4), 24.0, 0.60, 0.30, shield_net))
-        vias.append(Via(round(tx + d_turn, 4), 24.0, 0.60, 0.30, shield_net))
+        # Emit solid F.Cu top cover and In2.Cu bottom cover over the buried In1.Cu trunk, tied at exact vertices
+        for cover_lyr in ("F.Cu", "In2.Cu"):
+            segments.append(Segment(sw_x, cover_start_y, stem_x, cover_start_y, 0.20, cover_lyr, shield_net))
+            segments.append(Segment(stem_x, cover_start_y, se_x, cover_start_y, 0.20, cover_lyr, shield_net))
+            segments.append(Segment(stem_x, cover_start_y, stem_x, turn_y, 1.56, cover_lyr, shield_net))
+            if abs(tx - stem_x) > 1e-4:
+                segments.append(Segment(stem_x, turn_y, tx, turn_y, 1.96, cover_lyr, shield_net))
+            segments.append(Segment(tx, turn_y, tx, cover_end_y, 1.96, cover_lyr, shield_net))
+            segments.append(Segment(nw_x, cover_end_y, tx, cover_end_y, 0.20, cover_lyr, shield_net))
+            segments.append(Segment(tx, cover_end_y, ne_x, cover_end_y, 0.20, cover_lyr, shield_net))
 
-        # 3. Non-crossing two-layer bus for SHIELD_<gnet> from NW shell pad (nw_x, nw_y) via (nw_x, 11.5) to J13:
-        p_j13 = j13_by_net[shield_net]
-        top_via_y = 11.5
-        bus_y = round(8.2 - k * 0.65, 4)  # 8.20 down to 3.00
-        drop_x = round(87.0 - k * 1.00, 4)  # 87.0 down to 79.0 (West of J13 at X=94.0)
-        segments.append(Segment(nw_x, nw_y, nw_x, top_via_y, 0.25, "F.Cu", shield_net))
-        vias.append(Via(nw_x, top_via_y, 0.60, 0.30, shield_net))
-        segments.append(Segment(nw_x, top_via_y, nw_x, bus_y, 0.20, "B.Cu", shield_net))
-        segments.append(Segment(nw_x, bus_y, drop_x, bus_y, 0.20, "B.Cu", shield_net))
-        segments.append(Segment(drop_x, bus_y, drop_x, p_j13.wy, 0.20, "B.Cu", shield_net))
-        vias.append(Via(drop_x, round(p_j13.wy, 4), 0.60, 0.30, shield_net))
-        segments.append(Segment(drop_x, p_j13.wy, p_j13.wx, p_j13.wy, 0.22, "F.Cu", shield_net))
+        # Emit local B.Cu guard collars ONLY at the J1 entry via barrel and around CBJ70 Pad 1 (B.Cu trunk stays empty!)
+        segments.append(Segment(sw_x, cover_start_y, sw_x, entry_vy, 0.16, "B.Cu", shield_net))
+        segments.append(Segment(sw_x, entry_vy, sw_x, collar_s_y, 0.16, "B.Cu", shield_net))
+        segments.append(Segment(sw_x, collar_s_y, se_x, collar_s_y, 0.16, "B.Cu", shield_net))
+        segments.append(Segment(se_x, collar_s_y, se_x, entry_vy, 0.16, "B.Cu", shield_net))
+        segments.append(Segment(se_x, entry_vy, se_x, cover_start_y, 0.16, "B.Cu", shield_net))
+        for chain in (cbj_west, cbj_east):
+            for i in range(len(chain) - 1):
+                ax, ay = chain[i]
+                bx, by = chain[i + 1]
+                segments.append(Segment(ax, ay, bx, by, 0.20, "B.Cu", shield_net))
+        segments.append(Segment(nw_x, neck_y, ne_x, neck_y, 0.20, "B.Cu", shield_net))
+
+        # Dual-wall SHIELD_<gnet> stitching via fence along BOTH west_wall and east_wall from cover_start_y Northward
+        # (skipping chain[0] at y = entry_vy so shield vias keep >= 0.48 mm clearance from the (stem_x, entry_vy) signal via!)
+        channel_vias: list[tuple[float, float]] = []
+
+        def add_stitch_via(vx: float, vy: float) -> None:
+            vx_r, vy_r = round(vx, 3), round(vy, 3)
+            if all(math.hypot(vx_r - ox, vy_r - oy) >= 0.65 for ox, oy in channel_vias):
+                channel_vias.append((vx_r, vy_r))
+                vias.append(Via(vx_r, vy_r, 0.48, 0.25, shield_net))
+
+        add_stitch_via(sw_x, collar_s_y)
+        add_stitch_via(se_x, collar_s_y)
+        for chain in (west_wall[1:], east_wall[1:]):
+            for i in range(len(chain) - 1):
+                ax, ay = chain[i]
+                bx, by = chain[i + 1]
+                seg_len = math.hypot(bx - ax, by - ay)
+                steps = max(1, int(round(seg_len / 2.2)))
+                for s_i in range(steps + 1):
+                    t = s_i / steps
+                    add_stitch_via(ax + (bx - ax) * t, ay + (by - ay) * t)
+
+        # 3. Tie CBJ70's 4 outer shield legs (Pad 3 = GND at tx +/- 3.81, ty +/- 3.81) cleanly North to In1.Cu GND plane
+        #    outside GUARD_KEEPOUT_POLY (y = 9.60 mm), staying completely outside the inner R=2.35 mm SHIELD_<gnet> ring!
+        for sx_off in (-3.81, 3.81):
+            gx = round(tx + sx_off, 4)
+            gy_s = round(ty + 3.81, 4)
+            gy_n = round(ty - 3.81, 4)
+            gy_via = 9.60
+            segments.append(Segment(gx, gy_s, gx, gy_n, 0.35, "F.Cu", "GND"))
+            segments.append(Segment(gx, gy_n, gx, gy_via, 0.35, "F.Cu", "GND"))
+            vias.append(Via(gx, gy_via, 0.60, 0.30, "GND"))
 
 
 def fanout_mezzanine_and_gnd(
@@ -964,6 +1077,8 @@ def fanout_mezzanine_and_gnd(
     north_pins = list(range(70, 43, -1))
     for idx, pin in enumerate(north_pins):
         pad = j1_pads[pin]
+        if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
+            continue
         yi = round(71.5 - 0.40 * idx, 4)  # 71.50 .. 61.10
         vx = round(66.0 + 1.50 * idx, 4)  # 66.00 .. 105.00 (< px and strictly West of GUARD_KEEPOUT_POLY!)
         vy = 59.5
@@ -983,6 +1098,8 @@ def fanout_mezzanine_and_gnd(
     # Pins 1..10 -> river West to vx = 83.0 + 1.50 * i (83.0 .. 96.5) at vy = 81.5
     for idx, pin in enumerate(range(1, 11)):
         pad = j1_pads[pin]
+        if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
+            continue
         yi = round(76.5 + 0.40 * idx, 4)  # 76.50 .. 80.10
         vx = round(83.0 + 1.50 * idx, 4)  # 83.00 .. 96.50
         vy = 81.5
@@ -999,12 +1116,11 @@ def fanout_mezzanine_and_gnd(
     segments.append(Segment(p_vpp_r.wx, 81.2, p_vpp_r.wx, p_vpp_r.wy, 0.35, "F.Cu", "VPP"))
     anchors[(mezz_ref, "11")] = (p_vpp_r.wx, p_vpp_r.wy)
 
-    # Pins 21..34 (from pin 34 inward to pin 21: m = 0..13) -> river East to vx = 148.5 - 1.50 * m (148.5 .. 129.0) at vy = 83.0
-    # Wait: decouplers at X=138, Y=74..92! Let us keep East fanout vias in X = 128.0 .. 134.5 or Y = 92.0?
-    # Even simpler: decouplers C6..C8/R39 can sit at X = 152.0, or East fanout vias at vx = 148.0 - 1.50 * m at vy = 83.0
-    # if decouplers sit at X = 154.0! Let's put vx in 128.0 .. 147.5 at vy = 83.0 and decouplers at Y = 66.0!
+    # Pins 21..34 (from pin 34 inward to pin 21: m = 0..13) -> river East to vx = 147.5 - 1.50 * m (147.5 .. 128.0) at vy = 83.0
     for m, pin in enumerate(range(34, 20, -1)):
         pad = j1_pads[pin]
+        if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
+            continue
         ym = round(76.5 + 0.40 * m, 4)  # 76.50 .. 81.70
         vx = round(147.5 - 1.50 * m, 4)  # 147.50 .. 128.00
         vy = 83.0
@@ -1024,6 +1140,8 @@ def fanout_mezzanine_and_gnd(
     # Pins 12..16 (left 5 of middle 8) -> river West to vx = 107.0 + 1.50 * k (107.0 .. 113.0) at vy = 88.5
     for k, pin in enumerate(range(12, 17)):
         pad = j1_pads[pin]
+        if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
+            continue
         yk = round(83.6 + 0.45 * k, 4)  # 83.60 .. 85.40
         vx = round(107.0 + 1.50 * k, 4)  # 107.0 .. 113.0 (< px!)
         vy = 88.5
@@ -1036,6 +1154,8 @@ def fanout_mezzanine_and_gnd(
     # Pins 19, 18, 17 (right 3 of middle 8) -> river East to vx = 119.5 - 1.50 * m (119.5, 118.0, 116.5) at vy = 88.5
     for m, pin in enumerate((19, 18, 17)):
         pad = j1_pads[pin]
+        if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
+            continue
         ym = round(83.6 + 0.45 * m, 4)  # 83.60 .. 84.50
         vx = round(119.5 - 1.50 * m, 4)  # 119.5, 118.0, 116.5 (> px!)
         vy = 88.5
@@ -1067,6 +1187,86 @@ def fanout_mezzanine_and_gnd(
             segments.append(Segment(tip_x, pad.wy, vx, vy, 0.15, "F.Cu", pad.net))
             vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
             anchors[(ref, pad.num)] = (vx, vy)
+    # C3. Disjoint 4-sided planar river fan-out for 0.50 mm pitch LQFP-64 (STM32G431RBT6):
+    #     West/East rivers stay strictly in |dx| in [5.675..10.0], |dy| <= 8.0;
+    #     North/South rivers stay in |dx| <= 3.75 out to |dy| >= 9.20, then splay to |dx| <= 8.0 at |dy| = 12.5!
+    for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
+        if pc.meta.fp_id != "Package_QFP:LQFP-64_10x10mm_P0.5mm":
+            continue
+        for pad in pc.pads:
+            if not pad.num or not pad.net or pad.net == "GND" or pad.net.startswith("unconnected-("):
+                continue
+            dx_p = round(pad.wx - pc.x, 3)
+            dy_p = round(pad.wy - pc.y, 3)
+            if abs(dx_p) > abs(dy_p):
+                sx = -1.0 if dx_p < 0 else 1.0
+                sy = -1.0 if dy_p < 0 else 1.0
+                # k = 0 (outermost |dy|=3.75) .. 7 (innermost |dy|=0.25)
+                k = int(round((3.75 - abs(dy_p)) / 0.5))
+                turn_x = round(pc.x + sx * (6.80 + 0.38 * k), 4)
+                vy = round(pc.y + sy * (8.0 - 1.0 * k), 4)
+                vx = round(pc.x + sx * 10.0, 4)
+                segments.append(Segment(pad.wx, pad.wy, turn_x, pad.wy, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(turn_x, pad.wy, turn_x, vy, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(turn_x, vy, vx, vy, 0.15, "F.Cu", pad.net))
+                vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
+                anchors[(ref, pad.num)] = (vx, vy)
+            else:
+                sy = -1.0 if dy_p < 0 else 1.0
+                sx = -1.0 if dx_p < 0 else 1.0
+                k = int(round((3.75 - abs(dx_p)) / 0.5))
+                turn_y = round(pc.y + sy * (9.20 + 0.38 * k), 4)
+                vx = round(pc.x + sx * (8.0 - 1.0 * k), 4)
+                vy = round(pc.y + sy * 12.5, 4)
+                segments.append(Segment(pad.wx, pad.wy, pad.wx, turn_y, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(pad.wx, turn_y, vx, turn_y, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(vx, turn_y, vx, vy, 0.15, "F.Cu", pad.net))
+                vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
+                anchors[(ref, pad.num)] = (vx, vy)
+
+    # C4. Planar zero-via D+/D- crossover & 0.50 mm grid escape for 16-pin USB-C receptacle (J18 at (6.5, 62.0, 270)):
+    for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
+        if pc.meta.fp_id != "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12":
+            continue
+        p_map = {p.num: p for p in pc.pads if p.num and not p.is_tht}
+        # USB_DM (B7 at y-0.75, A7 at y+0.25): tie on West side (x = pc.x + 2.85 = 9.35) clear of A6, exit East from B7
+        pb7, pa7 = p_map["B7"], p_map["A7"]
+        west_x = round(pc.x + 2.85, 4)
+        segments.append(Segment(pa7.wx, pa7.wy, west_x, pa7.wy, 0.15, "F.Cu", "USB_DM"))
+        segments.append(Segment(west_x, pa7.wy, west_x, pb7.wy, 0.15, "F.Cu", "USB_DM"))
+        segments.append(Segment(west_x, pb7.wy, pb7.wx, pb7.wy, 0.15, "F.Cu", "USB_DM"))
+        dm_vx, dm_vy = round(pc.x + 6.0, 4), round(pc.y - 0.5, 4)
+        segments.append(Segment(pb7.wx, pb7.wy, dm_vx, pb7.wy, 0.15, "F.Cu", "USB_DM"))
+        segments.append(Segment(dm_vx, pb7.wy, dm_vx, dm_vy, 0.15, "F.Cu", "USB_DM"))
+        vias.append(Via(dm_vx, dm_vy, 0.60, 0.30, "USB_DM"))
+        anchors[(ref, "A7")] = anchors[(ref, "B7")] = (dm_vx, dm_vy)
+
+        # USB_DP (A6 at y-0.25, B6 at y+0.75): tie on East side (x = pc.x + 5.50 = 12.00), exit East from B6
+        pa6, pb6 = p_map["A6"], p_map["B6"]
+        east_x = round(pc.x + 5.50, 4)
+        dp_vx, dp_vy = round(pc.x + 6.0, 4), round(pc.y + 0.5, 4)
+        segments.append(Segment(pa6.wx, pa6.wy, east_x, pa6.wy, 0.15, "F.Cu", "USB_DP"))
+        segments.append(Segment(east_x, pa6.wy, east_x, pb6.wy, 0.15, "F.Cu", "USB_DP"))
+        segments.append(Segment(pb6.wx, pb6.wy, dp_vx, pb6.wy, 0.15, "F.Cu", "USB_DP"))
+        segments.append(Segment(dp_vx, pb6.wy, dp_vx, dp_vy, 0.15, "F.Cu", "USB_DP"))
+        vias.append(Via(dp_vx, dp_vy, 0.60, 0.30, "USB_DP"))
+        anchors[(ref, "A6")] = anchors[(ref, "B6")] = (dp_vx, dp_vy)
+
+        # VUSB_RAW pairs (A4/B9 North, A9/B4 South) & CC1 (A5) / CC2 (B5)
+        for pnums, net_u, vx_off, vy_off in (
+            (("A4", "B9"), "VUSB_RAW", 6.0, -3.0),
+            (("A9", "B4"), "VUSB_RAW", 6.0, 3.0),
+            (("A5",), "USB_CC1", 7.0, -1.5),
+            (("B5",), "USB_CC2", 7.0, 1.5),
+        ):
+            p0 = p_map[pnums[0]]
+            uvx, uvy = round(pc.x + vx_off, 4), round(pc.y + vy_off, 4)
+            segments.append(Segment(p0.wx, p0.wy, uvx, p0.wy, 0.15, "F.Cu", net_u))
+            segments.append(Segment(uvx, p0.wy, uvx, uvy, 0.15, "F.Cu", net_u))
+            vias.append(Via(uvx, uvy, 0.60, 0.30, net_u))
+            for pn in pnums:
+                anchors[(ref, pn)] = (uvx, uvy)
+
     # C. Explicit grounded screen trace between J1's North/East guarded sector and South HV program paths!
     segments.append(Segment(106.0, 74.0, 119.0, 74.0, 0.30, "F.Cu", "GND"))
     vias.append(Via(106.0, 74.0, 0.60, 0.30, "GND"))
@@ -1190,11 +1390,20 @@ def fanout_mezzanine_and_gnd(
             abs(pc.x - p.wx) < (p.w / 2 + 0.55) and abs(pc.y - p.wy) < (p.h / 2 + 0.55)
             for p in pc.pads
         )
-        if smd_gnds and len(pc.pads) >= 6 and not center_blocked:
+        if (
+            smd_gnds
+            and len(pc.pads) >= 6
+            and not center_blocked
+            and not pc.meta.fp_id.startswith("Connector_USB:")
+        ):
             vias.append(Via(pc.x, pc.y, 0.60, 0.30, "GND"))
             for pad in smd_gnds:
-                segments.append(Segment(pad.wx, pad.wy, pc.x, pad.wy, 0.16, "F.Cu", "GND"))
-                segments.append(Segment(pc.x, pad.wy, pc.x, pc.y, 0.20, "F.Cu", "GND"))
+                if abs(pad.wy - pc.y) > abs(pad.wx - pc.x):
+                    segments.append(Segment(pad.wx, pad.wy, pad.wx, pc.y, 0.16, "F.Cu", "GND"))
+                    segments.append(Segment(pad.wx, pc.y, pc.x, pc.y, 0.20, "F.Cu", "GND"))
+                else:
+                    segments.append(Segment(pad.wx, pad.wy, pc.x, pad.wy, 0.16, "F.Cu", "GND"))
+                    segments.append(Segment(pc.x, pad.wy, pc.x, pc.y, 0.20, "F.Cu", "GND"))
             continue
 
         for pad in pc.pads:
@@ -1330,7 +1539,7 @@ class GridRouter:
                     self.hv_via_halo[base + gy] = -1
 
         # 2. Guarded low-current corridor + 1.5 mm margin blocked on ALL layers!
-        for gx in range(int(103.0 / GRID), int(223.0 / GRID) + 1):
+        for gx in range(int(80.0 / GRID), int(225.0 / GRID) + 1):
             wx = gx * GRID
             base = gx * GH
             for gy in range(int(11.0 / GRID), int(78.0 / GRID) + 1):
@@ -1368,8 +1577,17 @@ class GridRouter:
         self._mark_box(self.halo[0], 108.0, 71.0, 124.5, 77.0, -1)
         self._mark_box(self.hv_halo[0], 108.0, 71.0, 124.5, 77.0, -1)
 
-        # 4. Register all placed pads
+        # 4. Register all placed pads (plus any non-plated positioning drill holes such as USB-C pegs)
         for pc in self.placed.values():
+            for pdef in pc.template.pads:
+                if not pdef.has_cu and pdef.drill > 0:
+                    hx, hy = local_to_world(pc.x, pc.y, pc.rot, pdef.lx, pdef.ly)
+                    hr = pdef.drill / 2.0
+                    for l in range(3):
+                        self._mark_seg(self.halo[l], hx, hy, hx, hy, hr + 0.38, -1)
+                        self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, hr + 0.68, -1)
+                    self._mark_seg(self.via_halo, hx, hy, hx, hy, hr + 0.56, -1)
+                    self._mark_seg(self.hv_via_halo, hx, hy, hx, hy, hr + 0.86, -1)
             for p in pc.pads:
                 nid = self._nid(p.net)
                 is_hv = p.net in HV_ALL_NETS
@@ -1867,8 +2085,12 @@ def build_in1_gnd_zone(
     for _fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
         carve_seg(fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.35)
 
-    # Carve clearance around every non-GND through-hole pad, non-GND via, and In1.Cu segment (shield rings!)
+    # Carve clearance around every non-plated positioning hole, non-GND through-hole pad, non-GND via, and In1.Cu segment
     for pc in placed.values():
+        for pdef in pc.template.pads:
+            if not pdef.has_cu and pdef.drill > 0:
+                hx, hy = local_to_world(pc.x, pc.y, pc.rot, pdef.lx, pdef.ly)
+                carve_seg(hx, hy, hx, hy, pdef.drill / 2.0 + 0.35)
         for p in pc.pads:
             if not p.is_tht or p.net == "GND":
                 continue
@@ -1921,6 +2143,10 @@ def build_in1_gnd_zone(
     for pc in placed.values():
         for p in pc.pads:
             if p.is_tht and p.net == "GND":
+                if pc.meta.fp_id == bnc.TRIAX_FOOTPRINT:
+                    # CBJ70 outer-shell legs sit inside GUARD_KEEPOUT_POLY (no In1.Cu pour under guarded jacks)
+                    # and tie via explicit F.Cu straps to the Y = 9.60 mm GND vias verified immediately below.
+                    continue
                 ix, iy = int(p.wx / step), int(p.wy / step)
                 if not (0 <= ix < nx and 0 <= iy < ny and free[ix][iy]):
                     raise PcbError(f"GND THT pad {pc.meta.ref}:{p.num} at ({p.wx},{p.wy}) disconnected from In1.Cu")
@@ -2052,9 +2278,9 @@ def build_in1_gnd_zone(
     rule_pts = f"(xy {fmt(rx0)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry1)}) (xy {fmt(rx0)} {fmt(ry1)})"
     gnd_zone_outline = (
         f"(xy 2 2) (xy {fmt(BOARD_W - 2)} 2) (xy {fmt(BOARD_W - 2)} 10.4) "
-        f"(xy 106.0 10.4) (xy 106.0 40.0) (xy 119.1 40.0) (xy 119.1 67.2) "
-        f"(xy 119.5 72.0) (xy 123.1 72.0) (xy 123.1 76.5) (xy 126.4 76.5) "
-        f"(xy 136.9 69.3) (xy 219.5 66.5) (xy 219.5 10.6) (xy {fmt(BOARD_W - 2)} 10.6) "
+        f"(xy 82.5 10.4) (xy 82.5 40.0) (xy 119.1 40.0) (xy 119.1 67.2) "
+        f"(xy 119.5 73.6) (xy 122.2 73.6) (xy 122.2 76.5) (xy 126.4 76.5) "
+        f"(xy 142.5 73.6) (xy 142.5 65.5) (xy 222.3 65.5) (xy 222.3 10.6) (xy {fmt(BOARD_W - 2)} 10.6) "
         f"(xy {fmt(BOARD_W - 2)} {fmt(BOARD_H - 2)}) (xy 2 {fmt(BOARD_H - 2)})"
     )
 
@@ -2255,6 +2481,7 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
         if m.fp_id in (
             "Resistor_SMD:R_0603_1608Metric",
             "Diode_SMD:D_SOD-323",
+            "LED_SMD:LED_0603_1608Metric",
             "Capacitor_SMD:C_0603_1608Metric",
             "MountingHole:MountingHole_3.2mm_M3",
             "Fiducial:Fiducial_1mm_Mask3mm",
@@ -2394,15 +2621,20 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
         out.append(pblk)
     out.append(raw[pos:])
     raw = "".join(out)
-    if m.ref in {"JP1", "JP2", "JP3", "JP4", "JP5", "JP6", "JP7", "JP8", "JP9"}:
+    if m.part == "Jumper_2_Open" and ("Bench-drive" in m.function or "USB VBUS" in m.function):
         raw = raw.replace(
             "PinHeader_1x02_P2.54mm_Vertical.wrl",
             "PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl",
         )
-    elif m.ref in {"JP11", "JP12"}:
+    elif m.part == "Jumper_3_Open":
         raw = raw.replace(
             "PinHeader_1x03_P2.54mm_Vertical.wrl",
             "PinHeader_1x03_P2.54mm_Vertical_Shunted_12.wrl",
+        )
+    elif m.fp_id == "LED_SMD:LED_0603_1608Metric" and m.value == "RED":
+        raw = raw.replace(
+            "LED_0603_1608Metric.wrl",
+            "LED_0603_1608Metric_Red.wrl",
         )
     if m.is_dnp:
         raw = re.sub(r'(\(model\s+"[^"]+")', r"\1\n\t\t(hide yes)", raw)
@@ -2444,24 +2676,21 @@ def render_pcb(
         for ref in sorted(placed, key=ref_sort_key)
     )
 
-    # Per-guard-ring F.Mask and B.Mask solder-mask openings (exposing every SHIELD_* guard ring & guarded trace
-    # south of the Triax silkscreen circle Y >= 22.8 mm, without bridging two distinct copper nets in one mask shape!)
+    # Local F.Mask and B.Mask solder-mask openings ONLY over the bare-ENIG driven-guard entry collars
+    # (Y = 65.2 .. 67.5 near J1 entry vias and Y = 13.8 .. 19.4 around CBJ70 Pad 1/Pad 2), leaving the
+    # buried 3-layer coaxial tunnels sealed beneath solder mask along their entire trunk!
     mask_graphics = []
     for idx, seg in enumerate(segments):
         if seg.net in SHIELD_NETS and seg.layer in ("F.Cu", "B.Cu"):
-            if min(seg.x1, seg.x2) >= 107.0 and min(seg.y1, seg.y2) >= 13.0 and max(seg.y1, seg.y2) <= 67.5:
+            ylo, yhi = min(seg.y1, seg.y2), max(seg.y1, seg.y2)
+            in_cbj_collar = ylo >= 13.5 and yhi <= 19.5
+            in_j1_collar = ylo >= 65.1 and yhi <= 67.6
+            if min(seg.x1, seg.x2) >= 84.0 and (in_cbj_collar or in_j1_collar):
                 mlyr = "F.Mask" if seg.layer == "F.Cu" else "B.Mask"
                 muid = uid(f"gr:mask:{idx}:{mlyr}")
                 mask_graphics.append(
                     f"\t(gr_line (start {fmt(seg.x1)} {fmt(seg.y1)}) (end {fmt(seg.x2)} {fmt(seg.y2)}) "
                     f'(stroke (width {fmt(seg.width + 0.14)}) (type solid)) (layer "{mlyr}") (uuid "{muid}"))'
-                )
-        elif seg.net in GUARDED_SET and seg.layer == "F.Cu":
-            if min(seg.x1, seg.x2) >= 107.0 and min(seg.y1, seg.y2) >= 16.0 and max(seg.y1, seg.y2) <= 67.5:
-                muid = uid(f"gr:mask:sig:{idx}")
-                mask_graphics.append(
-                    f"\t(gr_line (start {fmt(seg.x1)} {fmt(seg.y1)}) (end {fmt(seg.x2)} {fmt(seg.y2)}) "
-                    f'(stroke (width {fmt(seg.width + 0.14)}) (type solid)) (layer "F.Mask") (uuid "{muid}"))'
                 )
 
     foot_silk_guides = [
@@ -2478,10 +2707,10 @@ def render_pcb(
         f'\t(gr_text "GF180MCU Run 3 COB Test Board — 4-Layer Guarded fA/HV Fixture" '
         f'(at 120 177.2 0) (layer "F.SilkS") (uuid "{uid("gr:title")}") '
         f'(effects (font (size 1.4 1.4) (thickness 0.2))))',
-        f'\t(gr_text "J20-J28: GUARDED-SHELL PTFE SMA (SHELL = DRIVEN GUARD, NOT GND — USE INSIDE FARADAY BOX)" '
-        f'(at 162.5 5.5 0) (layer "F.SilkS") (uuid "{uid("gr:silk:guard_sma")}") '
+        f'\t(gr_text "J20-J28: CBJ70 3-LUG PTFE TRIAX (CENTER=BURIED IN1 SIG, INNER=3-LAYER COAX GUARD, OUTER=GND)" '
+        f'(at 153 5.5 0) (layer "F.SilkS") (uuid "{uid("gr:silk:guard_sma")}") '
         f'(effects (font (size 1.0 1.0) (thickness 0.15))))',
-        f'\t(gr_text "GUARDED LOW-CURRENT BUS (NO SOLDER MASK / NO PLANES)" '
+        f'\t(gr_text "3-LAYER BURIED COAXIAL GUARDED LOW-CURRENT BUS (NO GND/PWR PLANES)" '
         f'(at 162.5 8.2 0) (layer "F.Fab") (uuid "{uid("gr:note:guard")}") '
         f'(effects (font (size 1.0 1.0) (thickness 0.15))))',
         f'\t(gr_text "HV PROGRAM PATHS (20V PROVISIONAL MAX — OPPOSITE EDGE)" '
@@ -2701,6 +2930,8 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
         v
         for v in vias
         if v.net == "GND"
+        or v.net in SHIELD_NETS
+        or v.net in GUARDED_SET
         or any(
             seg_dist_sq(seg.x1, seg.y1, seg.x2, seg.y2, v.x, v.y) < 1e-4
             for seg in non_fcu_by_net.get(v.net, ())
@@ -2718,13 +2949,18 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
 
 JLCPCB_ROTATION_CORRECTIONS = (
     ("SOT-23-6*", 270.0),
+    ("SOT-23-5*", 270.0),
     ("SOT-23*", 180.0),
     ("D_SOD-*", 180.0),
     ("D_SMA*", 180.0),
+    ("LED_0603*", 180.0),
     ("SOIC-*", 270.0),
     ("TSSOP-*", 270.0),
     ("DFN-*", 270.0),
     ("QFN-*", 270.0),
+    ("LQFP-*", 270.0),
+    ("USB_C_Receptacle_HRO_TYPE-C-31-M-12*", 0.0),
+    ("Crystal_SMD_3225*", 0.0),
 )
 
 
@@ -2748,7 +2984,7 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
         m = pc.meta
         if m.is_dnp or m.excl_bom or not m.lcsc:
             continue
-        if any(p.is_tht for p in pc.pads) or not pc.pads:
+        if all(p.is_tht for p in pc.pads) or not pc.pads:
             continue
         smt_items.append(pc)
 

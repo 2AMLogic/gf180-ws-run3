@@ -76,6 +76,12 @@ MALFORMED = [
     ("PUMP ON", 3),
     ("PUMP MEASURE X", 2),
     ("PUMP MEASURE SHORT", 2),
+    ("QUIET", 2),
+    ("QUIET 10 20", 2),
+    ("QUIET abc", 3),
+    ("QUIET -5", 3),
+    ("QUIET 0", 4),
+    ("QUIET 60001", 4),
 ]
 
 MESSAGES = {
@@ -148,6 +154,8 @@ def test_every_well_formed_command_answers_ok(link):
         "PUMP MEASURE",
         "PUMP?",
         "PUMP SHORT",
+        "QUIET 1",
+        "QUIET 60000",
         "RST",
         "SAFE",
         "PWR DOWN",

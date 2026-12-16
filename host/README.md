@@ -1,8 +1,9 @@
 # wsboard: host library and command line for the test board
 
-`wsboard` drives the test board's controller ([protocol](../docs/board/protocol.md)) from
-Python or the command line over one USB cable: power, clock, reset, a raw frame to any block
-through its select line, the readouts, the monitors and the program-path enables.
+`wsboard` drives the test board's on-board low-noise `STM32G431RBT6` controller
+([protocol](../docs/board/protocol.md)) from Python or the command line over one USB-C cable
+(`J18`): power, clock, reset, dark/zero-clock `QUIET <ms>` integration windows, a raw frame to
+any block through its select line, the readouts, the monitors and the program-path enables.
 
 ## Install
 
@@ -26,9 +27,10 @@ wsboard -c "power up" -c "xfer AF 8001"
 ```
 
 Commands: `identify`, `status`, `safe`, `power up|down`, `reset`, `clock on|off|freq KHZ`,
-`ready`, `ro [GATE_MS]`, `monitors`, `supplies`, `temp`, `hv arm|disarm [VPP|VPROG]`,
-`pump measure|short`, `xfer SEL HEX`, `reg-write SEL NAME|ADDR VALUE`,
-`reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`, `sweep-list`. `--port` names the controller's
+`ready`, `ro [GATE_MS]`, `monitors`, `supplies`, `temp`, `lid`, `led [on|off]`, `quiet MS`,
+`hv arm|disarm [VPP|VPROG]`, `pump measure|short`, `xfer SEL HEX`,
+`reg-write SEL NAME|ADDR VALUE`, `reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`,
+`sweep-list`. `--port` names the controller's
 USB serial port for a real board; `--scpi-supply HOST[:PORT]` and `--tsp-smu HOST[:PORT]`
 connect `cold-check`, `qualify-fixture`, and `sweep-list` to a live Keysight `E36312A` and Keithley
 `2602B`/`2636B` (or SCPI SourceMeter) over raw TCP socket `:5025`.
@@ -44,6 +46,17 @@ wsboard qualify-fixture --smu-mode 2636b --format markdown
 wsboard qualify-fixture --smu-mode 2602b --format json
 ```
 
+For live qualification, first disconnect the coupon from J1, the SWD probe and all
+instruments. With the coupon unpowered, use the SMU to apply 20 mV between J2
+pin 1 (DVDD, positive) and pin 3 (GND), with 1 mA compliance. Leave the other
+pins floating. Let the rail capacitors charge until the current settles, then
+record the measured voltage divided by the current (about 6.06 µA for 3.3 kΩ).
+Turn the output off before mating the coupon. Pass that coupon's measured
+resistance to `qualify-fixture --r9-cold-ohms OHMS` along with the live board and
+instrument addresses. The scorecard screens the cold value to ±6%. After
+power-up, the INA228 reads the combined R9, MCU and other rail loads. The
+power-up sequencer trips at 20 mA independently of the R9 result.
+
 - **`wsboard.safety` (`ColdCobSafetySequencer`, `SafetyInstrumentHooks`, `ScpiTspBenchAdapter`)**
   probes `DVDD`, `VDD`, `VPP`, `VDDH_I`–`VDDH_III`, `VPROG`, and `PUMP_OUT` at `≤ 20 mV` with
   `≤ 1.0 mA` hard compliance (`R_shunt ≥ 500 Ω`, `|I| < 0.9 mA`) before ramping `DVDD` and
@@ -53,8 +66,8 @@ wsboard qualify-fixture --smu-mode 2602b --format json
 - **`wsboard.qualification` (`qualify_fixture`)** verifies `R1 = 100 GΩ` (`10.0 pA @ 1.0 V` and
   `100 fA @ 10 mV`), the `R2 + R3 + R4` (`22 Ω + 1.000 kΩ + 22 Ω`) 4-wire Kelvin bridge,
   `R5 = 1 GΩ`, the `< 20 fA` open-circuit guarded floor on `S4`, `K1`/`K2`/`K3` relays (`R6 =
-  100 kΩ`, `R7 = 220 Ω`, `R8 = 100 kΩ`), `R9 = 3.3 kΩ` (`1.000 mA` `INA228` signature), and
-  `R10`/`R11`/`R12` digital loopbacks (`CLK→RO_OUT`, `SPI_MOSI→SPI_MISO`, `CS_N_AF→READY`), plus
+  100 kΩ`, `R7 = 220 Ω`, `R8 = 100 kΩ`), `R9 = 3.3 kΩ` (unpowered DVDD signature), and
+  the STM32 clock divider and relay `READY` handshake, plus
   `cal_cob` v2's `F4` `10.0 pF` witness, switched `ADDR` `510/511/1/2/3/452/454/256` `10 TΩ`
   reed-relay standards (`0.000 Ω` Star Short, `10 pF`/`100 pF` `C0G`, `BSS138` NMOS), and 4-CS
   SPI + FIPS 180-4 `SHA-256` KAT.
@@ -73,14 +86,16 @@ wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 368 --channel F1 --ga
 ```
 
 - **Break-before-make & quiet-substrate interlocks:** Parks all SMUs at `0 V` / `OUTPUT_OFF`
-  before changing `CS_N_SEL` `ADDR[9:0]`, verifies `SPI_MISO` readback and `READY=1`, clears
+  before changing `CS_N_SEL` `ADDR[9:0]`, verifies `SPI_MISO` readback, waits up to 100 ms
+  for `READY=1` before enabling a source, clears
   `RO_EN=0`, and freezes `CLK` at `0 Hz` (`quiet_digital=True` default) during every analog sweep.
 - **Per-domain oxide & ESD clamp protection (`"03v3"` vs. `"06v0"`):** Enforces `|V| ≤ 3.60 V` on
   `"03v3"` (`|V| ≤ 6.00 V` on `"06v0"` where `DVDD` allows) and `V ≤ DVDD + 0.30 V` across all
   channels so `gf180mcu_fd_io__asig_5p0` upper `D3` clamps and `sw_tg.Xp` body diodes never
-  forward-bias into the source-only `LT3045` LDO (`U2`).
+  forward-bias into the source-only `LT3045` LDO (`U3`).
 - **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
-  (`SLOT_ID = 0xA0`, `JP12 = 3.3 V` so `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
+  (`SLOT_ID = 0xA0`, `JP3 = 3.3 V`, `JP4` pins 1–2 to select the onboard regulator,
+  and `JP5` open for `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
   bounded to `0–3.3 V`), `SLOT_A_THIN_OXIDE_NATIVE_CODES` (`368–373` and `387–393`, `Dualgate`
   removed) are automatically overridden to `"03v3"` (`|V| ≤ 3.60 V`, `V ≤ DVDD + 0.30 V`) even if
   a caller requests `--voltage-domain 06v0` for the surrounding `array_nnative` bank (`361–400`),

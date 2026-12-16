@@ -1,9 +1,10 @@
 # Test board controller protocol
 
 Protocol version 1, as `firmware/` implements it and `host/` speaks it. The
-controller is the Teensy 4.1 on the test board ([requirements](requirements.md),
-[board](../../board/README.md)); it is the only master of the die's serial bus,
-and a host reaches every block through it over one USB cable.
+controller is the on-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`) on the
+test board ([requirements](requirements.md), [board](../../board/README.md));
+it is the only master of the die's serial bus, and a host reaches every block
+through it over one USB-C cable (`J18`).
 
 ## Link
 
@@ -13,8 +14,6 @@ and a host reaches every block through it over one USB cable.
   the port open (DTR asserted). When that stops, the cable is pulled or the
   host closes the port, the controller goes to the [safe state](#safe-state)
   at once, and a line it had only partly received is discarded.
-- The UART header to a Raspberry Pi (`UART_TX1`, `UART_RX1`) is not served by
-  this version.
 
 ## Framing
 
@@ -44,6 +43,9 @@ The state the board is in whenever no host is driving it:
 - all five selects high, `SPI_SCLK` and `SPI_MOSI` low, the die clock stopped;
 - `VPP_EN`, `VPROG_EN` and `PUMP_SW` low: each program source open, and `VPP`
   and `PUMP_OUT` shorted to ground by their relays, the unpowered state;
+- `LED_EN` and `STATUS_LED` low: all bring-up indicator LEDs inside the Faraday
+  enclosure dark (`0 µA`) so no stray photons reach the bare COB die during
+  `< 20 fA` sweeps;
 - with the die powered, the select register written to its all-zero code
   (`SEL0` then `SEL1`, both `0x00`, all branches open) and read back to confirm
   it.
@@ -63,7 +65,7 @@ of the last clearing in `sel_zero`.
 | Command | Reply | Needs |
 |---|---|---|
 | `*IDN?` | `OK IDN <vendor>,<model>,<serial>,<firmware>,<protocol>` | |
-| `STATUS?` | `OK STATUS pwr=<on\|off> clk=<on\|off> clk_khz=<n> cs=<HHHHH> hv_vpp=<armed\|disarmed> hv_vprog=<armed\|disarmed> pump=<measuring\|shorted> sel_zero=<0\|1>` | |
+| `STATUS?` | `OK STATUS pwr=<on\|off> clk=<on\|off> clk_khz=<n> cs=<HHHHH> hv_vpp=<armed\|disarmed> hv_vprog=<armed\|disarmed> pump=<measuring\|shorted> sel_zero=<0\|1> lid=<closed\|open> leds=<on\|off>` | |
 | `SAFE` | `OK SAFE` | |
 | `PWR UP` | `OK PWR UP` | power-good within 1 s, then the select register reads zero |
 | `PWR DOWN` | `OK PWR DOWN` | |
@@ -79,12 +81,17 @@ of the last clearing in `sel_zero`.
 | `MON?` | `OK MON VDIE_MON=<mV> VPP_MON=<mV> VPROG_MON=<mV> PUMP_MON=<mV>` | |
 | `SUPPLIES?` | `OK SUPPLIES VDIE_MON=<mV> i_nA=<nA>` | the current monitor answers |
 | `TEMP?` | `OK TEMP <m°C>` | the temperature sensor answers |
-| `HV ARM <VPP\|VPROG>` | `OK HV VPP ARMED` or `OK HV VPROG ARMED` | die powered |
+| `HV ARM <VPP\|VPROG>` | `OK HV VPP ARMED` or `OK HV VPROG ARMED` | die powered and lid closed |
 | `HV DISARM [VPP\|VPROG]` | `OK HV DISARMED`, or `OK HV VPP DISARMED` or `OK HV VPROG DISARMED` | |
 | `HV?` | `OK HV VPP <ARMED\|DISARMED> VPROG <ARMED\|DISARMED>` | |
 | `PUMP MEASURE` | `OK PUMP MEASURING` | |
 | `PUMP SHORT` | `OK PUMP SHORTED` | |
 | `PUMP?` | `OK PUMP MEASURING` or `OK PUMP SHORTED` | |
+| `LID?` | `OK LID CLOSED` or `OK LID OPEN` | |
+| `LED ON` | `OK LED ON` | |
+| `LED OFF` | `OK LED OFF` | |
+| `LED?` | `OK LED ON` or `OK LED OFF` | |
+| `QUIET <ms>` | `OK QUIET <ms>` | `VPP` and `VPROG` both disarmed; `ms` 1 to 60000 |
 
 What the commands do:
 
@@ -100,10 +107,13 @@ What the commands do:
   controller rounds it to the nearest frequency it can make, 150 MHz divided by
   an integer, and reports that value in kHz, here and in `CLK?` and `STATUS?`.
   Setting it while the clock runs restarts the clock at the new frequency.
-- **`XFER`** holds one select low, waits four clock cycles, shifts the frame on
-  the serial bus (SPI mode 0, MSB first), waits four clock cycles and releases
-  the select, which then stays high for at least four more clock cycles before
-  the next frame. `SPI_SCLK` is the slower of 1 MHz and CLK/8. A write frame
+- **`XFER`** leaves all selects high for 16 µs before asserting one select.
+  It waits at least four CLK cycles and 16 µs before shifting the frame on
+  the serial bus (SPI mode 0, MSB first), then waits at least four CLK cycles
+  before and after releasing the select. `SPI_SCLK` is the slower of 1 MHz
+  and CLK/8. The master
+  leaves a 16 µs gap between bytes with CS held low so the calibration
+  mezzanine can load its read reply. A write frame
   to `SEL` (command byte `0x80` or `0x81`) clears `sel_zero`, since it may have
   moved the select register.
 - **`RO?`** counts rising edges on `RO_OUT` for the gate time, with the
@@ -127,6 +137,37 @@ What the commands do:
 - **`PUMP MEASURE`** releases the relay that shorts `PUMP_OUT` to ground and
   connects its monitor divider; `PUMP SHORT` puts it back. Nothing on the board
   ever drives `PUMP_OUT`.
+- **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
+  `LID_CLOSED_N` on `STM32G431RBT6` `PB12` / pin `34` with `10 kΩ` pull-up `R73`,
+  `100 Ω` series `R72` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
+  shorted to `GND` or `OK LID OPEN` when open. `HV ARM` answers
+  `ERR 5 NOT READY` while the sense contact is open. A main-loop poll that
+  observes the contact open clears both controller enables. The separate
+  `J19` dry contact removes `HV_COIL_5V` relay coil power even if the controller
+  is busy or halted. `HV?` and `STATUS?` report commanded enables. See the
+  [enclosure wiring](../../board/README.md#enclosure-lid-interlock-wiring)
+  for the independent instrument circuit and bench checks.
+- **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, `PC6` / pin `38`)
+  and `LED_EN` (`Q6`/`Q7` low-side dark-mode switches for `D24` `5V_RAIL` and
+  `D25` `VDIE_DIE`, `PC7` / pin `39`) high for open-lid bench bring-up or low
+  (`0 µA`, 100% dark) before closed-box `< 20 fA` analog sweeps. `SAFE`,
+  `PWR DOWN` and a USB link drop always force `LED OFF`, and nothing turns the
+  LEDs back on except `LED ON`, so a power-up after any of them starts dark.
+  `STATUS?` reports the state as `leds=on|off`, and the lid as `lid=closed|open`.
+  Earlier protocol-v1 controllers omit these two fields. The host exposes each
+  missing field as `None` and checks lid capability before requesting an HV arm.
+  Guarded qualification, open and short calibration, and list sweeps command
+  and confirm `LED OFF` and require both HV paths disarmed so the hardware
+  warning LED `D26` is dark. The calibration board's single SPI activity LED `D1`
+  stays dark while `MEAS_EN` is set. Qualification selects open address 510
+  with `MEAS_EN=1` for the unswitched S4 and F4 witnesses.
+- **`QUIET <ms>`** temporarily extinguishes all indicator LEDs (`LED_EN = 0`,
+  `STATUS_LED = 0`), parks `CLK` at `0 Hz` DC, and puts the `STM32G431RBT6` CPU
+  into `__WFI()` sleep for `<ms>` (`1` to `60000 ms`) during an external SMU
+  `< 20 fA` integration window, restoring the prior clock and LED states before
+  answering `OK QUIET <ms>`. If either `VPP` or `VPROG` is armed, `QUIET` is
+  refused with `ERR 5 NOT READY` so the Faraday-lid HV safety poll loop is never
+  suspended while high voltage is live.
 
 ## Error replies
 
@@ -136,7 +177,7 @@ What the commands do:
 | 2 | `BAD ARGUMENT COUNT` | too few or too many tokens |
 | 3 | `BAD ARGUMENT` | a token has the wrong form: not a decimal number, not a whole number of hex digits, not one of the keywords |
 | 4 | `OUT OF RANGE` | a well-formed number is outside its limits |
-| 5 | `NOT READY` | the die is not powered or not clocked, or did not answer at power-up |
+| 5 | `NOT READY` | the die is not powered or not clocked, or did not answer at power-up; `HV ARM` with the lid open; or `QUIET` while `VPP` or `VPROG` is armed |
 | 6 | `NOT FITTED` | the current monitor or the temperature sensor gives no answer on the I²C bus |
 | 7 | `TOO LONG` | the line was longer than 128 characters |
 | 8 | `TIMEOUT` | power-good did not come within 1 s |
@@ -146,7 +187,7 @@ Every malformed command gets one of them. By command, with the reply's code:
 
 | Command | Blank, or an unknown verb | Tokens | Form | Range |
 |---|---|---|---|---|
-| `*IDN?`, `STATUS?`, `SAFE`, `RST`, `PWR?`, `CLK?`, `READY?`, `MON?`, `SUPPLIES?`, `TEMP?`, `HV?`, `PUMP?` | 1 | any argument: 2 | | |
+| `*IDN?`, `STATUS?`, `SAFE`, `RST`, `PWR?`, `CLK?`, `READY?`, `MON?`, `SUPPLIES?`, `TEMP?`, `HV?`, `PUMP?`, `LID?`, `LED?` | 1 | any argument: 2 | | |
 | `PWR UP\|DOWN` | | no argument, or more than one: 2 | a keyword other than `UP`, `DOWN`: 3 | |
 | `CLK ON\|OFF` | | no argument: 2 | a keyword other than `ON`, `OFF`: 3 | |
 | `CLK FREQ <khz>` | | `FREQ` without a number, or with more tokens: 2 | not a decimal number: 3 | below 100, above 25000, or above 2³² − 1: 4 |
@@ -155,7 +196,9 @@ Every malformed command gets one of them. By command, with the reply's code:
 | `HV ARM <path>` | | `ARM` without a path, or with more tokens: 2 | a path other than `VPP`, `VPROG`: 3 | |
 | `HV DISARM [path]` | | more than one path: 2 | a keyword other than `ARM`, `DISARM`, or a path other than `VPP`, `VPROG`: 3 | |
 | `PUMP MEASURE\|SHORT` | | no argument, or more than one: 2 | a keyword other than `MEASURE`, `SHORT`: 3 | |
+| `LED ON\|OFF` | | no argument, or more than one: 2 | a keyword other than `ON`, `OFF`: 3 | |
+| `QUIET <ms>` | | no argument, or more than one: 2 | not a decimal number: 3 | 0 or above 60000: 4 |
 
-`CLK` alone, `HV` alone and `PUMP` alone are `BAD ARGUMENT COUNT` (2). A verb
+`CLK` alone, `HV` alone, `PUMP` alone and `LED` alone are `BAD ARGUMENT COUNT` (2). A verb
 that is a command without its question mark, such as `STATUS`, is an unknown
 command (1). `host/tests/test_protocol_errors.py` sends one line per cell.

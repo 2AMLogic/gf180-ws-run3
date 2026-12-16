@@ -26,19 +26,19 @@ class TestDigitalTwinHil(unittest.TestCase):
 
         # Spot-check canonical physical paths across the 71 - n COB connector mirror
         expected = {
-            "CLK": (6, 63, 8, 1, "clk_pad", "clk_PAD", -1),
-            "RST_N": (8, 64, 7, 2, "rst_n_pad", "rst_n_PAD", -1),
-            "RO_OUT": (9, 65, 6, 3, "bidir[0]", "bidir_PAD", 0),
-            "READY": (7, 66, 5, 4, "bidir[1]", "bidir_PAD", 1),
-            "SPI_SCLK": (13, 67, 4, 5, "bidir[2]", "bidir_PAD", 2),
-            "SPI_MOSI": (11, 68, 3, 6, "bidir[3]", "bidir_PAD", 3),
-            "SPI_MISO": (12, 69, 2, 7, "bidir[4]", "bidir_PAD", 4),
-            "CS_N_AF": (10, 70, 1, 8, "bidir[5]", "bidir_PAD", 5),
-            "CS_N_EF": (20, 1, 70, 10, "bidir[6]", "bidir_PAD", 6),
-            "CS_N_AUX": (21, 2, 69, 11, "bidir[7]", "bidir_PAD", 7),
-            "CS_N_SEL": (22, 3, 68, 12, "bidir[8]", "bidir_PAD", 8),
-            "CS_N_RF": (24, 4, 67, 13, "bidir[9]", "bidir_PAD", 9),
-            "BUSY_AF": (25, 5, 66, 14, "bidir[10]", "bidir_PAD", 10),
+            "CLK": (42, 63, 8, 1, "clk_pad", "clk_PAD", -1),
+            "RST_N": (22, 64, 7, 2, "rst_n_pad", "rst_n_PAD", -1),
+            "RO_OUT": (12, 65, 6, 3, "bidir[0]", "bidir_PAD", 0),
+            "READY": (14, 66, 5, 4, "bidir[1]", "bidir_PAD", 1),
+            "SPI_SCLK": (35, 67, 4, 5, "bidir[2]", "bidir_PAD", 2),
+            "SPI_MOSI": (37, 68, 3, 6, "bidir[3]", "bidir_PAD", 3),
+            "SPI_MISO": (36, 69, 2, 7, "bidir[4]", "bidir_PAD", 4),
+            "CS_N_AF": (23, 70, 1, 8, "bidir[5]", "bidir_PAD", 5),
+            "CS_N_EF": (24, 1, 70, 10, "bidir[6]", "bidir_PAD", 6),
+            "CS_N_AUX": (25, 2, 69, 11, "bidir[7]", "bidir_PAD", 7),
+            "CS_N_SEL": (26, 3, 68, 12, "bidir[8]", "bidir_PAD", 8),
+            "CS_N_RF": (30, 4, 67, 13, "bidir[9]", "bidir_PAD", 9),
+            "BUSY_AF": (17, 5, 66, 14, "bidir[10]", "bidir_PAD", 10),
         }
         for sig, (tpin, b_j1, c_j1, bpad, inst, port, bit) in expected.items():
             w = self.wire_map.wires_by_signal[sig]

@@ -277,6 +277,12 @@ Err parseLine(const char *line, Command &cmd) {
   if (strcmp(verb, "PUMP?") == 0) {
     return parseQuery(t, Op::PumpQuery, cmd);
   }
+  if (strcmp(verb, "LID?") == 0) {
+    return parseQuery(t, Op::LidQuery, cmd);
+  }
+  if (strcmp(verb, "LED?") == 0) {
+    return parseQuery(t, Op::LedQuery, cmd);
+  }
   if (strcmp(verb, "RST") == 0) {
     return parseQuery(t, Op::Reset, cmd);
   }
@@ -305,6 +311,16 @@ Err parseLine(const char *line, Command &cmd) {
   }
   if (strcmp(verb, "PUMP") == 0) {
     return parseSwitchCommand(t, Op::Pump, cmd, "MEASURE", "SHORT");
+  }
+  if (strcmp(verb, "LED") == 0) {
+    return parseSwitchCommand(t, Op::Led, cmd, "ON", "OFF");
+  }
+  if (strcmp(verb, "QUIET") == 0) {
+    if (t.count != 2 || t.more) {
+      return Err::ArgCount;
+    }
+    cmd.op = Op::Quiet;
+    return parseNumber(t.items[1], cmd.arg, 1, kMaxQuietMs);
   }
   if (strcmp(verb, "CLK") == 0) {
     if (one) {

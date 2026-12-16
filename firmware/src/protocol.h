@@ -18,6 +18,7 @@ constexpr uint32_t kDefaultClockKhz = 25000;
 constexpr uint32_t kMaxSclkHz = 1000000;
 constexpr uint32_t kDefaultGateMs = 1000;
 constexpr uint32_t kMaxGateMs = 60000;
+constexpr uint32_t kMaxQuietMs = 60000;
 
 enum class Err : uint8_t {
   None = 0,
@@ -53,6 +54,10 @@ enum class Op : uint8_t {
   HvQuery,
   Pump,
   PumpQuery,
+  LidQuery,
+  Led,
+  LedQuery,
+  Quiet,
 };
 
 enum class Path : uint8_t { Vpp = 0, Vprog = 1, Both = 2 };

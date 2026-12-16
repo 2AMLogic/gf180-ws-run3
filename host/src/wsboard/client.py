@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 
 from .blocks import AntifuseBlock, AuxBlock, Block, EfuseBlock, SelectRegisterBlock
 from .hooks import InstrumentHooks
 from .protocol import (
     HV_PATHS,
+    NotReady,
     PROTO_VERSION,
     SELECTS,
     ProtocolVersionError,
@@ -21,7 +23,7 @@ from .protocol import (
     parse_reply,
     to_hex,
 )
-from .transport import Transport
+from .transport import Transport, TransportTimeout
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,8 @@ class BoardStatus:
     hv_armed: dict[str, bool]
     pump_measuring: bool
     sel_zero: bool
+    lid_closed: bool | None = None
+    leds_on: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -172,6 +176,8 @@ class Board:
             },
             pump_measuring=_flag(pairs, "pump", "measuring", "shorted"),
             sel_zero=_flag(pairs, "sel_zero", "1", "0"),
+            lid_closed=_flag(pairs, "lid", "closed", "open") if "lid" in pairs else None,
+            leds_on=_flag(pairs, "leds", "on", "off") if "leds" in pairs else None,
         )
 
     def safe(self) -> None:
@@ -240,6 +246,30 @@ class Board:
             raise ProtocolViolation(f"malformed READY reply {value!r}")
         return value == "1"
 
+    def wait_ready(self) -> bool:
+        """Poll READY for up to 100 ms after a mux commit (2.5 ms nominal relay settling).
+
+        Each request is bounded by the time left, and a reply that arrives after
+        the deadline counts as not ready, even if it says ``1``.
+        """
+        deadline = time.monotonic() + 0.100
+        bounded = getattr(self.transport, "bounded", None)
+        while (remaining := deadline - time.monotonic()) > 0:
+            try:
+                if bounded is None:
+                    ready = self.ready()
+                else:
+                    with bounded(remaining):
+                        ready = self.ready()
+            except TransportTimeout:
+                return False
+            if time.monotonic() > deadline:
+                return False
+            if ready:
+                return True
+            time.sleep(0.001)
+        return False
+
     def ring_oscillator(self, gate_ms: int = 1000) -> RingOscillatorReading:
         """Count ``RO_OUT`` rising edges for ``gate_ms`` and return the frequency."""
         if not isinstance(gate_ms, int) or gate_ms <= 0:
@@ -280,8 +310,10 @@ class Board:
         return _int(_after_verb(self.query("TEMP?"), "TEMP"), "temperature")
 
     def hv_arm(self, path: str) -> None:
-        """Arm one program path's source enable (``VPP`` or ``VPROG``). The die supply must be on."""
+        """Arm one program path with the die supply on and the enclosure closed."""
         path = self._path(path)
+        if not self.lid_closed():
+            raise NotReady(NotReady.code, "NOT READY")
         self.hooks.before_hv_arm(self, path)
         reply = _after_verb(self.query("HV", "ARM", path), "HV")
         if reply != f"{path} ARMED":
@@ -326,6 +358,53 @@ class Board:
         if value not in ("MEASURING", "SHORTED"):
             raise ProtocolViolation(f"malformed PUMP reply {value!r}")
         return value == "MEASURING"
+
+    def lid_closed(self) -> bool:
+        """Return ``True`` when the Faraday enclosure lid switch is closed to ground."""
+        value = _after_verb(self.query("LID?"), "LID")
+        if value not in ("CLOSED", "OPEN"):
+            raise ProtocolViolation(f"malformed LID reply {value!r}")
+        return value == "CLOSED"
+
+    def set_leds(self, enabled: bool) -> None:
+        """Set the motherboard's three software-controlled bring-up LEDs."""
+        word = "ON" if enabled else "OFF"
+        reply = _after_verb(self.query("LED", word), "LED")
+        if reply != word:
+            raise ProtocolViolation(f"malformed LED reply {reply!r}")
+
+    def enter_dark_mode(self) -> None:
+        """Require LED control and confirm the motherboard LEDs are off before acquisition."""
+        self.set_leds(False)
+        status = self.status()
+        if status.leds_on is not False:
+            raise ProtocolViolation("the board did not enter dark mode before acquisition")
+        if any(status.hv_armed.values()):
+            raise ProtocolViolation("disarm both program paths before acquisition; the HV warning LED is active")
+
+    def leds_enabled(self) -> bool:
+        value = _after_verb(self.query("LED?"), "LED")
+        if value not in ("ON", "OFF"):
+            raise ProtocolViolation(f"malformed LED reply {value!r}")
+        return value == "ON"
+
+    def quiet(self, duration_ms: int) -> int:
+        """Hold dark, zero-clock-edge low-noise sleep for ``duration_ms`` (1..60000 ms)."""
+        if (
+            isinstance(duration_ms, bool)
+            or not isinstance(duration_ms, int)
+            or not (1 <= duration_ms <= 60_000)
+        ):
+            raise ValueError(
+                f"quiet duration must be an integer in 1..60000 ms, got {duration_ms!r}"
+            )
+        reply = _after_verb(self.query("QUIET", str(duration_ms)), "QUIET")
+        actual = _int(reply, "quiet duration")
+        if actual != duration_ms:
+            raise ProtocolViolation(
+                f"quiet duration {actual} ms is not the requested {duration_ms} ms"
+            )
+        return actual
 
     def transfer(self, select: str, data: bytes) -> bytes:
         """Shift one raw frame to the block behind ``select``; return the bytes on MISO."""

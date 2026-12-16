@@ -86,6 +86,7 @@ class PhysicalWireMap:
 
     wires_by_teensy_pin: dict[int, DieSignalWire]
     wires_by_signal: dict[str, DieSignalWire]
+    pins_by_signal: dict[str, int]
 
     @classmethod
     def from_repo(cls, repo_root: Path = REPO_ROOT) -> PhysicalWireMap:
@@ -149,24 +150,13 @@ class PhysicalWireMap:
         for m in re.finditer(r"`INST_BIDIR_PAD\(\\?(bidir\[\d+\])\.pad\s*,\s*(\d+)\)", chip_top_sv):
             inst_to_chip_port[m.group(1)] = ("bidir_PAD", int(m.group(2)))
 
-        # 4. Also verify Teensy socket U1 -> 0R bridge -> J1 pin in board.net!
+        # 4. Also verify STM32G431RBT6 U1 package pin -> 0R bridge -> J1 pin in board.net!
         comps, net_to_pins, pin_to_net = prefab._parse_board_netlist(repo_root / "board/build/board.net")
 
-        def trace_u1_net_to_j1(teensy_arduino_pin: int) -> int:
-            # Find U1 pin whose pinfunction starts with f"{teensy_arduino_pin}_"
-            u1_net = None
-            for (ref, _pin), nname in pin_to_net.items():
-                if ref != "U1":
-                    continue
-                for rr, _pp, pf in net_to_pins[nname]:
-                    lead = pf.split("/", 1)[0].split("_", 1)[0]
-                    if rr == "U1" and lead == str(teensy_arduino_pin):
-                        u1_net = nname
-                        break
-                if u1_net:
-                    break
+        def trace_u1_net_to_j1(mcu_pin: int) -> int:
+            u1_net = pin_to_net.get(("U1", str(mcu_pin)))
             if not u1_net:
-                raise RuntimeError(f"Teensy pin {teensy_arduino_pin} not found on U1 in board.net")
+                raise RuntimeError(f"MCU pin {mcu_pin} not found on U1 in board.net")
             # Walk across 0R resistors / jumpers (JP1/JP2 for CLK/RST_N -> T_CLK/CTRL_CLK)
             visited = {u1_net}
             queue = [u1_net]
@@ -183,12 +173,18 @@ class PhysicalWireMap:
                             if nxt and nxt not in visited and nxt not in ("GND", "3V3", "DVDD"):
                                 visited.add(nxt)
                                 queue.append(nxt)
-            raise RuntimeError(f"Teensy pin {teensy_arduino_pin} ({u1_net}) did not reach J1 in board.net")
+            raise RuntimeError(f"MCU pin {mcu_pin} ({u1_net}) did not reach J1 in board.net")
 
         by_tpin: dict[int, DieSignalWire] = {}
         by_sig: dict[str, DieSignalWire] = {}
+        pins_by_sig: dict[str, int] = dict(zip(names, tpins))
         for sig, tpin, mpin in zip(names, tpins, mpins):
             if mpin <= 0:
+                u1_net = pin_to_net.get(("U1", str(tpin)))
+                if u1_net != sig:
+                    raise RuntimeError(
+                        f"Board control/monitor pin mismatch on {sig} (U1 pin {tpin}): board.net has {u1_net!r}"
+                    )
                 continue
             netlist_j1 = trace_u1_net_to_j1(tpin)
             if netlist_j1 != mpin:
@@ -226,8 +222,12 @@ class PhysicalWireMap:
             by_sig[sig] = wire
 
         if len(by_tpin) != 13:
-            raise RuntimeError(f"Expected 13 Teensy-to-die physical wires, got {len(by_tpin)}")
-        return cls(wires_by_teensy_pin=by_tpin, wires_by_signal=by_sig)
+            raise RuntimeError(f"Expected 13 MCU-to-die physical wires, got {len(by_tpin)}")
+        return cls(
+            wires_by_teensy_pin=by_tpin,
+            wires_by_signal=by_sig,
+            pins_by_signal=pins_by_sig,
+        )
 
 
 class HilCobTarget(Protocol):
@@ -487,8 +487,8 @@ class CalCobPinEdgeTarget:
     """Compiled `libcal_cob_fw.so` (`0xC2`) driven purely via `cal_cob` `J1` pin edges."""
 
     # Map cal_cob J1 pin numbers (from cal_cob.d356!) to select indices in cal_cob_c_api.h:
-    # 0=SEL (J1-68), 1=AUX (J1-69), 2=AF (J1-1), 3=EF (J1-70), 4=RF (J1-67)
-    _COB_J1_TO_SEL_IDX = {68: 0, 69: 1, 1: 2, 70: 3, 67: 4}
+    # 0=SEL (J1-68), 1=AUX (J1-69), 2=AF (J1-1), 3=EF (J1-70). J1-67 (RF) has no connection to U1.
+    _COB_J1_TO_SEL_IDX = {68: 0, 69: 1, 1: 2, 70: 3}
 
     def __init__(self, repo_root: Path = REPO_ROOT) -> None:
         lib_path = repo_root / "firmware/cal_cob/build/native/libcal_cob_fw.so"
@@ -729,21 +729,32 @@ class TeensyPinHilTransport(Transport):
         self.sclk_rising_edges = 0
         self._prev_sclk = 0
 
+        p_die_en = wire_map.pins_by_signal["DIE_EN"]
+        p_vpp_en = wire_map.pins_by_signal["VPP_EN"]
+        p_vprog_en = wire_map.pins_by_signal["VPROG_EN"]
+        p_pump_sw = wire_map.pins_by_signal["PUMP_SW"]
+        p_sclk = wire_map.pins_by_signal["SPI_SCLK"]
+        p_die_pg = wire_map.pins_by_signal["DIE_PG"]
+        p_vdie_mon = wire_map.pins_by_signal["VDIE_MON"]
+        p_vpp_mon = wire_map.pins_by_signal["VPP_MON"]
+        p_vprog_mon = wire_map.pins_by_signal["VPROG_MON"]
+        p_pump_mon = wire_map.pins_by_signal["PUMP_MON"]
+
         @_Cb._fields_[1][1]
         def _on_pin_change(_ctx: int, tpin: int, mode: int, out: int, pwm_hz: int) -> None:
-            if tpin == 5:  # DIE_EN
+            if tpin == p_die_en:  # DIE_EN
                 self.die_en = (mode == 1 and out == 1)
                 self.target.set_powered(self.die_en)
                 if self.coupled_bench is not None:
                     self.coupled_bench.on_board_die_enable(self.die_en)
                 return
-            if tpin == 2:  # VPP_EN
+            if tpin == p_vpp_en:  # VPP_EN
                 self.vpp_en = (mode == 1 and out == 1)
                 return
-            if tpin == 3:  # VPROG_EN
+            if tpin == p_vprog_en:  # VPROG_EN
                 self.vprog_en = (mode == 1 and out == 1)
                 return
-            if tpin == 4:  # PUMP_SW
+            if tpin == p_pump_sw:  # PUMP_SW
                 self.pump_sw = (mode == 1 and out == 1)
                 return
 
@@ -755,11 +766,11 @@ class TeensyPinHilTransport(Transport):
             if not self.die_en:
                 if (mode == 1 and out == 1) or mode == 2:
                     self.backpower_violations.append(
-                        f"Teensy pin {tpin} ({wire.signal}) driven HIGH/PULLUP (mode={mode}, out={out}) while DIE_EN=0"
+                        f"MCU pin {tpin} ({wire.signal}) driven HIGH/PULLUP (mode={mode}, out={out}) while DIE_EN=0"
                     )
 
             driven = (mode == 1)
-            if tpin == 13:  # SPI_SCLK edge counter
+            if tpin == p_sclk:  # SPI_SCLK edge counter
                 cur_sclk = 1 if (driven and out == 1) else 0
                 if self._prev_sclk == 0 and cur_sclk == 1:
                     self.sclk_rising_edges += 1
@@ -769,7 +780,7 @@ class TeensyPinHilTransport(Transport):
 
         @_Cb._fields_[2][1]
         def _on_pin_read(_ctx: int, tpin: int) -> int:
-            if tpin == 23:  # DIE_PG from LT3045
+            if tpin == p_die_pg:  # DIE_PG from LT3045
                 return 1 if self.die_en else 0
             wire = self.wire_map.wires_by_teensy_pin.get(tpin)
             if wire is not None:
@@ -780,14 +791,14 @@ class TeensyPinHilTransport(Transport):
         def _on_adc_read_raw(_ctx: int, tpin: int) -> int:
             # Convert board net voltage -> post-divider ADC pin voltage -> 12-bit code (3300 mV FS)
             cb = self.coupled_bench
-            if tpin == 17:  # VDIE_MON (div 2/1 -> pin = VDIE / 2)
+            if tpin == p_vdie_mon:  # VDIE_MON (div 2/1 -> pin = VDIE / 2)
                 if cb is not None:
                     v_dvdd, _ = cb.read_supply_rail("DVDD")
                     net_mv = int(round(v_dvdd * 1000.0)) if self.die_en else 0
                 else:
                     net_mv = 3300 if self.die_en else 0
                 pin_mv = net_mv / 2.0
-            elif tpin == 14:  # VPP_MON (div 23/3)
+            elif tpin == p_vpp_mon:  # VPP_MON (div 23/3)
                 if cb is not None and self.vpp_en:
                     v_hv, _ = cb.read_hv_channel("VPP")
                     # Series 10k divider against 100k cal_cob R6 load when cal_cob fitted
@@ -795,7 +806,7 @@ class TeensyPinHilTransport(Transport):
                 else:
                     net_mv = self.bench_vpp_mv if self.vpp_en else 0
                 pin_mv = net_mv * 3.0 / 23.0
-            elif tpin == 15:  # VPROG_MON (div 11/6)
+            elif tpin == p_vprog_mon:  # VPROG_MON (div 11/6)
                 if cb is not None and self.vprog_en:
                     v_hv, _ = cb.read_hv_channel("VPROG")
                     # VPROG_MON sits upstream of R47 1R or on VPROG (220/(221))
@@ -803,7 +814,7 @@ class TeensyPinHilTransport(Transport):
                 else:
                     net_mv = self.bench_vprog_mv if self.vprog_en else 0
                 pin_mv = net_mv * 6.0 / 11.0
-            elif tpin == 16:  # PUMP_MON (div 5/1)
+            elif tpin == p_pump_mon:  # PUMP_MON (div 5/1)
                 if cb is not None:
                     net_mv = (3_000 if (self.die_en and self.pump_sw) else 0)
                 else:
@@ -944,7 +955,7 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
 
         def _query_with_settle(cmd: str) -> str:
             if cmd == "READY?":
-                target.advance_us(2600)
+                target.advance_us(500)
             return orig_query(cmd)
 
         transport.query = _query_with_settle  # type: ignore[method-assign]

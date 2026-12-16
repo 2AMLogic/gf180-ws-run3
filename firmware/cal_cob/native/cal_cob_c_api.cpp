@@ -56,6 +56,10 @@ void cal_cob_spi_transfer(
     );
 }
 
+uint8_t cal_cob_led_act_level(const CalCobHandle* handle) {
+    return (handle == nullptr || handle->core.led_act_pin_level()) ? 1u : 0u;
+}
+
 uint8_t cal_cob_ready(const CalCobHandle* handle) {
     return (handle != nullptr && handle->core.ready()) ? 1u : 0u;
 }

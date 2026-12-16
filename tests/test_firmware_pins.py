@@ -30,33 +30,65 @@ _spec.loader.exec_module(gen_pins)
 
 SCRATCH = Path(tempfile.mkdtemp(prefix="firmware-pins-test-"))
 
-# The controller lines against the Teensy 4.1 pinout, board/README.md: Teensy pin
-# numbers in the order the firmware declares its signals.
+# The controller lines against the STM32G431RBT6 LQFP-64 pinout, board/README.md:
+# physical LQFP-64 package pin numbers (1..64) in the order the firmware declares its signals.
 EXPECTED_PINS = {
-    "CLK": 6,
-    "RST_N": 8,
-    "SPI_SCLK": 13,
-    "SPI_MOSI": 11,
-    "SPI_MISO": 12,
-    "CS_N_AF": 10,
-    "CS_N_EF": 20,
-    "CS_N_AUX": 21,
-    "CS_N_SEL": 22,
-    "RO_OUT": 9,
-    "READY": 7,
-    "CS_N_RF": 24,
-    "BUSY_AF": 25,
-    "VPP_MON": 14,
-    "VPROG_MON": 15,
-    "PUMP_MON": 16,
-    "VDIE_MON": 17,
-    "DIE_PG": 23,
-    "VPP_EN": 2,
-    "VPROG_EN": 3,
-    "PUMP_SW": 4,
-    "DIE_EN": 5,
-    "SDA0": 18,
-    "SCL0": 19,
+    "CLK": 42,
+    "RST_N": 22,
+    "SPI_SCLK": 35,
+    "SPI_MOSI": 37,
+    "SPI_MISO": 36,
+    "CS_N_AF": 23,
+    "CS_N_EF": 24,
+    "CS_N_AUX": 25,
+    "CS_N_SEL": 26,
+    "RO_OUT": 12,
+    "READY": 14,
+    "CS_N_RF": 30,
+    "BUSY_AF": 17,
+    "VPP_MON": 8,
+    "VPROG_MON": 9,
+    "PUMP_MON": 10,
+    "VDIE_MON": 11,
+    "DIE_PG": 13,
+    "LID_CLOSED_N": 34,
+    "VPP_EN": 18,
+    "VPROG_EN": 19,
+    "PUMP_SW": 20,
+    "DIE_EN": 21,
+    "LED_EN": 39,
+    "STATUS_LED": 38,
+    "SDA0": 41,
+    "SCL0": 40,
+}
+EXPECTED_PIN_NAMES = {
+    "CLK": "PA8",
+    "RST_N": "PC4",
+    "SPI_SCLK": "PB13",
+    "SPI_MOSI": "PB15",
+    "SPI_MISO": "PB14",
+    "CS_N_AF": "PC5",
+    "CS_N_EF": "PB0",
+    "CS_N_AUX": "PB1",
+    "CS_N_SEL": "PB2",
+    "RO_OUT": "PA0",
+    "READY": "PA2",
+    "CS_N_RF": "PB10",
+    "BUSY_AF": "PA3",
+    "VPP_MON": "PC0",
+    "VPROG_MON": "PC1",
+    "PUMP_MON": "PC2",
+    "VDIE_MON": "PC3",
+    "DIE_PG": "PA1",
+    "LID_CLOSED_N": "PB12",
+    "VPP_EN": "PA4",
+    "VPROG_EN": "PA5",
+    "PUMP_SW": "PA6",
+    "DIE_EN": "PA7",
+    "LED_EN": "PC7",
+    "STATUS_LED": "PC6",
+    "SDA0": "PC9",
+    "SCL0": "PC8",
 }
 EXPECTED_MEZZANINE = {
     "CLK": 63,
@@ -94,6 +126,10 @@ class CommittedHeaderTest(unittest.TestCase):
         self.assertEqual(names, list(EXPECTED_PINS))
         self.assertEqual(
             [int(pin) for pin in array(text, "WS_PINS")], list(EXPECTED_PINS.values())
+        )
+        self.assertEqual(
+            [p.strip('"') for p in array(text, "WS_PIN_NAMES")],
+            list(EXPECTED_PIN_NAMES.values()),
         )
         mezzanine = dict(zip(names, (int(pin) for pin in array(text, "WS_MEZZ_PINS"))))
         self.assertEqual(
@@ -199,7 +235,7 @@ class GeneratorTest(unittest.TestCase):
 
     def test_the_firmware_must_know_every_control_line_of_the_board(self):
         self.schematic.CONTROL_LINES = self.schematic.CONTROL_LINES + (
-            ("SPARE_P1", "out", "0"),
+            ("SPARE_P1", "out", "PB9"),
         )
         with self.assertRaisesRegex(gen_pins.PinError, "only on the board: SPARE_P1"):
             self.resolve()
@@ -220,13 +256,13 @@ class GeneratorTest(unittest.TestCase):
 
     def test_two_signals_on_one_teensy_pin_are_refused(self):
         self.schematic.SWITCH_OUTPUTS = (
-            ("VPP_EN", "2"),
-            ("VPROG_EN", "6"),
-            ("PUMP_SW", "4"),
-            ("DIE_EN", "5"),
+            ("VPP_EN", "PA4"),
+            ("VPROG_EN", "PA8"),
+            ("PUMP_SW", "PA6"),
+            ("DIE_EN", "PA7"),
         )
         with self.assertRaisesRegex(
-            gen_pins.PinError, "VPROG_EN and CLK share Teensy pin 6"
+            gen_pins.PinError, r"VPROG_EN and CLK share STM32G431RBT6 pin PA8 \(pad 42\)"
         ):
             self.resolve()
 
@@ -241,20 +277,20 @@ class GeneratorTest(unittest.TestCase):
             self.resolve()
 
     def test_a_guarded_bus_line_never_gets_a_controller_pin(self):
-        self.schematic.SUPPLY_INPUTS = self.schematic.SUPPLY_INPUTS + (("F1", "16"),)
+        self.schematic.SUPPLY_INPUTS = self.schematic.SUPPLY_INPUTS + (("F1", "PB9"),)
         with self.assertRaisesRegex(gen_pins.PinError, "F1 is on the guarded bus"):
             self.resolve()
 
     def test_a_net_on_two_controller_tables_is_refused(self):
-        self.schematic.I2C_NETS = self.schematic.I2C_NETS + (("SDA0", "18"),)
+        self.schematic.I2C_NETS = self.schematic.I2C_NETS + (("SDA0", "PC9"),)
         with self.assertRaisesRegex(
             gen_pins.PinError, "SDA0 is on two controller tables"
         ):
             self.resolve()
 
     def test_a_pin_the_teensy_does_not_have_is_refused(self):
-        self.schematic.I2C_NETS = (("SDA0", "42"), ("SCL0", "19"))
-        with self.assertRaisesRegex(gen_pins.PinError, "'42' is not a Teensy 4.1 pin"):
+        self.schematic.I2C_NETS = (("SDA0", "42"), ("SCL0", "PC8"))
+        with self.assertRaisesRegex(gen_pins.PinError, "'42' is not an STM32G431RBT6 GPIO pin"):
             self.resolve()
 
     def test_resistor_values(self):
@@ -296,8 +332,8 @@ class GeneratorTest(unittest.TestCase):
             )
         )
         self.assertIn("enum class Sig : uint8_t {\n    CLK,", text)
-        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Out"), 13)
-        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::In"), 5)
+        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Out"), 15)
+        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::In"), 6)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Adc"), 4)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::I2c"), 2)
 

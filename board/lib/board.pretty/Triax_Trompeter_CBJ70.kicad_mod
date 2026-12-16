@@ -1,0 +1,201 @@
+(footprint "Triax_Trompeter_CBJ70"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+	(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
+	(property "Reference" "REF**"
+		(at 0 -7.6 0)
+		(layer "F.SilkS")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000001")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Triax_Trompeter_CBJ70"
+		(at 0 7.8 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000002")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000003")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "3-lug TRB vertical THT PCB triaxial jack (Trompeter CBJ70; pad 1=Center, pad 2=Driven Guard, pad 3=Outer Shield)"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000004")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center 0 0)
+		(end 6.35 0)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000005")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 4.825 0)
+		(stroke
+			(width 0.10)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000006")
+	)
+	(fp_arc
+		(start 6.0216 -2.3115)
+		(mid 6.45 0)
+		(end 6.0216 2.3115)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000007")
+	)
+	(fp_arc
+		(start -6.0216 2.3115)
+		(mid -6.45 0)
+		(end -6.0216 -2.3115)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000017")
+	)
+	(fp_arc
+		(start -2.3115 -6.0216)
+		(mid 0 -6.45)
+		(end 2.3115 -6.0216)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000018")
+	)
+	(fp_arc
+		(start 2.3115 6.0216)
+		(mid 0 6.45)
+		(end -2.3115 6.0216)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000019")
+	)
+	(fp_rect
+		(start -6.6 -6.6)
+		(end 6.6 6.6)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000008")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 1.9 0)
+		(layer "F.Fab")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000009")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 2.15 2.15)
+		(drill 1.6)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000010")
+	)
+	(pad "2" thru_hole circle
+		(at 0 -2.54)
+		(size 2.15 2.15)
+		(drill 1.65)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000011")
+	)
+	(pad "3" thru_hole circle
+		(at -3.81 -3.81)
+		(size 2.6 2.6)
+		(drill 1.8)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000012")
+	)
+	(pad "3" thru_hole circle
+		(at 3.81 -3.81)
+		(size 2.6 2.6)
+		(drill 1.8)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000013")
+	)
+	(pad "3" thru_hole circle
+		(at -3.81 3.81)
+		(size 2.6 2.6)
+		(drill 1.8)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000014")
+	)
+	(pad "3" thru_hole circle
+		(at 3.81 3.81)
+		(size 2.6 2.6)
+		(drill 1.8)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4d71c290-81e1-4c21-9b2a-cb7000000015")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/3dmodels/Triax_Trompeter_CBJ70.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

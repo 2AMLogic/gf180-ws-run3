@@ -24,6 +24,7 @@ public:
   virtual uint32_t countEdges(Sig sig, uint32_t gateMs) = 0;
   virtual void delayMs(uint32_t ms) = 0;
   virtual void delayUs(uint32_t us) = 0;
+  virtual void quietSleepMs(uint32_t ms) { delayMs(ms); }
   virtual const char *serialNumber() = 0;
 };
 
@@ -34,6 +35,8 @@ public:
   void begin();
   void setLink(bool up);
   const char *handleLine(const char *line);
+  // Call from the main loop on every pass, link up or not: opens both HV relays when the lid is open.
+  void poll();
 
 private:
   enum class PowerResult : uint8_t { Ok, NoPowerGood, NoAnswer };
@@ -43,6 +46,8 @@ private:
   void selectsHigh();
   void disarmHv();
   void applyHvOutputs();
+  void applyLedOutputs();
+  bool lidClosed();
   void safeState();
   void powerOff();
   PowerResult powerUp();
@@ -67,6 +72,7 @@ private:
   bool hvVppArmed_ = false;
   bool hvVprogArmed_ = false;
   bool pumpMeasuring_ = false;
+  bool ledsEnabled_ = true;
   bool selZero_ = false;
   bool selectHigh_[kSelectCount] = {true, true, true, true, true};
   uint32_t clockKhz_ = kDefaultClockKhz;

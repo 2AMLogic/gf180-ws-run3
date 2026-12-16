@@ -3,6 +3,7 @@
 
 #include "cal_cob_c_api.h"
 #include "cal_cob_core.h"
+#include "target.h"
 
 #include <array>
 #include <cassert>
@@ -189,10 +190,113 @@ void test_ro_out_divider_freq_counter_and_four_cs_isolation() {
 
 }  // namespace
 
+void test_spi_activity_led_lights_after_a_frame_and_is_dark_while_measuring() {
+    cal_cob::Core core;
+    // Idle: PB8 high, D1 dark.
+    assert(core.led_act_pin_level() && !core.led_act_lit());
+
+    // A SPI frame lights D1 (PB8 low) for the stretch interval, then it goes dark again.
+    (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
+    assert(core.led_act_lit() && !core.led_act_pin_level());
+    core.advance_us(cal_cob::kActivityStretchUs - 1u);
+    assert(core.led_act_lit());
+    core.advance_us(1u);
+    assert(!core.led_act_lit() && core.led_act_pin_level());
+
+    // Selecting the 100 Gohm standard (ADDR=2, MEAS_EN=1) drives the relay but keeps D1 dark,
+    // even though the select write itself was a SPI frame.
+    select_dut(core, 2u, true);
+    core.advance_us(2500u);
+    assert(core.ready());
+    assert(core.active_relay_mask() == (cal_cob::kDrv1 | cal_cob::kDrv5));
+    assert(core.led_act_pin_level());
+    (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
+    assert(core.led_act_pin_level());
+
+    // Leaving measurement mode lets activity show again.
+    select_dut(core, 510u, false);
+    (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
+    assert(!core.led_act_pin_level());
+}
+
+void test_stm32_target_drives_pb8_from_spi_and_elapsed_time() {
+    struct Pins {
+        int cs = -1;
+        int rx = -1;
+        uint8_t tx = 0;
+        uint32_t elapsed = 0;
+        bool miso_enabled = false;
+        bool pb8 = false;
+        bool ready = false;
+        uint16_t relays = 0;
+
+        uint32_t elapsed_us() {
+            const uint32_t dt = elapsed;
+            elapsed = 0;
+            return dt;
+        }
+        int selected() const { return cs; }
+        bool reset_released() const { return true; }
+        bool byte_ready() const { return rx >= 0; }
+        bool clock_idle() const { return true; }
+        uint8_t read_byte() {
+            const uint8_t byte = static_cast<uint8_t>(rx);
+            rx = -1;
+            return byte;
+        }
+        void begin_frame() { miso_enabled = true; tx = 0; }
+        void end_frame() { miso_enabled = false; }
+        void load_reply(uint8_t byte) { tx = byte; }
+        void set_ro_divisor(uint8_t) {}  // Timer registers are covered by test_stm32g031_pins.
+        void apply_outputs(uint16_t mask, bool settled, bool level) {
+            relays = mask;
+            ready = settled;
+            pb8 = level;
+        }
+    } pins;
+
+    cal_cob::Target<Pins> target(pins);
+    target.poll();
+    assert(pins.pb8 && !pins.miso_enabled);
+    const auto frame = [&](cal_cob::Select select, uint8_t command, uint8_t data) {
+        pins.cs = static_cast<int>(select);
+        target.poll();
+        assert(pins.miso_enabled && pins.tx == 0);
+        pins.rx = command;
+        target.poll();
+        const uint8_t reply = pins.tx;
+        pins.rx = data;
+        pins.cs = -1;
+        target.poll();
+        assert(!pins.miso_enabled);
+        return reply;
+    };
+
+    assert(frame(cal_cob::Select::kAux, 0x22, 0) == 0x57 && !pins.pb8);
+    pins.elapsed = cal_cob::kActivityStretchUs - 1u;
+    target.poll();
+    assert(!pins.pb8);
+    pins.elapsed = 1;
+    target.poll();
+    assert(pins.pb8);
+
+    frame(cal_cob::Select::kSel, 0x80, 2);
+    frame(cal_cob::Select::kSel, 0x81, 4);
+    assert(pins.pb8 && !pins.ready && pins.relays == 0);
+    pins.elapsed = cal_cob::kRelayBreakOpenUs + cal_cob::kRelayMakeSettleUs;
+    target.poll();
+    assert(pins.pb8 && pins.ready && pins.relays == (cal_cob::kDrv1 | cal_cob::kDrv5));
+    assert(frame(cal_cob::Select::kAux, 0x22, 0) == 0x57 && pins.pb8);
+    frame(cal_cob::Select::kSel, 0x81, 0);
+    assert(!pins.pb8 && pins.relays == 0);
+}
+
 int main() {
     test_aux_witness_slot_id_and_fips180_4_sha256_kat();
     test_break_before_make_relay_sequencing_and_truth_table();
     test_ro_out_divider_freq_counter_and_four_cs_isolation();
+    test_spi_activity_led_lights_after_a_frame_and_is_dark_while_measuring();
+    test_stm32_target_drives_pb8_from_spi_and_elapsed_time();
     std::puts("cal_cob_core: all C++17 protocol & break-before-make tests passed");
     return 0;
 }

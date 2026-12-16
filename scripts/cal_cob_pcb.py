@@ -36,7 +36,11 @@ Architecture ("Surrogate Silicon Metrology Mezzanine"):
           * ``ADDR = 256``: ``Q1`` (``BSS138`` discrete NMOS: ``D=F1/S1, G=F2/S2, S=F3/S3``)
   * Active SPI MCU & Flyback-Clamped Coil Driver Bay (strictly outside ``GUARD_KEEPOUT_POLY``):
       - ``U1`` (``STM32G031G8U6`` UFQFN-28 on ``DVDD``, LCSC C432211) + ``J2``
-        (``PZ1.27-2x5P`` 2x5 1.27 mm SMD SWD, LCSC C41376037) wired to ``CLK``,
+        (``SWD_1x05_THT`` standard 0.1-inch / 2.54 mm 1x05 vertical through-hole SWD header;
+        friction-fit or hand-solderable over open motherboard bay) + ``D1`` software-darkenable
+        0603 ``SPI_ACT`` green bring-up LED (extinguished during < 20 fA analog sweeps; there is
+        deliberately no relay-active LED, since any LED on a coil driver conducts whenever that
+        relay is selected) wired to ``CLK``,
         ``RST_N``, ``SPI_SCLK``, ``SPI_MOSI``, tri-stated ``SPI_MISO``, ``CS_N_SEL``,
         ``CS_N_AUX``, ``CS_N_AF``, ``CS_N_EF``, ``READY``, and ``RO_OUT``.
       - ``U2``, ``U3`` (TI ``ULN2003LVPWR`` TSSOP-16 7-ch 3.3V CMOS-input low-side
@@ -93,7 +97,8 @@ PLUG_ROT = 90.0
 RELAY_FP = "Relay_SMD:Relay_Reed_Coaxial_CRF03-1A"
 MCU_FP = "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm"
 DRV_FP = "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
-SWD_FP = "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical_SMD"
+SWD_FP = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
+LED_FP = "LED_SMD:LED_0603_1608Metric"
 NMOS_FP = "Package_TO_SOT_SMD:SOT-23"
 
 # Guarded metrology keepout polygon (zero In1.Cu GND plane underneath; bare-ENIG GUARD perimeter)
@@ -272,14 +277,14 @@ def resolve_footprint_path(fp_id: str, lib_dir: Path = LIB_DIR) -> Path:
 
 
 def extract_part_pads(
-    part: PlacedPart, parsed_cache: dict[str, list[tuple[str, float, float, float, float]]]
+    part: PlacedPart, parsed_cache: dict[str, list[tuple[str, float, float, float, float, bool]]]
 ) -> list[dict[str, object]]:
-    """Return world pad geometries ``(num, wx, wy, w, h, layer, net)`` for ``part``."""
+    """Return world pad geometries ``(num, wx, wy, w, h, layer, net, is_tht)`` for ``part``."""
     if part.fp_id not in parsed_cache:
         tree = parse_sexp(
             resolve_footprint_path(part.fp_id).read_text(encoding="utf-8"), part.fp_id
         )[0]
-        raw_pads: list[tuple[str, float, float, float, float]] = []
+        raw_pads: list[tuple[str, float, float, float, float, bool]] = []
         for pad in find_all(tree, "pad"):
             pnum = pad[1]
             layers_blk = next(
@@ -287,16 +292,17 @@ def extract_part_pads(
             )
             if not layers_blk or not any(".Cu" in str(t) for t in layers_blk[1:]):
                 continue
+            is_tht = "*.Cu" in {str(t) for t in layers_blk[1:]}
             pat = next(x for x in pad[1:] if isinstance(x, list) and x and x[0] == "at")
             psz = next(x for x in pad[1:] if isinstance(x, list) and x and x[0] == "size")
             raw_pads.append(
-                (pnum, float(pat[1]), float(pat[2]), float(psz[1]), float(psz[2]))
+                (pnum, float(pat[1]), float(pat[2]), float(psz[1]), float(psz[2]), is_tht)
             )
         parsed_cache[part.fp_id] = raw_pads
 
     out: list[dict[str, object]] = []
     rot_rad = round(part.rot) % 180
-    for pnum, lx, ly, sx, sy in parsed_cache[part.fp_id]:
+    for pnum, lx, ly, sx, sy, is_tht in parsed_cache[part.fp_id]:
         eff_ly = -ly if part.side == "B.Cu" else ly
         wx, wy = pad_world(part.x, part.y, part.rot, lx, eff_ly)
         w, h = (sy, sx) if rot_rad == 90 else (sx, sy)
@@ -310,6 +316,7 @@ def extract_part_pads(
                 "h": h,
                 "layer": part.side,
                 "net": part.pad_nets.get(pnum, ""),
+                "is_tht": is_tht,
             }
         )
     return out
@@ -840,7 +847,9 @@ class _GridRouter:
             remaining = [r for r in remaining if r not in tree_nodes]
 
 
-def build_in1_gnd_zone(vias: list[Via], segments: list[Segment], gnd_nid: int) -> str:
+def build_in1_gnd_zone(
+    vias: list[Via], segments: list[Segment], all_pads: list[dict[str, object]], gnd_nid: int
+) -> str:
     """Build keyhole-connected In1.Cu GND reference plane excluding GUARD_KEEPOUT_POLY and fiducials."""
     step = 0.15
     nx = int(round(CAL_COB_W / step))
@@ -885,6 +894,13 @@ def build_in1_gnd_zone(vias: list[Via], segments: list[Segment], gnd_nid: int) -
             continue
         clr = 0.58 if v.net == "VPP" else 0.24
         carve_seg(v.x, v.y, v.x, v.y, v.size / 2 + clr)
+
+    for pd in all_pads:
+        if not pd.get("is_tht") or pd["net"] == "GND":
+            continue
+        px, py = float(pd["wx"]), float(pd["wy"])
+        rad_p = math.hypot(float(pd["w"]) / 2.0, float(pd["h"]) / 2.0) + 0.26
+        carve_seg(px, py, px, py, rad_p)
 
     for s in segments:
         if s.layer != "In1.Cu" or s.net == "GND":
@@ -1116,6 +1132,8 @@ def generate() -> dict[str, str]:
         "SWDIO",
         "SWCLK",
         "SWD_NRST",
+        "LED_ACT",
+        "LED_ACT_A",
         *(f"GPIO_DRV{i}" for i in range(1, 10)),
         *(f"COIL_DRV{i}" for i in range(1, 10)),
     }
@@ -1473,6 +1491,7 @@ def generate() -> dict[str, str]:
                     "25": "GPIO_DRV7",
                     "26": "GPIO_DRV8",
                     "27": "GPIO_DRV9",
+                    "28": "LED_ACT",
                 },
                 datasheet="https://www.lcsc.com/product-detail/C432211.html",
                 description="STM32G031G8U6 Arm Cortex-M0+ 64 MHz 3.3V UFQFN-28 surrogate die controller (LCSC C432211)",
@@ -1480,24 +1499,47 @@ def generate() -> dict[str, str]:
             ),
             PlacedPart(
                 ref="J2",
-                value="PZ1.27-2x5P",
+                value="SWD_1x05_THT",
                 fp_id=SWD_FP,
-                x=32.50,
-                y=43.15,
+                x=27.30,
+                y=43.50,
                 rot=90.0,
                 side="F.Cu",
                 pad_nets={
                     "1": "DVDD",
-                    "2": "SWDIO",
+                    "2": "SWCLK",
                     "3": "GND",
-                    "4": "SWCLK",
-                    "5": "GND",
-                    "9": "GND",
-                    "10": "SWD_NRST",
+                    "4": "SWDIO",
+                    "5": "SWD_NRST",
                 },
-                datasheet="https://www.lcsc.com/product-detail/C41376037.html",
-                description="PZ1.27-2x5P ARM Cortex-M 10-pin 1.27mm SMD SWD programming/debug header (LCSC C41376037)",
-                lcsc="C41376037",
+                datasheet="https://www.lcsc.com/product-detail/C2337.html",
+                description="Standard 0.1-inch (2.54mm) 1x05 vertical through-hole SWD header (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST; friction-fit or hand-solder, LCSC C2337)",
+                lcsc="",
+            ),
+            PlacedPart(
+                ref="D1",
+                value="GREEN_SPI",
+                fp_id=LED_FP,
+                x=41.15,
+                y=7.90,
+                rot=180.0,
+                side="F.Cu",
+                pad_nets={"1": "LED_ACT", "2": "LED_ACT_A"},
+                datasheet="https://www.lcsc.com/product-detail/C72043.html",
+                description="0603 emerald-green SPI/status bring-up LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043; Pad 1=K sunk by U1 PB8 Pin 28, Pad 2=A; Hi-Z/high dark during <20 fA sweeps)",
+                lcsc="C72043",
+            ),
+            PlacedPart(
+                ref="R20",
+                value="2.2k",
+                fp_id="Resistor_SMD:R_0603_1608Metric",
+                x=41.15,
+                y=9.55,
+                rot=0.0,
+                side="F.Cu",
+                pad_nets={"1": "LED_ACT_A", "2": "VDD"},
+                description="2.2 kohm 0603 series resistor from VDD to D1 SPI/status bring-up LED (U1 PB8 FT_f 5V-tolerant open-drain sink)",
+                lcsc="C25879",
             ),
             PlacedPart(
                 ref="C8",
@@ -1630,7 +1672,7 @@ def generate() -> dict[str, str]:
                 value="220R",
                 fp_id="Resistor_SMD:R_1206_3216Metric",
                 x=37.75,
-                y=31.70,
+                y=31.40,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VPROG", "2": "GND"},
@@ -1654,7 +1696,7 @@ def generate() -> dict[str, str]:
                 value="100.0k_0.1%",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
                 x=38.75,
-                y=33.65,
+                y=33.32,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "IREF", "2": "GND"},
@@ -1666,7 +1708,7 @@ def generate() -> dict[str, str]:
                 value="10.00k_0.1%",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
                 x=38.75,
-                y=35.15,
+                y=34.78,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VCLAMP", "2": "GND"},
@@ -1678,7 +1720,7 @@ def generate() -> dict[str, str]:
                 value="49.9k_0.1%",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
                 x=38.75,
-                y=36.65,
+                y=36.24,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VDDH_III", "2": "GND"},
@@ -1690,7 +1732,7 @@ def generate() -> dict[str, str]:
                 value="20.0k_0.1%",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
                 x=38.75,
-                y=38.15,
+                y=37.70,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VDDH_II", "2": "GND"},
@@ -1702,7 +1744,7 @@ def generate() -> dict[str, str]:
                 value="10.0k_0.1%",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
                 x=38.75,
-                y=39.65,
+                y=39.16,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VDDH_I", "2": "GND"},
@@ -1796,19 +1838,30 @@ def generate() -> dict[str, str]:
 
     # 8. Extract all placed pad geometries, register obstacles, escape J1 B.Cu pads, stitch GND, and route!
     router = _GridRouter(CAL_COB_W, CAL_COB_H)
-    parsed_pad_cache: dict[str, list[tuple[str, float, float, float, float]]] = {}
+    parsed_pad_cache: dict[str, list[tuple[str, float, float, float, float, bool]]] = {}
     all_pads: list[dict[str, object]] = []
     for p in parts:
         all_pads.extend(extract_part_pads(p, parsed_pad_cache))
 
-    # Register every F.Cu pad on layer 0 of router, and every B.Cu pad in via_forbid
+    # Register every F.Cu pad on layer 0, every THT pad on layers 0 & 1 + via_forbid, and every B.Cu pad in via_forbid
     part_by_ref = {p.ref: p for p in parts}
     for pd in all_pads:
         owner = str(pd["net"]) or f"__NC_{pd['ref']}_{pd['num']}"
         w_half = float(pd["w"]) / 2.0
         h_half = float(pd["h"]) / 2.0
         wx, wy = float(pd["wx"]), float(pd["wy"])
-        if pd["layer"] == "F.Cu":
+        if pd.get("is_tht"):
+            router.mark_box(0, wx - w_half, wy - h_half, wx + w_half, wy + h_half, owner, 0.22)
+            router.mark_box(1, wx - w_half, wy - h_half, wx + w_half, wy + h_half, owner, 0.22)
+            v_m = 0.46
+            vx0 = max(0, int(math.floor((wx - w_half - v_m) / router.STEP)))
+            vx1 = min(router.nx - 1, int(math.ceil((wx + w_half + v_m) / router.STEP)))
+            vy0 = max(0, int(math.floor((wy - h_half - v_m) / router.STEP)))
+            vy1 = min(router.ny - 1, int(math.ceil((wy + h_half + v_m) / router.STEP)))
+            for ix_b in range(vx0, vx1 + 1):
+                for iy_b in range(vy0, vy1 + 1):
+                    router.via_forbid[ix_b][iy_b].add(owner)
+        elif pd["layer"] == "F.Cu":
             router.mark_box(0, wx - w_half, wy - h_half, wx + w_half, wy + h_half, owner, 0.17)
         elif pd["layer"] == "B.Cu":
             v_m = 0.46
@@ -1846,6 +1899,10 @@ def generate() -> dict[str, str]:
             if ref == "U1":
                 p_obj = part_by_ref[ref]
                 p_int = int(str(pd["num"]))
+                if p_int == 28:
+                    segments.append(Segment(wx, wy, 32.00, 17.25, 0.14, "F.Cu", net))
+                    net_terminals[net].append((0, 32.00, 17.25))
+                    continue
                 out_u1 = (1.00, 1.75, 2.50)[p_int % 3]
                 is_odd = (p_int % 2) == 1
                 out_end = 3.25 if is_odd else 4.00
@@ -1919,23 +1976,32 @@ def generate() -> dict[str, str]:
                     router.mark_seg(1, ex, ty, rx_d, ty, net, 0.28, via_radius=0.28)
                     net_terminals[net].append((1, ex, ty))
                 continue
+            elif ref == "R19" and pd["num"] == "1":
+                vx_r19, vy_r19 = 26.50, 14.75
+                segments.append(Segment(wx, wy, vx_r19, wy, 0.16, "F.Cu", "DVDD"))
+                segments.append(Segment(vx_r19, wy, vx_r19, vy_r19, 0.16, "F.Cu", "DVDD"))
+                router.mark_seg(0, wx, wy, vx_r19, wy, "DVDD", 0.24, via_radius=0.38)
+                router.mark_seg(0, vx_r19, wy, vx_r19, vy_r19, "DVDD", 0.24, via_radius=0.38)
+                vias.append(Via(vx_r19, vy_r19, 0.45, 0.25, "DVDD"))
+                router.mark_via(vx_r19, vy_r19, "DVDD", 0.44)
+                continue
             elif ref == "J2":
-                p_obj = part_by_ref[ref]
-                if wy < p_obj.y:
-                    tx, ty = round(wx * 4.0) / 4.0, round((wy - 1.95) * 4.0) / 4.0
-                    segments.append(Segment(wx, wy, tx, wy, 0.16, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.16, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.24, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.24, via_radius=0.38)
+                if pd["num"] == "1":
+                    tx, ty = 28.25, 39.50
+                    segments.append(Segment(wx, wy, wx, 41.50, 0.18, "F.Cu", net))
+                    segments.append(Segment(wx, 41.50, tx, 41.50, 0.18, "F.Cu", net))
+                    segments.append(Segment(tx, 41.50, tx, ty, 0.18, "F.Cu", net))
+                    router.mark_seg(0, wx, wy, wx, 41.50, net, 0.25, via_radius=0.38)
+                    router.mark_seg(0, wx, 41.50, tx, 41.50, net, 0.25, via_radius=0.38)
+                    router.mark_seg(0, tx, 41.50, tx, ty, net, 0.25, via_radius=0.38)
                     vias.append(Via(tx, ty, 0.45, 0.25, net))
                     router.mark_via(tx, ty, net, 0.44)
-                    net_terminals[net].append((1, tx, ty))
                 else:
-                    tx, ty = round((wx - 0.85) * 4.0) / 4.0, round(wy * 4.0) / 4.0
-                    segments.append(Segment(wx, wy, tx, wy, 0.16, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.16, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.24, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.24, via_radius=0.38)
+                    tx, ty = round(wx * 4.0) / 4.0, 41.25
+                    segments.append(Segment(wx, wy, tx, wy, 0.18, "F.Cu", net))
+                    segments.append(Segment(tx, wy, tx, ty, 0.18, "F.Cu", net))
+                    router.mark_seg(0, wx, wy, tx, wy, net, 0.25, via_radius=0.38)
+                    router.mark_seg(0, tx, wy, tx, ty, net, 0.25, via_radius=0.38)
                     net_terminals[net].append((0, tx, ty))
                 continue
             if abs(tx - wx) > 1e-4 or abs(ty - wy) > 1e-4:
@@ -1965,16 +2031,6 @@ def generate() -> dict[str, str]:
             segments.append(Segment(ax, ay, bx, by, 0.20, "F.Cu", "GND"))
             router.mark_seg(0, ax, ay, bx, by, "GND", 0.30, via_radius=0.40)
 
-    # Tie J2 GND Pads 3 and 5 directly on F.Cu (without crossing Pad 7 <no net> between 5 and 9!)
-    j2_p3 = next(pd for pd in all_pads if pd["ref"] == "J2" and pd["num"] == "3")
-    j2_p5 = next(pd for pd in all_pads if pd["ref"] == "J2" and pd["num"] == "5")
-    segments.append(
-        Segment(float(j2_p3["wx"]), float(j2_p3["wy"]), float(j2_p5["wx"]), float(j2_p5["wy"]), 0.20, "F.Cu", "GND")
-    )
-    router.mark_seg(
-        0, float(j2_p3["wx"]), float(j2_p3["wy"]), float(j2_p5["wx"]), float(j2_p5["wy"]), "GND", 0.30, via_radius=0.40
-    )
-
     # Tie North-wall GND pads (R1.1, R5.1, C5.1) on F.Cu to a single low-y=1.65 GND via so In2.Cu y=0.75..1.00 stays wide open!
     r1_p1 = next(pd for pd in all_pads if pd["ref"] == "R1" and pd["num"] == "1")
     r5_p1 = next(pd for pd in all_pads if pd["ref"] == "R5" and pd["num"] == "1")
@@ -1996,7 +2052,7 @@ def generate() -> dict[str, str]:
         ("C2", "2"): (0.0, -0.85),
         ("R13", "2"): (0.0, -0.85),
         ("C1", "2"): (0.0, 0.78),
-        ("R9", "2"): (0.0, 0.85),
+        ("R9", "2"): (0.85, 0.0),
         ("R7", "2"): (1.05, 0.0),
         ("R17", "2"): (0.85, 0.0),
         ("R18", "2"): (0.85, 0.0),
@@ -2004,21 +2060,17 @@ def generate() -> dict[str, str]:
         ("R15", "2"): (0.85, 0.0),
         ("R14", "2"): (0.85, 0.0),
         ("U1", "4"): (1.20, 0.0),
-        ("J2", "5"): (0.0, -1.95),
-        ("J2", "9"): (0.0, -1.95),
         ("U2", "8"): (1.00, 0.0),
         ("U3", "8"): (1.00, 0.0),
     }
     for pd in all_pads:
-        if pd["net"] != "GND" or pd["layer"] != "F.Cu":
+        if pd["net"] != "GND" or pd["layer"] != "F.Cu" or pd.get("is_tht"):
             continue
         if pd["ref"] == "U3" and pd["num"] in ("6", "7"):
             continue
         if pd["ref"] == "U2" and pd["num"] in ("5", "6", "7"):
             continue
         if pd["ref"] in ("R5", "C5") and pd["num"] == "1":
-            continue
-        if pd["ref"] == "J2" and pd["num"] == "3":
             continue
         wx, wy = float(pd["wx"]), float(pd["wy"])
         dx, dy = gnd_via_offsets.get((str(pd["ref"]), str(pd["num"])), (0.95, 0.0))
@@ -2165,6 +2217,8 @@ def generate() -> dict[str, str]:
     r9_dvdd = next(pd for pd in all_pads if pd["ref"] == "R9" and pd["num"] == "1")
     segments.append(Segment(float(c1_dvdd["wx"]), 29.50, float(r9_dvdd["wx"]), 29.50, 0.20, "F.Cu", "DVDD"))
     router.mark_seg(0, float(c1_dvdd["wx"]), 29.50, float(r9_dvdd["wx"]), 29.50, "DVDD", 0.34)
+    vias.append(Via(37.00, 29.50, 0.45, 0.25, "DVDD"))
+    router.mark_via(37.00, 29.50, "DVDD", 0.46)
     c8_vdd = next(pd for pd in all_pads if pd["ref"] == "C8" and pd["num"] == "1")
     c9_vdd = next(pd for pd in all_pads if pd["ref"] == "C9" and pd["num"] == "1")
     c2_vdd = next(pd for pd in all_pads if pd["ref"] == "C2" and pd["num"] == "1")
@@ -2217,6 +2271,8 @@ def generate() -> dict[str, str]:
 
     # Pre-reserve every terminal's landing zone on BOTH layers so earlier nets never moat an unrouted via/pad!
     for r_net, r_terms in net_terminals.items():
+        if r_net == "LED_ACT":
+            continue
         for t_lyr, tx, ty in r_terms:
             router.mark_seg(t_lyr, tx, ty, tx, ty, r_net, 0.36, via_radius=0.36)
             if t_lyr == 1:
@@ -2301,10 +2357,16 @@ def generate() -> dict[str, str]:
                 "GPIO_DRV1": 8,
             }
             return (4, gpio_order[nname], nname)
+        if nname in ("LED_ACT_A", "LED_ACT"):
+            led_order = {
+                "LED_ACT_A": 0,
+                "LED_ACT": 1,
+            }
+            return (6, led_order[nname], nname)
         if nname == "DVDD":
             return (7, len(terms), nname)
         if nname == "VDD":
-            return (8, len(terms), nname)
+            return (9, len(terms), nname)
         if nname in ("SWDIO", "SWCLK", "SWD_NRST"):
             swd_order = {"SWD_NRST": 0, "SWCLK": 1, "SWDIO": 2}
             return (3, 20 + swd_order[nname], nname)
@@ -2338,15 +2400,17 @@ def generate() -> dict[str, str]:
             router.route_net("DVDD", dvdd_j1, width=w, segments=segments, vias=vias)
             n_v2 = len(vias)
             router.route_net("DVDD", dvdd_south, width=w, segments=segments, vias=vias)
-            dvdd_inner_all_vias = [(v_d.x, v_d.y) for v_d in vias[n_v0:n_v1] if v_d.net == "DVDD"]
+            dvdd_inner_all_vias = [(26.50, 14.75), (28.25, 19.00)] + [(v_d.x, v_d.y) for v_d in vias[n_v0:n_v1] if v_d.net == "DVDD"]
             dvdd_j1_all_vias = list(j1_dvdd_pts) + [(v_d.x, v_d.y) for v_d in vias[n_v1:n_v2] if v_d.net == "DVDD"]
-            dvdd_main_all_vias = [(v_d.x, v_d.y) for v_d in vias[n_v2:] if v_d.net == "DVDD"]
+            dvdd_main_all_vias = [(37.00, 29.50)] + [(v_d.x, v_d.y) for v_d in vias[n_v2:] if v_d.net == "DVDD"]
             continue
         if net == "VDD":
             vdd_sw = [t for t in terms if t[1] < 23.0] + [(1, 39.00, 45.75)]
             vdd_nw = [t for t in terms if 23.0 <= t[1] < 29.0 and t[2] <= 29.0] + [(0, 27.50, 1.00)]
+            vdd_ne = [t for t in terms if t[1] >= 39.0 and t[2] < 14.0] + [(0, 41.25, 13.50)]
             router.route_net("VDD", vdd_sw, width=w, segments=segments, vias=vias)
             router.route_net("VDD", vdd_nw, width=w, segments=segments, vias=vias)
+            router.route_net("VDD", vdd_ne, width=w, segments=segments, vias=vias)
         else:
             router.route_net(net, terms, width=w, segments=segments, vias=vias)
 
@@ -2384,7 +2448,10 @@ def generate() -> dict[str, str]:
     # Prune any pre-placed dogbone fanout via where the router routed purely on F.Cu (connected on <2 layers)
     pruned_vias: list[Via] = []
     for v in vias:
-        if v.net in ("GND", "GUARD"):
+        if v.net in ("GND", "GUARD") or (
+            v.net == "DVDD"
+            and any(abs(v.x - bx) < 1e-3 and abs(v.y - by) < 1e-3 for bx, by in ((28.25, 39.50), (26.50, 14.75), (28.25, 19.00), (37.00, 29.50)))
+        ):
             pruned_vias.append(v)
             continue
         touched_layers = {
@@ -2486,7 +2553,7 @@ def generate() -> dict[str, str]:
                     if seg_dist_sq(s_b.x1, s_b.y1, s_b.x2, s_b.y2, wx_b, wy_b) < clr_s * clr_s:
                         return False
             for pd_b in all_pads:
-                if pd_b["layer"] == "B.Cu" and pd_b["net"] != b_net:
+                if (pd_b["layer"] == "B.Cu" or pd_b.get("is_tht")) and pd_b["net"] != b_net:
                     if (
                         abs(float(pd_b["wx"]) - wx_b) < float(pd_b["w"]) / 2.0 + 0.26
                         and abs(float(pd_b["wy"]) - wy_b) < float(pd_b["h"]) / 2.0 + 0.26
@@ -2543,7 +2610,9 @@ def generate() -> dict[str, str]:
     dvdd_live_j1 = [pt for pt in dvdd_j1_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
     dvdd_live_north = [pt for pt in dvdd_inner_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
     _route_bcu_bridge("DVDD", dvdd_live_j1, dvdd_live_main)
-    _route_bcu_bridge("DVDD", dvdd_live_north, dvdd_live_main + dvdd_live_j1)
+    _route_bcu_bridge("DVDD", [(28.25, 19.00)], dvdd_live_main + dvdd_live_j1)
+    _route_bcu_bridge("DVDD", [(26.50, 14.75)], [(28.25, 19.00)] + dvdd_live_main + dvdd_live_j1)
+    _route_bcu_bridge("DVDD", [(28.25, 39.50)], dvdd_live_j1 + dvdd_live_main)
 
     # Final via-prune pass after stub removal and B.Cu power bridging so zero [via_dangling] warnings remain
     final_vias: list[Via] = []
@@ -2567,12 +2636,16 @@ def generate() -> dict[str, str]:
         [
             f'\t(gr_rect (start 0 0) (end {fmt(CAL_COB_W)} {fmt(CAL_COB_H)}) '
             f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
-            f'\t(gr_text "CAL-COB V2" (at 18.0 45.2 0) (layer "F.SilkS") '
+            f'\t(gr_text "CAL-COB V2" (at 15.0 45.2 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:title")}") (effects (font (size 0.85 0.85) (thickness 0.15))))',
+            f'\t(gr_text "SPI" (at 41.15 6.10 0) (layer "F.SilkS") '
+            f'(uuid "{uid("gr:led:d1")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
+            f'\t(gr_text "SWD" (at 23.6 45.2 0) (layer "F.SilkS") '
+            f'(uuid "{uid("gr:swd:lbl")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
         ]
     )
 
-    zones_sexp = build_in1_gnd_zone(vias, segments, net_ids["GND"])
+    zones_sexp = build_in1_gnd_zone(vias, segments, all_pads, net_ids["GND"])
 
     fp_cache: dict[str, str] = {}
     fps_sexp = "\n".join(format_footprint(p, net_ids, fp_cache) for p in parts)
@@ -2695,12 +2768,21 @@ def build_bom_rows() -> list[dict[str, str]]:
         },
         {
             "Refs": "J2",
-            "Value": "PZ1.27-2x5P",
+            "Value": "SWD_1x05_THT",
             "Footprint": SWD_FP,
             "Qty": "1",
             "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C41376037.html",
-            "Description": "PZ1.27-2x5P ARM Cortex-M 10-pin 1.27mm vertical SMD SWD programming header (LCSC C41376037)",
+            "Datasheet": "https://www.lcsc.com/product-detail/C2337.html",
+            "Description": "Standard 0.1-inch (2.54mm) 1x05 vertical through-hole SWD programming header (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST; friction-fit or hand-solder, LCSC C2337)",
+        },
+        {
+            "Refs": "D1",
+            "Value": "GREEN_SPI",
+            "Footprint": LED_FP,
+            "Qty": "1",
+            "DNP": "",
+            "Datasheet": "https://www.lcsc.com/product-detail/C72043.html",
+            "Description": "0603 emerald-green SPI/status bring-up LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043; software-off during <20 fA open-floor sweeps)",
         },
         {
             "Refs": "U1",
@@ -2865,6 +2947,15 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "10 kohm 0603 pull-up resistor on MCU SWD_NRST",
         },
         {
+            "Refs": "R20",
+            "Value": "2.2k",
+            "Footprint": "Resistor_SMD:R_0603_1608Metric",
+            "Qty": "1",
+            "DNP": "",
+            "Datasheet": "https://www.lcsc.com/product-detail/C25879.html",
+            "Description": "2.2 kohm 0603 series current-limiting resistor for the D1 (SPI_ACT) bring-up LED",
+        },
+        {
             "Refs": "C3,C5",
             "Value": "10.0p_0.05pF_C0G",
             "Footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -2908,12 +2999,14 @@ JLCPCB_ROTATION_CORRECTIONS: tuple[tuple[str, float], ...] = (
     ("SOT-23*", 180.0),
     ("D_SOD-*", 180.0),
     ("D_SMA*", 180.0),
+    ("LED_0603*", 180.0),
     ("SOIC-*", 270.0),
     ("TSSOP-*", 270.0),
     ("DFN-*", 270.0),
     ("QFN-*", 270.0),
     ("CONN-SMD_70P-P0.40_*", 0.0),
     ("PinHeader_2x05_P1.27mm_Vertical_SMD*", 270.0),
+    ("PinHeader_1x05_P2.54mm_Vertical_SMD*", 270.0),
 )
 
 

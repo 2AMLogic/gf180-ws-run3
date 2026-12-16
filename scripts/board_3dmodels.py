@@ -3,10 +3,12 @@
 """Deterministic pure-Python VRML 2.0 (.wrl) 3D component model library generator.
 
 Generates ``board/lib/3dmodels/*.wrl`` for every populated and DNP component
-footprint across ``board/board.kicad_pcb``, ``board/bulkhead.kicad_pcb``, and
-``board/cal_cob.kicad_pcb`` (plus all vendored header footprints in
-``board/lib/kicad/``), using only the Python standard library so every checkout
-renders 100% of components identically without external CAD packages.
+footprint across ``board/board.kicad_pcb``, ``board/cal_cob.kicad_pcb``, and
+``board/smu_triax.kicad_pcb`` (plus ``Triax_Bulkhead_BJ78.wrl`` for the
+bare-metal bulkhead plate and all
+vendored header footprints in ``board/lib/kicad/``), using only the Python
+standard library so every checkout renders 100% of components identically
+without external CAD packages.
 
 KiCad VRML coordinate convention:
   * Footprint-local coordinates ``(x_fp, y_fp)`` in ``.kicad_mod`` have ``+x_fp``
@@ -61,6 +63,8 @@ MAT_TEENSY_PCB = Material("TeensyGreen", (0.06, 0.33, 0.16), (0.22, 0.35, 0.24),
 MAT_HVC_BLUE = Material("HvcBlue", (0.09, 0.30, 0.68), (0.30, 0.42, 0.65), shininess=0.40, ambient=0.28)
 MAT_PORCELAIN = Material("PorcelainWhite", (0.93, 0.94, 0.96), (0.45, 0.46, 0.48), shininess=0.48, ambient=0.36)
 MAT_SHUNT_BLU = Material("JumperBlue", (0.12, 0.26, 0.56), (0.28, 0.34, 0.48), shininess=0.34, ambient=0.26)
+MAT_LED_GRN = Material("EmeraldLens", (0.12, 0.80, 0.34), (0.60, 0.95, 0.70), emissive=(0.03, 0.18, 0.07), shininess=0.62, ambient=0.38, transparency=0.18)
+MAT_LED_RED = Material("RubyLens", (0.86, 0.14, 0.16), (0.95, 0.55, 0.55), emissive=(0.18, 0.03, 0.03), shininess=0.62, ambient=0.38, transparency=0.18)
 
 
 def _f(val: float) -> str:
@@ -373,6 +377,65 @@ class VrmlModelBuilder:
         # 3. Flat foot resting on SMD pad at Z = 0..thickness
         self.add_box(mat, x_heel, y_fp - hw, 0.0, x_tip, y_fp + hw, thickness)
 
+    def add_gullwing_y(
+        self,
+        mat: Material,
+        x_fp: float,
+        body_edge_y_fp: float,
+        pad_y_fp: float,
+        lead_width: float,
+        z_shoulder: float,
+        *,
+        thickness: float = 0.14,
+        foot_len: float = 0.55,
+    ) -> None:
+        """Add a 3-segment gull-wing SMD lead along +/-Y_fp landing at ``(x_fp, pad_y_fp, z=0)``."""
+        sign_fp = 1.0 if pad_y_fp >= body_edge_y_fp else -1.0
+        hw = lead_width / 2.0
+        y_tip = pad_y_fp + sign_fp * (foot_len * 0.45)
+        y_heel = pad_y_fp - sign_fp * (foot_len * 0.55)
+        y_knee = body_edge_y_fp + sign_fp * max(0.12, abs(y_heel - body_edge_y_fp) * 0.45)
+        # 1. Shoulder emerging horizontally from IC body
+        self.add_box(
+            mat,
+            x_fp - hw,
+            body_edge_y_fp,
+            z_shoulder - thickness,
+            x_fp + hw,
+            y_knee,
+            z_shoulder,
+        )
+        # 2. Sloped leg from knee down to heel (note world Y = -y_fp, so world sign = -sign_fp)
+        b = self._bucket(mat)
+        wx0, wx1 = x_fp - hw, x_fp + hw
+        wy_knee, wy_heel = -y_knee, -y_heel
+        w_sign = -sign_fp
+        if w_sign > 0:
+            pts_lo = [
+                (wx0, wy_knee, z_shoulder),
+                (wx0, wy_heel + thickness * 0.7, thickness),
+                (wx0, wy_heel + thickness * 0.7, 0.0),
+                (wx0, wy_heel, 0.0),
+                (wx0, wy_knee, z_shoulder - thickness),
+            ]
+        else:
+            pts_lo = [
+                (wx0, wy_knee, z_shoulder - thickness),
+                (wx0, wy_heel, 0.0),
+                (wx0, wy_heel - thickness * 0.7, 0.0),
+                (wx0, wy_heel - thickness * 0.7, thickness),
+                (wx0, wy_knee, z_shoulder),
+            ]
+        pts_hi = [(wx1, py, pz) for _, py, pz in pts_lo]
+        b.add_poly_world(pts_lo)
+        b.add_poly_world(list(reversed(pts_hi)))
+        n = len(pts_lo)
+        for i in range(n):
+            j = (i + 1) % n
+            b.add_quad_world(pts_lo[j], pts_lo[i], pts_hi[i], pts_hi[j])
+        # 3. Flat foot resting on SMD pad at Z = 0..thickness
+        self.add_box(mat, x_fp - hw, y_heel, 0.0, x_fp + hw, y_tip, thickness)
+
     def to_wrl(self) -> str:
         lines = [
             "#VRML V2.0 utf8",
@@ -549,6 +612,79 @@ def build_qfn_28_4x4() -> str:
     return m.to_wrl()
 
 
+def build_lqfp_64_10x10() -> str:
+    """JEDEC MS-026 LQFP-64 10x10 mm P0.50 mm gull-wing package (STM32G431RBT6)."""
+    m = VrmlModelBuilder("LQFP-64_10x10mm_P0.5mm (STM32G431RBT6)")
+    z_bot, z_top = 0.10, 1.50
+    m.add_chamfered_box(MAT_IC_BODY, 0.0, 0.0, z_bot, 10.00, 10.00, z_top, chamfer_xy=0.40, bevel_top=0.12)
+    z_sh = 0.78
+    for i in range(16):
+        off = -3.75 + i * 0.50
+        m.add_gullwing_x(MAT_TIN, -5.00, -5.675, off, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+        m.add_gullwing_x(MAT_TIN, 5.00, 5.675, off, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+        m.add_gullwing_y(MAT_TIN, off, -5.00, -5.675, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+        m.add_gullwing_y(MAT_TIN, off, 5.00, 5.675, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+    # Molded Pin-1 corner dimple near Pad 1 (-5.675, -3.75) + ST laser label bar
+    m.add_cylinder_z(MAT_IC_MARK, -3.75, -3.75, z_top, z_top + 0.02, 0.38, segments=18)
+    m.add_box(MAT_IC_MARK, -2.50, -0.75, z_top, 2.60, 0.75, z_top + 0.015)
+    return m.to_wrl()
+
+
+def build_crystal_3225_4pin() -> str:
+    """3.2 x 2.5 x 0.75 mm 4-pad seam-sealed SMD quartz crystal (25.000 MHz)."""
+    m = VrmlModelBuilder("Crystal_SMD_3225-4Pin_3.2x2.5mm")
+    for sx in (-1.10, 1.10):
+        for sy in (-0.85, 0.85):
+            m.add_box(MAT_GOLD, sx - 0.48, sy - 0.38, 0.0, sx + 0.48, sy + 0.38, 0.10)
+    m.add_chamfered_box(MAT_IC_BODY, 0.0, 0.0, 0.04, 3.20, 2.50, 0.50, chamfer_xy=0.16, bevel_top=0.02)
+    m.add_chamfered_box(MAT_NICKEL, 0.0, 0.0, 0.50, 3.04, 2.34, 0.76, chamfer_xy=0.18, bevel_top=0.04)
+    # Pin-1 laser dot near Pad 1 (-1.10, +0.85)
+    m.add_cylinder_z(MAT_IC_BODY, -1.05, 0.72, 0.76, 0.775, 0.18, segments=14)
+    return m.to_wrl()
+
+
+def build_usb_c_hro_type_c_31_m_12() -> str:
+    """HRO TYPE-C-31-M-12 16-pin USB 2.0 Type-C receptacle (8.94 x 7.30 x 3.26 mm)."""
+    m = VrmlModelBuilder("USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+    # Outer drawn stainless-steel shield shell (x = -4.47..+4.47, y = -3.65..+3.65, Z = 0.04..3.26 mm)
+    # Rear molded black LCP insulator block + hollow open front mating cavity facing +y_fp (+3.65)
+    m.add_chamfered_box(MAT_NICKEL, 0.0, -2.25, 0.04, 8.94, 2.80, 3.26, chamfer_xy=0.65, bevel_top=0.10)
+    # Bottom, top, left, and right stainless shell walls framing the +y_fp mating opening (-0.85..+3.65)
+    m.add_box(MAT_NICKEL, -4.15, -0.95, 0.04, 4.15, 3.65, 0.32)
+    m.add_box(MAT_NICKEL, -4.15, -0.95, 2.98, 4.15, 3.65, 3.26)
+    m.add_box(MAT_NICKEL, -4.47, -0.95, 0.32, -4.15, 3.65, 2.98)
+    m.add_box(MAT_NICKEL, 4.15, -0.95, 0.32, 4.47, 3.65, 2.98)
+    # Internal black LCP mid-tongue + gold contact fingers inside mouth
+    m.add_box(MAT_PLASTIC_BLK, -3.35, -1.10, 1.35, 3.35, 2.95, 1.95)
+    for px in (-2.75, -2.05, -1.35, -0.65, 0.0, 0.65, 1.35, 2.05, 2.75):
+        m.add_box(MAT_GOLD, px - 0.14, -0.90, 1.95, px + 0.14, 2.75, 2.02)
+        m.add_box(MAT_GOLD, px - 0.14, -0.90, 1.28, px + 0.14, 2.75, 1.35)
+    # 4 THT stainless shield retention tabs at (+/-4.32, -3.13) and (+/-4.32, +1.05)
+    for sx in (-4.32, 4.32):
+        m.add_box(MAT_TIN, sx - 0.22, -3.75, -1.60, sx + 0.22, -2.50, 0.20)
+        m.add_box(MAT_TIN, sx - 0.22, 0.55, -1.60, sx + 0.22, 1.55, 0.20)
+    # 2 black LCP positioning pegs into Ø0.65 mm NPTH holes at (+/-2.89, -2.60)
+    for sx in (-2.89, 2.89):
+        m.add_cylinder_z(MAT_PLASTIC_BLK, sx, -2.60, -1.10, 0.10, 0.28, segments=12)
+    # 12 rear SMD gold signal leads at y_fp = -4.045
+    for px, pw in (
+        (-3.25, 0.45),
+        (-2.45, 0.45),
+        (-1.75, 0.22),
+        (-1.25, 0.22),
+        (-0.75, 0.22),
+        (-0.25, 0.22),
+        (0.25, 0.22),
+        (0.75, 0.22),
+        (1.25, 0.22),
+        (1.75, 0.22),
+        (2.45, 0.45),
+        (3.25, 0.45),
+    ):
+        m.add_box(MAT_GOLD, px - pw * 0.5, -4.65, 0.0, px + pw * 0.5, -3.45, 0.18)
+    return m.to_wrl()
+
+
 def build_gullwing_ic(
     name: str,
     body_w_x: float,
@@ -652,40 +788,98 @@ def build_sma_vertical(name: str, *, is_smt: bool) -> str:
     return m.to_wrl()
 
 
-def build_triax_bulkhead_bj78(name: str = "Triax_Bulkhead_BJ78") -> str:
-    """Cinch/Trompeter BJ78 3-lug PTFE triaxial bulkhead feedthrough (F.Cu = Exterior, B.Cu = Interior)."""
-    m = VrmlModelBuilder(name)
-    # 1. Exterior (+Z, F.Cu side): 16.0 mm mounting flange + grounding washer tabs onto Pad 3
-    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.0, 1.80, 8.00, segments=6)  # Hex bulkhead flange
-    for px, py in ((-7.90, 0.0), (7.90, 0.0), (0.0, -7.90)):
-        m.add_cylinder_z(MAT_TIN, px, py, 0.0, 0.35, 1.05, segments=14)
-    # 1/2-28 threaded bulkhead shoulder (D = 12.6 mm, Z = 1.8..5.2 mm)
-    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, 1.80, 5.20, 4.15, 6.30, segments=28)
-    # Smooth 3-bayonet nickel outer triaxial barrel (OD = 9.65 mm, Z = 5.2..20.5 mm)
-    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, 5.20, 20.50, 3.95, 4.83, segments=32)
-    # 3 radial bayonet lugs at 120 deg intervals (90, 210, 330 deg) at Z = 16.0 mm
+def _add_trb_female_barrel_z(
+    m: VrmlModelBuilder,
+    z_base: float,
+    z_tip: float,
+    z_lugs: float,
+) -> None:
+    """Add a concentric 3-lug TRB female bayonet receptacle barrel between ``z_base`` and ``z_tip``."""
+    za, zb = min(z_base, z_tip), max(z_base, z_tip)
+    inset = 0.45 if z_tip > z_base else -0.45
+    z_ptfe = z_tip - inset * 1.3
+    z_guard = z_tip - inset * 0.8
+    z_center = z_tip - inset * 1.0
+    # Smooth 3-bayonet nickel outer triaxial barrel (OD = 9.65 mm = 0.380 in)
+    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, za, zb, 3.95, 4.825, segments=32)
+    # 3 radial bayonet lugs at 120 deg intervals (90, 210, 330 deg)
     for ang in (90.0, 210.0, 330.0):
-        m.add_cylinder_radial_xy(MAT_NICKEL, 0.0, 0.0, 16.00, ang, 4.65, 5.95, 0.78, segments=14)
-    # Outer Virgin-PTFE dielectric sleeve (between outer chassis shell and driven guard tube)
-    m.add_tube_z(MAT_PTFE, 0.0, 0.0, 5.20, 19.80, 2.75, 3.94, segments=28)
+        m.add_cylinder_radial_xy(MAT_NICKEL, 0.0, 0.0, z_lugs, ang, 4.65, 5.95, 0.78, segments=14)
+    # Outer Virgin-PTFE dielectric sleeve (between outer shell and driven guard tube)
+    m.add_tube_z(MAT_PTFE, 0.0, 0.0, min(z_base, z_ptfe), max(z_base, z_ptfe), 2.75, 3.94, segments=28)
     # Driven-Guard inner tubular gold contact (D_out = 5.48 mm, D_in = 4.30 mm)
-    m.add_tube_z(MAT_GOLD, 0.0, 0.0, 5.20, 20.10, 2.15, 2.74, segments=28)
+    m.add_tube_z(MAT_GOLD, 0.0, 0.0, min(z_base, z_guard), max(z_base, z_guard), 2.15, 2.74, segments=28)
     # Inner Virgin-PTFE dielectric cylinder (between driven guard and center signal socket)
-    m.add_tube_z(MAT_PTFE, 0.0, 0.0, 5.20, 19.60, 0.88, 2.14, segments=24)
+    m.add_tube_z(MAT_PTFE, 0.0, 0.0, min(z_base, z_ptfe), max(z_base, z_ptfe), 0.88, 2.14, segments=24)
     # Center signal gold female receptacle contact
-    m.add_tube_z(MAT_GOLD, 0.0, 0.0, 5.20, 19.90, 0.45, 0.87, segments=20)
+    m.add_tube_z(MAT_GOLD, 0.0, 0.0, min(z_base, z_center), max(z_base, z_center), 0.45, 0.87, segments=20)
 
-    # 2. Through-cutout barrel (Z = -1.6..0.0) & Interior (-Z, B.Cu side) hex clamp nut + rear PTFE boss
-    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -1.80, 0.05, 6.20, segments=28)
-    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -4.20, -1.60, 8.20, segments=6)  # Rear hex panel nut
-    m.add_cylinder_z(MAT_PTFE, 0.0, 0.0, -6.80, -4.20, 4.20, segments=24)
-    m.add_cylinder_z(MAT_GOLD, 0.0, 0.0, -8.20, -6.80, 2.40, segments=20)
-    m.add_cylinder_z(MAT_GOLD, 0.0, 0.0, -9.40, -6.80, 0.75, segments=16)
 
-    # 3. Formed gold/silver solder launch tabs landing on F.Cu Pad 1 (0, +13.5) and Pads 2 (+/-2.8, +13.5)
-    m.add_box(MAT_GOLD, -0.55, 7.60, 0.0, 0.55, 13.90, 0.45)
-    for gx in (-2.80, 2.80):
-        m.add_box(MAT_GOLD, gx - 0.55, 7.30, 0.0, gx + 0.55, 13.90, 0.35)
+def build_triax_trompeter_cbj70(name: str = "Triax_Trompeter_CBJ70") -> str:
+    """Cinch/Trompeter CBJ70 3-lug TRB vertical through-hole PCB triaxial jack."""
+    m = VrmlModelBuilder(name)
+    # 1. Four 0.33 mm (0.013 in) solder-rinse standoff bosses + 12.70 mm (0.500 in) cylindrical lower body
+    for sx in (-3.81, 3.81):
+        for sy in (-3.81, 3.81):
+            m.add_cylinder_z(MAT_NICKEL, sx, sy, 0.0, 0.33, 1.15, segments=16)
+            # Outer shield THT mounting legs (Pad 3, D = 1.60 mm, L = 3.96 mm below board)
+            m.add_cylinder_z(MAT_NICKEL, sx, sy, -3.96, 0.33, 0.78, segments=16)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.33, 10.64, 6.35, segments=32)
+    # Bottom Virgin-PTFE insulator disc recessed in base + gold Center (Pad 1) & Driven-Guard (Pad 2) THT pins
+    m.add_cylinder_z(MAT_PTFE, 0.0, 0.0, 0.25, 0.35, 3.30, segments=24)
+    m.add_cylinder_z(MAT_GOLD, 0.0, 0.0, -3.96, 0.35, 0.72, segments=18)
+    m.add_cylinder_z(MAT_GOLD, 0.0, -2.54, -3.96, 0.35, 0.72, segments=18)
+    # 2. Upper 9.65 mm (0.380 in) 3-lug TRB female bayonet barrel above flat 90-deg enclosure stop shoulder (Z=10.64..21.44)
+    _add_trb_female_barrel_z(m, 10.64, 21.44, 17.00)
+    return m.to_wrl()
+
+
+def build_triax_bulkhead_bj78(name: str = "Triax_Bulkhead_BJ78") -> str:
+    """Cinch/Trompeter BJ78 passive female-to-female 3-lug PTFE triaxial bulkhead feed-thru (32.77 mm OAL)."""
+    m = VrmlModelBuilder(name)
+    # 1. Exterior (+Z, F.Cu side): 18.54 mm (0.730 in) circular bulkhead flange + 3-lug TRB barrel (Z = 0..13.08 mm)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.0, 2.30, 9.27, segments=32)
+    _add_trb_female_barrel_z(m, 2.30, 13.08, 8.70)
+
+    # 2. Through-cutout 1/2-28 UNEF threaded barrel (Z = -6.20..0.05) + B.Cu lockwasher & 9/16" (14.27 mm AF) hex nut
+    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, -6.20, 0.05, 4.00, 6.20, segments=28)
+    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, -2.20, -1.60, 6.25, 7.95, segments=28)  # Internal-tooth lockwasher on B.Cu
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -5.40, -2.20, 8.24, segments=6)  # 9/16" rear hex panel nut (16.48 mm AC)
+
+    # 3. Interior (-Z, B.Cu side): symmetric 3-lug TRB female bayonet barrel (Z = -5.40..-19.69 mm; 32.77 mm total OAL)
+    _add_trb_female_barrel_z(m, -5.40, -19.69, -15.30)
+    return m.to_wrl()
+
+
+def build_phoenix_1825750() -> str:
+    """Clearance model of the vertical 1825750 and the mated 1825378 plug."""
+    m = VrmlModelBuilder("Phoenix_ICV_2.5_8-GF-5.08_1825750 (mated with 1825378)")
+    # Model +Z points out of the mounting face. KiCad flips a B.Cu part about X, so
+    # model Y is the negative of the footprint-local Y that the board shows. The
+    # housing is written mirrored so it lands on the footprint's own B.Fab outline
+    # (footprint-local Y -3.90..+6.30, mated plug out to +11.10).
+    # Phoenix dimensioned drawing, p. 3: 19 mm receptacle, 29.9 mm mated stack.
+    m.add_box(MAT_PHOENIX_GRN, -21.07, -6.30, 0.00, 21.07, 3.90, 19.00)
+    m.add_box(MAT_PHOENIX_GRN, -21.07, -11.10, 19.00, 21.07, 3.90, 29.90)
+    for x in (-22.86, 22.86):
+        m.add_box(MAT_PHOENIX_GRN, x - 2.52, -2.50, 0.00, x + 2.52, 2.50, 10.70)
+        m.add_cylinder_z(MAT_NICKEL, x, 0.00, 10.70, 19.00, 1.45, segments=16)
+    for pin in range(8):
+        x = (pin - 3.5) * 5.08
+        for y in (-2.54, 2.54):
+            m.add_box(MAT_TIN, x - 0.60, y - 0.25, -3.60, x + 0.60, y + 0.25, 0.00)
+    return m.to_wrl()
+
+
+def build_lug_chassis_m3() -> str:
+    """Plated M3 screw-lug terminal for Keithley CA-186-1 4 mm safety banana LO-to-Chassis ground lead."""
+    m = VrmlModelBuilder("Lug_Chassis_M3_4mm")
+    # Crimped gold/brass M3 ring lug on F.Cu + star washer + M3 pan-head machine screw & B.Cu hex nut
+    m.add_tube_z(MAT_GOLD, 0.0, 0.0, 0.0, 0.80, 1.65, 2.80, segments=24)
+    m.add_box(MAT_GOLD, -1.40, 2.20, 0.0, 1.40, 5.20, 0.80)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.80, 3.00, 2.75, segments=20)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -3.80, 0.80, 1.45, segments=16)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -3.40, -1.60, 3.10, segments=6)
     return m.to_wrl()
 
 
@@ -837,6 +1031,23 @@ def build_pin_header_254(cols: int, rows: int, *, shunt_rows: tuple[int, int] | 
     return m.to_wrl()
 
 
+def build_led_0603(title: str = "LED_0603_1608Metric", *, lens_mat: Material = MAT_LED_GRN) -> str:
+    """0603 (1608 metric) SMD indicator LED (Pad 1 = -X Cathode with green polarity bar, Pad 2 = +X Anode)."""
+    m = VrmlModelBuilder(title)
+    hx, hy = 0.80, 0.40
+    tw = 0.28
+    # Tin end-cap terminations (Pad 1 = -X Cathode, Pad 2 = +X Anode)
+    m.add_box(MAT_TIN, -hx, -hy, 0.0, -hx + tw, hy, 0.28)
+    m.add_box(MAT_TIN, hx - tw, -hy, 0.0, hx, hy, 0.28)
+    # White FR-4/ceramic submount carrier + green cathode polarity stripe on -X (Pad 1)
+    m.add_box(MAT_ALUMINA, -hx + tw, -hy + 0.01, 0.0, hx - tw, hy - 0.01, 0.25)
+    m.add_box(MAT_TEENSY_PCB, -hx + tw, -hy + 0.02, 0.24, -hx + tw + 0.16, hy - 0.02, 0.27)
+    # Internal gold anode/cathode die cup & molded translucent epoxy dome (Z = 0.25..0.68 mm)
+    m.add_cylinder_z(MAT_GOLD, 0.04, 0.0, 0.24, 0.31, 0.16, segments=12)
+    m.add_chamfered_box(lens_mat, 0.02, 0.0, 0.25, 0.96, 0.74, 0.68, chamfer_xy=0.18, bevel_top=0.14)
+    return m.to_wrl()
+
+
 def build_pin_header_127_2x05_smd() -> str:
     """ARM Cortex-M 10-pin 1.27 mm 2x05 vertical SMD SWD header (PZ1.27-2x5P)."""
     m = VrmlModelBuilder("PinHeader_2x05_P1.27mm_Vertical_SMD")
@@ -850,6 +1061,24 @@ def build_pin_header_127_2x05_smd() -> str:
         # Horizontal gull-wing SMD feet extending outward to x = +/-2.65 mm
         m.add_box(MAT_GOLD, -2.65, py - 0.22, 0.0, -0.45, py + 0.22, 0.18)
         m.add_box(MAT_GOLD, 0.45, py - 0.22, 0.0, 2.65, py + 0.22, 0.18)
+    return m.to_wrl()
+
+
+def build_pin_header_254_1x05_smd_pin1right() -> str:
+    """Standard 0.1-inch (2.54 mm) 1x05 vertical staggered SMD SWD header (HX PZ2.54-1x5P TP-YQ, LCSC C41417362)."""
+    m = VrmlModelBuilder("PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right")
+    pitch = 2.54
+    for idx in range(5):
+        py = -5.08 + idx * pitch
+        m.add_chamfered_box(MAT_PLASTIC_BLK, 0.0, py, 0.15, 2.50, 2.50, 2.65, chamfer_xy=0.30, bevel_top=0.10)
+        # Vertical 0.64 mm square gold post (Z = 0.15..8.90 mm; 0.00 mm B.Cu underside protrusion!)
+        m.add_box(MAT_GOLD, -0.32, py - 0.32, 0.15, 0.32, py + 0.32, 8.60)
+        m.add_chamfered_box(MAT_GOLD, 0.0, py, 8.60, 0.64, 0.64, 8.90, chamfer_xy=0.12, bevel_top=0.22)
+        # Staggered horizontal SMD gull-wing foot: odd pins (1,3,5 -> idx 0,2,4) on +X right, even pins (2,4) on -X left
+        if idx % 2 == 0:
+            m.add_box(MAT_GOLD, -0.20, py - 0.32, 0.0, 2.85, py + 0.32, 0.20)
+        else:
+            m.add_box(MAT_GOLD, -2.85, py - 0.32, 0.0, 0.20, py + 0.32, 0.20)
     return m.to_wrl()
 
 
@@ -868,13 +1097,17 @@ def generate_all_models() -> dict[str, str]:
             "C_0603_1608Metric_Porcelain (Murata GJM High-Q)", 1.60, 0.80, 0.80, 0.32, body_mat=MAT_PORCELAIN
         ),
         "C_1206_3216Metric.wrl": build_chip_capacitor("C_1206_3216Metric", 3.20, 1.60, 1.15, 0.50),
-        # Diodes & power inductor
+        # Diodes, 0603 bring-up LEDs, & power inductor
         "D_SOD-323.wrl": build_diode_sod323(),
         "D_SMA.wrl": build_diode_sma(),
+        "LED_0603_1608Metric.wrl": build_led_0603("LED_0603_1608Metric", lens_mat=MAT_LED_GRN),
+        "LED_0603_1608Metric_Red.wrl": build_led_0603("LED_0603_1608Metric_Red", lens_mat=MAT_LED_RED),
         "L_Bourns_SRN6045TA.wrl": build_inductor_srn6045ta(),
-        # Leadless DFN / QFN ICs
+        # Leadless DFN / QFN ICs, LQFP-64 MCU, & 3225 SMD quartz crystal
         "DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm.wrl": build_dfn_10_3x3(),
         "QFN-28_4x4mm_P0.5mm.wrl": build_qfn_28_4x4(),
+        "LQFP-64_10x10mm_P0.5mm.wrl": build_lqfp_64_10x10(),
+        "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": build_crystal_3225_4pin(),
         # Gull-wing leaded ICs & transistors
         "SOIC-8_3.9x4.9mm_P1.27mm.wrl": build_gullwing_ic(
             "SOIC-8_3.9x4.9mm_P1.27mm",
@@ -928,6 +1161,19 @@ def generate_all_models() -> dict[str, str]:
             (-0.32, -0.95),
             pin1_r=0.16,
         ),
+        "SOT-23-5.wrl": build_gullwing_ic(
+            "SOT-23-5",
+            1.60,
+            2.90,
+            0.06,
+            1.15,
+            1.1375,
+            [-0.95, 0.0, 0.95],
+            [-0.95, 0.95],
+            0.38,
+            (-0.45, -0.95),
+            pin1_r=0.17,
+        ),
         "SOT-23-6.wrl": build_gullwing_ic(
             "SOT-23-6",
             1.60,
@@ -944,11 +1190,15 @@ def generate_all_models() -> dict[str, str]:
         # Relays
         "Relay_Reed_Coaxial_CRF03-1A.wrl": build_relay_crf03_1a(),
         "Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl": build_relay_schrack_ryii(),
-        # Coaxial SMAs & Triaxial Bulkhead Feedthroughs
+        # Coaxial SMAs, PCB Triax Jacks (CBJ70), Bulkhead Feedthroughs (BJ78), & Keithley 2600B Rear Plug
         "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": build_sma_vertical("SMA_Samtec_SMA-J-P-H-ST-SM1", is_smt=True),
         "SMA_Amphenol_132134_Vertical.wrl": build_sma_vertical("SMA_Amphenol_132134_Vertical", is_smt=False),
+        "Triax_Trompeter_CBJ70.wrl": build_triax_trompeter_cbj70("Triax_Trompeter_CBJ70"),
         "Triax_Bulkhead_BJ78.wrl": build_triax_bulkhead_bj78("Triax_Bulkhead_BJ78"),
-        "Triax_PTFE.wrl": build_triax_bulkhead_bj78("Triax_PTFE"),
+        "Triax_PTFE.wrl": build_triax_trompeter_cbj70("Triax_PTFE"),
+        "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": build_phoenix_1825750(),
+        "Lug_Chassis_M3_4mm.wrl": build_lug_chassis_m3(),
+        "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": build_usb_c_hro_type_c_31_m_12(),
         # Wafer.space 70-pin 0.40 mm mezzanine connectors
         "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(),
         "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": build_mezzanine_70dp_plug(),
@@ -957,12 +1207,14 @@ def generate_all_models() -> dict[str, str]:
         # Phoenix 5.00 mm screw terminal blocks
         "TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl": build_phoenix_mkds(2),
         "TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.wrl": build_phoenix_mkds(9),
-        # Headers (1.27 mm SMD SWD + 2.54 mm THT 1x02, 1x03, shunted jumpers, 2x04..2x20)
+        # Headers (1.27 mm SMD, 2.54 mm 1x05 staggered SMD SWD, & 2.54 mm THT 1x02, 1x03, shunted jumpers, 2x04..2x20)
         "PinHeader_2x05_P1.27mm_Vertical_SMD.wrl": build_pin_header_127_2x05_smd(),
+        "PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right.wrl": build_pin_header_254_1x05_smd_pin1right(),
         "PinHeader_1x02_P2.54mm_Vertical.wrl": build_pin_header_254(1, 2),
         "PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl": build_pin_header_254(1, 2, shunt_rows=(0, 1)),
         "PinHeader_1x03_P2.54mm_Vertical.wrl": build_pin_header_254(1, 3),
         "PinHeader_1x03_P2.54mm_Vertical_Shunted_12.wrl": build_pin_header_254(1, 3, shunt_rows=(0, 1)),
+        "PinHeader_1x05_P2.54mm_Vertical.wrl": build_pin_header_254(1, 5),
     }
     for rows in range(4, 21):
         models[f"PinHeader_2x{rows:02d}_P2.54mm_Vertical.wrl"] = build_pin_header_254(2, rows)

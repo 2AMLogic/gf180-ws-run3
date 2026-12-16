@@ -11,7 +11,7 @@
 
 #include "board.h"
 #include "protocol.h"
-#include "teensy_io.h"
+#include "stm32_io.h"
 
 uint32_t F_BUS_ACTUAL = 150000000U;
 uint32_t HW_OCOTP_MAC0 = 0x00BC614EU;  // 12345678
@@ -20,8 +20,10 @@ FakeSPIClass SPI;
 FakeTwoWire Wire;
 FakeFreqCountClass FreqCount;
 
+constexpr int kMaxPackagePin = 65;
+
 struct PinState {
-  int mode = INPUT;  // Default IMXRT1062 reset Hi-Z (zero pull)
+  int mode = INPUT;  // Default STM32G431 reset Hi-Z (zero pull)
   int out = LOW;
   float freqHz = 0.0f;
   bool pwmActive = false;
@@ -29,13 +31,13 @@ struct PinState {
 
 struct ws_thw_sim {
   ws_thw_callbacks cb = {};
-  PinState pins[64] = {};
+  PinState pins[kMaxPackagePin] = {};
   uint32_t freqGateUs = 0;
   uint32_t freqLastCount = 0;
   bool freqReady = false;
   uint8_t lastSpiMode = 0xFF;
   uint8_t lastSpiBitOrder = 0xFF;
-  ws::TeensyIO io;
+  ws::Stm32IO io;
   ws::BoardController board;
   ws::LineReader reader;
   char error[ws::kMaxReply] = {};
@@ -48,7 +50,7 @@ namespace {
 ws_thw_sim *g_active = nullptr;
 
 void notifyPin(int pin) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return;
   }
   const PinState &ps = g_active->pins[pin];
@@ -60,7 +62,7 @@ void notifyPin(int pin) {
 }  // namespace
 
 void pinMode(int pin, int mode) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return;
   }
   g_active->pins[pin].mode = mode;
@@ -69,7 +71,7 @@ void pinMode(int pin, int mode) {
 }
 
 void digitalWrite(int pin, int val) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return;
   }
   g_active->pins[pin].out = (val != LOW) ? HIGH : LOW;
@@ -78,7 +80,7 @@ void digitalWrite(int pin, int val) {
 }
 
 int digitalRead(int pin) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return LOW;
   }
   if (g_active->cb.on_pin_read != nullptr) {
@@ -91,14 +93,14 @@ void analogWriteRes(uint32_t) {}
 void analogReadResolution(uint32_t) {}
 
 void analogWriteFrequency(int pin, float hz) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return;
   }
   g_active->pins[pin].freqHz = hz;
 }
 
 void analogWrite(int pin, int duty) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return;
   }
   g_active->pins[pin].mode = OUTPUT;
@@ -108,7 +110,7 @@ void analogWrite(int pin, int duty) {
 }
 
 int analogRead(int pin) {
-  if (g_active == nullptr || pin < 0 || pin >= 64) {
+  if (g_active == nullptr || pin < 0 || pin >= kMaxPackagePin) {
     return 0;
   }
   if (g_active->cb.on_adc_read_raw != nullptr) {
@@ -257,7 +259,8 @@ void FakeFreqCountClass::begin(uint32_t gateMicros) {
   g_active->freqGateUs = gateMicros;
   g_active->freqLastCount = 0;
   if (g_active->cb.on_freq_count != nullptr) {
-    g_active->freqLastCount = g_active->cb.on_freq_count(g_active->cb.ctx, 9, gateMicros);
+    const int roPin = ws::WS_PINS[static_cast<int>(ws::Sig::RO_OUT)];
+    g_active->freqLastCount = g_active->cb.on_freq_count(g_active->cb.ctx, roPin, gateMicros);
   }
   g_active->freqReady = true;
 }
@@ -347,21 +350,21 @@ const char *ws_thw_putc(ws_thw_sim *sim, int ch) {
 }
 
 int ws_thw_pin_mode(const ws_thw_sim *sim, int teensy_pin) {
-  if (sim == nullptr || teensy_pin < 0 || teensy_pin >= 64) {
+  if (sim == nullptr || teensy_pin < 0 || teensy_pin >= kMaxPackagePin) {
     return INPUT;
   }
   return sim->pins[teensy_pin].mode;
 }
 
 int ws_thw_pin_out(const ws_thw_sim *sim, int teensy_pin) {
-  if (sim == nullptr || teensy_pin < 0 || teensy_pin >= 64) {
+  if (sim == nullptr || teensy_pin < 0 || teensy_pin >= kMaxPackagePin) {
     return LOW;
   }
   return sim->pins[teensy_pin].out;
 }
 
 uint32_t ws_thw_pin_pwm_hz(const ws_thw_sim *sim, int teensy_pin) {
-  if (sim == nullptr || teensy_pin < 0 || teensy_pin >= 64 || !sim->pins[teensy_pin].pwmActive) {
+  if (sim == nullptr || teensy_pin < 0 || teensy_pin >= kMaxPackagePin || !sim->pins[teensy_pin].pwmActive) {
     return 0U;
   }
   return static_cast<uint32_t>(sim->pins[teensy_pin].freqHz + 0.5f);
