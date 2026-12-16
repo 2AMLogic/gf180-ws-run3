@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Generate the TOJOIN MS4345-C 4-Layer ENIG Guarded Faraday Bulkhead PCB.
+"""Generate the TOJOIN MS4345-C (60.06.050.0075) 144x57mm 5-Channel Guarded Bulkhead PCB + 3D Fit-Check STL.
 
 Emits ``board/bulkhead.kicad_pcb``, ``board/bulkhead.kicad_dru``, and
 ``board/bulkhead.kicad_pro`` deterministically using the Python standard library
-only, and (with ``--fab``) runs ``kicad-cli`` to verify 0-violation DRC and
-export Gerbers, Excellon drills, BOM, pick-and-place CPL, IPC-D-356A netlist,
-and PCB PDF into ``board/fab/bulkhead/``.
+only, and (with ``--fab``) writes the 3D-printable mechanical fit-check gauge
+``board/fab/bulkhead/bulkhead-fit-check.stl`` and runs ``kicad-cli`` to verify
+0-violation DRC and export Gerbers, Excellon drills, BOM, pick-and-place CPL,
+IPC-D-356A netlist, and PCB PDF into ``board/fab/bulkhead/``.
 
-Electro-mechanical architecture:
-  * Parameterized mechanical outline (``BULKHEAD_WIDTH_MM``,
-    ``BULKHEAD_HEIGHT_MM``, ``GASKET_BORDER_MM``, ``MOUNT_HOLES_MM``) so
-    regenerating Gerbers after calipering the TOJOIN MS4345-C rear baffle slot
-    requires editing at most three top-level constants.
-  * 8.0 mm bare-ENIG Faraday gasket ring on both ``F.Cu`` (Outside) and ``B.Cu``
-    (Inside) with ``F.Mask`` and ``B.Mask`` open, stitched every 2.5 mm by a
-    ``CHASSIS_GND`` Faraday via fence and 8 plated M3 mounting holes.
-  * 9 x Triax-Outside (``board:Triax_Bulkhead_BJ78`` on ``F.Cu``) -> 4-layer
-    stitched ``GUARD_<net>`` guard cylinder (``CHASSIS_GND`` carved back >= 2.0
-    mm on all 4 layers; ``F.Mask`` & ``B.Mask`` opened over the ``CENTER_<net>``
-    to ``GUARD_<net>`` gap) -> 9 x Guarded-Shell vertical SMT Virgin-PTFE Gold
-    SMA jacks (``Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`` on ``B.Cu``
-    Inside, shell strictly on ``GUARD_<net>``, never ``CHASSIS_GND``).
-  * 7 x Back-to-back 50 ohm SMT PTFE Gold SMA pass-throughs (``CLK``, ``RO_OUT``,
-    ``VPP``, ``VPROG``, ``PUMP_OUT``, ``IREF``, ``VCLAMP``; shells on
-    ``CHASSIS_GND``, >= 0.80 mm HV antipad clearance) + 1 x 2-pin 0.1" safety
-    lid-interlock feedthrough header (``J40``) + 4 corner SMT optical fiducials
-    (``FID1``-``FID4``, asymmetric ``FID2``).
+Electro-mechanical architecture (verified by calipering TOJOIN P/N 60.06.050.0075):
+  * Universal 144.0 x 57.0 mm modular slot footprint (calipered 143.90 x 57.01 mm)
+    with the 12-hole (5 x 3) M3 perimeter bolt pattern:
+      - X = 5.50, 38.75, 72.00, 105.25, 138.50 mm (4 x 33.25 mm pitch; calipered 33.21 mm)
+      - Y = 4.50, 28.50, 52.50 mm (2 x 24.00 mm pitch, 48.00 mm span; calipered 48.03 mm)
+    Two identical boards from one 5-piece JLCPCB order populate the Left Vertical
+    ("BANK F": F1-F4, GUARD) and Right Vertical ("BANK S": S1-S4, AUX) rear slots
+    of each TOJOIN MS4345-C enclosure (4 boards for 2 boxes + 1 spare), while the
+    7 x 50-ohm coaxial lines (CLK, RO_OUT, VPP, VPROG, PUMP_OUT, IREF, VCLAMP) and
+    USB/DC power use the enclosure's pre-installed CH1-CH8 bulkhead SMAs and
+    79PS-RJ45*2+USB*2+DC*2-01 EMI filter module.
+  * Bare-ENIG CHASSIS_GND Faraday gasket border (9.5 mm on F.Mask Outside around
+    all 12 M3 screw heads; 15.0 mm L/R x 14.0 mm T/B on B.Mask Inside matching the
+    stainless-steel enclosure flange), stitched every 2.5 mm by a dual-row
+    CHASSIS_GND Faraday via fence and 12 plated M3 mounting holes (H1-H12).
+  * Strict 110.0 x 25.0 mm (X = 17.0..127.0, Y = 16.0..41.0 mm) interior through-wall
+    aperture keep-in window (centered inside the ~115 x 30 mm enclosure cutout) so
+    every BJ78 12.80 mm barrel & 5/8" rear hex nut, every B.Cu Guarded-Shell SMT
+    PTFE SMA jack, every 4-layer GUARD_CHk cylinder, and J40 clear the steel wall
+    and never overlap the B.Cu stainless-steel gasket flange.
+  * 5 x Triax-Outside (``board:Triax_Bulkhead_BJ78`` on ``F.Cu``, J1-J5) -> 4-layer
+    stitched L-shaped ``GUARD_CHk`` guard cylinder (``CHASSIS_GND`` carved back
+    >= 1.75 mm on all 4 layers; ``F.Mask`` & ``B.Mask`` opened over the
+    ``CENTER_CHk`` to ``GUARD_CHk`` gap) -> 5 x Guarded-Shell vertical SMT
+    Virgin-PTFE Gold SMA jacks (``Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1``
+    on ``B.Cu`` Inside, J10-J14, shell strictly on ``GUARD_CHk``, never
+    ``CHASSIS_GND``) + 2-pin 0.1" safety lid-interlock feedthrough (``J40``) +
+    4 corner SMT optical fiducials (``FID1``-``FID4``, asymmetric ``FID2``).
 """
 
 from __future__ import annotations
@@ -39,49 +49,83 @@ import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from kicad_sexp import SexpError, block, find_all, parse_sexp, values  # noqa: E402
+from kicad_sexp import SexpError, block, find_all, parse_sexp  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
 LIB_DIR = BOARD_DIR / "lib"
 FAB_DIR = BOARD_DIR / "fab" / "bulkhead"
 
 # ---------------------------------------------------------------------------
-# Parameterized TOJOIN MS4345-C Modular Rear Bulkhead Mechanical Constants
+# Calipered TOJOIN MS4345-C (P/N 60.06.050.0075) Modular Slot Constants
 # ---------------------------------------------------------------------------
-BULKHEAD_WIDTH_MM = 220.0
-BULKHEAD_HEIGHT_MM = 90.0
-GASKET_BORDER_MM = 8.0
+BULKHEAD_WIDTH_MM = 144.0
+BULKHEAD_HEIGHT_MM = 57.0
+PCB_THICKNESS_MM = 1.6
+GASKET_BORDER_MM = 9.5          # F.Mask bare-ENIG gasket border around all 12 M3 heads
+B_GASKET_BORDER_X_MM = 15.0     # B.Mask bare-ENIG flange contact width (Left/Right)
+B_GASKET_BORDER_Y_MM = 14.0     # B.Mask bare-ENIG flange contact height (Top/Bottom)
 EDGE_PULLBACK_MM = 0.35
 
+# Interior through-wall aperture keep-in window (110.0 x 25.0 mm centered at 72.0, 28.5;
+# sits >= 2.0-2.5 mm inside the ~115 x 30 mm TOJOIN MS4345-C sheet-metal cutout).
+APERTURE_KEEPIN_X0_MM = 17.0
+APERTURE_KEEPIN_X1_MM = 127.0
+APERTURE_KEEPIN_Y0_MM = 16.0
+APERTURE_KEEPIN_Y1_MM = 41.0
+
+HOLE_X_MARGIN_MM = 5.50
+HOLE_X_PITCH_MM = 33.25         # 4 x 33.25 = 133.00 mm span (calipered 33.21 mm)
+HOLE_Y_MARGIN_MM = 4.50
+HOLE_Y_PITCH_MM = 24.00         # 2 x 24.00 = 48.00 mm span (calipered 48.03 mm)
+
 MOUNT_HOLES_MM: tuple[tuple[str, float, float], ...] = (
-    ("H1", 4.35, 4.35),
-    ("H2", 76.0, 4.35),
-    ("H3", 144.0, 4.35),
-    ("H4", BULKHEAD_WIDTH_MM - 4.35, 4.35),
-    ("H5", 4.35, BULKHEAD_HEIGHT_MM - 4.35),
-    ("H6", 76.0, BULKHEAD_HEIGHT_MM - 4.35),
-    ("H7", 144.0, BULKHEAD_HEIGHT_MM - 4.35),
-    ("H8", BULKHEAD_WIDTH_MM - 4.35, BULKHEAD_HEIGHT_MM - 4.35),
+    ("H1", 5.50, 4.50),
+    ("H2", 38.75, 4.50),
+    ("H3", 72.00, 4.50),
+    ("H4", 105.25, 4.50),
+    ("H5", 138.50, 4.50),
+    ("H6", 5.50, 28.50),
+    ("H7", 138.50, 28.50),
+    ("H8", 5.50, 52.50),
+    ("H9", 38.75, 52.50),
+    ("H10", 72.00, 52.50),
+    ("H11", 105.25, 52.50),
+    ("H12", 138.50, 52.50),
 )
 
-GUARDED_CHANNELS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
-COAX_CHANNELS = ("CLK", "RO_OUT", "VPP", "VPROG", "PUMP_OUT", "IREF", "VCLAMP")
-HV_COAX_NETS = {"COAX_VPP", "COAX_VPROG", "COAX_PUMP_OUT"}
+GUARDED_CHANNELS: tuple[str, ...] = ("CH1", "CH2", "CH3", "CH4", "CH5")
+CHANNEL_ROLE_LABELS: dict[str, str] = {
+    "CH1": "F1/S1",
+    "CH2": "F2/S2",
+    "CH3": "F3/S3",
+    "CH4": "F4/S4",
+    "CH5": "GUARD/AUX",
+}
+COAX_CHANNELS: tuple[str, ...] = ()  # Served natively by MS4345-C built-in CH1-CH8 bulkhead SMAs
+
+TRIAX_X0_MM = 24.40
+TRIAX_PITCH_MM = 21.20
+TRIAX_Y_MM = 23.60
+INSIDE_SMA_DX_MM = 9.60
+INSIDE_SMA_Y_MM = 33.60
+ILOCK_X_MM = 124.40
+ILOCK_Y_MM = 21.80
 
 CORNER_FIDUCIALS: tuple[tuple[str, float, float, str], ...] = (
-    ("FID1", 12.5, 11.8, "F.Cu"),
-    ("FID2", BULKHEAD_WIDTH_MM - 10.5, 11.8, "F.Cu"),  # +2.0 mm asymmetric X offset
-    ("FID3", 12.5, BULKHEAD_HEIGHT_MM - 11.8, "F.Cu"),
-    ("FID4", BULKHEAD_WIDTH_MM - 12.5, BULKHEAD_HEIGHT_MM - 11.8, "F.Cu"),
+    ("FID1", 13.2, 12.0, "F.Cu"),
+    ("FID2", BULKHEAD_WIDTH_MM - 11.2, 12.0, "F.Cu"),  # +2.0 mm asymmetric X offset
+    ("FID3", 13.2, BULKHEAD_HEIGHT_MM - 12.0, "F.Cu"),
+    ("FID4", BULKHEAD_WIDTH_MM - 13.2, BULKHEAD_HEIGHT_MM - 12.0, "F.Cu"),
 )
 FIDUCIAL_KEEP_RAD = 1.85
 
@@ -102,16 +146,6 @@ def fmt(v: float) -> str:
     if abs(v) < 1e-9:
         v = 0.0
     return f"{v:.4f}".rstrip("0").rstrip(".")
-
-
-def seg_dist_sq(ax: float, ay: float, bx: float, by: float, px: float, py: float) -> float:
-    dx, dy = bx - ax, by - ay
-    l2 = dx * dx + dy * dy
-    if l2 < 1e-12:
-        return (px - ax) ** 2 + (py - ay) ** 2
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
-    qx, qy = ax + t * dx, ay + t * dy
-    return (px - qx) ** 2 + (py - qy) ** 2
 
 
 def regular_ngon(cx: float, cy: float, rad: float, sides: int = 16) -> tuple[tuple[float, float], ...]:
@@ -344,12 +378,11 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
 def build_chassis_zone_for_layer(
     layer: str,
     chassis_nid: int,
-    guarded_moats: list[tuple[float, float, float, float]],
+    guarded_moat_rects: list[tuple[float, float, float, float]],
     triax_centers: list[tuple[float, float]],
-    coax_centers: list[tuple[float, float, bool]],
     ilock_pads: list[tuple[float, float]],
 ) -> str:
-    """Build a keyhole-connected CHASSIS_GND filled zone on ``layer`` with >= 2.0 mm guarded moats."""
+    """Build a keyhole-connected CHASSIS_GND filled zone on ``layer`` with >= 1.75 mm guarded moats."""
     step = 0.25
     nx = int(round(BULKHEAD_WIDTH_MM / step))
     ny = int(round(BULKHEAD_HEIGHT_MM / step))
@@ -389,26 +422,22 @@ def build_chassis_zone_for_layer(
                     if (wx - cx) ** 2 + (wy - cy) ** 2 <= r_eff2:
                         col[iy] = False
 
-    # 1. Carve 4-layer guarded-channel isolation moats (>= 2.0 mm outside GUARD_k rings)
-    for x0, y0, x1, y1 in guarded_moats:
-        carve_box(x0 - 0.35, y0 - 0.35, x1 + 0.35, y1 + 0.35)
+    # 1. Carve 4-layer L-shaped guarded-channel isolation moats (>= 1.85 mm outside GUARD_CHk rings)
+    for x0, y0, x1, y1 in guarded_moat_rects:
+        carve_box(x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15)
 
-    # 2. Carve 12.80 mm NPTH triaxial mounting holes (r = 6.40 + 0.45 = 6.85 mm; Pad 3 sits at 7.90 mm!)
+    # 2. Carve 12.80 mm NPTH triaxial mounting holes (r = 6.40 + 0.45 = 6.85 mm; Pad 3 sits at 7.90 mm)
     for tx, ty in triax_centers:
         carve_disk(tx, ty, 6.85)
 
-    # 3. Carve 4-layer antipads around coax center pads (cx, cy) and signal vias (cx, cy - 1.9)
-    for cx, cy, is_hv in coax_centers:
-        rad = 1.65 if is_hv else 1.45  # >= 0.90 mm clearance around 1.50 mm center pad and 0.70 mm via!
-        carve_box(cx - rad, cy - 1.9 - rad, cx + rad, cy + rad)
-
-    # 4. Carve 4-layer antipad around 2-pin safety lid-interlock header pads
+    # 3. Carve 4-layer antipad around 2-pin safety lid-interlock header pads
     for px, py in ilock_pads:
         carve_disk(px, py, 1.85)
 
-    # 5. Carve 4-layer optical fiducial contrast windows
-    for _fref, fx, fy, _fside in CORNER_FIDUCIALS:
-        carve_disk(fx, fy, FIDUCIAL_KEEP_RAD + 0.35)
+    # 4. Carve optical fiducial contrast windows on F.Cu, In1.Cu, In2.Cu (keep B.Cu gasket solid gold)
+    if layer != "B.Cu":
+        for _fref, fx, fy, _fside in CORNER_FIDUCIALS:
+            carve_disk(fx, fy, FIDUCIAL_KEEP_RAD + 0.35)
 
     # Keep single main connected component
     comp_id = [[-1] * ny for _ in range(nx)]
@@ -549,8 +578,6 @@ def generate() -> dict[str, str]:
     net_names = ["CHASSIS_GND"]
     for g in GUARDED_CHANNELS:
         net_names.extend([f"CENTER_{g}", f"GUARD_{g}"])
-    for c in COAX_CHANNELS:
-        net_names.append(f"COAX_{c}")
     net_names.extend(["ILOCK_A", "ILOCK_B"])
     net_names.sort()
     net_ids = {"": 0}
@@ -562,7 +589,7 @@ def generate() -> dict[str, str]:
     vias: list[Via] = []
     graphics: list[str] = []
 
-    # 1. 8 x Plated M3 Perimeter Faraday Mounting Holes (H1-H8) tied to CHASSIS_GND
+    # 1. 12 x Plated M3 Perimeter Faraday Mounting Holes (H1-H12, matching TOJOIN 60.06.050.0075)
     for href, hx, hy in MOUNT_HOLES_MM:
         parts.append(
             PlacedPart(
@@ -574,7 +601,7 @@ def generate() -> dict[str, str]:
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "CHASSIS_GND"},
-                description="M3 plated Faraday perimeter mounting hole tied to CHASSIS_GND",
+                description="M3 plated Faraday perimeter mounting hole tied to CHASSIS_GND (TOJOIN 60.06.050.0075 12-hole pattern)",
                 excl_bom=True,
                 excl_pos=True,
             )
@@ -598,16 +625,19 @@ def generate() -> dict[str, str]:
             )
         )
 
-    # 3. Perimeter Faraday Gasket Stitching Via Fence (every 2.5 mm along all 4 borders!)
+    # 3. Dual-Row Perimeter Faraday Gasket Stitching Via Fence (every 2.5 mm along all 4 borders)
     hole_pts = [(hx, hy) for _, hx, hy in MOUNT_HOLES_MM]
+    fid_pts = [(fx, fy) for _, fx, fy, _ in CORNER_FIDUCIALS]
 
     def add_fence_via(vx: float, vy: float) -> None:
         if any(math.hypot(vx - hx, vy - hy) < 4.2 for hx, hy in hole_pts):
             return
+        if any(math.hypot(vx - fx, vy - fy) < 2.8 for fx, fy in fid_pts):
+            return
         vias.append(Via(round(vx, 3), round(vy, 3), 0.70, 0.35, "CHASSIS_GND"))
 
     x_step = 2.5
-    for ring_offset in (2.2, 6.4):
+    for ring_offset in (2.2, 8.2):
         x = ring_offset
         while x <= BULKHEAD_WIDTH_MM - ring_offset + 1e-6:
             add_fence_via(x, ring_offset)
@@ -619,17 +649,19 @@ def generate() -> dict[str, str]:
             add_fence_via(BULKHEAD_WIDTH_MM - ring_offset, y)
             y += x_step
 
-    # Bare-ENIG 8.0 mm Perimeter Faraday Gasket Solder-Mask Opening on BOTH F.Mask (Outside) & B.Mask (Inside)
-    g_in = EDGE_PULLBACK_MM + GASKET_BORDER_MM  # 8.35 mm
+    # Bare-ENIG Perimeter Faraday Gasket Solder-Mask Openings on F.Mask (Outside) & B.Mask (Inside flange)
     ep = EDGE_PULLBACK_MM
     bw, bh = BULKHEAD_WIDTH_MM, BULKHEAD_HEIGHT_MM
-    gasket_rects = (
-        ("top", ep, ep, bw - ep, g_in),
-        ("bot", ep, bh - g_in, bw - ep, bh - ep),
-        ("left", ep, g_in, g_in, bh - g_in),
-        ("right", bw - g_in, g_in, bw - ep, bh - g_in),
-    )
-    for mlyr in ("F.Mask", "B.Mask"):
+    for mlyr, gx_in, gy_in in (
+        ("F.Mask", ep + GASKET_BORDER_MM, ep + GASKET_BORDER_MM),
+        ("B.Mask", B_GASKET_BORDER_X_MM, B_GASKET_BORDER_Y_MM),
+    ):
+        gasket_rects = (
+            ("top", ep, ep, bw - ep, gy_in),
+            ("bot", ep, bh - gy_in, bw - ep, bh - ep),
+            ("left", ep, gy_in, gx_in, bh - gy_in),
+            ("right", bw - gx_in, gy_in, bw - ep, bh - gy_in),
+        )
         for tag, rx0, ry0, rx1, ry1 in gasket_rects:
             graphics.append(
                 f"\t(gr_rect (start {fmt(rx0)} {fmt(ry0)}) (end {fmt(rx1)} {fmt(ry1)}) "
@@ -637,20 +669,32 @@ def generate() -> dict[str, str]:
                 f'(uuid "{uid(f"gr:gasket:{mlyr}:{tag}")}"))'
             )
 
-    # 4. 9 x Triax-Outside (BJ78 on F.Cu) -> 4-Layer Stitched GUARD_k Cylinder -> Guarded-Shell SMT SMA-Inside (B.Cu)
-    guarded_moats: list[tuple[float, float, float, float]] = []
+    # Reference outline of the 110.0 x 25.0 mm interior through-wall aperture keep-in on Dwgs.User / B.Fab
+    for ref_lyr in ("Dwgs.User", "B.Fab"):
+        graphics.append(
+            f"\t(gr_rect (start {fmt(APERTURE_KEEPIN_X0_MM)} {fmt(APERTURE_KEEPIN_Y0_MM)}) "
+            f"(end {fmt(APERTURE_KEEPIN_X1_MM)} {fmt(APERTURE_KEEPIN_Y1_MM)}) "
+            f'(stroke (width 0.12) (type dash)) (fill no) (layer "{ref_lyr}") '
+            f'(uuid "{uid("gr:aperture:" + ref_lyr)}"))'
+        )
+
+    # 4. 5 x Triax-Outside (BJ78 on F.Cu) -> 4-Layer Stitched Stepped GUARD_CHk Cylinder ->
+    #    Guarded-Shell SMT PTFE Gold SMA-Inside (B.Cu), nested diagonally inside the 110 x 25 mm window.
+    guarded_moat_rects: list[tuple[float, float, float, float]] = []
+    guarded_keepout_polys: list[tuple[str, list[tuple[float, float]]]] = []
     triax_centers: list[tuple[float, float]] = []
-    triax_pitch = (BULKHEAD_WIDTH_MM - 52.0) / 8.0  # 21.0 mm for 220 mm width
-    triax_y = 23.5
-    inside_sma_y = 48.0
 
     for k, gnet in enumerate(GUARDED_CHANNELS):
-        xk = round(26.0 + k * triax_pitch, 4)
+        xk = round(TRIAX_X0_MM + k * TRIAX_PITCH_MM, 4)
+        sx = round(xk + INSIDE_SMA_DX_MM, 4)
+        ty = TRIAX_Y_MM
+        sy = INSIDE_SMA_Y_MM
+        role_lbl = CHANNEL_ROLE_LABELS[gnet]
         c_net = f"CENTER_{gnet}"
         g_net = f"GUARD_{gnet}"
-        triax_centers.append((xk, triax_y))
+        triax_centers.append((xk, ty))
 
-        # Outside 3-lug Triax bulkhead feedthrough footprint (J1..J9 on F.Cu)
+        # Outside 3-lug Triax bulkhead feedthrough footprint (J1..J5 on F.Cu)
         j_out = f"J{1 + k}"
         parts.append(
             PlacedPart(
@@ -658,65 +702,89 @@ def generate() -> dict[str, str]:
                 value=f"Triax_BJ78_{gnet}",
                 fp_id="board:Triax_Bulkhead_BJ78",
                 x=xk,
-                y=triax_y,
+                y=ty,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": c_net, "2": g_net, "3": "CHASSIS_GND"},
                 datasheet="https://www.belfuse.com/resources/drawings/cinchconnectivitysolutions/ccs-drw-bj77.pdf",
-                description=f"Exterior 3-lug PTFE triaxial bulkhead feedthrough for {gnet} (Trompeter BJ78/BJ77 / Pomona 5218)",
+                description=f"Exterior 3-lug PTFE triaxial bulkhead feedthrough for {gnet} ({role_lbl}; Trompeter BJ78/BJ77 / Pomona 5218)",
                 excl_pos=True,
             )
         )
-        # Tie the 3 CHASSIS_GND lockwasher pads (at xk +/- 7.9, 23.5 and xk, 15.6) directly to CHASSIS_GND vias
+        # Tie the 3 CHASSIS_GND lockwasher pads (at xk +/- 7.9, ty and xk, ty - 7.9) directly to CHASSIS_GND vias
         for lx, ly, vx_off, vy_off in (
-            (xk - 7.9, triax_y, -1.8, 0.0),
-            (xk + 7.9, triax_y, 1.8, 0.0),
-            (xk, triax_y - 7.9, 0.0, -1.8),
+            (round(xk - 7.9, 4), ty, -1.5, 0.0),
+            (round(xk + 7.9, 4), ty, 1.5, 0.0),
+            (xk, round(ty - 7.9, 4), 0.0, -1.6),
         ):
             vx, vy = round(lx + vx_off, 4), round(ly + vy_off, 4)
             segments.append(Segment(lx, ly, vx, vy, 0.40, "F.Cu", "CHASSIS_GND"))
             vias.append(Via(vx, vy, 0.70, 0.35, "CHASSIS_GND"))
 
-        # Inside Guarded-Shell vertical SMT PTFE Gold SMA jack (J10..J18 on B.Cu!)
+        # Inside Guarded-Shell vertical SMT PTFE Gold SMA jack (J10..J14 on B.Cu)
         j_in = f"J{10 + k}"
         parts.append(
             PlacedPart(
                 ref=j_in,
                 value=f"SMA_GUARD_{gnet}",
                 fp_id="Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
-                x=xk,
-                y=inside_sma_y,
+                x=sx,
+                y=sy,
                 rot=0.0,
                 side="B.Cu",
                 pad_nets={"1": c_net, "2": g_net},
                 datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
-                description=f"Interior guarded-shell SMT PTFE Gold SMA jack for {gnet} (shell = {g_net}, NEVER CHASSIS_GND)",
+                description=f"Interior guarded-shell SMT PTFE Gold SMA jack for {gnet} ({role_lbl}; shell = {g_net}, NEVER CHASSIS_GND)",
             )
         )
 
-        # Center signal feedthrough inside the 4-layer guard cylinder:
-        # F.Cu pad (xk, 37.0) -> signal through-via (xk, 42.5) -> B.Cu SMA center pad (xk, 48.0)
-        c_top_y = round(triax_y + 13.5, 4)  # 37.0
-        c_via_y = 42.5
+        # Center signal feedthrough strictly inside the closed 4-layer GUARD_CHk cylinder:
+        # F.Cu pad (xk, 37.10) -> through-via (xk, 35.20) [zero via-in-pad] ->
+        # B.Cu jog (xk+4.20, 35.20) -> (xk+5.80, 33.60) -> B.Cu SMA center pad (sx, 33.60)
+        c_top_y = round(ty + 13.5, 4)  # 37.10
+        c_via_y = 35.20
+        c_jog_x1 = round(xk + 4.20, 4)
+        c_jog_x2 = round(xk + 5.80, 4)
         segments.append(Segment(xk, c_top_y, xk, c_via_y, 0.25, "F.Cu", c_net))
-        vias.append(Via(xk, c_via_y, 0.70, 0.35, c_net))
-        segments.append(Segment(xk, c_via_y, xk, inside_sma_y, 0.25, "B.Cu", c_net))
+        vias.append(Via(xk, c_via_y, 0.60, 0.30, c_net))
+        segments.append(Segment(xk, c_via_y, c_jog_x1, c_via_y, 0.25, "B.Cu", c_net))
+        segments.append(Segment(c_jog_x1, c_via_y, c_jog_x2, sy, 0.25, "B.Cu", c_net))
+        segments.append(Segment(c_jog_x2, sy, sx, sy, 0.25, "B.Cu", c_net))
 
-        # 4-layer closed GUARD_<gnet> cylinder wrapping 100% around CENTER_<gnet> on F.Cu, In1.Cu, In2.Cu, B.Cu!
-        g_top_y = 34.4
-        g_step_y = 43.8
-        g_nw_y = round(inside_sma_y - 2.575, 4)  # 45.425
-        g_sw_y = round(inside_sma_y + 2.575, 4)  # 50.575
+        # Bare-ENIG mask openings over CENTER_CHk top/bottom traces
+        graphics.append(
+            f"\t(gr_line (start {fmt(xk)} {fmt(c_top_y)}) (end {fmt(xk)} {fmt(c_via_y)}) "
+            f'(stroke (width 0.45) (type solid)) (layer "F.Mask") (uuid "{uid(f"gr:cmask:F:{gnet}")}"))'
+        )
+        for idx_c, (ax, ay, bx, by) in enumerate(
+            (
+                (xk, c_via_y, c_jog_x1, c_via_y),
+                (c_jog_x1, c_via_y, c_jog_x2, sy),
+                (c_jog_x2, sy, sx, sy),
+            )
+        ):
+            graphics.append(
+                f"\t(gr_line (start {fmt(ax)} {fmt(ay)}) (end {fmt(bx)} {fmt(by)}) "
+                f'(stroke (width 0.45) (type solid)) (layer "B.Mask") '
+                f'(uuid "{uid(f"gr:cmask:B:{gnet}:{idx_c}")}"))'
+            )
+
+        # 4-layer closed L-shaped GUARD_CHk cylinder wrapping 100% around CENTER_CHk on F.Cu, In1.Cu, In2.Cu, B.Cu
+        g_left_x = round(xk - 2.80, 4)
+        g_step_x = round(xk + 6.40, 4)
+        g_sma_wx = round(sx - 2.575, 4)
+        g_right_x = round(sx + 2.575, 4)
+        g_left_top_y = 32.70
+        g_right_top_y = round(sy - 2.575, 4)  # 31.025
+        g_bot_y = 39.30
         ring_pts = [
-            (round(xk - 2.80, 4), g_top_y),
-            (round(xk + 2.80, 4), g_top_y),
-            (round(xk + 2.80, 4), g_step_y),
-            (round(xk + 2.575, 4), g_nw_y),
-            (round(xk + 2.575, 4), g_sw_y),
-            (round(xk - 2.575, 4), g_sw_y),
-            (round(xk - 2.575, 4), g_nw_y),
-            (round(xk - 2.80, 4), g_step_y),
-            (round(xk - 2.80, 4), g_top_y),
+            (g_left_x, g_left_top_y),
+            (g_step_x, g_left_top_y),
+            (g_step_x, g_right_top_y),
+            (g_right_x, g_right_top_y),
+            (g_right_x, g_bot_y),
+            (g_left_x, g_bot_y),
+            (g_left_x, g_left_top_y),
         ]
         for lyr in ALL_CU_LAYERS:
             for idx_pt in range(len(ring_pts) - 1):
@@ -731,158 +799,113 @@ def generate() -> dict[str, str]:
                         f'(uuid "{uid(f"gr:gmask:{gnet}:{lyr}:{idx_pt}")}"))'
                     )
 
-        # Bare-ENIG mask openings over CENTER_<gnet> top/bottom traces
+        # Tie interior Pad 2 terminals south onto the closed bottom GUARD wall (never crossing CENTER)
+        f_east_p2_x = round(xk + 2.80, 4)
+        segments.append(Segment(f_east_p2_x, c_top_y, f_east_p2_x, g_bot_y, 0.35, "F.Cu", g_net))
         graphics.append(
-            f"\t(gr_line (start {fmt(xk)} {fmt(c_top_y)}) (end {fmt(xk)} {fmt(c_via_y)}) "
-            f'(stroke (width 0.45) (type solid)) (layer "F.Mask") (uuid "{uid(f"gr:cmask:F:{gnet}")}"))'
+            f"\t(gr_line (start {fmt(f_east_p2_x)} {fmt(c_top_y)}) (end {fmt(f_east_p2_x)} {fmt(g_bot_y)}) "
+            f'(stroke (width 0.55) (type solid)) (layer "F.Mask") (uuid "{uid(f"gr:gmask:Feast:{gnet}")}"))'
         )
+        b_sw_p2_y = round(sy + 2.575, 4)  # 36.775
+        segments.append(Segment(g_sma_wx, b_sw_p2_y, g_sma_wx, g_bot_y, 0.35, "B.Cu", g_net))
         graphics.append(
-            f"\t(gr_line (start {fmt(xk)} {fmt(c_via_y)}) (end {fmt(xk)} {fmt(inside_sma_y)}) "
-            f'(stroke (width 0.45) (type solid)) (layer "B.Mask") (uuid "{uid(f"gr:cmask:B:{gnet}")}"))'
+            f"\t(gr_line (start {fmt(g_sma_wx)} {fmt(b_sw_p2_y)}) (end {fmt(g_sma_wx)} {fmt(g_bot_y)}) "
+            f'(stroke (width 0.55) (type solid)) (layer "B.Mask") (uuid "{uid(f"gr:gmask:Bsw:{gnet}")}"))'
         )
 
-        # 8 vertical stitching vias around the GUARD_<gnet> cylinder (zero via-in-SMD-pad!)
+        # 10 vertical stitching vias around the GUARD_CHk cylinder (zero via-in-SMD-pad)
         stitch_pts = [
-            (round(xk - 2.80, 4), g_top_y),
-            (xk, g_top_y),
-            (round(xk + 2.80, 4), g_top_y),
-            (round(xk - 2.80, 4), 40.2),
-            (round(xk + 2.80, 4), 40.2),
-            (round(xk - 2.80, 4), g_step_y),
-            (round(xk + 2.80, 4), g_step_y),
+            (g_left_x, g_left_top_y),
+            (xk, g_left_top_y),
+            (round(xk + 3.20, 4), g_left_top_y),
+            (g_step_x, g_left_top_y),
+            (sx, g_right_top_y),
+            (g_right_x, sy),
+            (g_right_x, g_bot_y),
+            (g_sma_wx, g_bot_y),
+            (round(xk + 4.80, 4), g_bot_y),
+            (xk, g_bot_y),
         ]
         for svx, svy in stitch_pts:
             vias.append(Via(svx, svy, 0.60, 0.30, g_net))
-        bot_via_y = 52.1
-        for lyr in ALL_CU_LAYERS:
-            segments.append(Segment(xk, g_sw_y, xk, bot_via_y, 0.30, lyr, g_net))
-        vias.append(Via(xk, bot_via_y, 0.60, 0.30, g_net))
 
-        # Carve CHASSIS_GND back >= 2.0 mm outside the entire GUARD_<gnet> cylinder on all 4 layers!
-        guarded_moats.append((round(xk - 4.95, 4), 32.2, round(xk + 4.95, 4), 54.2))
-
-        # Identical channel silkscreen labels on Outside (F.SilkS) and Inside (B.SilkS, mirrored)
-        graphics.append(
-            f'\t(gr_text "{gnet}" (at {fmt(xk)} 11.2 0) (layer "F.SilkS") '
-            f'(uuid "{uid("gr:lbl:F:" + gnet)}") (effects (font (size 1.1 1.1) (thickness 0.16))))'
-        )
-        graphics.append(
-            f'\t(gr_text "{gnet}" (at {fmt(xk)} 56.2 0) (layer "B.SilkS") '
-            f'(uuid "{uid("gr:lbl:B:" + gnet)}") (effects (font (size 1.0 1.0) (thickness 0.15)) (justify mirror)))'
-        )
-
-    # 5. 7 x Back-to-Back 50 ohm Coax SMA Pass-Throughs + 2-Pin Lid-Interlock Feedthrough (Row 3, Y = 69.5 mm)
-    coax_y = 69.5
-    coax_pitch = (BULKHEAD_WIDTH_MM - 52.0) / 7.0  # 24.0 mm for 220 mm width
-    coax_centers: list[tuple[float, float, bool]] = []
-
-    for m, cname in enumerate(COAX_CHANNELS):
-        cx = round(26.0 + m * coax_pitch, 4)
-        cnet = f"COAX_{cname}"
-        is_hv = cnet in HV_COAX_NETS
-        coax_centers.append((cx, coax_y, is_hv))
-
-        parts.append(
-            PlacedPart(
-                ref=f"J{20 + m}",
-                value=f"SMA_OUT_{cname}",
-                fp_id="Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
-                x=cx,
-                y=coax_y,
-                rot=0.0,
-                side="F.Cu",
-                pad_nets={"1": cnet, "2": "CHASSIS_GND"},
-                datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
-                description=f"Exterior 50 ohm SMT PTFE Gold SMA bulkhead jack for {cname}",
-            )
-        )
-        parts.append(
-            PlacedPart(
-                ref=f"J{30 + m}",
-                value=f"SMA_IN_{cname}",
-                fp_id="Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
-                x=cx,
-                y=coax_y,
-                rot=0.0,
-                side="B.Cu",
-                pad_nets={"1": cnet, "2": "CHASSIS_GND"},
-                datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
-                description=f"Interior 50 ohm SMT PTFE Gold SMA bulkhead jack for {cname}",
+        # Carve CHASSIS_GND back >= 1.80 mm outside ALL copper (tracks + Pad 2 outer edges!) on all 4 layers
+        moat_m = 1.85
+        lx0 = round((xk - 3.60) - moat_m, 4)
+        ly0 = round((g_left_top_y - 0.175) - moat_m, 4)
+        rx0 = round((g_step_x - 0.175) - moat_m, 4)
+        ry0 = round((g_right_top_y - 1.05) - moat_m, 4)
+        rx1 = round((g_right_x + 1.05) + moat_m, 4)
+        by1 = round((g_bot_y + 0.175) + moat_m, 4)
+        guarded_moat_rects.append((lx0, ly0, g_step_x + 0.5, by1))
+        guarded_moat_rects.append((rx0, ry0, rx1, by1))
+        guarded_keepout_polys.append(
+            (
+                gnet,
+                [
+                    (lx0, ly0),
+                    (rx0, ly0),
+                    (rx0, ry0),
+                    (rx1, ry0),
+                    (rx1, by1),
+                    (lx0, by1),
+                ],
             )
         )
 
-        # Center signal through-via just North of center pad (zero via-in-pad)
-        sig_vy = round(coax_y - 1.9, 4)
-        segments.append(Segment(cx, coax_y, cx, sig_vy, 0.35, "F.Cu", cnet))
-        vias.append(Via(cx, sig_vy, 0.70, 0.35, cnet))
-        segments.append(Segment(cx, sig_vy, cx, coax_y, 0.35, "B.Cu", cnet))
-
-        # 4 coax return ground vias beside the 4 corner shell pads tying F.Cu & B.Cu shells together
-        for sx_sign in (-1.0, 1.0):
-            for sy_sign in (-1.0, 1.0):
-                px = round(cx + sx_sign * 2.575, 4)
-                py = round(coax_y + sy_sign * 2.575, 4)
-                gvx = round(cx + sx_sign * 4.35, 4)
-                gvy = py
-                segments.append(Segment(px, py, gvx, gvy, 0.40, "F.Cu", "CHASSIS_GND"))
-                segments.append(Segment(px, py, gvx, gvy, 0.40, "B.Cu", "CHASSIS_GND"))
-                vias.append(Via(gvx, gvy, 0.70, 0.35, "CHASSIS_GND"))
-
+        # Dual-bank channel silkscreen labels on Outside (F.SilkS) and Inside (B.SilkS, mirrored)
         graphics.append(
-            f'\t(gr_text "{cname}" (at {fmt(cx)} {fmt(coax_y + 5.8)} 0) (layer "F.SilkS") '
-            f'(uuid "{uid("gr:clbl:F:" + cname)}") (effects (font (size 0.95 0.95) (thickness 0.15))))'
+            f'\t(gr_text "{role_lbl}" (at {fmt(xk)} 12.6 0) (layer "F.SilkS") '
+            f'(uuid "{uid("gr:lbl:F:" + gnet)}") (effects (font (size 0.95 0.95) (thickness 0.15))))'
         )
         graphics.append(
-            f'\t(gr_text "{cname}" (at {fmt(cx)} {fmt(coax_y + 5.8)} 0) (layer "B.SilkS") '
-            f'(uuid "{uid("gr:clbl:B:" + cname)}") (effects (font (size 0.95 0.95) (thickness 0.15)) (justify mirror)))'
+            f'\t(gr_text "{role_lbl}" (at {fmt(sx)} 41.3 0) (layer "B.SilkS") '
+            f'(uuid "{uid("gr:lbl:B:" + gnet)}") (effects (font (size 0.85 0.85) (thickness 0.14)) (justify mirror)))'
         )
 
-    # 2-Pin Safety Lid-Interlock Feedthrough Header (J40)
-    ilock_x = round(26.0 + 7 * coax_pitch, 4)
-    ilock_y = round(coax_y - 1.27, 4)
+    # 5. 2-Pin Safety Lid-Interlock Feedthrough Header (J40, strictly inside 110 x 25 mm window)
     parts.append(
         PlacedPart(
             ref="J40",
             value="LID_INTERLOCK",
             fp_id="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
-            x=ilock_x,
-            y=ilock_y,
+            x=ILOCK_X_MM,
+            y=ILOCK_Y_MM,
             rot=0.0,
             side="F.Cu",
             pad_nets={"1": "ILOCK_A", "2": "ILOCK_B"},
-            description="2-pin 2.54mm safety lid-interlock feedthrough for Keithley 2636B/2602B enclosure switch",
+            description="2-pin 2.54mm safety lid-interlock feedthrough for Keithley 2636B/2602B DIGITAL I/O Pin 24",
         )
     )
-    ilock_pads = [(ilock_x, ilock_y), (ilock_x, round(ilock_y + 2.54, 4))]
+    ilock_pads = [(ILOCK_X_MM, ILOCK_Y_MM), (ILOCK_X_MM, round(ILOCK_Y_MM + 2.54, 4))]
     graphics.append(
-        f'\t(gr_text "INTERLOCK" (at {fmt(ilock_x)} {fmt(coax_y + 5.8)} 0) (layer "F.SilkS") '
-        f'(uuid "{uid("gr:ilock:F")}") (effects (font (size 0.9 0.9) (thickness 0.14))))'
+        f'\t(gr_text "ILOCK" (at {fmt(ILOCK_X_MM)} 18.2 0) (layer "F.SilkS") '
+        f'(uuid "{uid("gr:ilock:F")}") (effects (font (size 0.85 0.85) (thickness 0.14))))'
     )
     graphics.append(
-        f'\t(gr_text "INTERLOCK" (at {fmt(ilock_x)} {fmt(coax_y + 5.8)} 0) (layer "B.SilkS") '
-        f'(uuid "{uid("gr:ilock:B")}") (effects (font (size 0.9 0.9) (thickness 0.14)) (justify mirror)))'
+        f'\t(gr_text "ILOCK" (at {fmt(ILOCK_X_MM)} 18.2 0) (layer "B.SilkS") '
+        f'(uuid "{uid("gr:ilock:B")}") (effects (font (size 0.85 0.85) (thickness 0.14)) (justify mirror)))'
     )
 
-    # Panel banners on F.SilkS (Outside) and B.SilkS (Inside) strictly inside the 8.35 mm gasket border
+    # Panel banners + Bank F / Bank S Sharpie check-boxes on F.SilkS (Outside) and B.SilkS (Inside)
     cx_mid = round(BULKHEAD_WIDTH_MM / 2.0, 2)
     graphics.extend(
         [
             f'\t(gr_rect (start 0 0) (end {fmt(BULKHEAD_WIDTH_MM)} {fmt(BULKHEAD_HEIGHT_MM)}) '
             f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
-            f'\t(gr_text "OUTSIDE FARADAY BULKHEAD (TOJOIN MS4345-C) — J1-J9: 3-LUG PTFE TRIAX (SHELL=CHASSIS)" '
-            f'(at {fmt(cx_mid)} 59.5 0) (layer "F.SilkS") (uuid "{uid("gr:banner:F")}") '
-            f'(effects (font (size 0.95 0.95) (thickness 0.15))))',
-            f'\t(gr_text "INSIDE FARADAY BULKHEAD — J10-J18: GUARDED-SHELL PTFE SMA (SHELL=GUARD, NOT GND)" '
-            f'(at {fmt(cx_mid)} 60.0 0) (layer "B.SilkS") (uuid "{uid("gr:banner:B")}") '
-            f'(effects (font (size 0.95 0.95) (thickness 0.15)) (justify mirror)))',
+            f'\t(gr_text "TOJOIN MS4345-C (60.06.050.0075 144x57)  [ ] BANK F (F1-F4,GUARD)  [ ] BANK S (S1-S4,AUX)" '
+            f'(at {fmt(cx_mid)} 45.2 0) (layer "F.SilkS") (uuid "{uid("gr:banner:F")}") '
+            f'(effects (font (size 0.85 0.85) (thickness 0.14))))',
+            f'\t(gr_text "INSIDE FARADAY BOX — J10-J14: GUARDED-SHELL PTFE SMA (SHELL=GUARD, NEVER GND)" '
+            f'(at {fmt(cx_mid)} 15.1 0) (layer "B.SilkS") (uuid "{uid("gr:banner:B")}") '
+            f'(effects (font (size 0.8 0.8) (thickness 0.13)) (justify mirror)))',
         ]
     )
 
-    # Keepout zones for guarded moats and optical fiducials + 4-layer CHASSIS_GND Faraday planes
+    # Keepout zones for L-shaped guarded moats and optical fiducials + 4-layer CHASSIS_GND Faraday planes
     keepout_zones = []
-    for k, (mx0, my0, mx1, my1) in enumerate(guarded_moats):
-        gnet = GUARDED_CHANNELS[k]
-        m_pts = f"(xy {fmt(mx0)} {fmt(my0)}) (xy {fmt(mx1)} {fmt(my0)}) (xy {fmt(mx1)} {fmt(my1)}) (xy {fmt(mx0)} {fmt(my1)})"
+    for gnet, poly_pts in guarded_keepout_polys:
+        m_pts = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in poly_pts)
         keepout_zones.append(
             f"\t(zone\n"
             f"\t\t(net 0)\n"
@@ -911,7 +934,7 @@ def generate() -> dict[str, str]:
             f"\t(zone\n"
             f"\t\t(net 0)\n"
             f'\t\t(net_name "")\n'
-            f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")\n'
+            f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu")\n'
             f'\t\t(uuid "{uid("zone:ko:fid:" + fref)}")\n'
             f'\t\t(name "fiducial_keepout_{fref}")\n'
             f"\t\t(hatch edge 0.5)\n"
@@ -932,7 +955,7 @@ def generate() -> dict[str, str]:
 
     chassis_zones = [
         build_chassis_zone_for_layer(
-            lyr, net_ids["CHASSIS_GND"], guarded_moats, triax_centers, coax_centers, ilock_pads
+            lyr, net_ids["CHASSIS_GND"], guarded_moat_rects, triax_centers, ilock_pads
         )
         for lyr in ALL_CU_LAYERS
     ]
@@ -964,13 +987,13 @@ def generate() -> dict[str, str]:
 \t\t(thickness 1.6)
 \t\t(legacy_teardrops no)
 \t)
-\t(paper "A3")
+\t(paper "A4")
 \t(title_block
-\t\t(title "TOJOIN MS4345-C Modular Faraday Bulkhead: 3-Lug Triax <-> Guarded-Shell PTFE SMA")
-\t\t(date "2026-12-07")
-\t\t(rev "A")
+\t\t(title "TOJOIN MS4345-C (60.06.050.0075 144x57mm) 5-Ch Guarded Faraday Bulkhead")
+\t\t(date "2026-12-15")
+\t\t(rev "B")
 \t\t(company "wafer.space GF180MCU Run 3 shuttle")
-\t\t(comment 1 "Generated by scripts/bulkhead_pcb.py; edit mechanical constants at top of script")
+\t\t(comment 1 "Generated by scripts/bulkhead_pcb.py; 2 boards/box (Bank F + Bank S), built-in CH1-CH8 SMAs carry 50R coax")
 \t)
 \t(layers
 \t\t(0 "F.Cu" signal)
@@ -1026,16 +1049,10 @@ def generate() -> dict[str, str]:
 )
 """
 
-    hv_cond = " || ".join(f"A.NetName == '{n}'" for n in sorted(HV_COAX_NETS))
     guard_cond = " || ".join(f"A.NetName == 'GUARD_{g}'" for g in GUARDED_CHANNELS)
     dru_text = (
         "(version 1)\n\n"
-        "# >= 0.50 mm IPC-2221B HV clearance on VPP, VPROG, PUMP_OUT bulkhead pass-throughs\n"
-        '(rule "hv_bulkhead_20v_clearance"\n'
-        f'\t(condition "({hv_cond})")\n'
-        "\t(constraint clearance (min 0.50mm))\n"
-        ")\n\n"
-        "# >= 1.50 mm isolation moat between CHASSIS_GND and all 9 driven GUARD_<net> cylinders\n"
+        "# >= 1.50 mm isolation moat between CHASSIS_GND and all 5 driven GUARD_CHk cylinders\n"
         '(rule "guarded_cylinder_to_chassis_isolation"\n'
         f'\t(condition "({guard_cond}) && B.NetName == \'CHASSIS_GND\'")\n'
         "\t(constraint clearance (min 1.50mm))\n"
@@ -1056,22 +1073,22 @@ def generate() -> dict[str, str]:
 def build_bom_rows() -> list[dict[str, str]]:
     return [
         {
-            "Refs": "J1-J9",
+            "Refs": "J1-J5",
             "Value": "Triax_Bulkhead_BJ78",
             "Footprint": "board:Triax_Bulkhead_BJ78",
-            "Qty": "9",
+            "Qty": "5",
             "DNP": "",
             "Datasheet": "https://www.belfuse.com/resources/drawings/cinchconnectivitysolutions/ccs-drw-bj77.pdf",
-            "Description": "Panel-mount 3-lug PTFE triaxial bulkhead feedthrough (Trompeter BJ78/BJ77 / Pomona 5218 / Keithley 7078-TBC)",
+            "Description": "Panel-mount 3-lug PTFE triaxial bulkhead feedthrough (Trompeter BJ78/BJ77 / Pomona 5218 / Keithley 7078-TBC; 2 boards/box = 10 channels)",
         },
         {
-            "Refs": "J10-J18,J20-J26,J30-J36",
+            "Refs": "J10-J14",
             "Value": "SMA_Samtec_SMA-J-P-H-ST-SM1",
             "Footprint": "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
-            "Qty": "23",
+            "Qty": "5",
             "DNP": "",
             "Datasheet": "https://suddendocs.samtec.com/catalog_english/sma.pdf",
-            "Description": "Vertical gull-wing SMT Virgin-PTFE Gold 50 ohm SMA female jack (9 guarded-shell inside + 7x2 back-to-back coax)",
+            "Description": "Interior guarded-shell vertical gull-wing SMT Virgin-PTFE Gold SMA female jack (shell = GUARD_CHk, never CHASSIS_GND)",
         },
         {
             "Refs": "J40",
@@ -1085,6 +1102,176 @@ def build_bom_rows() -> list[dict[str, str]]:
     ]
 
 
+def build_fit_check_stl_bytes() -> bytes:
+    """Build a deterministic binary STL 3D-printable mock PCB & aperture fit-check gauge.
+
+    Prints flat on the build plate (Z = 0 is the exterior F.Cu face, Z = 1.6 mm is the
+    interior B.Cu face, zero overhangs / zero supports):
+      * 144.0 x 57.0 x 1.6 mm base plate with all 12 x 3.4 mm M3 mounting holes,
+        5 x 13.0 mm slip-fit BJ78 triaxial cutouts, and 2 x 1.1 mm J40 pin holes.
+      * Raised 1.2 mm-tall x 1.0 mm-wide interior aperture witness rim (Z = 1.6..2.8 mm)
+        along the 110.0 x 25.0 mm keep-in window (X = 17.0..127.0, Y = 16.0..41.0) to
+        verify positive drop-in clearance inside the TOJOIN MS4345-C sheet-metal cutout.
+      * 5 x 6.5 x 6.5 x 4.0 mm mock B.Cu Samtec SMA connector blocks (Z = 1.6..5.6 mm)
+        to verify wrench/nut clearance next to real BJ78 5/8" rear mounting nuts.
+    """
+    Tris = list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]]
+    tris: Tris = []
+
+    def add_quad(
+        p0: tuple[float, float, float],
+        p1: tuple[float, float, float],
+        p2: tuple[float, float, float],
+        p3: tuple[float, float, float],
+    ) -> None:
+        tris.append((p0, p1, p2))
+        tris.append((p0, p2, p3))
+
+    def add_box(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> None:
+        add_quad((x0, y0, z0), (x0, y1, z0), (x1, y1, z0), (x1, y0, z0))  # -Z
+        add_quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))  # +Z
+        add_quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1))  # -Y
+        add_quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1))  # +Y
+        add_quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1))  # -X
+        add_quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1))  # +X
+
+    # Collect circular through-holes (cx, cy, radius_mm) in the 1.6 mm PCB base plate:
+    # +0.10 mm radial FDM tolerance so M3 screws (3.4 mm) and 1/2-28 BJ78 threads (13.0 mm) slip-fit cleanly.
+    holes: list[tuple[float, float, float]] = []
+    for _href, hx, hy in MOUNT_HOLES_MM:
+        holes.append((hx, hy, 1.70))
+    for k in range(len(GUARDED_CHANNELS)):
+        holes.append((round(TRIAX_X0_MM + k * TRIAX_PITCH_MM, 4), TRIAX_Y_MM, 6.50))
+    holes.append((ILOCK_X_MM, ILOCK_Y_MM, 0.60))
+    holes.append((ILOCK_X_MM, round(ILOCK_Y_MM + 2.54, 4), 0.60))
+
+    # Partition the 144.0 x 57.0 mm plate into non-overlapping Voronoi-clipped local cells around each hole
+    # by decomposing into vertical X strips and Y sub-cells containing at most 1 hole each!
+    # Simpler & 100% watertight manifold decomposition: each hole sits inside its own isolated square cell
+    # [cx - s, cx + s] x [cy - s, cy + s] where s > r, and the remaining rectilinear grid cells are solid boxes!
+    cell_boxes: list[tuple[float, float, float, float, float]] = []  # (x0, y0, x1, y1, hole_r)
+    for cx, cy, hr in holes:
+        s = round(hr + 0.55, 3) if hr < 2.0 else round(hr + 1.20, 3)
+        cell_boxes.append((round(cx - s, 4), round(cy - s, 4), round(cx + s, 4), round(cy + s, 4), hr))
+
+    # Verify zero overlap among hole square cells
+    for i in range(len(cell_boxes)):
+        ax0, ay0, ax1, ay1, _ = cell_boxes[i]
+        if ax0 <= 0.0 or ay0 <= 0.0 or ax1 >= BULKHEAD_WIDTH_MM or ay1 >= BULKHEAD_HEIGHT_MM:
+            raise BulkheadError(f"STL hole cell {i} crosses board edge")
+        for j in range(i + 1, len(cell_boxes)):
+            bx0, by0, bx1, by1, _ = cell_boxes[j]
+            if ax0 < bx1 - 1e-6 and ax1 > bx0 + 1e-6 and ay0 < by1 - 1e-6 and ay1 > by0 + 1e-6:
+                raise BulkheadError(f"STL hole cells {i} and {j} overlap")
+
+    xs = sorted({0.0, BULKHEAD_WIDTH_MM} | {b[0] for b in cell_boxes} | {b[2] for b in cell_boxes})
+    ys = sorted({0.0, BULKHEAD_HEIGHT_MM} | {b[1] for b in cell_boxes} | {b[3] for b in cell_boxes})
+
+    def add_holed_cell(x0: float, y0: float, x1: float, y1: float, cx: float, cy: float, r: float) -> None:
+        # Subdivide the square boundary into 32 perimeter vertices matched 1:1 with 32 circle vertices
+        n_side = 8
+        n_tot = 4 * n_side
+        outer_pts: list[tuple[float, float]] = []
+        # Counter-clockwise around [x0..x1] x [y0..y1] starting from +X axis angle 0 -> (x1, cy)
+        # Walk angle theta_i = 2*pi * i / n_tot and ray-cast from (cx, cy) to the rectangle [x0, x1] x [y0, y1]!
+        inner_pts: list[tuple[float, float]] = []
+        for i in range(n_tot):
+            ang = 2.0 * math.pi * i / n_tot
+            dx, dy = math.cos(ang), math.sin(ang)
+            inner_pts.append((cx + r * dx, cy + r * dy))
+            ts = []
+            if dx > 1e-9:
+                ts.append((x1 - cx) / dx)
+            elif dx < -1e-9:
+                ts.append((x0 - cx) / dx)
+            if dy > 1e-9:
+                ts.append((y1 - cy) / dy)
+            elif dy < -1e-9:
+                ts.append((y0 - cy) / dy)
+            t = min(ts)
+            outer_pts.append((cx + t * dx, cy + t * dy))
+
+        z0, z1 = 0.0, PCB_THICKNESS_MM
+        for i in range(n_tot):
+            j = (i + 1) % n_tot
+            ox0, oy0 = outer_pts[i]
+            ox1, oy1 = outer_pts[j]
+            ix0, iy0 = inner_pts[i]
+            ix1, iy1 = inner_pts[j]
+            # Top (+Z) annulus
+            add_quad((ix0, iy0, z1), (ox0, oy0, z1), (ox1, oy1, z1), (ix1, iy1, z1))
+            # Bottom (-Z) annulus
+            add_quad((ox0, oy0, z0), (ix0, iy0, z0), (ix1, iy1, z0), (ox1, oy1, z0))
+            # Inner hole cylinder wall (normal pointing inward toward hole center)
+            add_quad((ix1, iy1, z0), (ix0, iy0, z0), (ix0, iy0, z1), (ix1, iy1, z1))
+            # Outer cell boundary wall
+            add_quad((ox0, oy0, z0), (ox1, oy1, z0), (ox1, oy1, z1), (ox0, oy0, z1))
+
+    # Map each hole cell to the grid tiles it covers
+    covered = [[False] * (len(ys) - 1) for _ in range(len(xs) - 1)]
+    for (cx0, cy0, cx1, cy1, hr), (hcx, hcy, _) in zip(cell_boxes, holes):
+        add_holed_cell(cx0, cy0, cx1, cy1, hcx, hcy, hr)
+        for ix in range(len(xs) - 1):
+            if xs[ix] >= cx0 - 1e-6 and xs[ix + 1] <= cx1 + 1e-6:
+                for iy in range(len(ys) - 1):
+                    if ys[iy] >= cy0 - 1e-6 and ys[iy + 1] <= cy1 + 1e-6:
+                        covered[ix][iy] = True
+
+    for ix in range(len(xs) - 1):
+        for iy in range(len(ys) - 1):
+            if not covered[ix][iy]:
+                add_box(xs[ix], ys[iy], 0.0, xs[ix + 1], ys[iy + 1], PCB_THICKNESS_MM)
+
+    # Raised B.Cu features (Z >= 1.6 mm):
+    # 1. 110.0 x 25.0 mm interior aperture keep-in witness rim (1.0 mm wide, 1.2 mm tall -> Z = 1.6..2.8 mm)
+    rim_w = 1.0
+    z_base = PCB_THICKNESS_MM
+    z_rim = PCB_THICKNESS_MM + 1.2
+    ax0, ax1 = APERTURE_KEEPIN_X0_MM, APERTURE_KEEPIN_X1_MM
+    ay0, ay1 = APERTURE_KEEPIN_Y0_MM, APERTURE_KEEPIN_Y1_MM
+    add_box(ax0, ay0, z_base, ax1, ay0 + rim_w, z_rim)              # North rim bar
+    add_box(ax0, ay1 - rim_w, z_base, ax1, ay1, z_rim)              # South rim bar
+    add_box(ax0, ay0 + rim_w, z_base, ax0 + rim_w, ay1 - rim_w, z_rim)  # West rim bar
+    add_box(ax1 - rim_w, ay0 + rim_w, z_base, ax1, ay1 - rim_w, z_rim)  # East rim bar
+
+    # 2. 5 x mock B.Cu Samtec SMA connector blocks (6.5 x 6.5 x 4.0 mm -> Z = 1.6..5.6 mm)
+    sma_half = 3.25
+    z_sma = PCB_THICKNESS_MM + 4.0
+    for k in range(len(GUARDED_CHANNELS)):
+        sx = round(TRIAX_X0_MM + k * TRIAX_PITCH_MM + INSIDE_SMA_DX_MM, 4)
+        sy = INSIDE_SMA_Y_MM
+        add_box(sx - sma_half, sy - sma_half, z_base, sx + sma_half, sy + sma_half, z_sma)
+
+    # Pack binary STL (80-byte header + uint32 triangle count + 50 bytes/triangle)
+    header = b"TOJOIN MS4345-C (60.06.050.0075) 144x57mm Bulkhead Fit-Check Gauge".ljust(80, b"\x00")
+    buf = bytearray(header)
+    buf.extend(struct.pack("<I", len(tris)))
+    for v0, v1, v2 in tris:
+        ux, uy, uz = v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]
+        vx, vy, vz = v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2]
+        nx_, ny_, nz_ = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        ln = math.sqrt(nx_ * nx_ + ny_ * ny_ + nz_ * nz_) or 1.0
+        buf.extend(
+            struct.pack(
+                "<12fH",
+                nx_ / ln,
+                ny_ / ln,
+                nz_ / ln,
+                v0[0],
+                v0[1],
+                v0[2],
+                v1[0],
+                v1[1],
+                v1[2],
+                v2[0],
+                v2[1],
+                v2[2],
+                0,
+            )
+        )
+    return bytes(buf)
+
+
 def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = False) -> None:
     kicad_cli = shutil.which("kicad-cli")
     if not kicad_cli:
@@ -1094,6 +1281,10 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
     gerber_dir = fab_dir / "gerbers"
     fab_dir.mkdir(parents=True, exist_ok=True)
     gerber_dir.mkdir(parents=True, exist_ok=True)
+
+    # Always write deterministic 3D-printable mock PCB & aperture fit-check STL gauge
+    stl_path = fab_dir / "bulkhead-fit-check.stl"
+    stl_path.write_bytes(build_fit_check_stl_bytes())
 
     def run_cli(cmd: list[str]) -> None:
         res = subprocess.run(cmd, cwd=board_dir, capture_output=True, text=True, check=False)
@@ -1260,7 +1451,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--fab",
         action="store_true",
-        help="with --write, run kicad-cli DRC and emit fabrication outputs under board/fab/bulkhead/",
+        help="with --write, run kicad-cli DRC and emit fabrication outputs + fit-check STL under board/fab/bulkhead/",
     )
     parser.add_argument(
         "--check",

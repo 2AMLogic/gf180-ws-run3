@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for scripts/bulkhead_pcb.py, board/bulkhead.kicad_pcb, and board/fab/bulkhead/*.
 
-Verifies the TOJOIN MS4345-C 4-layer ENIG Modular Faraday Bulkhead PCB using the
+Verifies the TOJOIN MS4345-C (P/N 60.06.050.0075, 144.0 x 57.0 mm, 12-hole) 4-layer ENIG
+5-channel Modular Faraday Bulkhead PCB and 3D-printable fit-check STL gauge using the
 Python standard library only (no KiCad binary required in CI).
 """
 
@@ -10,6 +11,7 @@ from __future__ import annotations
 import csv
 import importlib.util
 import math
+import struct
 import subprocess
 import sys
 import unittest
@@ -165,10 +167,12 @@ class BulkheadPcbTest(unittest.TestCase):
         self.assertEqual(gen["bulkhead.kicad_dru"], DRU_FILE.read_text(encoding="utf-8"))
         self.assertEqual(gen["bulkhead.kicad_pro"], PRO_FILE.read_text(encoding="utf-8"))
 
-    def test_parameterized_outline_gasket_ring_and_four_layer_enig_stackup(self):
-        self.assertEqual(bh.BULKHEAD_WIDTH_MM, 220.0)
-        self.assertEqual(bh.BULKHEAD_HEIGHT_MM, 90.0)
-        self.assertEqual(bh.GASKET_BORDER_MM, 8.0)
+    def test_calipered_60_06_050_0075_outline_12hole_pattern_and_four_layer_enig_stackup(self):
+        self.assertEqual(bh.BULKHEAD_WIDTH_MM, 144.0)
+        self.assertEqual(bh.BULKHEAD_HEIGHT_MM, 57.0)
+        self.assertEqual(bh.GASKET_BORDER_MM, 9.5)
+        self.assertEqual(bh.B_GASKET_BORDER_X_MM, 15.0)
+        self.assertEqual(bh.B_GASKET_BORDER_Y_MM, 14.0)
 
         edge_rects = [
             r
@@ -185,7 +189,7 @@ class BulkheadPcbTest(unittest.TestCase):
         stackup = _child(setup_blk, "stackup")
         self.assertEqual(value(stackup, "copper_finish"), "ENIG")
 
-        # Bare-ENIG Faraday gasket mask openings on BOTH F.Mask and B.Mask + stitching fence + 8 M3 holes
+        # Bare-ENIG Faraday gasket mask openings on BOTH F.Mask and B.Mask + stitching fence + 12 M3 holes
         for mlyr in ("F.Mask", "B.Mask"):
             gasket_openings = [
                 r
@@ -195,17 +199,22 @@ class BulkheadPcbTest(unittest.TestCase):
             self.assertEqual(len(gasket_openings), 4, mlyr)
 
         chassis_vias = [v for v in self.pcb.vias if v["net"] == "CHASSIS_GND"]
-        self.assertGreaterEqual(len(chassis_vias), 180)
+        self.assertGreaterEqual(len(chassis_vias), 130)
         m3_holes = [
             fp
             for fp in self.pcb.footprints.values()
             if fp["fp_id"] == "MountingHole:MountingHole_3.2mm_M3_Pad"
         ]
-        self.assertEqual(len(m3_holes), 8)
+        self.assertEqual(len(m3_holes), 12)
+        expected_x = {5.5, 38.75, 72.0, 105.25, 138.5}
+        expected_y = {4.5, 28.5, 52.5}
         for fp in m3_holes:
             self.assertEqual(fp["pads"][0]["net"], "CHASSIS_GND")
+            self.assertIn(round(fp["x"], 2), expected_x)
+            self.assertIn(round(fp["y"], 2), expected_y)
 
-    def test_nine_triax_outside_to_guarded_shell_sma_inside_channels_and_4layer_guard_cylinders(self):
+    def test_five_triax_outside_to_guarded_shell_sma_inside_channels_and_aperture_keepin(self):
+        self.assertEqual(len(bh.GUARDED_CHANNELS), 5)
         for k, gnet in enumerate(bh.GUARDED_CHANNELS):
             c_net = f"CENTER_{gnet}"
             g_net = f"GUARD_{gnet}"
@@ -218,6 +227,12 @@ class BulkheadPcbTest(unittest.TestCase):
             npth = [p for p in j_out["pads"] if p["ptype"] == "np_thru_hole"]
             self.assertEqual(len(npth), 1)
             self.assertAlmostEqual(npth[0]["drill"], 12.8, places=2)
+            # 12.80 mm cutout + rear nut must clear the 110 x 25 mm interior aperture window
+            self.assertGreaterEqual(j_out["x"] - 6.4, bh.APERTURE_KEEPIN_X0_MM)
+            self.assertLessEqual(j_out["x"] + 6.4, bh.APERTURE_KEEPIN_X1_MM)
+            self.assertGreaterEqual(j_out["y"] - 6.4, bh.APERTURE_KEEPIN_Y0_MM)
+            self.assertLessEqual(j_out["y"] + 6.4, bh.APERTURE_KEEPIN_Y1_MM)
+
             self.assertEqual(
                 [p["net"] for p in j_out["pads"] if p["num"] == "1"], [c_net]
             )
@@ -228,7 +243,7 @@ class BulkheadPcbTest(unittest.TestCase):
                 {p["net"] for p in j_out["pads"] if p["num"] == "3"}, {"CHASSIS_GND"}
             )
 
-            # Inside B.Cu Guarded-Shell SMT PTFE Gold SMA jack
+            # Inside B.Cu Guarded-Shell SMT PTFE Gold SMA jack strictly inside 110 x 25 mm aperture
             self.assertEqual(
                 j_in["fp_id"], "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
             )
@@ -241,6 +256,10 @@ class BulkheadPcbTest(unittest.TestCase):
             for sp in in_p2:
                 self.assertEqual(sp["net"], g_net)
                 self.assertNotEqual(sp["net"], "CHASSIS_GND")
+                self.assertGreaterEqual(sp["wx"] - sp["w"] / 2.0, bh.APERTURE_KEEPIN_X0_MM)
+                self.assertLessEqual(sp["wx"] + sp["w"] / 2.0, bh.APERTURE_KEEPIN_X1_MM)
+                self.assertGreaterEqual(sp["wy"] - sp["h"] / 2.0, bh.APERTURE_KEEPIN_Y0_MM)
+                self.assertLessEqual(sp["wy"] + sp["h"] / 2.0, bh.APERTURE_KEEPIN_Y1_MM)
 
             # 4-layer stitched GUARD_<net> cylinder enclosing CENTER_<net>
             g_segs = [s for s in self.pcb.segments if s["net"] == g_net]
@@ -249,6 +268,14 @@ class BulkheadPcbTest(unittest.TestCase):
             )
             g_vias = [v for v in self.pcb.vias if v["net"] == g_net]
             self.assertGreaterEqual(len(g_vias), 8)
+
+            # Verify every B.Cu GUARD/CENTER segment sits strictly inside the B.Mask steel-flange opening
+            for s in self.pcb.segments:
+                if s["layer"] == "B.Cu" and s["net"] in (c_net, g_net):
+                    self.assertGreater(min(s["x1"], s["x2"]), bh.B_GASKET_BORDER_X_MM + 1.0)
+                    self.assertLess(max(s["x1"], s["x2"]), bh.BULKHEAD_WIDTH_MM - bh.B_GASKET_BORDER_X_MM - 1.0)
+                    self.assertGreater(min(s["y1"], s["y2"]), bh.B_GASKET_BORDER_Y_MM + 1.0)
+                    self.assertLess(max(s["y1"], s["y2"]), bh.BULKHEAD_HEIGHT_MM - bh.B_GASKET_BORDER_Y_MM - 1.0)
 
             # Verify CENTER_<net> via sits strictly inside the closed GUARD_<net> ring bounding box
             c_vias = [v for v in self.pcb.vias if v["net"] == c_net]
@@ -262,7 +289,7 @@ class BulkheadPcbTest(unittest.TestCase):
             self.assertGreater(c_vias[0]["y"], gy_min + 1.5)
             self.assertLess(c_vias[0]["y"], gy_max - 1.5)
 
-            # Verify zero CHASSIS_GND zone vertices within 1.50 mm of GUARD_<net> cylinder
+            # Verify zero CHASSIS_GND zone vertices within 1.50 mm of any GUARD_<net> segment
             for z in self.pcb.zones:
                 if value(z, "net_name") != "CHASSIS_GND":
                     continue
@@ -270,36 +297,43 @@ class BulkheadPcbTest(unittest.TestCase):
                 self.assertEqual(len(fp_nodes), 1)
                 for xy in find_all(fp_nodes[0], "pts")[0][1:]:
                     zx, zy = float(xy[1]), float(xy[2])
-                    self.assertFalse(
-                        gx_min - 1.50 < zx < gx_max + 1.50
-                        and gy_min - 1.50 < zy < gy_max + 1.50,
-                        f"CHASSIS_GND vertex ({zx},{zy}) within 1.50 mm of {g_net}",
-                    )
+                    for s in g_segs:
+                        if s["layer"] != value(z, "layer"):
+                            continue
+                        sx0, sx1 = min(s["x1"], s["x2"]), max(s["x1"], s["x2"])
+                        sy0, sy1 = min(s["y1"], s["y2"]), max(s["y1"], s["y2"])
+                        dx = max(sx0 - zx, 0.0, zx - sx1)
+                        dy = max(sy0 - zy, 0.0, zy - sy1)
+                        dist = math.hypot(dx, dy) - s["w"] / 2.0
+                        self.assertGreaterEqual(
+                            dist,
+                            1.50,
+                            f"CHASSIS_GND vertex ({zx},{zy}) within {dist:.3f} mm < 1.50 mm of {g_net}",
+                        )
 
-    def test_seven_coax_passthroughs_lid_interlock_and_asymmetric_fiducials(self):
-        for m, cname in enumerate(bh.COAX_CHANNELS):
-            cnet = f"COAX_{cname}"
-            j_out = self.pcb.footprints[f"J{20 + m}"]
-            j_in = self.pcb.footprints[f"J{30 + m}"]
-            self.assertEqual(j_out["side"], "F.Cu")
-            self.assertEqual(j_in["side"], "B.Cu")
-            self.assertEqual(
-                [p["net"] for p in j_out["pads"] if p["num"] == "1"], [cnet]
-            )
-            self.assertEqual(
-                [p["net"] for p in j_in["pads"] if p["num"] == "1"], [cnet]
-            )
-            self.assertEqual(
-                {p["net"] for p in j_out["pads"] if p["num"] == "2"}, {"CHASSIS_GND"}
-            )
-            self.assertEqual(
-                {p["net"] for p in j_in["pads"] if p["num"] == "2"}, {"CHASSIS_GND"}
-            )
+        # Verify zero via-in-pad across all SMD pads on bulkhead.kicad_pcb
+        smd_pads = [p for p in self.pcb.pads if p["ptype"] == "smd"]
+        for v in self.pcb.vias:
+            vr = v["size"] / 2.0
+            for p in smd_pads:
+                dx = max(abs(v["x"] - p["wx"]) - p["w"] / 2.0, 0.0)
+                dy = max(abs(v["y"] - p["wy"]) - p["h"] / 2.0, 0.0)
+                self.assertGreater(
+                    math.hypot(dx, dy),
+                    vr + 0.10,
+                    f"via ({v['x']},{v['y']}) overlaps SMD pad {p['ref']}:{p['num']}",
+                )
 
+    def test_lid_interlock_and_asymmetric_fiducials(self):
         j40 = self.pcb.footprints["J40"]
         self.assertEqual(
             {p["net"] for p in j40["pads"]}, {"ILOCK_A", "ILOCK_B"}
         )
+        for p in j40["pads"]:
+            self.assertGreaterEqual(p["wx"], bh.APERTURE_KEEPIN_X0_MM)
+            self.assertLessEqual(p["wx"], bh.APERTURE_KEEPIN_X1_MM)
+            self.assertGreaterEqual(p["wy"], bh.APERTURE_KEEPIN_Y0_MM)
+            self.assertLessEqual(p["wy"], bh.APERTURE_KEEPIN_Y1_MM)
 
         fids = {
             ref: (fp["x"], fp["y"])
@@ -315,7 +349,7 @@ class BulkheadPcbTest(unittest.TestCase):
             {(round(x, 2), round(y, 2)) for x, y in fids.values()}, rot180
         )
 
-    def test_bulkhead_drc_report_and_fabrication_outputs(self):
+    def test_bulkhead_drc_report_stl_gauge_and_fabrication_outputs(self):
         rpt = (FAB_DIR / "bulkhead-drc.rpt").read_text(encoding="utf-8")
         self.assertIn("** Found 0 DRC violations **", rpt)
         self.assertIn("** Found 0 unconnected pads **", rpt)
@@ -344,6 +378,35 @@ class BulkheadPcbTest(unittest.TestCase):
         self.assertTrue((FAB_DIR / "bulkhead-pos.csv").is_file())
         self.assertTrue((FAB_DIR / "bulkhead-pcb.pdf").is_file())
         self.assertTrue((FAB_DIR / "bulkhead.d356").is_file())
+
+        # Deterministic 3D-printable mock PCB & aperture fit-check STL gauge verification
+        stl_path = FAB_DIR / "bulkhead-fit-check.stl"
+        self.assertTrue(stl_path.is_file())
+        stl_bytes = stl_path.read_bytes()
+        self.assertEqual(stl_bytes, bh.build_fit_check_stl_bytes())
+        ntri = struct.unpack("<I", stl_bytes[80:84])[0]
+        self.assertEqual(len(stl_bytes), 84 + 50 * ntri)
+        self.assertGreater(ntri, 1000)
+        xs, ys, zs = [], [], []
+        vol6 = 0.0
+        for i in range(ntri):
+            vals = struct.unpack("<12fH", stl_bytes[84 + 50 * i : 84 + 50 * (i + 1)])
+            _, _, _, x0, y0, z0, x1, y1, z1, x2, y2, z2, _ = vals
+            xs.extend([x0, x1, x2])
+            ys.extend([y0, y1, y2])
+            zs.extend([z0, z1, z2])
+            vol6 += (
+                x0 * (y1 * z2 - y2 * z1)
+                - y0 * (x1 * z2 - x2 * z1)
+                + z0 * (x1 * y2 - x2 * y1)
+            )
+        self.assertAlmostEqual(min(xs), 0.0, places=3)
+        self.assertAlmostEqual(max(xs), bh.BULKHEAD_WIDTH_MM, places=3)
+        self.assertAlmostEqual(min(ys), 0.0, places=3)
+        self.assertAlmostEqual(max(ys), bh.BULKHEAD_HEIGHT_MM, places=3)
+        self.assertAlmostEqual(min(zs), 0.0, places=3)
+        self.assertAlmostEqual(max(zs), bh.PCB_THICKNESS_MM + 4.0, places=3)
+        self.assertGreater(vol6 / 6.0, 10000.0)
 
 
 if __name__ == "__main__":
