@@ -279,7 +279,7 @@ of the records are proposals or simulations and may change.
 | Part | Choice | Where the value comes from |
 |---|---|---|
 | Mezzanine `J1` | `3.0 mm` `70DS` receptacle (`HC-PBB40C-70DS-0.4V-3.0-02`, LCSC `C19089292`) | upstream footprint; verified 3.0 mm height variant |
-| Controller `U1`, LDO `U7`, USB-C `J18` + `U8`, Crystal `Y1`, SWD `J12` | `STM32G431RBT6` (`LQFP-64`, `C529368`), `AP2112K-3.3` (`SOT-23-5`, `C51118`), `HRO TYPE-C-31-M-12` (`C165948`) + `USBLC6-2SC6` (`C7519`), `25.000 MHz` `3225` (`C9006`), `0.1"` `1×05` THT SWD (`C2690497`) | on-board low-noise linear-regulated controller replacing Teensy 4.1 |
+| Controller `U1`, LDO `U7`, USB-C `J18` + `U8`, Crystal `Y1`, SWD `J12` | `STM32G431RBT6` (`LQFP-64`, `C529368`), `AP2112K-3.3` (`SOT-23-5`, `C51118`), `HRO TYPE-C-31-M-12` (`C165948`) + `USBLC6-2SC6` (`C7519`), `25.000 MHz` `3225` (`C9006`), `0.1"` `1×05` THT SWD (`C2337`) | on-board low-noise linear-regulated controller replacing Teensy 4.1 |
 | Level translators `U10`–`U22` | `SN74LVC1T45` footprint, SOT-23-6, **not fitted** | rated to 5.5 V on both ports; at 3.3 V a 0 Ω 0603 bridge across it is fitted instead; `DIR` is on `3V3` (`VCCA`) for the nine controller-driven lines and on ground for the four die-driven ones |
 | Bench-drive jumper `JP1` + `0 Ω` links `R59`–`R66` | `JP1` (`1 × 2` `0.1"` header + shunt) on `CLK`; `0603` `0 Ω` (`R59`–`R66`) on the other 8 driven lines | `CLK` swaps frequently between `STM32` `MCO`/`TIM1` and external coax `J30`; the remaining 8 lines stay zero-clutter SMT links |
 | ESD on header branches `D1`–`D13`, `D22` | `PESD5V0S1BA`, SOD-323 | generic low-capacitance 5 V part; series resistor 100 Ω (`D22` protects `J2` Faraday lid interlock) |

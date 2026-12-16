@@ -1,8 +1,9 @@
 # wsboard: host library and command line for the test board
 
-`wsboard` drives the test board's controller ([protocol](../docs/board/protocol.md)) from
-Python or the command line over one USB cable: power, clock, reset, a raw frame to any block
-through its select line, the readouts, the monitors and the program-path enables.
+`wsboard` drives the test board's on-board low-noise `STM32G431RBT6` controller
+([protocol](../docs/board/protocol.md)) from Python or the command line over one USB-C cable
+(`J18`): power, clock, reset, dark/zero-clock `QUIET <ms>` integration windows, a raw frame to
+any block through its select line, the readouts, the monitors and the program-path enables.
 
 ## Install
 
@@ -26,9 +27,10 @@ wsboard -c "power up" -c "xfer AF 8001"
 ```
 
 Commands: `identify`, `status`, `safe`, `power up|down`, `reset`, `clock on|off|freq KHZ`,
-`ready`, `ro [GATE_MS]`, `monitors`, `supplies`, `temp`, `hv arm|disarm [VPP|VPROG]`,
-`pump measure|short`, `xfer SEL HEX`, `reg-write SEL NAME|ADDR VALUE`,
-`reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`, `sweep-list`. `--port` names the controller's
+`ready`, `ro [GATE_MS]`, `monitors`, `supplies`, `temp`, `lid`, `led [on|off]`, `quiet MS`,
+`hv arm|disarm [VPP|VPROG]`, `pump measure|short`, `xfer SEL HEX`,
+`reg-write SEL NAME|ADDR VALUE`, `reg-read SEL NAME|ADDR`, `cold-check`, `qualify-fixture`,
+`sweep-list`. `--port` names the controller's
 USB serial port for a real board; `--scpi-supply HOST[:PORT]` and `--tsp-smu HOST[:PORT]`
 connect `cold-check`, `qualify-fixture`, and `sweep-list` to a live Keysight `E36312A` and Keithley
 `2602B`/`2636B` (or SCPI SourceMeter) over raw TCP socket `:5025`.
