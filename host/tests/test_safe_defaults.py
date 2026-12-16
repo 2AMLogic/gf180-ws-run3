@@ -153,30 +153,71 @@ def test_power_up_disarms_what_was_armed(link, board):
     assert_select_register_zero(link)
 
 
+ALL_LED_SIGNALS = ("LED_EN", "STATUS_LED", "LID_LED", "CLK_LED", "SPI_LED", "FAULT_LED")
+
+
 def test_lid_interlock_and_software_darkenable_bringup_leds(link, board):
     assert board.lid_closed() is True
+    assert link.hardware.level("LID_LED") is True
     link.hardware.inputs["LID_CLOSED_N"] = True
     assert board.lid_closed() is False
+    assert link.hardware.level("LID_LED") is False
     link.hardware.inputs["LID_CLOSED_N"] = False
     assert board.lid_closed() is True
+    assert link.hardware.level("LID_LED") is True
 
     assert board.leds_enabled() is True
     assert link.hardware.level("LED_EN") is True
     assert link.hardware.level("STATUS_LED") is False
+    assert link.hardware.level("CLK_LED") is False
+    assert link.hardware.level("FAULT_LED") is False
     board.power_up()
     assert link.hardware.level("STATUS_LED") is True
+    assert link.hardware.level("CLK_LED") is True
+    assert link.hardware.level("SPI_LED") is True  # 50 ms stretched pulse from clearSelectRegister()
 
+    # After >= 50 ms of elapsed time, poll() clears the stretched SPI_LED pulse
+    link.hardware.callbacks.delay_ms(None, 0)
+    board.ring_oscillator(55)
+    link.poll()
+    assert link.hardware.level("SPI_LED") is False
+
+    # Turning LEDs OFF immediately quenches every single LED pin — and keeps them dark
+    # even during active SPI XFER, CLK toggling, PUMP MEASURE, HV ARM, or faults!
+    board.transfer("SEL", b"\x00\x00")
+    assert link.hardware.level("SPI_LED") is True
     board.set_leds(False)
     assert board.leds_enabled() is False
-    assert link.hardware.level("LED_EN") is False
-    assert link.hardware.level("STATUS_LED") is False
+    for sig in ALL_LED_SIGNALS:
+        assert link.hardware.level(sig) is False, sig
+
+    board.transfer("SEL", b"\x00\x00")
+    board.pump_measure()
+    board.hv_arm("VPP")
+    board.hv_arm("VPROG")
+    for sig in ALL_LED_SIGNALS:
+        assert link.hardware.level(sig) is False, f"{sig} must stay dark during testing with LED OFF"
+    board.hv_disarm()
+    board.pump_short()
 
     board.set_leds(True)
     assert board.leds_enabled() is True
     assert link.hardware.level("LED_EN") is True
     assert link.hardware.level("STATUS_LED") is True
+    assert link.hardware.level("LID_LED") is True
+    assert link.hardware.level("CLK_LED") is True
+    assert link.hardware.level("SPI_LED") is False
+
+    # Refusing HV ARM with open lid (and/or opening lid while armed) latches FAULT_LED on webcam;
+    # PWR DOWN / SAFE clears fault and forces every LED dark
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    with pytest.raises(NotReady):
+        board.query("HV", "ARM", "VPP")
+    assert link.hardware.level("FAULT_LED") is True
+    link.hardware.inputs["LID_CLOSED_N"] = False
     board.power_down()
-    assert link.hardware.level("STATUS_LED") is False
+    for sig in ALL_LED_SIGNALS:
+        assert link.hardware.level(sig) is False, sig
 
 
 def test_status_reports_lid_and_leds(link, board):
@@ -249,16 +290,16 @@ def test_leds_go_dark_on_safe_transitions(link, board, transition):
     else:
         link.set_link(False)
         link.set_link(True)
-    assert link.hardware.level("LED_EN") is False
-    assert link.hardware.level("STATUS_LED") is False
+    for sig in ALL_LED_SIGNALS:
+        assert link.hardware.level(sig) is False, sig
     assert board.leds_enabled() is False
     assert board.status().leds_on is False
     # Power-up alone never turns them back on.
     if transition != "power_down":
         board.power_down()
     board.power_up()
-    assert link.hardware.level("LED_EN") is False
-    assert link.hardware.level("STATUS_LED") is False
+    for sig in ALL_LED_SIGNALS:
+        assert link.hardware.level(sig) is False, sig
 
 
 def test_quiet_mode_dark_zero_clock_window_and_hv_interlock_guard(link, board):
@@ -288,14 +329,27 @@ def test_quiet_mode_dark_zero_clock_window_and_hv_interlock_guard(link, board):
     assert kinds_and_args == [
         ("write", "LED_EN", False),
         ("write", "STATUS_LED", False),
+        ("write", "LID_LED", False),
+        ("write", "CLK_LED", False),
+        ("write", "SPI_LED", False),
+        ("write", "FAULT_LED", False),
         ("clock", "CLK", (False, 0)),
         ("clock", "CLK", (True, 25_000_000)),
+        ("write", "CLK_LED", True),
         ("write", "LED_EN", True),
         ("write", "STATUS_LED", True),
+        ("write", "LID_LED", True),
+        ("write", "CLK_LED", True),
+        ("write", "SPI_LED", False),
+        ("write", "FAULT_LED", False),
     ]
-    assert events[3][0] - events[2][0] == 125_000
+    assert events[7][0] - events[6][0] == 125_000
     # Restored after the sleep window
     assert link.hardware.clock_on is True
     assert link.hardware.clock_hz == 25_000_000
     assert link.hardware.level("LED_EN") is True
     assert link.hardware.level("STATUS_LED") is True
+    assert link.hardware.level("LID_LED") is True
+    assert link.hardware.level("CLK_LED") is True
+    assert link.hardware.level("SPI_LED") is False
+    assert link.hardware.level("FAULT_LED") is False

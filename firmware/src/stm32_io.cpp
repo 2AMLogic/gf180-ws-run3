@@ -482,6 +482,8 @@ void Stm32IO::delayMs(uint32_t ms) { delay(ms); }
 
 void Stm32IO::delayUs(uint32_t us) { delayMicroseconds(us); }
 
+uint32_t Stm32IO::nowMs() { return millis(); }
+
 void Stm32IO::quietSleepMs(uint32_t ms) {
 #ifdef ARDUINO_ARCH_STM32
   // Gate off switching peripheral clocks and sleep the Cortex-M4F core via WFI across the quiet window

@@ -83,6 +83,10 @@ SIGNALS = (
     Signal("DIE_EN", OUT),
     Signal("LED_EN", OUT),
     Signal("STATUS_LED", OUT),
+    Signal("LID_LED", OUT),
+    Signal("CLK_LED", OUT),
+    Signal("SPI_LED", OUT),
+    Signal("FAULT_LED", OUT),
     Signal("SDA0", I2C),
     Signal("SCL0", I2C),
 )

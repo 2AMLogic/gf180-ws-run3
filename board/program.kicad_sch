@@ -1179,6 +1179,307 @@
 			)
 			(embedded_fonts no)
 		)
+	(symbol "board:Q_PMOS_GSD"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "Q_PMOS_GSD"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 5.08 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "P-MOSFET transistor, gate/source/drain"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "transistor PMOS P-MOS P-MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Q_PMOS_GSD_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905) (xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 1.778) (xy 3.302 1.778) (xy 3.302 -1.778) (xy 0.762 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508) (xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27) (xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 0) (xy 1.27 0.381) (xy 1.27 -0.381) (xy 2.286 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.921 -0.381) (xy 3.683 -0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 -0.381) (xy 2.921 0.254) (xy 3.683 0.254) (xy 3.302 -0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Q_PMOS_GSD_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	(symbol "board:R"
 			(pin_numbers
 				(hide yes)
@@ -7995,7 +8296,7 @@
 			)
 		)
 	)
-	(text "Hardware HV-armed red warning LED: diode-ORed directly across K1 (VPP_COIL) and K2"
+	(text "Separate hardware-truthful relay coil indicators (VPP on K1, VPROG on K2, PUMP on"
 		(exclude_from_sim no)
 		(at 38.1 187.96 0)
 		(effects
@@ -8006,7 +8307,7 @@
 		)
 		(uuid "7833284c-e2c0-5d8d-a782-333587ec1a83")
 	)
-	(text "(VPROG_COIL) low-side relay drains so it illuminates whenever either HV relay is"
+	(text "K3) with high-side AO3401A P-FET dark-mode switches (Q9 on HV_COIL_5V, Q11 on"
 		(exclude_from_sim no)
 		(at 38.1 189.23 0)
 		(effects
@@ -8017,7 +8318,7 @@
 		)
 		(uuid "3de49c50-9d25-55fa-86ad-1577fd5e797d")
 	)
-	(text "energized and draws 0.000 uA (100% dark) whenever both HV relays are disarmed."
+	(text "5V_RAIL) gated by LED_EN (via Q10, Q12). When LED ON, VPP/VPROG prove both J19"
 		(exclude_from_sim no)
 		(at 38.1 191.77 0)
 		(effects
@@ -8028,171 +8329,73 @@
 		)
 		(uuid "0929efd1-19c9-50a7-a4a1-0112e3f90676")
 	)
-	(wire
-		(pts
-			(xy 166.37 190.5) (xy 163.83 190.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "214acc9f-8c98-57fd-b846-1cc6960df14f")
-	)
-	(global_label "HV_COIL_5V"
-		(shape bidirectional)
-		(at 163.83 190.5 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "c00da971-88e3-5fc3-a39c-d09b5f78a2d3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 173.99 190.5) (xy 176.53 190.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "571ac5b0-4105-5b20-96d4-928ccec1da19")
-	)
-	(global_label "HV_LED_A"
-		(shape bidirectional)
-		(at 176.53 190.5 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "18da37d5-5125-58a6-b044-1c448c7d2ef6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 170.18 190.5 90)
-		(unit 1)
+	(text "lid-cutoff closure and actual K1/K2 coil energization; when LED OFF (LED_EN=0), Q9"
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
+		(at 38.1 193.04 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "68475ae3-eb41-5145-98c6-d86e5b82bf26")
+	)
+	(text "and Q11 open completely so ALL relay LEDs emit 0 photons even during active HV/pump"
+		(exclude_from_sim no)
+		(at 38.1 194.31 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "54c3fd38-a090-5c87-98a0-c593505f2c59")
+	)
+	(text "testing."
+		(exclude_from_sim no)
+		(at 38.1 195.58 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "7313539d-54f1-5981-88bb-2ef14133baed")
+	)
+	(wire
+		(pts
+			(xy 165.1 198.12) (xy 162.56 198.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d5af45c6-f03f-5f38-8435-f6c6685d5e62")
+	)
+	(global_label "HV_LED_G"
+		(shape bidirectional)
+		(at 162.56 198.12 180)
 		(fields_autoplaced yes)
-		(uuid "5d63c5ef-94c2-5c0b-abac-4b94e803a206")
-		(property "Reference" "R78"
-			(at 172.72 187.96 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
+		(effects
+			(font
+				(size 1.27 1.27)
 			)
-		)		(property "Value" "2.2k"
-			(at 172.72 190.5 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 172.72 193.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 172.72 194.31 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 172.72 195.58 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Current-limiting resistor for hardware HV-armed warning LED"
-			(at 172.72 196.85 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C25879"
-			(at 172.72 198.12 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "4ebffd06-0e93-58a4-8ddd-34b70f938e4d")
+			(justify left)
 		)
-		(pin "2"
-			(uuid "8beeeb1d-e861-5e7e-9a01-7b4e702d7c53")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R78")
-					(unit 1)
+		(uuid "979736f9-5313-5528-b20a-3bb1493e8607")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
+				(hide yes)
 			)
 		)
 	)
 	(wire
 		(pts
-			(xy 72.39 198.12) (xy 69.85 198.12)
+			(xy 172.72 203.2) (xy 172.72 205.74)
 		)
 		(stroke
 			(width 0)
@@ -8200,9 +8403,19 @@
 		)
 		(uuid "0cf047e9-9697-5266-ae63-748421eb3bea")
 	)
-	(global_label "HV_LED_K"
+	(wire
+		(pts
+			(xy 172.72 205.74) (xy 167.64 205.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "016a60ae-c282-5b8f-83ab-3bd0cf154bd8")
+	)
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
-		(at 69.85 198.12 180)
+		(at 167.64 205.74 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8210,7 +8423,7 @@
 			)
 			(justify left)
 		)
-		(uuid "153133cf-afe0-53a9-ac6b-8177a9853c2f")
+		(uuid "fbf8793c-b53a-502d-bbe8-6e1c777699b2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8223,17 +8436,27 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 198.12) (xy 82.55 198.12)
+			(xy 172.72 193.04) (xy 172.72 190.5)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "70e17fc4-6d98-5424-8317-dd1cc7bebff3")
+		(uuid "7ee13304-a535-53be-ac06-cdf3ff65221b")
 	)
-	(global_label "HV_LED_A"
+	(wire
+		(pts
+			(xy 172.72 190.5) (xy 167.64 190.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "98c3ccb4-ef75-5e7e-913d-9bd3300452d1")
+	)
+	(global_label "HV_LED_SUP"
 		(shape bidirectional)
-		(at 82.55 198.12 0)
+		(at 167.64 190.5 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8241,7 +8464,7 @@
 			)
 			(justify left)
 		)
-		(uuid "2c4142bf-e90f-569e-af80-dc6e08d69aea")
+		(uuid "5f3e602e-5033-5da5-8b48-9e9cd8fbffaa")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8253,169 +8476,7 @@
 		)
 	)
 	(symbol
-		(lib_id "board:LED")
-		(at 76.2 198.12 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "4e659022-7e2a-5b2c-9a45-64c6aad84402")
-		(property "Reference" "D26"
-			(at 78.74 195.58 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "RED"
-			(at 78.74 198.12 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 78.74 200.66 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 78.74 201.93 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)"
-			(at 78.74 203.2 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Hardware HV-armed red warning LED (dark whenever VPP and VPROG relays are disarmed)"
-			(at 78.74 204.47 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C2286"
-			(at 78.74 205.74 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "38a3c8dc-8f28-5f01-add8-9657f7b541ed")
-		)
-		(pin "2"
-			(uuid "3efaeff0-5c97-5394-b54a-a8beb0f1d6a4")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D26")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 166.37 198.12) (xy 163.83 198.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7083b22f-7996-53c9-9736-61b5691a26f0")
-	)
-	(global_label "VPP_COIL"
-		(shape bidirectional)
-		(at 163.83 198.12 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "ddca01b4-7beb-5f0d-a794-f34d0944d460")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 173.99 198.12) (xy 176.53 198.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e8d5bb70-2e6f-517c-9bf5-27c15dfeb49c")
-	)
-	(global_label "HV_LED_K"
-		(shape bidirectional)
-		(at 176.53 198.12 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "fbe1d720-7ab7-55d3-b69a-16319f017bb9")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:D_Schottky")
+		(lib_id "board:Q_PMOS_GSD")
 		(at 170.18 198.12 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -8423,8 +8484,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "0f648abb-0942-54f6-bee0-cb85843b857b")
-		(property "Reference" "D27"
+		(uuid "507ee824-386d-58cd-a493-3cce08446f21")
+		(property "Reference" "Q9"
 			(at 172.72 195.58 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8434,7 +8495,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "1N4148"
+		)		(property "Value" "AO3401A"
 			(at 172.72 198.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8444,7 +8505,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
 			(at 172.72 200.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8477,7 +8538,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "HV-armed LED steering diode to K1 VPP_COIL"
+		)		(property "Function" "High-side dark-mode P-FET cutting off VPP and VPROG relay LEDs when LED_EN=0"
 			(at 172.72 204.47 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8488,7 +8549,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C2128"
+		)		(property "LCSC" "C15127"
 			(at 172.72 205.74 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8500,15 +8561,18 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "fc11dfb3-9402-506f-8292-8b78909b2bb9")
+			(uuid "cdce31db-ad3f-5b8c-9f23-052d72779310")
 		)
 		(pin "2"
-			(uuid "35a3e9fd-f4f0-5bf8-b392-b5726023a1c0")
+			(uuid "ba8015c7-14e6-52fc-8b54-5fd64b140b99")
+		)
+		(pin "3"
+			(uuid "5c321117-d3e6-5f42-a4f2-aeae2b6c8edb")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D27")
+					(reference "Q9")
 					(unit 1)
 				)
 			)
@@ -8516,17 +8580,17 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 205.74) (xy 69.85 205.74)
+			(xy 72.39 201.93) (xy 69.85 201.93)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "7cb2e8e6-715a-57e3-b157-3656aee8d392")
+		(uuid "e8d5bb70-2e6f-517c-9bf5-27c15dfeb49c")
 	)
-	(global_label "VPROG_COIL"
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
-		(at 69.85 205.74 180)
+		(at 69.85 201.93 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8534,7 +8598,7 @@
 			)
 			(justify left)
 		)
-		(uuid "74163161-8403-5ab3-bd19-8d9a85eb11c3")
+		(uuid "fbe1d720-7ab7-55d3-b69a-16319f017bb9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8547,7 +8611,138 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 205.74) (xy 82.55 205.74)
+			(xy 80.01 201.93) (xy 82.55 201.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fcfdb899-bf30-5673-8822-706e8f4f0ad3")
+	)
+	(global_label "HV_LED_G"
+		(shape bidirectional)
+		(at 82.55 201.93 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c38e5733-b2e7-5e7a-bd11-3c189d339358")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 76.2 201.93 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "123a1965-85d0-59b3-bb6f-4c3c0ad4a0c6")
+		(property "Reference" "R84"
+			(at 78.74 199.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "100k"
+			(at 78.74 201.93 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 78.74 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 78.74 205.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 78.74 207.01 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Pull-up holding Q9 HV LED high-side switch OFF (0 uA) whenever LED_EN=0"
+			(at 78.74 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25803"
+			(at 78.74 209.55 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "9d69976c-47f3-5e70-beca-57e75eb30a3f")
+		)
+		(pin "2"
+			(uuid "065c2761-14f6-5b78-ba96-230ffacfd37e")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "R84")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 71.12 218.44) (xy 68.58 218.44)
 		)
 		(stroke
 			(width 0)
@@ -8555,9 +8750,9 @@
 		)
 		(uuid "9128a8ff-b99d-5fbe-850e-4cd47f0a0b13")
 	)
-	(global_label "HV_LED_K"
+	(global_label "LED_EN"
 		(shape bidirectional)
-		(at 82.55 205.74 0)
+		(at 68.58 218.44 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8576,109 +8771,19 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "board:D_Schottky")
-		(at 76.2 205.74 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "bc3da142-24af-5ec6-87cc-f582fcf32ecd")
-		(property "Reference" "D28"
-			(at 78.74 203.2 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "1N4148"
-			(at 78.74 205.74 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Diode_SMD:D_SOD-323"
-			(at 78.74 208.28 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 78.74 209.55 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 78.74 210.82 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "HV-armed LED steering diode to K2 VPROG_COIL"
-			(at 78.74 212.09 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C2128"
-			(at 78.74 213.36 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "6dee4a65-3b0e-5b26-803f-1a621eea713c")
+	(wire
+		(pts
+			(xy 78.74 223.52) (xy 78.74 226.06)
 		)
-		(pin "2"
-			(uuid "3226df26-cc18-532d-a22d-fad0ee071ca5")
+		(stroke
+			(width 0)
+			(type default)
 		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "D28")
-					(unit 1)
-				)
-			)
-		)
+		(uuid "ac50557f-e94e-5146-8db4-8fa093203a66")
 	)
 	(wire
 		(pts
-			(xy 165.1 205.74) (xy 162.56 205.74)
+			(xy 78.74 226.06) (xy 73.66 226.06)
 		)
 		(stroke
 			(width 0)
@@ -8686,9 +8791,9 @@
 		)
 		(uuid "5a885a59-d111-5c55-afa0-d9f1aad11e11")
 	)
-	(global_label "5V_RAIL"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 162.56 205.74 180)
+		(at 73.66 226.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8709,7 +8814,7 @@
 	)
 	(wire
 		(pts
-			(xy 165.1 208.28) (xy 162.56 208.28)
+			(xy 78.74 213.36) (xy 78.74 210.82)
 		)
 		(stroke
 			(width 0)
@@ -8717,9 +8822,19 @@
 		)
 		(uuid "fe7f93bf-1321-58e2-b309-45b0008a65b7")
 	)
-	(global_label "HV_COIL_5V"
+	(wire
+		(pts
+			(xy 78.74 210.82) (xy 73.66 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "95d4ac8a-b7e6-5382-8aad-9175f018bb38")
+	)
+	(global_label "HV_LED_G"
 		(shape bidirectional)
-		(at 162.56 208.28 180)
+		(at 73.66 210.82 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8727,7 +8842,2224 @@
 			)
 			(justify left)
 		)
-		(uuid "e8158cf7-7724-59c3-94cc-974fa5c75ecf")
+		(uuid "32ab610b-76fc-5b1b-a51a-204436349639")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:Q_NMOS_GSD")
+		(at 76.2 218.44 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "3770ca41-4948-54ef-a4f9-fffc669358bf")
+		(property "Reference" "Q10"
+			(at 78.74 215.9 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2N7002"
+			(at 78.74 218.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 78.74 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 78.74 222.25 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 78.74 223.52 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Gate driver enabling Q9 HV relay LEDs when LED_EN=1 (zero galvanic path from 5V_RAIL to HV_COIL_5V)"
+			(at 78.74 224.79 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C8545"
+			(at 78.74 226.06 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "0e4edf86-e67a-5fe9-81bb-57984f3fc0f8")
+		)
+		(pin "2"
+			(uuid "f6781d73-176d-5a9c-9bf8-f1b504704fc4")
+		)
+		(pin "3"
+			(uuid "41572751-726c-59bc-a291-20aae54a2ecb")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "Q10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 210.82) (xy 257.81 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8d417975-f79d-5e8b-9b38-beaf903daba5")
+	)
+	(global_label "HV_LED_SUP"
+		(shape bidirectional)
+		(at 257.81 210.82 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bcdc152d-d996-5c55-8c6e-e6427ad67664")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 210.82) (xy 270.51 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a56de599-c59f-5f4c-b3d8-bc6a3af0368c")
+	)
+	(global_label "VPP_LED_A"
+		(shape bidirectional)
+		(at 270.51 210.82 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "1f67a374-97e8-5c60-b766-89e551918e0e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 210.82 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "ef0d90db-c8b1-521a-9c66-8ee4bd9590aa")
+		(property "Reference" "R85"
+			(at 266.7 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 266.7 210.82 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 213.36 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 214.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 215.9 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for K1 VPP HV-armed red warning LED"
+			(at 266.7 217.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 266.7 218.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "be83c352-4440-50bd-8445-68b8f18d3ff4")
+		)
+		(pin "2"
+			(uuid "bbaf1a27-d6a7-5c92-b0dd-315d8cff690a")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "R85")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 213.36) (xy 163.83 213.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "894770e6-ae24-5c65-954c-d82c890e55ec")
+	)
+	(global_label "VPP_LED_K"
+		(shape bidirectional)
+		(at 163.83 213.36 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "cb4d5a24-6b45-50af-83cb-d3f4c9cd5f96")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 213.36) (xy 176.53 213.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "46673192-3edd-5a46-bad5-612c0bf6992a")
+	)
+	(global_label "VPP_LED_A"
+		(shape bidirectional)
+		(at 176.53 213.36 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "572c9cfa-164b-53fe-a66b-45a877542850")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 170.18 213.36 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "7372afcc-2301-519e-b83d-0fce21ef5d68")
+		(property "Reference" "D31"
+			(at 172.72 210.82 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "RED"
+			(at 172.72 213.36 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 172.72 215.9 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 217.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)"
+			(at 172.72 218.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 9/11: VPP relay K1 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)"
+			(at 172.72 219.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2286"
+			(at 172.72 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "4d4b65c8-4042-562b-b1cf-bc1131cf697e")
+		)
+		(pin "2"
+			(uuid "2e2c2218-ebf1-521a-bea8-dfa136218e7c")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 218.44) (xy 257.81 218.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "14cfa763-b85a-574f-bf70-2f0783fe8031")
+	)
+	(global_label "VPP_COIL"
+		(shape bidirectional)
+		(at 257.81 218.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "27c72395-c0e8-5ecb-ba83-040173571632")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 218.44) (xy 270.51 218.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d545f3fe-95e9-5eec-873f-5f69f8221990")
+	)
+	(global_label "VPP_LED_K"
+		(shape bidirectional)
+		(at 270.51 218.44 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e6c6b06c-67aa-5fa3-aec2-97c8eb7ac855")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_Schottky")
+		(at 264.16 218.44 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1c1b4ee0-7cfd-5489-9bf4-95878824fdc9")
+		(property "Reference" "D32"
+			(at 266.7 215.9 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "1N4148"
+			(at 266.7 218.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+			(at 266.7 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 222.25 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 223.52 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Reverse-blocking diode protecting VPP LED from K1 flyback and cross-coil bias"
+			(at 266.7 224.79 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2128"
+			(at 266.7 226.06 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "81439f77-18c5-5031-a31d-b82d2f2f3bb8")
+		)
+		(pin "2"
+			(uuid "9bb9305f-df1c-5b33-b50f-593a34be8c2f")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 220.98) (xy 163.83 220.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "04c65d39-48d9-5e98-adb9-c0e25fa90f4b")
+	)
+	(global_label "HV_LED_SUP"
+		(shape bidirectional)
+		(at 163.83 220.98 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c8a9d31d-217b-5d7b-84ff-e3c124a08c8e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 220.98) (xy 176.53 220.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6c669c21-7dbd-5050-bc60-ce46055bb32e")
+	)
+	(global_label "VPROG_LED_A"
+		(shape bidirectional)
+		(at 176.53 220.98 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "72b82f53-05bf-5fb9-bb00-763d26bd327d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 170.18 220.98 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "38fad2fe-4405-5dca-be88-b0ea6843dbc0")
+		(property "Reference" "R86"
+			(at 172.72 218.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 172.72 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 172.72 223.52 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 224.79 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 226.06 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for K2 VPROG HV-armed red warning LED"
+			(at 172.72 227.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 172.72 228.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "571abb1a-49a6-5cad-9ced-84ba93f51054")
+		)
+		(pin "2"
+			(uuid "590f75de-8f29-5f2c-a31e-72bfd6a4a633")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "R86")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 227.33) (xy 257.81 227.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "70babe0d-2757-5d9d-9581-8188e4e9a126")
+	)
+	(global_label "VPROG_LED_K"
+		(shape bidirectional)
+		(at 257.81 227.33 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a60683ed-2e59-590d-9e88-2f727bc981b6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 227.33) (xy 270.51 227.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4382fbdc-3141-5e8e-8c1b-143b54f554ab")
+	)
+	(global_label "VPROG_LED_A"
+		(shape bidirectional)
+		(at 270.51 227.33 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "673cd653-d31b-5f40-8009-6d5404378ab2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 264.16 227.33 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c49d777e-59b2-5154-b1e2-be90ae84721f")
+		(property "Reference" "D33"
+			(at 266.7 224.79 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "RED"
+			(at 266.7 227.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 266.7 229.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)"
+			(at 266.7 232.41 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 10/11: VPROG relay K2 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)"
+			(at 266.7 233.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2286"
+			(at 266.7 234.95 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "1385057a-475c-5e08-9e40-2d746a4cc1e9")
+		)
+		(pin "2"
+			(uuid "10f4e8e3-bfeb-504b-955d-fcb58489ecb8")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D33")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 229.87) (xy 163.83 229.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "65995ea0-e716-5e18-8333-2d7d8031ac8a")
+	)
+	(global_label "VPROG_COIL"
+		(shape bidirectional)
+		(at 163.83 229.87 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c1eee131-21e2-5cb2-b9d9-0ec3fa291d52")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 229.87) (xy 176.53 229.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8dd59b5d-f94e-5ac6-9373-4088c3ab5601")
+	)
+	(global_label "VPROG_LED_K"
+		(shape bidirectional)
+		(at 176.53 229.87 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bac33f7e-cf66-5e06-b39c-3072cc653f74")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_Schottky")
+		(at 170.18 229.87 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1ca60e2f-5ccc-531c-91c9-3abb66612912")
+		(property "Reference" "D34"
+			(at 172.72 227.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "1N4148"
+			(at 172.72 229.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+			(at 172.72 232.41 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 233.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 234.95 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Reverse-blocking diode protecting VPROG LED from K2 flyback and cross-coil bias"
+			(at 172.72 236.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2128"
+			(at 172.72 237.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "8f923c24-f364-5028-b2b8-ab13960b10a7")
+		)
+		(pin "2"
+			(uuid "ffd85dfe-2027-52c7-88a2-47450d9bc5f1")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D34")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 71.12 241.3) (xy 68.58 241.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8129b0e4-1e99-5c5c-aa71-cf05849376b5")
+	)
+	(global_label "PUMP_LED_G"
+		(shape bidirectional)
+		(at 68.58 241.3 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ec7317fe-5109-5ced-83f8-9e33d77b6d4a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 78.74 246.38) (xy 78.74 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1b2cd482-904a-5412-96bc-8d9f19ab5fc2")
+	)
+	(wire
+		(pts
+			(xy 78.74 248.92) (xy 73.66 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d1dd44cc-9f14-5f32-b691-3313a9c5853b")
+	)
+	(global_label "5V_RAIL"
+		(shape bidirectional)
+		(at 73.66 248.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a714a5f1-f912-5dd9-8159-defd17c22277")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 78.74 236.22) (xy 78.74 233.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0083225a-87d5-5a58-bfeb-913f174c26b4")
+	)
+	(wire
+		(pts
+			(xy 78.74 233.68) (xy 73.66 233.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "77c8a407-7d79-53e2-b6f0-af1df96342c9")
+	)
+	(global_label "PUMP_LED_SUP"
+		(shape bidirectional)
+		(at 73.66 233.68 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "858371d8-3412-545b-b4aa-3e7b26966210")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:Q_PMOS_GSD")
+		(at 76.2 241.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "8af76392-0b7b-58d1-8387-59464705aefd")
+		(property "Reference" "Q11"
+			(at 78.74 238.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "AO3401A"
+			(at 78.74 241.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 78.74 243.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 78.74 245.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 78.74 246.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "High-side dark-mode P-FET cutting off PUMP_OUT relay LED when LED_EN=0"
+			(at 78.74 247.65 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C15127"
+			(at 78.74 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "f6a8d5ea-9edb-5d96-8d3d-728a2d29beeb")
+		)
+		(pin "2"
+			(uuid "aadef66f-8407-5cd4-ab22-ee6161dbdbf7")
+		)
+		(pin "3"
+			(uuid "365da365-af28-5e4b-a35a-d423426962bf")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "Q11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 234.95) (xy 257.81 234.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d23103d3-12af-5a73-ada3-2a139f0b5f42")
+	)
+	(global_label "5V_RAIL"
+		(shape bidirectional)
+		(at 257.81 234.95 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "8be7f75e-ba07-5212-a8b8-7678b313e15c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 234.95) (xy 270.51 234.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c8fe88f0-12ac-58b9-a7bc-1ee1347a2c31")
+	)
+	(global_label "PUMP_LED_G"
+		(shape bidirectional)
+		(at 270.51 234.95 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a911f882-bc34-5bc8-988e-116ee2604a58")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 234.95 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "9ff3c515-d90c-5504-af72-abe4434dcb3d")
+		(property "Reference" "R87"
+			(at 266.7 232.41 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "100k"
+			(at 266.7 234.95 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 237.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 238.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 240.03 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Pull-up holding Q11 PUMP LED high-side switch OFF (0 uA) whenever LED_EN=0"
+			(at 266.7 241.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25803"
+			(at 266.7 242.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "86f63c1c-b42d-5694-9d0d-849fa3fcbd47")
+		)
+		(pin "2"
+			(uuid "cbb0161d-968c-5d4f-86e1-9e46bbf42e79")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "R87")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 165.1 245.11) (xy 162.56 245.11)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b8cbaff3-2bb6-5757-bf66-6cd1d096e102")
+	)
+	(global_label "LED_EN"
+		(shape bidirectional)
+		(at 162.56 245.11 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "49cdeee0-7b2d-5cd6-9d2c-39a73beb0936")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 172.72 250.19) (xy 172.72 252.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "24691e91-0b74-51fb-be51-39d2a94b1d3c")
+	)
+	(wire
+		(pts
+			(xy 172.72 252.73) (xy 167.64 252.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b37d840a-84c0-5e9b-9e7a-814cc9120234")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 167.64 252.73 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a02305a0-f7ab-5a1f-9809-0e0215cb83ad")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 172.72 240.03) (xy 172.72 237.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9abbbfc6-8ff3-576a-8c06-6ba6369b6f1c")
+	)
+	(wire
+		(pts
+			(xy 172.72 237.49) (xy 167.64 237.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "586f450b-1738-529a-a4f0-ee9a5b44b125")
+	)
+	(global_label "PUMP_LED_G"
+		(shape bidirectional)
+		(at 167.64 237.49 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "1068211a-5685-5918-a130-c42c4f3af705")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:Q_NMOS_GSD")
+		(at 170.18 245.11 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "5f1b1fb6-7abe-549d-a473-0578ec829aca")
+		(property "Reference" "Q12"
+			(at 172.72 242.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2N7002"
+			(at 172.72 245.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 172.72 247.65 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 250.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Gate driver enabling Q11 PUMP_OUT relay LED when LED_EN=1"
+			(at 172.72 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C8545"
+			(at 172.72 252.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "f04d5b35-9f4d-54e1-a152-da72c6fef06c")
+		)
+		(pin "2"
+			(uuid "73e82fd9-73e1-5963-bc6b-f713dd495d82")
+		)
+		(pin "3"
+			(uuid "ddb14110-a60d-5f13-afa2-61bdbf4b3e6f")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "Q12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 242.57) (xy 257.81 242.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c19e7095-0d8b-5cf1-8c8a-c03a75e065a7")
+	)
+	(global_label "PUMP_LED_SUP"
+		(shape bidirectional)
+		(at 257.81 242.57 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7f996d54-c1f4-5f23-b4c8-023951df8f64")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 242.57) (xy 270.51 242.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8c557b71-b4c3-5a9b-82a5-6f0f1a31be07")
+	)
+	(global_label "PUMP_LED_A"
+		(shape bidirectional)
+		(at 270.51 242.57 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "62780a0c-42d2-5556-8227-e756663abc11")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 264.16 242.57 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "ac80e733-d305-5e99-90a8-9b0d208d29ef")
+		(property "Reference" "R88"
+			(at 266.7 240.03 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 266.7 242.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 266.7 245.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 246.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 266.7 247.65 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for K3 PUMP_OUT measure-mode yellow LED"
+			(at 266.7 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 266.7 250.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "42f67eda-d437-5f8b-b1dd-d5dd4c864aa3")
+		)
+		(pin "2"
+			(uuid "7a7d10ab-f83b-5246-b9a3-7afe746167c0")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "R88")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 251.46) (xy 257.81 251.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8f843b78-980c-5c1a-b00c-b8daaf815154")
+	)
+	(global_label "PUMP_LED_K"
+		(shape bidirectional)
+		(at 257.81 251.46 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "85300643-7fac-5674-a883-d0c6aa9f07bb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 267.97 251.46) (xy 270.51 251.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7bc1f07a-2e80-51c0-8eb8-252a777fb998")
+	)
+	(global_label "PUMP_LED_A"
+		(shape bidirectional)
+		(at 270.51 251.46 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d8638add-071b-5f97-987f-b2deeaaf9214")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 264.16 251.46 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "788cca1a-82eb-5892-8cce-3492d3083186")
+		(property "Reference" "D35"
+			(at 266.7 248.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "YELLOW"
+			(at 266.7 251.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 266.7 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 266.7 255.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)"
+			(at 266.7 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 8/11: PUMP relay K3 energized (PUMP MEASURE unshorted; 0603 yellow, dark on LED OFF)"
+			(at 266.7 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2287"
+			(at 266.7 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "f9abb98f-0a04-5e5c-a318-a26e2f39765f")
+		)
+		(pin "2"
+			(uuid "be3b4d69-7b17-5c07-adfa-80eae54b2197")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D35")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 72.39 256.54) (xy 69.85 256.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "35cab3d6-2f25-5510-94a6-d023cadaca43")
+	)
+	(global_label "PUMP_COIL"
+		(shape bidirectional)
+		(at 69.85 256.54 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "b5c3573e-3ae0-5848-b15f-01ef7984c2cd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 80.01 256.54) (xy 82.55 256.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b5614008-bd12-58d7-856c-ea25adeef004")
+	)
+	(global_label "PUMP_LED_K"
+		(shape bidirectional)
+		(at 82.55 256.54 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "40be869a-549a-546e-bdbb-4c5f7cba0e4e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_Schottky")
+		(at 76.2 256.54 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "db9c38e1-fb75-54b9-b4cd-b07058705088")
+		(property "Reference" "D36"
+			(at 78.74 254 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "1N4148"
+			(at 78.74 256.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+			(at 78.74 259.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 78.74 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 78.74 261.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Reverse-blocking diode protecting PUMP LED from K3 flyback"
+			(at 78.74 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2128"
+			(at 78.74 264.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "168eeb78-93ff-5422-ad65-42c7fc53534c")
+		)
+		(pin "2"
+			(uuid "98355dd3-7f36-51ca-b3da-91fdadb379d3")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D36")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 259.08 259.08) (xy 256.54 259.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d22ecbed-f4d6-5a0e-9bb8-3cff8d4bf96c")
+	)
+	(global_label "5V_RAIL"
+		(shape bidirectional)
+		(at 256.54 259.08 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ac76e244-4308-535f-8424-cc85584b7b84")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 259.08 261.62) (xy 256.54 261.62)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "03bdc9f9-c31e-54db-80f3-f473d356de73")
+	)
+	(global_label "HV_COIL_5V"
+		(shape bidirectional)
+		(at 256.54 261.62 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "66fa3dab-aea6-575f-986e-526e47cc2a06")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8740,7 +11072,7 @@
 	)
 	(symbol
 		(lib_id "board:Conn_01x02")
-		(at 170.18 205.74 0)
+		(at 264.16 259.08 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -8749,7 +11081,7 @@
 		(fields_autoplaced yes)
 		(uuid "12ddc8bf-65ff-53ff-b10e-290d96a73bfd")
 		(property "Reference" "J19"
-			(at 172.72 203.2 0)
+			(at 266.7 256.54 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8759,7 +11091,7 @@
 				(justify left)
 			)
 		)		(property "Value" "Lid_coil_cutoff"
-			(at 172.72 205.74 0)
+			(at 266.7 259.08 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8769,7 +11101,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 172.72 208.28 0)
+			(at 266.7 261.62 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8780,7 +11112,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 172.72 209.55 0)
+			(at 266.7 262.89 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8791,7 +11123,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 172.72 210.82 0)
+			(at 266.7 264.16 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8802,7 +11134,7 @@
 				(justify left)
 			)
 		)		(property "Function" "External lid interlock dry contact in series with both program relay coils; open removes coil power"
-			(at 172.72 212.09 0)
+			(at 266.7 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8813,7 +11145,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C32713261"
-			(at 172.72 213.36 0)
+			(at 266.7 266.7 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8833,6 +11165,168 @@
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
 					(reference "J19")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 166.37 260.35) (xy 163.83 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a02798c8-d2b4-562b-8047-ea87d28e1fbf")
+	)
+	(global_label "VPROG"
+		(shape bidirectional)
+		(at 163.83 260.35 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "24d604ce-b4ad-58ad-b5b0-41c00501c56c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 173.99 260.35) (xy 176.53 260.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1b1f63e9-624d-54db-9fb1-87d669d682f8")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 176.53 260.35 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "88a9d29b-d0f0-5b72-b4de-fc5b287b295f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_TVS")
+		(at 170.18 260.35 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "586e74b5-5fd9-5192-a4d2-64180bbeeffd")
+		(property "Reference" "D37"
+			(at 172.72 257.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "SMAJ6.0A"
+			(at 172.72 260.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SMA"
+			(at 172.72 262.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 264.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "400W 6.0V unidirectional TVS diode, SMA (Diodes Inc SMAJ6.0A-13-F, LCSC C110522)"
+			(at 172.72 265.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "6.0 V unidirectional TVS on bare HV pad VPROG (off at 5.5 V eFuse blow, clamps ESD below 10.3 V)"
+			(at 172.72 266.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C110522"
+			(at 172.72 267.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "495edea9-c5e6-5cc8-8a25-e430500ae144")
+		)
+		(pin "2"
+			(uuid "fc90c390-438d-594a-bf0e-3865108ebf83")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "D37")
 					(unit 1)
 				)
 			)

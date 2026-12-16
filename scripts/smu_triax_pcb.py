@@ -33,7 +33,7 @@ PA-905 Table 2, and PA-916 2600-TRIAX Connector Pathway Specification):
       - Pin 8 = SENSE_HI  -> J4 (SENSE HI) Pad 1 center (F.Cu only, 0 vias, inside 4-layer GUARD ring, bare-ENIG mask opening)
   * J2 (SENSE LO), J3 (HI), J4 (SENSE HI): 3 x ``board:Triax_Trompeter_CBJ70``
     3-lug TRB vertical THT Virgin-PTFE triaxial jacks (Trompeter CBJ70 or
-    pin-compatible Virgin-PTFE cost-down equivalent) at 14.00 mm pitch.
+    pin-compatible Virgin-PTFE cost-down equivalent) at 16.00 mm pitch.
   * J5 (``board:Lug_Chassis_M3_4mm``): M3 plated ring-terminal screw lug on
     FORCE_LO for an optional 4 mm safety banana lead (CA-186-1 equivalent)
     to the SMU rear-panel Low-Noise Chassis Ground jack in chassis-bonded mode.

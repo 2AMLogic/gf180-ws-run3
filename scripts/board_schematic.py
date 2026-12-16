@@ -92,6 +92,12 @@ ANTIFUSE_HEADER_NETS = (
     "ADC_VBIAS",
     "ADC_IN",
 )
+# Six above-3.3 V pads on J11 instantiated as bare gf180mcu_ws_ip__bare_hv_pad cells on silicon
+# (zero on-die ESD structures; src/chip_top.sv:281-295). Protected on-board between J1 and J11.
+BARE_HV_RAIL_NETS = ("VDDH_I", "VDDH_II", "VDDH_III")
+BARE_HV_BITLINE_NETS = ("BLG_I_MON", "BLG_II", "BLG_III")
+BARE_HV_HEADER_NETS = BARE_HV_RAIL_NETS + BARE_HV_BITLINE_NETS
+ESD_LINK_SUFFIX = "_ESD"
 CONTROL_COAX_LINES = ("CLK", "RO_OUT")
 ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
 SMA_REF_START = 30
@@ -122,7 +128,14 @@ SWITCH_OUTPUTS = (("VPP_EN", "PA4"), ("VPROG_EN", "PA5"), ("PUMP_SW", "PA6"), ("
 SUPPLY_INPUTS = (("DIE_PG", "PA1"), ("VDIE_MON", "PC3"))
 I2C_NETS = (("SDA0", "PC9"), ("SCL0", "PC8"))
 ENCLOSURE_INPUTS = (("LID_CLOSED_N", "PB12"),)
-LED_OUTPUTS = (("LED_EN", "PC7"), ("STATUS_LED", "PC6"))
+LED_OUTPUTS = (
+    ("LED_EN", "PC7"),
+    ("STATUS_LED", "PC6"),
+    ("LID_LED", "PC10"),
+    ("CLK_LED", "PC11"),
+    ("SPI_LED", "PC12"),
+    ("FAULT_LED", "PD2"),
+)
 
 # Official ST STM32G431RBT6 LQFP-64 GPIO / special pin-name -> physical package pin-number map (DS12589 Table 12)
 STM32_PIN_TO_PAD = {
@@ -205,8 +218,12 @@ R_VDIE_DIV_TOP = "10k"
 R_VDIE_DIV_BOTTOM = "10k"
 R_SHUNT = "0R082"
 R_HEADER_SERIES = "100R"
+R_BARE_HV_RAIL_SERIES = "100R"
+R_BARE_HV_BLG_SERIES = "1k"
 R_PULL = "10k"
 R_GATE = "100k"
+R_LED_EN_TOP = "100k"
+R_LED_EN_BOTTOM = "150k"
 R_I2C_PULLUP = "4.7k"
 R_LED = "2.2k"
 R_USB_CC = "5.1k"
@@ -269,8 +286,11 @@ LCSC_BY_VALUE_FP = {
     ("PESD5V0S1BA", FP["esd"]): "C19224",
     ("SS34", FP["schottky"]): "C8678",
     ("1N4148", FP["esd"]): "C2128",
+    ("SMAJ6.0A", FP["tvs"]): "C110522",
     ("SMAJ18A", FP["tvs"]): "C134965",
+    ("SD18C", FP["esd"]): "C53477726",
     ("GREEN", FP["led"]): "C72043",
+    ("YELLOW", FP["led"]): "C2287",
     ("RED", FP["led"]): "C2286",
     ("22uH", FP["inductor"]): "C2044314",
     ("AO3401A", FP["pfet"]): "C15127",
@@ -287,6 +307,7 @@ LCSC_BY_VALUE_FP = {
     ("1R", FP["r"]): "C22936",
     ("10R", FP["r"]): "C22859",
     ("100R", FP["r"]): "C22775",
+    ("1k", FP["r"]): "C21190",
     ("2.2k", FP["r"]): "C25879",
     ("4.7k", FP["r"]): "C23162",
     ("5.1k", FP["r"]): "C23186",
@@ -297,6 +318,7 @@ LCSC_BY_VALUE_FP = {
     ("33k", FP["r"]): "C327457",
     ("50k", FP["r"]): "C861451",
     ("100k", FP["r"]): "C25803",
+    ("150k", FP["r"]): "C22807",
     ("240k", FP["r"]): "C137765",
     ("270k", FP["r"]): "C22965",
     ("1.6M", FP["r"]): "C22770",
@@ -1034,15 +1056,21 @@ def build(rows, grounds):
         )
         sma_next += 1
     headers.heading(
-        "J11: antifuse, charge-pump and current-ADC bias, rail and monitor pads: bench-supplied, a ground pin opposite each."
+        "J11: antifuse, charge-pump and current-ADC bias, rail and monitor pads: bench-supplied, a ground pin opposite each. "
+        "The six bare above-3.3 V silicon pads (VDDH_I..III, BLG_I_MON/II/III) enter through series current-limiting resistors "
+        "and 18 V bidirectional ESD protection diodes (SD18C)."
     )
+    j11_signals = [
+        f"{net}{HEADER_NET_SUFFIX}" if net in BARE_HV_HEADER_NETS else net
+        for net in ANTIFUSE_HEADER_NETS
+    ]
     header_connector(
         headers,
         "J11",
         "Antifuse_header",
         "board:Conn_02x18_Odd_Even",
         FP["hdr_2x18"],
-        list(ANTIFUSE_HEADER_NETS) + [None] * (18 - len(ANTIFUSE_HEADER_NETS)),
+        j11_signals + [None] * (18 - len(ANTIFUSE_HEADER_NETS)),
         "Antifuse, charge-pump and current-ADC bias, rail and monitor pads, bench-supplied, ground opposite each",
     )
     analog_coax_present = [net for net in ANALOG_COAX_NETS if net in all_nets]
@@ -1732,14 +1760,66 @@ def build(rows, grounds):
         "STATUS_LED",
         "STATUS_LED_A",
         R_LED,
-        "Current-limiting resistor for controller bring-up status LED (software-off during fA sweeps)",
+        "Current-limiting resistor for die-ready / PWR status LED (software-off during dark tests)",
     )
     controller.led(
         "GREEN",
         GROUND_NET,
         "STATUS_LED_A",
-        "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)",
+        "Webcam bring-up LED 4/11: PWR / die power-good & select-zero OK (0603 green, 0 uA when LED OFF)",
         description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+    )
+    controller.resistor(
+        "LID_LED",
+        "LID_LED_A",
+        R_LED,
+        "Current-limiting resistor for Faraday lid-closed status LED (software-off during dark tests)",
+    )
+    controller.led(
+        "GREEN",
+        GROUND_NET,
+        "LID_LED_A",
+        "Webcam bring-up LED 5/11: LID Faraday interlock J2 closed (0603 green, 0 uA when LED OFF)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+    )
+    controller.resistor(
+        "CLK_LED",
+        "CLK_LED_A",
+        R_LED,
+        "Current-limiting resistor for die CLK active LED (software-off during dark tests)",
+    )
+    controller.led(
+        "YELLOW",
+        GROUND_NET,
+        "CLK_LED_A",
+        "Webcam bring-up LED 6/11: CLK active on PA8 MCO/TIM1 (0603 yellow, 0 uA when LED OFF)",
+        description="0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)",
+    )
+    controller.resistor(
+        "SPI_LED",
+        "SPI_LED_A",
+        R_LED,
+        "Current-limiting resistor for 50 ms stretched SPI activity LED (software-off during dark tests)",
+    )
+    controller.led(
+        "YELLOW",
+        GROUND_NET,
+        "SPI_LED_A",
+        "Webcam bring-up LED 7/11: SPI XFER activity (50 ms stretch for 30 fps webcams; 0 uA immediately on LED OFF)",
+        description="0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)",
+    )
+    controller.resistor(
+        "FAULT_LED",
+        "FAULT_LED_A",
+        R_LED,
+        "Current-limiting resistor for latched POST / interlock fault LED (software-off during dark tests)",
+    )
+    controller.led(
+        "RED",
+        GROUND_NET,
+        "FAULT_LED_A",
+        "Webcam bring-up LED 11/11: FLT latched POST/I2C/DIE_PG/lid-trip fault (0603 red, 0 uA when LED OFF)",
+        description="0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)",
     )
 
     power.heading(
@@ -1766,16 +1846,22 @@ def build(rows, grounds):
     power.capacitor("3V3", GROUND_NET, "10u", "Output capacitor, 3.3 V controller LDO")
 
     power.heading(
-        "Bring-up rail LEDs (+5V_RAIL and switched VDIE_DIE upstream of INA228 shunt R_SHUNT) with separate "
-        "2N7002 low-side dark-mode switches (Q6, Q7) gated by LED_EN. Pulled up to 3.3 V so rail LEDs light "
-        "automatically at power-on; driven LOW (0 V) by STM32 during closed-box <20 fA sweeps for 100% darkness "
-        "with zero galvanic path between 5V_RAIL and VDIE_DIE."
+        "Bring-up rail LEDs (+5V_RAIL, +3V3 controller LDO, and switched VDIE_DIE upstream of INA228 shunt R_SHUNT) "
+        "with separate 2N7002 low-side dark-mode switches (Q6, Q8, Q7) gated by LED_EN (5V-tolerant STM32 PC7). "
+        "The 100k/150k divider biases LED_EN to ~3.0 V from 5V_RAIL at cold power-on so the 5V LED lights even if U7 (3V3) "
+        "is faulted (<3.6 V unpowered FT limit); driving LED_EN LOW (0 V) turns every rail LED 100% dark (0.000 uA)."
     )
     power.resistor(
         "LED_EN",
-        "3V3",
-        R_GATE,
-        "Bring-up LED enable pull-up: rail LEDs on at power-up before firmware boots; drive LED_EN LOW for dark mode",
+        RAIL_NET,
+        R_LED_EN_TOP,
+        "Bring-up LED enable upper bias from 5V_RAIL: lights 5V LED at power-up even if 3V3 LDO is down",
+    )
+    power.resistor(
+        "LED_EN",
+        GROUND_NET,
+        R_LED_EN_BOTTOM,
+        "Bring-up LED enable lower divider resistor: caps cold-MCU LED_EN Thevenin bias to 0.60 x 5V_RAIL (~3.0 V < 3.6 V FT limit)",
     )
     power.symbol(
         "board:Q_NMOS_GSD",
@@ -1791,7 +1877,15 @@ def build(rows, grounds):
         "2N7002",
         FP["nfet"],
         {"1": "LED_EN", "2": GROUND_NET, "3": "LED_VDIE_K"},
-        function="VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL)",
+        function="VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL and 3V3)",
+    )
+    power.symbol(
+        "board:Q_NMOS_GSD",
+        "Q8",
+        "2N7002",
+        FP["nfet"],
+        {"1": "LED_EN", "2": GROUND_NET, "3": "LED_3V3_K"},
+        function="3V3 controller LDO bring-up LED dark-mode low-side switch",
     )
     power.resistor(
         RAIL_NET,
@@ -1803,7 +1897,20 @@ def build(rows, grounds):
         "GREEN",
         "LED_5V_K",
         "LED_5V_A",
-        "5V_RAIL power bring-up LED (dark when LED_EN=0)",
+        "Webcam bring-up LED 1/11: 5V_RAIL power present (lights even if 3V3 is down; dark when LED_EN=0)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+    )
+    power.resistor(
+        "3V3",
+        "LED_3V3_A",
+        R_LED,
+        "Current-limiting resistor for 3V3 controller LDO bring-up LED",
+    )
+    power.led(
+        "GREEN",
+        "LED_3V3_K",
+        "LED_3V3_A",
+        "Webcam bring-up LED 2/11: 3V3 controller LDO U7 healthy (dark when LED_EN=0)",
         description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
     power.resistor(
@@ -1816,41 +1923,119 @@ def build(rows, grounds):
         "GREEN",
         "LED_VDIE_K",
         "LED_VDIE_A",
-        "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)",
+        "Webcam bring-up LED 3/11: VDIE switched die supply upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)",
         description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
 
     program.heading(
-        "Hardware HV-armed red warning LED: diode-ORed directly across K1 (VPP_COIL) and K2 (VPROG_COIL) low-side "
-        "relay drains so it illuminates whenever either HV relay is energized and draws 0.000 uA (100% dark) "
-        "whenever both HV relays are disarmed."
+        "Separate hardware-truthful relay coil indicators (VPP on K1, VPROG on K2, PUMP on K3) with high-side "
+        "AO3401A P-FET dark-mode switches (Q9 on HV_COIL_5V, Q11 on 5V_RAIL) gated by LED_EN (via Q10, Q12). "
+        "When LED ON, VPP/VPROG prove both J19 lid-cutoff closure and actual K1/K2 coil energization; when LED OFF "
+        "(LED_EN=0), Q9 and Q11 open completely so ALL relay LEDs emit 0 photons even during active HV/pump testing."
+    )
+    program.symbol(
+        "board:Q_PMOS_GSD",
+        "Q9",
+        "AO3401A",
+        FP["pfet"],
+        {"1": "HV_LED_G", "2": HV_COIL_SUPPLY, "3": "HV_LED_SUP"},
+        function="High-side dark-mode P-FET cutting off VPP and VPROG relay LEDs when LED_EN=0",
     )
     program.resistor(
         HV_COIL_SUPPLY,
-        "HV_LED_A",
+        "HV_LED_G",
+        R_GATE,
+        "Pull-up holding Q9 HV LED high-side switch OFF (0 uA) whenever LED_EN=0",
+    )
+    program.symbol(
+        "board:Q_NMOS_GSD",
+        "Q10",
+        "2N7002",
+        FP["nfet"],
+        {"1": "LED_EN", "2": GROUND_NET, "3": "HV_LED_G"},
+        function="Gate driver enabling Q9 HV relay LEDs when LED_EN=1 (zero galvanic path from 5V_RAIL to HV_COIL_5V)",
+    )
+    program.resistor(
+        "HV_LED_SUP",
+        "VPP_LED_A",
         R_LED,
-        "Current-limiting resistor for hardware HV-armed warning LED",
+        "Current-limiting resistor for K1 VPP HV-armed red warning LED",
     )
     program.led(
         "RED",
-        "HV_LED_K",
-        "HV_LED_A",
-        "Hardware HV-armed red warning LED (dark whenever VPP and VPROG relays are disarmed)",
+        "VPP_LED_K",
+        "VPP_LED_A",
+        "Webcam bring-up LED 9/11: VPP relay K1 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)",
         description="0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)",
     )
     program.diode(
         "board:D_Schottky",
         "1N4148",
         "VPP_COIL",
-        "HV_LED_K",
-        "HV-armed LED steering diode to K1 VPP_COIL",
+        "VPP_LED_K",
+        "Reverse-blocking diode protecting VPP LED from K1 flyback and cross-coil bias",
+    )
+    program.resistor(
+        "HV_LED_SUP",
+        "VPROG_LED_A",
+        R_LED,
+        "Current-limiting resistor for K2 VPROG HV-armed red warning LED",
+    )
+    program.led(
+        "RED",
+        "VPROG_LED_K",
+        "VPROG_LED_A",
+        "Webcam bring-up LED 10/11: VPROG relay K2 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)",
+        description="0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)",
     )
     program.diode(
         "board:D_Schottky",
         "1N4148",
         "VPROG_COIL",
-        "HV_LED_K",
-        "HV-armed LED steering diode to K2 VPROG_COIL",
+        "VPROG_LED_K",
+        "Reverse-blocking diode protecting VPROG LED from K2 flyback and cross-coil bias",
+    )
+    program.symbol(
+        "board:Q_PMOS_GSD",
+        "Q11",
+        "AO3401A",
+        FP["pfet"],
+        {"1": "PUMP_LED_G", "2": RAIL_NET, "3": "PUMP_LED_SUP"},
+        function="High-side dark-mode P-FET cutting off PUMP_OUT relay LED when LED_EN=0",
+    )
+    program.resistor(
+        RAIL_NET,
+        "PUMP_LED_G",
+        R_GATE,
+        "Pull-up holding Q11 PUMP LED high-side switch OFF (0 uA) whenever LED_EN=0",
+    )
+    program.symbol(
+        "board:Q_NMOS_GSD",
+        "Q12",
+        "2N7002",
+        FP["nfet"],
+        {"1": "LED_EN", "2": GROUND_NET, "3": "PUMP_LED_G"},
+        function="Gate driver enabling Q11 PUMP_OUT relay LED when LED_EN=1",
+    )
+    program.resistor(
+        "PUMP_LED_SUP",
+        "PUMP_LED_A",
+        R_LED,
+        "Current-limiting resistor for K3 PUMP_OUT measure-mode yellow LED",
+    )
+    program.led(
+        "YELLOW",
+        "PUMP_LED_K",
+        "PUMP_LED_A",
+        "Webcam bring-up LED 8/11: PUMP relay K3 energized (PUMP MEASURE unshorted; 0603 yellow, dark on LED OFF)",
+        description="0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)",
+    )
+    program.diode(
+        "board:D_Schottky",
+        "1N4148",
+        "PUMP_COIL",
+        "PUMP_LED_K",
+        "Reverse-blocking diode protecting PUMP LED from K3 flyback",
     )
     program.connector(
         "board:Conn_01x02",
@@ -1860,6 +2045,63 @@ def build(rows, grounds):
         [RAIL_NET, HV_COIL_SUPPLY],
         function="External lid interlock dry contact in series with both program relay coils; open removes coil power",
     )
+    program.diode(
+        "board:D_TVS",
+        "SMAJ6.0A",
+        "VPROG",
+        GROUND_NET,
+        "6.0 V unidirectional TVS on bare HV pad VPROG (off at 5.5 V eFuse blow, clamps ESD below 10.3 V)",
+        FP["tvs"],
+        description="400W 6.0V unidirectional TVS diode, SMA (Diodes Inc SMAJ6.0A-13-F, LCSC C110522)",
+    )
+
+    headers.heading(
+        "On-board ESD & series current-limiting protection for the six bare above-3.3 V silicon pads on J11 "
+        "(gf180mcu_ws_ip__bare_hv_pad: zero on-die ESD clamps). VDDH_I..III carry 100R + SD18C (18 V bidirectional "
+        "SOD-323); BLG_I_MON/II/III carry 1k + 0R desolderable link + SD18C so sub-nA bit-line leakage metrology "
+        "can optionally unlink diode leakage while keeping series resistance."
+    )
+    for net in BARE_HV_RAIL_NETS:
+        hdr_net = f"{net}{HEADER_NET_SUFFIX}"
+        headers.resistor(
+            net,
+            hdr_net,
+            R_BARE_HV_RAIL_SERIES,
+            f"Series current-limiting protection resistor between bare HV silicon pad {net} and J11",
+        )
+        headers.diode(
+            "board:D_TVS",
+            "SD18C",
+            hdr_net,
+            GROUND_NET,
+            f"18 V bidirectional low-leakage ESD protection on bare HV rail {net} at J11",
+            FP["esd"],
+            description="18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)",
+        )
+    for net in BARE_HV_BITLINE_NETS:
+        hdr_net = f"{net}{HEADER_NET_SUFFIX}"
+        esd_net = f"{net}{ESD_LINK_SUFFIX}"
+        headers.resistor(
+            net,
+            hdr_net,
+            R_BARE_HV_BLG_SERIES,
+            f"Series current-limiting protection resistor between bare HV bit-line pad {net} and J11",
+        )
+        headers.resistor(
+            hdr_net,
+            esd_net,
+            "0R",
+            f"Desolderable 0R isolation link for {net} ESD diode (open only for sub-nA direct bit-line leakage metrology)",
+        )
+        headers.diode(
+            "board:D_TVS",
+            "SD18C",
+            esd_net,
+            GROUND_NET,
+            f"18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor {net} at J11",
+            FP["esd"],
+            description="18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)",
+        )
 
     sheets = [controller, control, headers, power, program, bus, monitor]
     for page, sheet in enumerate(sheets, start=2):

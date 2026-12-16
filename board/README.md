@@ -36,18 +36,18 @@ or the library files under `lib/`, and regenerate.
 | `fab/bulkhead/bulkhead-plate.{dxf,svg}`, `bulkhead-fit-check.stl`, `bulkhead-bom.csv` | Generated TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) CNC / laser-cut `144.0 × 57.0 × 1.6 mm` bare or clear-chromate (`MIL-DTL-5541 Type II Class 3`, non-anodized) `5052-H32`/`6061-T6` aluminum Faraday Bulkhead Plate (`12 × Ø3.20 mm` M3 flange holes, `5 ×` symmetrically centered official Trompeter `D3` `Ø12.83 mm` `+5.54 mm` flat anti-rotation cutouts for passive `BJ78` female-to-female 3-lug TRB passthroughs; `2` identical plates/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines, USB/DC power, and motherboard `J2` lid interlock) |
 | `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `62.0 × 28.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `1825750` vertical receptacle on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` at `16.0 mm` pitch on `F.Cu` + `J5` `M3` `LO` chassis lug + `JP1` `FORCE_LO`/`CHASSIS_GND` strap, `>= 1.50 mm` `42 Vpk` isolation moat, `0` SMT parts) |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `0.1"` (`2.54 mm`) `1×05` vertical through-hole SWD header `J2` (`SWD_1x05_THT`), 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`), `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
-| `controller.kicad_sch` | On-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`), `25.000 MHz` quartz crystal `Y1`, USB-C 2.0 `J18` + `USBLC6-2SC6` `U8` + `JP_USB` VBUS isolation jumper, `0.1"` `1×05` THT SWD header `J12` + `JP_BOOT`, RC-filtered `VDDA_MCU`, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and `D23` `STATUS_LED` |
+| `controller.kicad_sch` | On-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`), `25.000 MHz` quartz crystal `Y1`, USB-C 2.0 `J18` + `USBLC6-2SC6` `U8` + `JP_USB` VBUS isolation jumper, `0.1"` `1×05` THT SWD header `J12` + `JP_BOOT`, RC-filtered `VDDA_MCU`, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and 5 MCU/bus/fault LEDs (`D23` `PWR`, `D24` `LID`, `D25` `CLK`, `D26` `50 ms`-stretched `SPI`, `D27` `FLT`) |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, `JP1` (`CLK`) jumper + `R59`–`R66` `0 Ω` links, safe defaults, series resistors and ESD parts |
-| `headers.kicad_sch` | Bench headers (`J8` DNP probe footprint, `J11` `2 × 18` analog/antifuse through-hole header) and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` (no standalone test-point rings; probing uses the `0.1"` through-hole headers) |
-| `power.kicad_sch` | Board input (`0.1"` `1×02` THT headers `J6`/`J7`), `LMR16006YQ5` pre-regulator `U2`, dedicated `AP2112K-3.3` MCU LDO `U7` (`3V3`), separate `LT3045` ultra-low-noise die supply `U3`, enable switch, `INA228` current monitor `U4`, supply links (`JP2`–`JP5`), and `D24`/`D25` (`5V_RAIL`/`VDIE_DIE`) software-darkenable LEDs (`Q6`/`Q7` on `LED_EN`) |
-| `program.kicad_sch` | The three high-voltage program paths (`0.1"` `1×02` THT convenience headers `J3`–`J5` alongside parallel 50 Ω SMA jacks `J32`–`J34` for real tests), monitors, and `D26` (`RED` `HV_ARMED`) diode-ORed coil indicator |
+| `headers.kicad_sch` | Bench headers (`J8` DNP probe footprint, `J11` `2 × 18` analog/antifuse through-hole header with `R89`–`R91` `100 Ω` + `D38`–`D40` `SD18C` ESD clamps on bare above-`3.3 V` `VDDH_I`–`VDDH_III` and `R92/R94/R96` `1 kΩ` + desolderable `0 Ω` `R93/R95/R97` + `D41`–`D43` `SD18C` ESD clamps on `BLG_I_MON`/`BLG_II`/`BLG_III`) and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` (no standalone test-point rings; probing uses the `0.1"` through-hole headers) |
+| `power.kicad_sch` | Board input (`0.1"` `1×02` THT headers `J6`/`J7`), `LMR16006YQ5` pre-regulator `U2`, dedicated `AP2112K-3.3` MCU LDO `U7` (`3V3`), separate `LT3045` ultra-low-noise die supply `U3`, enable switch, `INA228` current monitor `U4`, supply links (`JP2`–`JP5`), and 3 dark-gated rail LEDs (`D28` `5V_RAIL`, `D29` `3V3`, `D30` `VDIE_DIE` via `Q6`/`Q8`/`Q7` on `LED_EN` with `100 kΩ`/`150 kΩ` cold-`5 V` bias) |
+| `program.kicad_sch` | The three high-voltage program paths (`0.1"` `1×02` THT convenience headers `J3`–`J5` alongside parallel 50 Ω SMA jacks `J32`–`J34` for real tests), `D20`/`D21` `SMAJ18A` on `VPP_PROT`/`PUMP_PROT`, `D37` `SMAJ6.0A` on `VPROG`, monitors, and 3 separate dark-gated hardware relay coil LEDs (`D31` `VPP`, `D33` `VPRG`, `D35` `PUMP` high-side gated by `Q9`/`Q10` on `HV_COIL_5V` and `Q11`/`Q12` on `5V_RAIL` from `LED_EN`) |
 | `guarded_bus.kicad_sch` | The nine 3-lug TRB vertical THT PCB triaxial jacks (`J20`–`J28`, `board:Triax_Trompeter_CBJ70`: `Pad 1 = <net>`, `Pad 2 = SHIELD_<net>`, `Pad 3 = GND`) |
 | `monitor.kicad_sch` | The I²C monitor bus and the temperature-sensor position |
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, `STM32G431RBT6`, `USB_C_Receptacle_USB2.0_16P`, `USBLC6-2SC6`, `AP2112K-3.3`, `Crystal_GND24`, triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
 | `lib/Connector_Mezzanine.pretty/` | The `70DS` 70-pad receptacle footprint (`y = ±1.54 mm`) and `70DP` 74-pad COB plug footprint (`y = ±1.355 mm` + 4 `MP` hold-down anchor tabs, matching `docs/board/upstream/netlist.ipc` `U101`) |
 | `lib/board.pretty/` | Project footprints: `Triax_Trompeter_CBJ70` (3-lug TRB vertical THT PCB jack), `Triax_Bulkhead_BJ78` (`D3`-cutout passive 3-lug TRB bulkhead passthrough), `Phoenix_ICV_2.5_8-GF-5.08_1825750` (8-position vertical receptacle with two solder tails per contact), `Lug_Chassis_M3_4mm`, and `Teensy_4_1_Socket` (retained for library archival) |
 | `lib/kicad/` | Vendored copies of the KiCad 10.0.8 + coaxial SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
-| `lib/3dmodels/` | Self-contained deterministic VRML 2.0 (`.wrl`) 3D component model library (`61` models generated by `scripts/board_3dmodels.py --write`) giving 100% 3D render coverage across all three PCBs and the bulkhead assembly via `${KIPRJMOD}/lib/3dmodels/*.wrl` |
+| `lib/3dmodels/` | Self-contained deterministic VRML 2.0 (`.wrl`) 3D component model library (`62` models generated by `scripts/board_3dmodels.py --write`) giving 100% 3D render coverage across all three PCBs and the bulkhead assembly via `${KIPRJMOD}/lib/3dmodels/*.wrl` |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -55,19 +55,19 @@ or the library files under `lib/`, and regenerate.
 | `fab/gerbers/` | 11 Gerber layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`, paste, silk, mask, `Edge.Cuts`) and `board-job.gbrjob` |
 | `fab/board-PTH.drl`, `fab/board-NPTH.drl` | Excellon plated and non-plated drill files plus `*-drl_map.pdf` drill maps |
 | `fab/board-bom.csv`, `fab/board-pos.csv` | Grouped BOM (with verified `LCSC` column) and pick-and-place component position (CPL) CSVs (`--exclude-dnp`) |
-| `fab/board-jlcpcb-bom.csv`, `fab/board-jlcpcb-cpl.csv` | Turnkey JLCPCB SMT PCBA upload BOM (`45` unique `(Footprint, LCSC)` lines) and 1:1 matched CPL (`145` top-side SMT placements with JLCPCB rotation offsets) |
+| `fab/board-jlcpcb-bom.csv`, `fab/board-jlcpcb-cpl.csv` | Turnkey JLCPCB SMT PCBA upload BOM (`50` unique `(Footprint, LCSC)` lines) and 1:1 matched CPL (`184` top-side SMT placements with JLCPCB rotation offsets) |
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 | `fab/bulkhead/` | 1:1 metric R12 CNC/laser DXF (`bulkhead-plate.dxf`, 18 closed cut loops: perimeter + `12 × Ø3.20 mm` M3 holes + `5 × D3` `BJ78` cutouts), dimensioned vector drawing (`bulkhead-plate.svg`), BOM (`bulkhead-bom.csv`), and watertight 3D-printable mock fit-check gauge (`bulkhead-fit-check.stl`) generated by `scripts/bulkhead_plate.py --write` |
 | `fab/smu_triax/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL, PDF, IPC-D-356 netlist, and 4 watertight 2-part nested 3D-printable Faraday enclosure STLs (`smu-triax-inner-liner-{base,lid}.stl` + `smu-triax-outer-shell-{base,lid}.stl`) for `smu_triax.kicad_pcb` |
 | `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 50 parts + 3 fiducials on top), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`28` Bucket-1 LCSC SMT placements across `20` BOM lines), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
-The schematic netlist has 195 electrical components (`181` fitted plus `14` DNP:
+The schematic netlist has 234 electrical components (`220` fitted plus `14` DNP:
 the `13` unpopulated `SN74LVC1T45` translators `U10`–`U22` and `J8` `2 × 16`
-logic-analyzer probe footprint) on 192 nets; `board.kicad_pcb` adds 8
+logic-analyzer probe footprint) on 215 nets; `board.kicad_pcb` adds 8
 board-only mechanical/assembly footprints (`H1`–`H4` corner M3 mounting holes
 centered inside `16.4 mm` bottom Subble silicone-foot landing zones, plus
-`FID1`–`FID4` corner global SMT optical fiducials) for 203 total footprints. Every via
+`FID1`–`FID4` corner global SMT optical fiducials) for 242 total footprints. Every via
 on `board.kicad_pcb` is dogboned outside SMD pad copper (`>= 0.175 mm` solder-mask dam,
 `>= 0.325 mm` drill-to-pad clearance, `0` via-in-pad), so standard tented vias are used
 with zero VIPPO surcharge. It
@@ -184,7 +184,7 @@ Delete it before exporting if the editor has saved a different annotation.
 
 `scripts/board_netlist_check.py` finds parts by their library symbol, footprint
 and connections, never by reference designator. On the committed netlist it
-passes 193 assertions:
+passes 195 assertions:
 
 - All 64 pads the pin map puts on a mezzanine pin are on that pin's net; an
   unassigned pad is on `SPARE_P<n>`, *n* its mezzanine pin number.
@@ -203,7 +203,9 @@ passes 193 assertions:
   `VPP` and `PUMP_OUT` carry a TVS diode and each has a series resistor at the
   mezzanine connector: its die net holds only the mezzanine pin and that
   resistor, with the switch, the TVS and the monitor behind it. `VPROG` has a
-  series resistor from its own source connector. `VPP_SRC`, `VPROG_SRC` and
+  `1 Ω` series resistor from its own source connector plus a `SMAJ6.0A` (`6.0 V`
+  standoff unidirectional TVS, `D37`) to `GND` protecting the bare silicon
+  `hv_PAD[4]` pad. `VPP_SRC`, `VPROG_SRC` and
   `PUMP_PROT` each carry a parallel 50 Ω SMA coaxial jack (used for real bench
   measurements) alongside a `0.1"` (`2.54 mm`) `1×02` vertical through-hole
   convenience header (`J3`–`J5`), with zero standalone test-point footprints.
@@ -214,11 +216,17 @@ passes 193 assertions:
   eight driven lines.
   `CLK_H` and `RO_OUT_H` (and none of the other eleven control header nets) carry
   a parallel 50 Ω SMA coaxial jack behind the series resistor and ESD diode.
-  On the analog bias header `J11`, nets listed in `ANALOG_COAX_NETS` (`IREF`,
-  `VCLAMP`, and `I_IN_EXT` once assigned) likewise carry a parallel 50 Ω SMA
-  coaxial jack, with zero duplicate test-point footprints on `J11` nets.
-- The 27 controller lines are on their `STM32G431RBT6` `LQFP-64` pads (`24`
-  die/supply/HV/I²C lines plus `LID_CLOSED_N`, `LED_EN`, and `STATUS_LED`),
+  On the analog bias header `J11`, the six bare above-`3.3 V` silicon pads
+  (`VDDH_I`–`VDDH_III` via `100 Ω` `R89`–`R91` + `18 V` `SD18C` `D38`–`D40`, and
+  `BLG_I_MON`, `BLG_II`, `BLG_III` via `1 kΩ` `R92/R94/R96` + desolderable `0 Ω`
+  `R93/R95/R97` + `18 V` `SD18C` `D41`–`D43`) carry on-board series resistors and
+  ESD clamps between the mezzanine pad and the `J11` header pin, and nets listed
+  in `ANALOG_COAX_NETS` (`IREF`, `VCLAMP`, and `I_IN_EXT` once assigned) carry a
+  parallel 50 Ω SMA coaxial jack, with zero duplicate test-point footprints on
+  `J11` nets.
+- The 31 controller lines are on their `STM32G431RBT6` `LQFP-64` pads (`24`
+  die/supply/HV/I²C lines plus `LID_CLOSED_N`, `LED_EN`, `STATUS_LED`,
+  `LID_LED`, `CLK_LED`, `SPI_LED`, and `FAULT_LED`),
   digital `3V3` (from dedicated LDO `U7`, `AP2112K-3.3`) feeds pins `1, 16, 32,
   48, 64` while RC-filtered `VDDA_MCU` feeds pins `28, 29` and ground feeds pins
   `15, 27, 31, 47, 63`, and the controller-driven translators have `DIR` on
@@ -264,9 +272,13 @@ left unused so every LED and switch sits on a full `±20 mA` CMOS GPIO.
 | Supply control (2) | `VDIE_MON` | `PC3` (pin `11`) | 12-bit `ADC1_IN9` on the switched die supply |
 | | `DIE_PG` | `PA1` (pin `13`) | `LT3045` (`U3`) power-good input |
 | Monitor bus (2) | `SCL0`, `SDA0` | `PC8`, `PC9` (pins `40, 41`) | hardware `I2C3_SCL` / `I2C3_SDA` (`AF8`) |
-| Enclosure & bring-up (3) | `LID_CLOSED_N` | `PB12` (pin `34`) | active-low Faraday lid interlock input from `J2` (`R72` `100 Ω`, `R73` `10 kΩ` to `3V3`, `D22` `PESD5V0S1BA`) |
-| | `LED_EN` | `PC7` (pin `39`) | gate drive for `Q6`/`Q7` dark-mode switches on `D24` (`5V_RAIL`) & `D25` (`VDIE_DIE`) LEDs (`R76` `100 kΩ` pull-up to `3V3`) |
-| | `STATUS_LED` | `PC6` (pin `38`) | controller bring-up green LED `D23` (`R75` `2.2 kΩ` to `GND`; driven LOW during `< 20 fA` sweeps and `QUIET <ms>`) |
+| Enclosure & 11-LED bring-up (7) | `LID_CLOSED_N` | `PB12` (pin `34`) | active-low Faraday lid interlock input from `J2` (`R72` `100 Ω`, `R73` `10 kΩ` to `3V3`, `D22` `PESD5V0S1BA`) |
+| | `LED_EN` | `PC7` (pin `39`, 5 V-tolerant `FT`) | master dark-mode enable (`R79` `100 kΩ` to `5V_RAIL` / `R80` `150 kΩ` to `GND` cold-`5 V` bias `~3.0 V < 3.6 V`) driving `Q6`–`Q8` (`5V`, `3V3`, `VDIE`) and `Q10`/`Q12` high-side P-FET gates `Q9` (`HV_COIL_5V` -> `VPP`/`VPRG` LEDs) & `Q11` (`5V_RAIL` -> `PUMP` LED); `PC7 = LOW` turns all 6 hardware LEDs 100% off (`0.0 µA`) |
+| | `STATUS_LED` | `PC6` (pin `38`) | die power-good green LED `D23` (`PWR`) |
+| | `LID_LED` | `PC10` (pin `52`) | live Faraday lid-closed green LED `D24` (`LID`) |
+| | `CLK_LED` | `PC11` (pin `53`) | live die-clock-active yellow LED `D25` (`CLK`) |
+| | `SPI_LED` | `PC12` (pin `54`) | `50 ms`-stretched SPI frame yellow LED `D26` (`SPI`, guaranteed visible at `30 fps`, quenched immediately on `LED OFF`) |
+| | `FAULT_LED` | `PD2` (pin `55`) | sticky safety/power-good/interlock fault red LED `D27` (`FLT`, cleared on `SAFE`/`PWR DOWN` and quenched on `LED OFF`) |
 | Dedicated MCU support | `XTAL_IN`/`OUT`, `USB_DM`/`DP`, `MCU_SWDIO`/`SWCLK`/`NRST`/`BOOT0` | `PF0`/`PF1` (`5, 6`), `PA11`/`PA12` (`45, 46`), `PA13`/`PA14`/`PG10`/`PB8` (`49, 50, 7, 61`) | `25.000 MHz` crystal `Y1`, USB-C `J18` + `U8`, `0.1"` `1×05` THT SWD `J12`, `JP_BOOT` USB-DFU |
 
 All controller I/Os operate at `3.3 V`; the `SN74LVC1T45` level-translator footprints (`U10`–`U22`) remain in series with `0 Ω` bridges for `5 V` die-I/O compatibility.
@@ -282,18 +294,18 @@ of the records are proposals or simulations and may change.
 | Controller `U1`, LDO `U7`, USB-C `J18` + `U8`, Crystal `Y1`, SWD `J12` | `STM32G431RBT6` (`LQFP-64`, `C529368`), `AP2112K-3.3` (`SOT-23-5`, `C51118`), `HRO TYPE-C-31-M-12` (`C165948`) + `USBLC6-2SC6` (`C7519`), `25.000 MHz` `3225` (`C9006`), `0.1"` `1×05` THT SWD (`C2337`) | on-board low-noise linear-regulated controller replacing Teensy 4.1 |
 | Level translators `U10`–`U22` | `SN74LVC1T45` footprint, SOT-23-6, **not fitted** | rated to 5.5 V on both ports; at 3.3 V a 0 Ω 0603 bridge across it is fitted instead; `DIR` is on `3V3` (`VCCA`) for the nine controller-driven lines and on ground for the four die-driven ones |
 | Bench-drive jumper `JP1` + `0 Ω` links `R59`–`R66` | `JP1` (`1 × 2` `0.1"` header + shunt) on `CLK`; `0603` `0 Ω` (`R59`–`R66`) on the other 8 driven lines | `CLK` swaps frequently between `STM32` `MCO`/`TIM1` and external coax `J30`; the remaining 8 lines stay zero-clutter SMT links |
-| ESD on header branches `D1`–`D13`, `D22` | `PESD5V0S1BA`, SOD-323 | generic low-capacitance 5 V part; series resistor 100 Ω (`D22` protects `J2` Faraday lid interlock) |
+| ESD on control/lid/J11 bare-HV headers `D1`–`D13`, `D22`, `D38`–`D43` | `PESD5V0S1BA` (`D1`–`D13`, `D22`, `C19224`) & `SD18C` `18 V` bidirectional `SOD-323` (`D38`–`D43`, `C53477726`) | `100 Ω` + `5 V` ESD on `3.3 V` control/lid branches; `100 Ω` + `18 V` `SD18C` on bare `VDDH_I`–`VDDH_III` and `1 kΩ` + desolderable `0 Ω` + `18 V` `SD18C` on bare `BLG_I_MON`/`BLG_II`/`BLG_III` |
 | Safe defaults | 10 kΩ: five selects to `DVDD`, `RST_N` to ground | `requirements.md` "Safe defaults without firmware" |
 | Pre-regulator `U2` | `LMR16006YQ5`, 5 V, SOT-23-6, 22 µH | "a switcher in front when the input is above 5 V"; 4 V to 40 V input (65 V transient) covers 6–12 V (`JP2` + `D14` `SS34`). Non-synchronous: `D15`, `SS34` is its catch diode on `SW` |
 | USB input diode `D16` | `SS34`, SMA | USB power into the 5 V rail with its cathode on the rail; see "Die supply" |
 | Die supply `U3` | `LT3045`, DFN-10 | low-noise linear, 500 mA; 3.3 V with a 33 kΩ SET resistor, 5 V with 50 kΩ, by link `JP3`; `ILIM` tied to ground, `PGFB` on a 270 kΩ / 30 kΩ divider (300 mV threshold, about 91 % of 3.3 V), 4.7 µF on `SET` |
-| Bring-up LEDs `D23`–`D26` | `0603` green (`Everlight 19-217/GHC-YR1S2/3T`, `C72043`) & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | `D23` (`STATUS_LED`), `D24` (`5V_RAIL` via `Q6`), `D25` (`VDIE_DIE` upstream of `R41` via `Q7`), `D26` (`RED` `HV_ARMED` diode-ORed via `D27`/`D28` to `VPP_COIL`/`VPROG_COIL`); 100% dark (`0 µA`) during closed-box `< 20 fA` sweeps |
+| 11-LED dark-gated webcam bring-up bar `D23`–`D31`, `D33`, `D35` | `0603` green (`C72043`), yellow (`KT-0603Y`, `C2287`), & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | South-West `STATUS LEDS (OFF=DARK)` column (`5V`, `3V3`, `VDIE`, `PWR`, `LID`, `CLK`, `50 ms`-stretched `SPI`, `PUMP`, `VPP`, `VPRG`, `FLT`); `Q6`–`Q8` + high-side `AO3401A` P-FETs `Q9`/`Q11` (`Q10`/`Q12` on `LED_EN`) ensure **`LED OFF` and `QUIET <ms>` turn all 11 LEDs 100% off (`0.0 µA`) even while relays are energized** |
 | Enable switch `Q1`, `Q2` | `AO3401A` P-FET and `2N7002` | after the source select, so the controller still sequences a bench source; gate pull-up holds it off unpowered |
 | Current monitor `U4` | `INA228`, VSSOP-10, shunt 0.082 Ω | 20-bit: in the ±40.96 mV range one LSB is 78 nV, so 0.95 µA per LSB and ±499 mA full scale, against the 1 µA target and the 500 mA provisional rating. Address 0x40 |
 | Monitor buffers `U5` | `TLV9062`, SOIC-8 | unity-gain followers for the two high-impedance dividers; pA input bias |
 | Temperature sensor `U6` | `LM75B`, SOIC-8, position next to the mezzanine | I²C, address 0x48; **pending open item 5** |
 | Program relays `K1`–`K3` | 1 Form C plug-in relay, 5 V coil, driven by a `2N7002` (`D17`–`D19` `1N4148` flyback) | the shorting switch and the source enable in one changeover contact |
-| TVS on `VPP` and `PUMP_OUT` (`D20`, `D21`) | `SMAJ18A`, SMA | 18 V standoff, just above the 16 V maximum program voltage; the exact part is to be confirmed from its data sheet (see the leakage budget) |
+| TVS on `VPP`, `PUMP_OUT`, and `VPROG` (`D20`, `D21`, `D37`) | `SMAJ18A` (`D20`, `D21`, `18 V` standoff, `C134965`) & `SMAJ6.0A` (`D37`, `6.0 V` standoff, `C110522`), SMA | protects the bare above-`3.3 V` `VPP`, `PUMP_OUT`, and `4.5–5.5 V` `VPROG` silicon pads (`hv_PAD[0,4,5]`) against ESD and bench overshoot |
 | `VPP` series resistor `R45` | 10 kΩ, 0805 | same requirement; on the die side of the relay, the TVS, the test point and the divider, and also the program-path resistor |
 | `PUMP_OUT` series resistor `R50` | 10 kΩ, 0603 | `requirements.md` "ESD protection", item 2: at the connector, on the die side of the switch and the TVS (see "Program paths") |
 | Coaxial SMA jacks `J30`–`J36` | Vertical 50 Ω SMA jack (`SMA_Amphenol_132134_Vertical`) | `requirements.md` "Coaxial bench ports (50 Ω SMA)": parallel coax access on `CLK_H`, `RO_OUT_H`, `VPP_SRC`, `VPROG_SRC`, `PUMP_PROT`, `IREF`, and `VCLAMP` (rated ≥ 335 Vrms, never on the guarded bus) |
@@ -306,7 +318,8 @@ VPP:    mezz pin 11 ── VPP ── 10 kΩ (R45) ── VPP_PROT ── K1 com
                         VPP_PROT ├── D20 TVS to GND
                                  └── 1.6 MΩ / 240 kΩ ── U5A ── VPP_MON
 VPROG:  J4 (0.1" 1×2) / J33 (SMA) ── 1 Ω ── K2 NO   K2 common ── VPROG ── mezz pin 19
-                                    K2 NC ── GND       └── 10 kΩ / 12 kΩ ── VPROG_MON
+                                    K2 NC ── GND       ├── D37 SMAJ6.0A TVS to GND
+                                                       └── 10 kΩ / 12 kΩ ── VPROG_MON
 PUMP_OUT:  mezz pin 20 ── 10 kΩ (R50) ── PUMP_PROT ── K3 common (11)    K3 NC (12) ── GND
                                                             K3 NO (14) ── 1.6 MΩ / 400 kΩ ── U5B ── PUMP_MON
                         PUMP_PROT ├── D21 TVS to GND, J5 (0.1" 1×2) / J34 (SMA) (monitor connectors)
@@ -526,7 +539,7 @@ the DC load and minimum switching current of each circuit.
 
 | Circuit | Connection | On opening the lid |
 |---|---|---|
-| Program relay supply | One contact between `J19.1` (`5V_RAIL`) and `J19.2` (`HV_COIL_5V`). | K1 and K2 lose coil power even with both `STM32G431RBT6` enables stuck high. Their normally closed contacts ground the protected nodes and their normally open contacts disconnect both bench sources. D26 uses the same switched supply. |
+| Program relay supply | One contact between `J19.1` (`5V_RAIL`) and `J19.2` (`HV_COIL_5V`). | K1 and K2 lose coil power even with both `STM32G431RBT6` enables stuck high. Their normally closed contacts ground the protected nodes and their normally open contacts disconnect both bench sources. `D31` (`VPP`) and `D33` (`VPRG`) derive their high-side supply (`Q9` `AO3401A`, gated by `LED_EN` via `Q10`) from `HV_COIL_5V`, so opening `J19` extinguishes both immediately when `LED ON`, while `LED OFF` extinguishes them to `0.0 µA` even while `K1`/`K2` are energized. |
 | Controller readback | A separate low-current contact between `J2.1` (`LID_SW_H`) and `J2.2` (GND). | `LID?` reports open (`STM32G431RBT6` `PB12` / pin `34` `LID_CLOSED_N`). Firmware refuses new arm requests and clears both enables when it next polls. |
 | Keithley enclosure input | Route its own isolated pair through an insulated enclosure feedthrough. On a 2636B, the separate dry contact connects rear DIGITAL I/O pins 22 (+5 V) and 24 (INT), as shown in Appendix F of the instrument reference manual. | The instrument sees its own interlock open independently of the motherboard and USB. Configure and verify `smuX.source.outputenableaction = smuX.OE_OUTPUT_OFF` on each used channel for the fixture's low-voltage ranges. |
 
@@ -612,11 +625,21 @@ PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
 
 Seventeen assigned analog, bias, and status nets (`VDDH_I`–`VDDH_III`, `VCLAMP`,
 `IREF`, `PLG_I`, `VSS_ANALOG`, `LEG_VDD`, `VDDL`, `BLG_I_MON`, `BLG_II`,
-`PLG_II`, `BLG_III`, `PLG_III`, `PUMP_PGOOD`, `ADC_VBIAS`, `ADC_IN`) follow the
-bench-header rule: each is routed directly to its own 0.1" header pin on `J11`
-(`2 × 18`, pins `1 to 33 odd`, `35` open) with a ground pin opposite (and zero
-duplicate test-point rings alongside `J11`), with no on-board regulator, not on a
-program relay path, and not on the guarded bus. `IREF` and `VCLAMP` also carry
+`PLG_II`, `BLG_III`, `PLG_III`, `PUMP_PGOOD`, `ADC_VBIAS`, `ADC_IN`) route to
+their own 0.1" header pins on `J11` (`2 × 18`, pins `1 to 33 odd`, `35` open)
+with a ground pin opposite (and zero duplicate test-point rings alongside `J11`),
+with no on-board regulator, not on a program relay path, and not on the guarded
+bus. Because `src/chip_top.sv` instantiates `VDDH_I`–`VDDH_III` (`hv_PAD[1..3]`)
+and `BLG_I_MON`, `BLG_II`, `BLG_III` (`hv_PAD[6..8]`) on un-clamped
+`gf180mcu_ws_ip__bare_hv_pad` bond pads (zero positive-strike on-die ESD clamp),
+the board inserts **`100 Ω` series protection resistors (`R89`–`R91`) + `18 V`
+bidirectional `SD18C` ESD clamps (`D38`–`D40`)** on `VDDH_I_H`–`VDDH_III_H` and
+**`1 kΩ` series protection resistors (`R92, R94, R96`) + desolderable `0603` `0 Ω`
+links (`R93, R95, R97`) + `18 V` `SD18C` ESD clamps (`D41`–`D43`)** on
+`BLG_I_MON_H`, `BLG_II_H`, `BLG_III_H` (unlinkable if sub-nA direct bit-line
+leakage metrology is desired). Together with `VPP`, `PUMP_OUT`, and `VPROG`, all
+9 bare above-`3.3 V` silicon pads carry dedicated PCB ESD protection. `IREF` and
+`VCLAMP` (which already carry standard on-die `asig_5p0` ESD clamps) also carry
 parallel 50 Ω SMA jacks `J35` and `J36` (parameterized by `ANALOG_COAX_NETS` in
 `scripts/board_schematic.py`, which also covers `I_IN_EXT` if reassigned).
 
@@ -730,7 +753,7 @@ bare pads with no clamp on the die.
   Cinch/Trompeter `CBJ70`/`BJ78` (`D3` cutout) and Keithley `2600S-901-01` /
   Phoenix `1825750` and `1825378` mechanical dimensions (with `Teensy_4_1_Socket`
   retained in the library for archival compatibility).
-- `lib/3dmodels/*.wrl`: deterministic multi-material VRML 2.0 3D models (`61`
+- `lib/3dmodels/*.wrl`: deterministic multi-material VRML 2.0 3D models (`62`
   models) for every populated and DNP component footprint across
   `board.kicad_pcb`, `smu_triax.kicad_pcb`, `cal_cob.kicad_pcb`, and the `BJ78`
   bulkhead assembly
@@ -821,14 +844,17 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
 - **West and East sectors — low-noise `STM32G431RBT6` controller, lid interlock, bring-up LEDs, digital control, power, and headers.**
   On-board `STM32G431RBT6` `U1` (`(27.0, 62.0)`), USB-C receptacle `J18`
   (`(6.5, 62.0)`) + `USBLC6-2SC6` `U8`, `25.000 MHz` crystal `Y1` (`(27.0, 35.0)`),
-  `0.1"` `1×05` THT SWD header `J12` (`(10.0, 92.0)`), Faraday lid interlock header
-  `J2` plus `STATUS_LED` `D23` (`South-West`, below `J12`), 13-channel
+  `0.1"` `1×05` THT SWD header `J12` (`(10.0, 89.0)`), Faraday lid interlock header
+  `J2` plus the framed 11-LED `STATUS LEDS (OFF=DARK)` webcam bring-up column
+  `D28`–`D30`, `D23`–`D26`, `D35`, `D31`, `D33`, `D27` (`X = 12.0 mm, Y = 128.0..158.0 mm`,
+  `3.0 mm` vertical pitch with `5V, 3V3, VDIE, PWR, LID, CLK, SPI, PUMP, VPP, VPRG, FLT`
+  `F.SilkS` labels and staggered dark-gate FETs `Q6`–`Q12`), 13-channel
   translator/bridge/`JP1`+`0 Ω`/ESD bank (`X = 43.5..59.5 mm`), DNP control probe
   header `J8` plus `CLK_H`/`RO_OUT_H` SMAs `J30`–`J31` (`South-West`), `0.1"` `1×02`
   THT bench power headers (`J6`–`J7`) and `LMR16006` + `AP2112K-3.3` (`U7`) +
-  `LT3045` (`U3`) + `INA228` (`U4`) power chain + switched `5V_RAIL`/`VDIE_DIE`
-  bring-up LEDs `D24`/`D25` (`East`, strictly south of `GUARD_KEEPOUT_POLY`), and
-  analog bias header `J11` + `IREF`/`VCLAMP` SMAs `J35`–`J36` (`South-East`).
+  `LT3045` (`U3`) + `INA228` (`U4`) power chain (`East`, strictly south of
+  `GUARD_KEEPOUT_POLY`), and analog bias header `J11` + `R89`–`R97`/`D38`–`D43`
+  bare-HV ESD bank + `IREF`/`VCLAMP` SMAs `J35`–`J36` (`South-East`).
 - **Four-corner M3 mounting holes (`H1`–`H4`), `16.4 mm` Subble silicone-foot
   landing zones, and global SMT optical fiducials (`FID1`–`FID4`).**
   - `H1` (`(9.5, 9.5)`), `H2` (`(230.5, 9.5)`), `H3` (`(9.5, 170.5)`), and `H4`
@@ -918,8 +944,8 @@ release:
   `kicad-cli pcb export ipcd356` (`fab/board.d356`) and checking 3D copper
   continuity in `tests/test_board_pcb.py` confirms `100 %` pad-for-pad parity
   with `build/board.net`: `0` unrouted nets, `0` shorted/merged nets, and `0`
-  added or lost nets across all 195 electrical components (`181` fitted + `14`
-  DNP; `203` total PCB footprints) and 192 nets.
+  added or lost nets across all 234 electrical components (`220` fitted + `14`
+  DNP; `242` total PCB footprints) and 215 nets.
 - **Note on `--schematic-parity` and `J1` pin `MP`.** Running `kicad-cli pcb drc
   --schematic-parity` matches every component, value, BOM/DNP attribute, and net
   across the schematic and PCB, reporting only the single expected schematic-only

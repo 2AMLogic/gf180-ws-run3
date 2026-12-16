@@ -37,6 +37,7 @@ struct ws_thw_sim {
   bool freqReady = false;
   uint8_t lastSpiMode = 0xFF;
   uint8_t lastSpiBitOrder = 0xFF;
+  uint64_t simUs = 0;
   ws::Stm32IO io;
   ws::BoardController board;
   ws::LineReader reader;
@@ -121,15 +122,25 @@ int analogRead(int pin) {
 }
 
 void delay(uint32_t ms) {
-  if (g_active != nullptr && g_active->cb.on_delay_us != nullptr) {
-    g_active->cb.on_delay_us(g_active->cb.ctx, ms * 1000U);
+  if (g_active != nullptr) {
+    g_active->simUs += static_cast<uint64_t>(ms) * 1000ULL;
+    if (g_active->cb.on_delay_us != nullptr) {
+      g_active->cb.on_delay_us(g_active->cb.ctx, ms * 1000U);
+    }
   }
 }
 
 void delayMicroseconds(uint32_t us) {
-  if (g_active != nullptr && g_active->cb.on_delay_us != nullptr) {
-    g_active->cb.on_delay_us(g_active->cb.ctx, us);
+  if (g_active != nullptr) {
+    g_active->simUs += us;
+    if (g_active->cb.on_delay_us != nullptr) {
+      g_active->cb.on_delay_us(g_active->cb.ctx, us);
+    }
   }
+}
+
+uint32_t millis() {
+  return g_active != nullptr ? static_cast<uint32_t>(g_active->simUs / 1000ULL) : 0U;
 }
 
 void yield() {}

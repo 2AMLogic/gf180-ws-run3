@@ -21,6 +21,7 @@ constexpr uint32_t kResetLowMs = 1;
 constexpr uint32_t kSettleClocks = 4;
 constexpr uint32_t kMinSpiSelectUs = 16;
 constexpr uint32_t kClocksPerSclk = 8;
+constexpr uint32_t kSpiLedStretchMs = 50;
 
 constexpr uint8_t kRegWrite = 0x80;
 constexpr uint8_t kSelRegisterSel0 = 0x00;
@@ -74,16 +75,20 @@ void BoardController::begin() {
   powerOn_ = false;
   clockOn_ = false;
   ledsEnabled_ = true;
+  spiLedActive_ = false;
+  faultLatched_ = false;
   selZero_ = false;
   applyClock();
   disarmHv();
-  applyLedOutputs();
   selectsHigh();
   io_.write(Sig::RST_N, false);
   io_.write(Sig::SPI_SCLK, false);
   io_.write(Sig::SPI_MOSI, false);
   io_.write(Sig::DIE_EN, false);
-  configureCurrentMonitor();
+  if (!configureCurrentMonitor()) {
+    faultLatched_ = true;
+  }
+  applyLedOutputs();
 }
 
 void BoardController::setLink(bool up) {
@@ -97,8 +102,21 @@ bool BoardController::lidClosed() {
 }
 
 void BoardController::poll() {
-  if ((hvVppArmed_ || hvVprogArmed_) && !lidClosed()) {
+  const bool closed = lidClosed();
+  if ((hvVppArmed_ || hvVprogArmed_) && !closed) {
     disarmHv();
+    latchFault();
+  }
+  bool ledDirty = false;
+  if (ledsEnabled_ && closed != lastLidClosed_) {
+    ledDirty = true;
+  }
+  if (spiLedActive_ && static_cast<int32_t>(io_.nowMs() - spiLedOffAtMs_) >= 0) {
+    spiLedActive_ = false;
+    ledDirty = ledsEnabled_;
+  }
+  if (ledDirty) {
+    applyLedOutputs();
   }
 }
 
@@ -115,6 +133,9 @@ const char *BoardController::handleLine(const char *line) {
 
 void BoardController::applyClock() {
   clockHz_ = io_.clock(clockOn_, quantiseClockHz(requestedHz()));
+  if (ledsEnabled_) {
+    io_.write(Sig::CLK_LED, clockOn_);
+  }
 }
 
 uint32_t BoardController::requestedHz() const {
@@ -155,13 +176,41 @@ void BoardController::applyHvOutputs() {
   io_.write(Sig::PUMP_SW, pumpMeasuring_);
 }
 
+void BoardController::forceAllLedsDark() {
+  spiLedActive_ = false;
+  io_.write(Sig::LED_EN, false);
+  io_.write(Sig::STATUS_LED, false);
+  io_.write(Sig::LID_LED, false);
+  io_.write(Sig::CLK_LED, false);
+  io_.write(Sig::SPI_LED, false);
+  io_.write(Sig::FAULT_LED, false);
+}
+
 void BoardController::applyLedOutputs() {
-  io_.write(Sig::LED_EN, ledsEnabled_);
-  io_.write(Sig::STATUS_LED, ledsEnabled_ && powerOn_);
+  if (!ledsEnabled_) {
+    forceAllLedsDark();
+    return;
+  }
+  const bool closed = lidClosed();
+  lastLidClosed_ = closed;
+  io_.write(Sig::LED_EN, true);
+  io_.write(Sig::STATUS_LED, powerOn_);
+  io_.write(Sig::LID_LED, closed);
+  io_.write(Sig::CLK_LED, clockOn_);
+  io_.write(Sig::SPI_LED, spiLedActive_);
+  io_.write(Sig::FAULT_LED, faultLatched_);
+}
+
+void BoardController::latchFault() {
+  faultLatched_ = true;
+  if (ledsEnabled_) {
+    io_.write(Sig::FAULT_LED, true);
+  }
 }
 
 void BoardController::safeState() {
   disarmHv();
+  faultLatched_ = false;
   ledsEnabled_ = false;
   applyLedOutputs();
   selectsHigh();
@@ -199,6 +248,7 @@ BoardController::PowerResult BoardController::powerUp() {
   while (!io_.read(Sig::DIE_PG)) {
     if (waited >= kPowerGoodTimeoutMs) {
       io_.write(Sig::DIE_EN, false);
+      latchFault();
       return PowerResult::NoPowerGood;
     }
     io_.delayMs(kPowerGoodPollMs);
@@ -210,13 +260,14 @@ BoardController::PowerResult BoardController::powerUp() {
   io_.write(Sig::RST_N, true);
   io_.delayUs(settleUs());
   powerOn_ = true;
-  applyLedOutputs();
   selZero_ = clearSelectRegister();
   if (!selZero_) {
     powerOff();
+    latchFault();
     return PowerResult::NoAnswer;
   }
-  configureCurrentMonitor();
+  faultLatched_ = !configureCurrentMonitor();
+  applyLedOutputs();
   return PowerResult::Ok;
 }
 
@@ -232,10 +283,25 @@ bool BoardController::resetDie() {
   selZero_ = clearSelectRegister();
   clockOn_ = wasOn;
   applyClock();
+  if (selZero_) {
+    faultLatched_ = false;
+    if (ledsEnabled_) {
+      io_.write(Sig::FAULT_LED, false);
+    }
+  } else {
+    latchFault();
+  }
   return selZero_;
 }
 
 void BoardController::transfer(Select select, const uint8_t *mosi, uint8_t *miso, size_t n) {
+  if (ledsEnabled_) {
+    if (!spiLedActive_) {
+      spiLedActive_ = true;
+      io_.write(Sig::SPI_LED, true);
+    }
+    spiLedOffAtMs_ = io_.nowMs() + kSpiLedStretchMs;
+  }
   const auto index = static_cast<uint8_t>(select);
   const uint32_t dieWait = settleUs();
   // Allow the calibration mezzanine to observe both edges of chip select.
@@ -420,6 +486,7 @@ const char *BoardController::execute(const Command &cmd) {
     case Op::Supplies: {
       int32_t nanoamps = 0;
       if (!currentNanoamps(nanoamps)) {
+        latchFault();
         formatError(reply_, kMaxReply, Err::NotFitted);
         return reply_;
       }
@@ -431,6 +498,7 @@ const char *BoardController::execute(const Command &cmd) {
     case Op::Temperature: {
       int32_t millidegrees = 0;
       if (!temperatureMillidegrees(millidegrees)) {
+        latchFault();
         formatError(reply_, kMaxReply, Err::NotFitted);
         return reply_;
       }
@@ -439,10 +507,12 @@ const char *BoardController::execute(const Command &cmd) {
     }
     case Op::HvArm:
       if (!powerOn_) {
+        latchFault();
         formatError(reply_, kMaxReply, Err::NotReady);
         return reply_;
       }
       if (!lidClosed()) {
+        latchFault();
         formatError(reply_, kMaxReply, Err::NotReady);
         return reply_;
       }
@@ -492,8 +562,7 @@ const char *BoardController::execute(const Command &cmd) {
         formatError(reply_, kMaxReply, Err::NotReady);
         return reply_;
       }
-      io_.write(Sig::LED_EN, false);
-      io_.write(Sig::STATUS_LED, false);
+      forceAllLedsDark();
       io_.clock(false, 0);
       io_.quietSleepMs(cmd.arg);
       applyClock();

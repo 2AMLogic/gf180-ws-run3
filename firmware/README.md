@@ -66,11 +66,18 @@ to either input without that fails the check.
   each frame `SPI_SCLK` and `SPI_MOSI` return to GPIO output low.
 - **`RO_OUT` (`PA0`, Pin `12`)** is counted asynchronously in hardware by the
   32-bit `TIM2` external clock mode 1 (`TIM2_ETR` `AF14`, zero per-edge CPU ISR).
-- **`QUIET <ms>` window.** When HV is disarmed, `QUIET <ms>` extinguishes all
-  indicator LEDs (`LED_EN = 0`, `STATUS_LED = 0`), parks `CLK` at `0 Hz` DC, and
-  enters `__WFI()` CPU sleep for `<ms>` (`1..60000 ms`) before restoring the prior
-  clock and LED state. It answers `ERR 5 NOT READY` if `VPP` or `VPROG` is armed
-  so Faraday-lid HV monitoring is never suspended while HV is live.
+- **11-LED dark-gated webcam bring-up bar & `QUIET <ms>` window.** `Stm32IO`
+  drives `STATUS_LED` (`PC6`), `LID_LED` (`PC10`), `CLK_LED` (`PC11`),
+  `50 ms`-stretched `SPI_LED` (`PC12` so `30 fps` webcams never miss single SPI
+  frames), `FAULT_LED` (`PD2`), and `LED_EN` (`PC7` gating the `5V`/`3V3`/`VDIE`
+  rail LEDs plus the high-side `AO3401A` P-FET supplies for the `VPP`, `VPRG`,
+  and `PUMP` relay coil LEDs). `LED OFF` quenches all 11 LEDs to `0.0 µA`
+  immediately — even while HV/pump relays, `CLK`, or `SPI` are active during
+  testing. When HV is disarmed, `QUIET <ms>` extinguishes all 11 LEDs, parks
+  `CLK` at `0 Hz` DC, and enters `__WFI()` CPU sleep for `<ms>` (`1..60000 ms`)
+  before restoring the prior clock and LED state. It answers `ERR 5 NOT READY`
+  if `VPP` or `VPROG` is armed so Faraday-lid HV monitoring is never suspended
+  while HV is live.
 - **Link & serial number.** `Serial` is USB Full-Speed CDC on `PA11`/`PA12`;
   `*IDN?` reports a deterministic 6-hex-digit serial derived from the STM32
   96-bit factory `UID_BASE`.

@@ -43,9 +43,11 @@ The state the board is in whenever no host is driving it:
 - all five selects high, `SPI_SCLK` and `SPI_MOSI` low, the die clock stopped;
 - `VPP_EN`, `VPROG_EN` and `PUMP_SW` low: each program source open, and `VPP`
   and `PUMP_OUT` shorted to ground by their relays, the unpowered state;
-- `LED_EN` and `STATUS_LED` low: all bring-up indicator LEDs inside the Faraday
-  enclosure dark (`0 µA`) so no stray photons reach the bare COB die during
-  `< 20 fA` sweeps;
+- `LED_EN`, `STATUS_LED`, `LID_LED`, `CLK_LED`, `SPI_LED` and `FAULT_LED` low:
+  all 11 webcam bring-up indicator LEDs inside the Faraday enclosure — including
+  the 3 rail LEDs (`5V`, `3V3`, `VDIE`) and the 3 high-side P-FET-gated relay
+  coil LEDs (`PUMP`, `VPP`, `VPRG` via `Q9`/`Q11`) — completely dark (`0.0 µA`)
+  so no stray photons reach the bare COB die during `< 20 fA` sweeps;
 - with the die powered, the select register written to its all-zero code
   (`SEL0` then `SEL1`, both `0x00`, all branches open) and read back to confirm
   it.
@@ -147,27 +149,36 @@ What the commands do:
   is busy or halted. `HV?` and `STATUS?` report commanded enables. See the
   [enclosure wiring](../../board/README.md#enclosure-lid-interlock-wiring)
   for the independent instrument circuit and bench checks.
-- **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, `PC6` / pin `38`)
-  and `LED_EN` (`Q6`/`Q7` low-side dark-mode switches for `D24` `5V_RAIL` and
-  `D25` `VDIE_DIE`, `PC7` / pin `39`) high for open-lid bench bring-up or low
-  (`0 µA`, 100% dark) before closed-box `< 20 fA` analog sweeps. `SAFE`,
-  `PWR DOWN` and a USB link drop always force `LED OFF`, and nothing turns the
-  LEDs back on except `LED ON`, so a power-up after any of them starts dark.
-  `STATUS?` reports the state as `leds=on|off`, and the lid as `lid=closed|open`.
-  Earlier protocol-v1 controllers omit these two fields. The host exposes each
-  missing field as `None` and checks lid capability before requesting an HV arm.
-  Guarded qualification, open and short calibration, and list sweeps command
-  and confirm `LED OFF` and require both HV paths disarmed so the hardware
-  warning LED `D26` is dark. The calibration board's single SPI activity LED `D1`
-  stays dark while `MEAS_EN` is set. Qualification selects open address 510
-  with `MEAS_EN=1` for the unswitched S4 and F4 witnesses.
-- **`QUIET <ms>`** temporarily extinguishes all indicator LEDs (`LED_EN = 0`,
-  `STATUS_LED = 0`), parks `CLK` at `0 Hz` DC, and puts the `STM32G431RBT6` CPU
-  into `__WFI()` sleep for `<ms>` (`1` to `60000 ms`) during an external SMU
-  `< 20 fA` integration window, restoring the prior clock and LED states before
-  answering `OK QUIET <ms>`. If either `VPP` or `VPROG` is armed, `QUIET` is
-  refused with `ERR 5 NOT READY` so the Faraday-lid HV safety poll loop is never
-  suspended while high voltage is live.
+- **`LED ON`** and **`LED OFF`** control the entire 11-LED webcam + agent
+  bring-up status bar (`STATUS_LED` `D23` `PWR` on `PC6` / pin `38`, `LID_LED`
+  `D24` `LID` on `PC10` / pin `52`, `CLK_LED` `D25` `CLK` on `PC11` / pin `53`,
+  `50 ms`-stretched `SPI_LED` `D26` `SPI` on `PC12` / pin `54`, `FAULT_LED`
+  `D27` `FLT` on `PD2` / pin `55`, and `LED_EN` on `PC7` / pin `39` driving
+  low-side N-FETs `Q6`–`Q8` for `D28` `5V`, `D29` `3V3`, `D30` `VDIE` plus
+  high-side P-FET dark switches `Q9`/`Q10` on `HV_COIL_5V` for `D31` `VPP` &
+  `D33` `VPRG` and `Q11`/`Q12` on `5V_RAIL` for `D35` `PUMP`). `LED ON` enables
+  live hardware/firmware visual telemetry for open-lid bench and webcam
+  bring-up; **`LED OFF` immediately extinguishes all 11 LEDs to `0.0 µA` (`0`
+  photons) — even while `VPP`, `VPROG`, `PUMP MEASURE`, `CLK`, or `SPI` are
+  active during testing**. `SAFE`, `PWR DOWN` and a USB link drop always force
+  `LED OFF` and clear any latched `FAULT_LED`, and nothing turns the LEDs back
+  on except `LED ON`, so a power-up after any of them starts dark. `STATUS?`
+  reports the state as `leds=on|off`, and the lid as `lid=closed|open`. Earlier
+  protocol-v1 controllers omit these two fields. The host exposes each missing
+  field as `None` and checks lid capability before requesting an HV arm. Guarded
+  qualification, open and short calibration, and list sweeps command and confirm
+  `LED OFF` (and also verify both HV paths are disarmed during non-OTP analog
+  sweeps). The calibration board's single SPI activity LED `D1` stays dark while
+  `MEAS_EN` is set. Qualification selects open address 510 with `MEAS_EN=1` for
+  the unswitched S4 and F4 witnesses.
+- **`QUIET <ms>`** temporarily extinguishes all 11 indicator LEDs (`LED_EN = 0`
+  and `STATUS_LED = LID_LED = CLK_LED = SPI_LED = FAULT_LED = 0`), parks `CLK`
+  at `0 Hz` DC, and puts the `STM32G431RBT6` CPU into `__WFI()` sleep for `<ms>`
+  (`1` to `60000 ms`) during an external SMU `< 20 fA` integration window,
+  restoring the prior clock and LED states before answering `OK QUIET <ms>`. If
+  either `VPP` or `VPROG` is armed, `QUIET` is refused with `ERR 5 NOT READY` so
+  the Faraday-lid HV safety poll loop is never suspended while high voltage is
+  live.
 
 ## Error replies
 
