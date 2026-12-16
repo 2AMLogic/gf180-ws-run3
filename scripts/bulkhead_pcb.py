@@ -26,9 +26,13 @@ Electro-mechanical architecture (verified by calipering TOJOIN P/N 60.06.050.007
     CHASSIS_GND Faraday via fence and 12 plated M3 mounting holes (H1-H12).
   * Strict 110.0 x 25.0 mm (X = 17.0..127.0, Y = 16.0..41.0 mm) interior through-wall
     aperture keep-in window (centered inside the ~115 x 30 mm enclosure cutout) so
-    every BJ78 12.80 mm barrel & 5/8" rear hex nut, every B.Cu Guarded-Shell SMT
-    PTFE SMA jack, every 4-layer GUARD_CHk cylinder, and J40 clear the steel wall
-    and never overlap the B.Cu stainless-steel gasket flange.
+    every BJ78 12.80 mm barrel, every B.Cu Guarded-Shell SMT PTFE SMA jack, every
+    4-layer GUARD_CHk cylinder, and J40 sit inside it. The 5/8" rear hex nut
+    (15.875 mm across flats, 18.33 mm across corners) is NOT inside the window by
+    up to 0.54 mm (J1 left) / 0.34 mm (bottom) but clears the ~115 x 30 mm
+    cutout by >= 1.96 mm and the B.Cu gasket flange by >= 1.46 mm. Nut-to-GUARD
+    copper gap is 0.99 mm (flats) and the nut corner can reach GUARD, so B.Mask
+    stays closed over the GUARD top wall within +-1.6 mm of each connector.
   * 5 x Triax-Outside (``board:Triax_Bulkhead_BJ78`` on ``F.Cu``, J1-J5) -> 4-layer
     stitched L-shaped ``GUARD_CHk`` guard cylinder (``CHASSIS_GND`` carved back
     >= 1.75 mm on all 4 layers; ``F.Mask`` & ``B.Mask`` opened over the
@@ -82,6 +86,12 @@ APERTURE_KEEPIN_X0_MM = 17.0
 APERTURE_KEEPIN_X1_MM = 127.0
 APERTURE_KEEPIN_Y0_MM = 16.0
 APERTURE_KEEPIN_Y1_MM = 41.0
+# 5/8" rear hex nut on the BJ78 (B.Cu side), concentric with the bore.
+NUT_ACROSS_FLATS_MM = 15.875
+NUT_ACROSS_CORNERS_MM = round(NUT_ACROSS_FLATS_MM / math.cos(math.radians(30)), 4)  # 18.3308
+# B.Mask over the GUARD top wall is kept closed within +-this X span of each
+# connector so a nut corner pointed at +Y lands on mask, not bare GUARD copper.
+NUT_MASK_CLOSED_HALF_SPAN_MM = 1.6
 
 HOLE_X_MARGIN_MM = 5.50
 HOLE_X_PITCH_MM = 33.25         # 4 x 33.25 = 133.00 mm span (calipered 33.21 mm)
@@ -793,11 +803,19 @@ def generate() -> dict[str, str]:
                 segments.append(Segment(ax, ay, bx, by, 0.35, lyr, g_net))
                 if lyr in ("F.Cu", "B.Cu"):
                     mlyr = "F.Mask" if lyr == "F.Cu" else "B.Mask"
-                    graphics.append(
-                        f"\t(gr_line (start {fmt(ax)} {fmt(ay)}) (end {fmt(bx)} {fmt(by)}) "
-                        f'(stroke (width 0.55) (type solid)) (layer "{mlyr}") '
-                        f'(uuid "{uid(f"gr:gmask:{gnet}:{lyr}:{idx_pt}")}"))'
-                    )
+                    mask_runs = [(ax, bx)]
+                    if lyr == "B.Cu" and idx_pt == 0:
+                        # Top wall: leave B.Mask closed where a rear-nut corner can land.
+                        c0 = round(xk - NUT_MASK_CLOSED_HALF_SPAN_MM, 4)
+                        c1 = round(xk + NUT_MASK_CLOSED_HALF_SPAN_MM, 4)
+                        mask_runs = [(ax, c0), (c1, bx)]
+                    for idx_run, (rx0, rx1) in enumerate(mask_runs):
+                        suffix = "" if len(mask_runs) == 1 else f":{idx_run}"
+                        graphics.append(
+                            f"\t(gr_line (start {fmt(rx0)} {fmt(ay)}) (end {fmt(rx1)} {fmt(by)}) "
+                            f'(stroke (width 0.55) (type solid)) (layer "{mlyr}") '
+                            f'(uuid "{uid(f"gr:gmask:{gnet}:{lyr}:{idx_pt}{suffix}")}"))'
+                        )
 
         # Tie interior Pad 2 terminals south onto the closed bottom GUARD wall (never crossing CENTER)
         f_east_p2_x = round(xk + 2.80, 4)

@@ -463,9 +463,17 @@ keeps its factory stainless-steel plate):
   `CHASSIS_GND` Faraday via fence and 12 plated M3 mounting holes (`H1`–`H12`:
   `5 × 3` at `33.25 × 24.00 mm` pitch, `48.00 mm` short-axis span), clamps
   directly against the TOJOIN `MS4345-C` bare-steel flange. All through-wall
-  barrels, `5/8"` rear hex nuts, `B.Cu` connectors, and `B.Cu` guarded copper
-  sit strictly inside a `110.0 × 25.0 mm` (`X = 17..127 mm`, `Y = 16..41 mm`)
-  window centered inside the `~115 × 30 mm` enclosure cutout. A deterministic
+  barrels, `B.Cu` connectors, and `B.Cu` guarded copper sit strictly inside a
+  `110.0 × 25.0 mm` (`X = 17..127 mm`, `Y = 16..41 mm`) window centered inside
+  the `~115 × 30 mm` enclosure cutout. The `5/8"` rear hex nuts
+  (`15.875 mm` across flats, `18.33 mm` across corners) are **not** inside that
+  window (`J1` is `0.54 mm` outside on the left, all five `0.34 mm` at the
+  bottom) but clear the enclosure cutout by `≥ 1.96 mm` and the `B.Cu` gasket
+  flange by `≥ 1.46 mm`. A nut is `0.99 mm` (flats) from the `GUARD_CHk` copper,
+  not the `1.75 mm` `CHASSIS_GND` moat, and a corner pointed at `+Y` overlaps
+  the wall; `B.Mask` is therefore kept closed over the `GUARD_CHk` top wall
+  within `±1.6 mm` of each connector. These nut figures come from the repo's
+  `5/8"` dimension, not a caliper measurement of an installed nut. A deterministic
   3D-printable mock gauge (`fab/bulkhead/bulkhead-fit-check.stl`) includes a
   raised `110 × 25 mm` aperture witness lip and mock `B.Cu` SMA blocks for
   physical fit-checking before PCB release.

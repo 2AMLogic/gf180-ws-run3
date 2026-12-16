@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import importlib.util
 import math
+import re
 import struct
 import subprocess
 import sys
@@ -213,6 +214,35 @@ class BulkheadPcbTest(unittest.TestCase):
             self.assertIn(round(fp["x"], 2), expected_x)
             self.assertIn(round(fp["y"], 2), expected_y)
 
+    def test_rear_nut_envelope(self):
+        rf = bh.NUT_ACROSS_FLATS_MM / 2.0
+        rc = bh.NUT_ACROSS_CORNERS_MM / 2.0
+        for k in range(5):
+            j = self.pcb.footprints[f"J{1 + k}"]
+            # Enclosure cutout ~115 x 30 mm, centered on the keep-in window.
+            cx = (bh.APERTURE_KEEPIN_X0_MM + bh.APERTURE_KEEPIN_X1_MM) / 2
+            cy = (bh.APERTURE_KEEPIN_Y0_MM + bh.APERTURE_KEEPIN_Y1_MM) / 2
+            self.assertLessEqual(abs(j["x"] - cx) + rf, 57.5 - 1.9)
+            self.assertLessEqual(abs(j["y"] - cy) + rf, 15.0 - 1.9)
+            # B.Cu gasket flange: 15.0 mm L/R, 14.0 mm T/B
+            self.assertGreaterEqual(j["x"] - rf, 15.0 + 1.4)
+            self.assertGreaterEqual(j["y"] - rf, 14.0 + 1.4)
+            # Nut corner reaching the GUARD top wall must land on closed B.Mask.
+            top_y = 32.70
+            dy = top_y - j["y"]
+            half = (rc * rc - dy * dy) ** 0.5 if rc > dy else 0.0
+            self.assertLess(half, bh.NUT_MASK_CLOSED_HALF_SPAN_MM)
+            # No B.Mask gr_line on the top wall may cover the connector X +-span.
+            for m in re.finditer(
+                r'\(gr_line \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\)'
+                r' \(stroke \(width 0\.55\) \(type solid\)\) \(layer "B\.Mask"\)',
+                self.pcb.text,
+            ):
+                x0, y0, x1, y1 = map(float, m.groups())
+                if abs(y0 - top_y) < 1e-6 and abs(y1 - top_y) < 1e-6:
+                    lo, hi = sorted((x0, x1))
+                    self.assertFalse(lo < j["x"] < hi, f"B.Mask open over nut corner of J{1 + k}")
+
     def test_five_triax_outside_to_guarded_shell_sma_inside_channels_and_aperture_keepin(self):
         self.assertEqual(len(bh.GUARDED_CHANNELS), 5)
         for k, gnet in enumerate(bh.GUARDED_CHANNELS):
@@ -227,7 +257,8 @@ class BulkheadPcbTest(unittest.TestCase):
             npth = [p for p in j_out["pads"] if p["ptype"] == "np_thru_hole"]
             self.assertEqual(len(npth), 1)
             self.assertAlmostEqual(npth[0]["drill"], 12.8, places=2)
-            # 12.80 mm cutout + rear nut must clear the 110 x 25 mm interior aperture window
+            # 12.80 mm barrel must clear the 110 x 25 mm interior aperture window
+            # (the 5/8" rear nut is checked separately in test_rear_nut_envelope).
             self.assertGreaterEqual(j_out["x"] - 6.4, bh.APERTURE_KEEPIN_X0_MM)
             self.assertLessEqual(j_out["x"] + 6.4, bh.APERTURE_KEEPIN_X1_MM)
             self.assertGreaterEqual(j_out["y"] - 6.4, bh.APERTURE_KEEPIN_Y0_MM)
