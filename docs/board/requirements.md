@@ -44,8 +44,8 @@ Checked against the sources above.
   instantiated separately in `src/chip_top.sv`, and the slot lists all 74. #2
   settles the count. The board is built for 74 either way, because the
   connector is fixed.
-- **Mezzanine connector.** 70 pins at 0.4 mm pitch: LCSC C19089236 on the COB,
-  mating part C19089262 on the board. 56 signal pins, one per signal pad, and
+- **Mezzanine connector.** 70 pins at 0.4 mm pitch: LCSC `C19089236` (or `C55084521`) on the COB,
+  mating `3.0 mm` receptacle `C19089292` (`HC-PBB40C-70DS-0.4V-3.0-02`; `C19089262` is the `2.0 mm` height variant on the same land pattern) on the board. 56 signal pins, one per signal pad, and
   14 power pins: 4 `VDD_IO`, 2 `VDD_CORE`, 2 `PWR_AUX` and 6 `GND`. The ten
   ground pads share the six `GND` pins. No signal pad shares a pin, and each
   supply pad keeps its own.

@@ -78,9 +78,9 @@ wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 368 --channel F1 --ga
 - **Per-domain oxide & ESD clamp protection (`"03v3"` vs. `"06v0"`):** Enforces `|V| ≤ 3.60 V` on
   `"03v3"` (`|V| ≤ 6.00 V` on `"06v0"` where `DVDD` allows) and `V ≤ DVDD + 0.30 V` across all
   channels so `gf180mcu_fd_io__asig_5p0` upper `D3` clamps and `sw_tg.Xp` body diodes never
-  forward-bias into the source-only `LT3045` LDO (`U2`).
+  forward-bias into the source-only `LT3045` LDO (`U3`).
 - **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
-  (`SLOT_ID = 0xA0`, `JP12 = 3.3 V` so `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
+  (`SLOT_ID = 0xA0`, `JP11 = 3.3 V` / `JP13` open so `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
   bounded to `0–3.3 V`), `SLOT_A_THIN_OXIDE_NATIVE_CODES` (`368–373` and `387–393`, `Dualgate`
   removed) are automatically overridden to `"03v3"` (`|V| ≤ 3.60 V`, `V ≤ DVDD + 0.30 V`) even if
   a caller requests `--voltage-domain 06v0` for the surrounding `array_nnative` bank (`361–400`),
