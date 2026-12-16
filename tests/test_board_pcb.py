@@ -387,7 +387,7 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 203)
+        self.assertEqual(len(self.pcb.footprints), 242)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -1196,8 +1196,8 @@ class FabricationOutputsTest(unittest.TestCase):
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 195 schematic footprints - 14 DNP (J8 + U10-U22) + 4 global SMT fiducials (FID1-FID4) = 185
-        self.assertEqual(len(pos_refs), 185)
+        # 234 schematic footprints - 14 DNP (J8 + U10-U22) + 4 global SMT fiducials (FID1-FID4) = 224
+        self.assertEqual(len(pos_refs), 224)
         for must_have in (
             "J1",
             "J2",
@@ -1218,6 +1218,16 @@ class FabricationOutputsTest(unittest.TestCase):
             "D24",
             "D25",
             "D26",
+            "D27",
+            "D28",
+            "D29",
+            "D30",
+            "D31",
+            "D33",
+            "D35",
+            "D37",
+            "D38",
+            "D41",
             "FID1",
             "FID2",
             "FID3",

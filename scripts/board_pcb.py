@@ -532,34 +532,58 @@ def place_components(
     for ref in nl.find(part="Crystal_GND24"):
         assign(ref, 27.0, 35.0, 0.0)
     for ref in nl.find(part="Conn_01x05"):
-        assign(ref, 10.0, 92.0, 0.0)
+        assign(ref, 10.0, 89.0, 0.0)
     ctrl_slots = [
         (gx, gy)
-        for gy in (22.5, 29.0, 42.0, 81.5, 88.0, 94.5, 101.0, 107.5, 114.0, 120.5)
+        for gy in (22.5, 29.0, 42.0, 81.5, 88.0, 94.5, 101.0, 107.5)
         for gx in (19.0, 27.0, 35.0)
     ]
     ctrl_slot_idx = 0
     xtal_cap_x = [19.5, 34.5]
+
+    # Dedicated 11-LED Webcam Bring-Up Status Bar in SW sector (X = 12.0..24.5, Y = 128.0..158.0 at 3.0 mm pitch;
+    # all 11 LEDs turn 100% OFF / 0 photons under LED OFF and QUIET <ms>)
+    webcam_led_rows = (
+        ("LED_5V_A", "LED_5V_K", 128.0),
+        ("LED_3V3_A", "LED_3V3_K", 131.0),
+        ("LED_VDIE_A", "LED_VDIE_K", 134.0),
+        ("STATUS_LED_A", None, 137.0),
+        ("LID_LED_A", None, 140.0),
+        ("CLK_LED_A", None, 143.0),
+        ("SPI_LED_A", None, 146.0),
+        ("PUMP_LED_A", "PUMP_LED_K", 149.0),
+        ("VPP_LED_A", "VPP_LED_K", 152.0),
+        ("VPROG_LED_A", "VPROG_LED_K", 155.0),
+        ("FAULT_LED_A", None, 158.0),
+    )
+    for row_idx, (anode_net, cathode_net, ly) in enumerate(webcam_led_rows):
+        for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
+            if ref in placements:
+                continue
+            nets = comp_nets(ref)
+            if m.part == "LED" and anode_net in nets:
+                assign(ref, 12.0, ly, 0.0)
+            elif m.part == "R" and anode_net in nets:
+                assign(ref, 18.0, ly, 0.0)
+            elif cathode_net and m.part in ("Q_NMOS_GSD", "D_Schottky") and cathode_net in nets:
+                assign(ref, 24.0 if row_idx % 2 == 0 else 29.5, ly, 0.0)
+
     for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
         if ref in placements or m.sheetname != "controller":
             continue
         nets = comp_nets(ref)
         if m.part == "Conn_01x02" and "LID_SW_H" in nets:
-            assign(ref, 10.0, 127.0, 0.0)
+            assign(ref, 10.0, 116.5, 0.0)
         elif m.part == "D_TVS" and "LID_SW_H" in nets:
-            assign(ref, 17.5, 126.0, 0.0)
+            assign(ref, 18.0, 115.0, 0.0)
         elif m.part == "R" and nets == {"LID_SW_H", "LID_CLOSED_N"}:
-            assign(ref, 17.5, 131.0, 0.0)
+            assign(ref, 18.0, 119.0, 0.0)
         elif m.part == "R" and nets == {"LID_CLOSED_N", "3V3"}:
-            assign(ref, 25.5, 131.0, 0.0)
-        elif m.part == "R" and "STATUS_LED_A" in nets:
-            assign(ref, 17.5, 137.0, 0.0)
-        elif m.part == "LED" and "STATUS_LED_A" in nets:
-            assign(ref, 10.0, 137.0, 0.0)
+            assign(ref, 25.0, 119.0, 0.0)
         elif m.part == "Jumper_2_Open" and "VUSB_RAW" in nets:
             assign(ref, 10.0, 45.0, 0.0)
         elif m.part == "Jumper_2_Open" and "MCU_BOOT0" in nets:
-            assign(ref, 10.0, 112.0, 0.0)
+            assign(ref, 10.0, 106.5, 0.0)
         elif m.part == "C" and m.value == "18p" and xtal_cap_x:
             assign(ref, xtal_cap_x.pop(0), 35.0, 0.0)
         else:
@@ -592,9 +616,10 @@ def place_components(
             assign(ref, 59.5, y + 1.8 if y < 56.0 else y, 90.0 if y < 56.0 else 0.0)
 
     # Control 2xN header (J8, rotated 180 so signal row faces East toward control bank!) and control 50 ohm SMAs
+    ctrl_hdr_nets = {f"{cnet}_H" for cnet in ctrl_names}
     for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
         nets = comp_nets(ref)
-        if "PinHeader_2x" in m.fp_id and any(n.endswith("_H") for n in nets):
+        if "PinHeader_2x" in m.fp_id and (nets & ctrl_hdr_nets):
             assign(ref, 40.0, 162.0, 180.0)
     ctrl_smas = [
         ref
@@ -703,7 +728,8 @@ def place_components(
     for ref in nl.find(part="LT3045xDD"):
         assign(ref, 172.0, 90.0, 0.0)
     for ref in nl.find(part="Q_PMOS_GSD"):
-        assign(ref, 162.0, 100.0, 0.0)
+        if metas[ref].sheetname == "power":
+            assign(ref, 162.0, 100.0, 0.0)
     for ref in nl.find(part="INA228"):
         assign(ref, 150.0, 90.0, 0.0)
     for ref in bnc.two_pin_between(nl, "R", "VDIE_DIE", "DVDD"):
@@ -757,6 +783,23 @@ def place_components(
     ]
     for idx, ref in enumerate(analog_smas):
         assign(ref, 190.0, 128.0 + idx * 15.0, 0.0)
+
+    # On-board ESD & series protection bank for the 6 bare above-3.3 V silicon pads on J11
+    # (placed in spacious SE grid East of J35/J36 at X = 204..218, Y = 122..152)
+    for idx, bnet in enumerate(bnc.BARE_HV_HEADER_NETS):
+        by = 122.0 + idx * 6.0
+        hdr_net = f"{bnet}_H"
+        esd_net = f"{bnet}_ESD"
+        for ref in bnc.two_pin_between(nl, "R", bnet, hdr_net):
+            assign(ref, 204.0, by, 0.0)
+        if bnet in bnc.BARE_HV_RAIL_NETS:
+            for ref in bnc.two_pin_between(nl, "D_TVS", hdr_net, "GND"):
+                assign(ref, 212.0, by, 0.0)
+        else:
+            for ref in bnc.two_pin_between(nl, "R", hdr_net, esd_net, value="0R"):
+                assign(ref, 211.0, by, 0.0)
+            for ref in bnc.two_pin_between(nl, "D_TVS", esd_net, "GND"):
+                assign(ref, 218.0, by, 0.0)
 
     for idx, ref in enumerate(spare_hdrs):
         assign(ref, 206.0 + idx * 16.0, 125.0, 0.0)
@@ -2636,6 +2679,11 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "LED_0603_1608Metric.wrl",
             "LED_0603_1608Metric_Red.wrl",
         )
+    elif m.fp_id == "LED_SMD:LED_0603_1608Metric" and m.value == "YELLOW":
+        raw = raw.replace(
+            "LED_0603_1608Metric.wrl",
+            "LED_0603_1608Metric_Yellow.wrl",
+        )
     if m.is_dnp:
         raw = re.sub(r'(\(model\s+"[^"]+")', r"\1\n\t\t(hide yes)", raw)
     return "\n".join("\t" + line for line in raw.strip().splitlines())
@@ -2719,6 +2767,28 @@ def render_pcb(
         # Explicit Pin-1 orientation marker at J1 pad 1 (-6.8, +1.54 -> 109.2, 75.54) on F.SilkS & F.Fab
         f'\t(gr_circle (center 107.6 76.2) (end 108.0 76.2) (stroke (width 0.2) (type solid)) '
         f'(fill yes) (layer "F.SilkS") (uuid "{uid("gr:j1:pin1")}"))',
+        # Framed 11-LED Webcam Bring-Up Status Bar (SW corner, all 11 extinguished by LED OFF / QUIET)
+        f'\t(gr_rect (start 3.2 121.8) (end 32.8 160.4) (stroke (width 0.15) (type solid)) '
+        f'(fill no) (layer "F.SilkS") (uuid "{uid("gr:silk:led_box")}"))',
+        f'\t(gr_text "STATUS LEDS (OFF=DARK)" (at 13.0 123.5 0) (layer "F.SilkS") '
+        f'(uuid "{uid("gr:silk:led_hdr")}") (effects (font (size 0.85 0.85) (thickness 0.14))))',
+        *[
+            f'\t(gr_text "{lbl}" (at 6.6 {fmt(ly)} 0) (layer "F.SilkS") '
+            f'(uuid "{uid("gr:silk:led:" + lbl)}") (effects (font (size 0.85 0.85) (thickness 0.14))))'
+            for lbl, ly in (
+                ("5V", 128.0),
+                ("3V3", 131.0),
+                ("VDIE", 134.0),
+                ("PWR", 137.0),
+                ("LID", 140.0),
+                ("CLK", 143.0),
+                ("SPI", 146.0),
+                ("PUMP", 149.0),
+                ("VPP", 152.0),
+                ("VPRG", 155.0),
+                ("FLT", 158.0),
+            )
+        ],
     ]
 
     segs_sexp = []

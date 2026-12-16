@@ -323,10 +323,14 @@ class ProgramPathTest(unittest.TestCase):
                 "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
             )
 
-    def test_vpp_and_pump_out_carry_a_tvs(self):
-        for net, protected in (("VPP", "VPP_PROT"), ("PUMP_OUT", "PUMP_PROT")):
+    def test_vpp_vprog_and_pump_out_carry_a_tvs(self):
+        for net, protected, val in (
+            ("VPP", "VPP_PROT", "SMAJ18A"),
+            ("VPROG", "VPROG", "SMAJ6.0A"),
+            ("PUMP_OUT", "PUMP_PROT", "SMAJ18A"),
+        ):
             self.assertEqual(
-                len(check.two_pin_between(self.netlist, "D_TVS", protected, "GND")),
+                len(check.two_pin_between(self.netlist, "D_TVS", protected, "GND", value=val)),
                 1,
                 net,
             )
@@ -494,8 +498,8 @@ class ControllerTest(unittest.TestCase):
         self.report, self.netlist = run_check()
         self.mcu = self.netlist.find(part="STM32G431RBT6")[0]
 
-    def test_27_lines_on_their_stm32_lqfp64_pads(self):
-        self.assertEqual(check.CONTROLLER_LINE_COUNT, 27)
+    def test_31_lines_on_their_stm32_lqfp64_pads(self):
+        self.assertEqual(check.CONTROLLER_LINE_COUNT, 31)
         for pad, net in check.CONTROLLER_TABLE.items():
             self.assertEqual(self.netlist.net_of(self.mcu, pad), net, f"pad {pad}")
 
@@ -508,6 +512,10 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(self.netlist.net_of(self.mcu, "34"), "LID_CLOSED_N")
         self.assertEqual(self.netlist.net_of(self.mcu, "39"), "LED_EN")
         self.assertEqual(self.netlist.net_of(self.mcu, "38"), "STATUS_LED")
+        self.assertEqual(self.netlist.net_of(self.mcu, "52"), "LID_LED")
+        self.assertEqual(self.netlist.net_of(self.mcu, "53"), "CLK_LED")
+        self.assertEqual(self.netlist.net_of(self.mcu, "54"), "SPI_LED")
+        self.assertEqual(self.netlist.net_of(self.mcu, "55"), "FAULT_LED")
         self.assertEqual(self.netlist.net_of(self.mcu, "41"), "SDA0")
         self.assertEqual(self.netlist.net_of(self.mcu, "40"), "SCL0")
 
@@ -812,8 +820,34 @@ class FailureTest(unittest.TestCase):
         self.assertFails(self.remove_node(self.text, "R1", "2"), "CLK: 0 ohm bridge")
 
     def test_bridge_value_not_zero_fails(self):
-        text = self.text.replace('(value "0R")', '(value "10k")', 1)
-        self.assertFails(text, "0 ohm bridge")
+        text = re.sub(
+            r'(\(comp\s+\(ref "R1"\)\s+\(value ")0R("\))',
+            r"\g<1>10k\g<2>",
+            self.text,
+            count=1,
+        )
+        self.assertNotEqual(text, self.text)
+        self.assertFails(text, "CLK: 0 ohm bridge")
+
+    def test_blg_esd_jumper_value_not_zero_fails(self):
+        text = re.sub(
+            r'(\(comp\s+\(ref "R93"\)\s+\(value ")0R("\))',
+            r"\g<1>10k\g<2>",
+            self.text,
+            count=1,
+        )
+        self.assertNotEqual(text, self.text)
+        self.assertFails(text, "BLG_I_MON: bare above-3.3 V")
+
+    def test_relay_led_high_side_dark_gate_removed_fails(self):
+        self.assertFails(
+            self.remove_node(self.text, "Q9", "3"),
+            "dark-gated HV indicators",
+        )
+        self.assertFails(
+            self.remove_node(self.text, "Q11", "3"),
+            "LED_EN gates all three rail LEDs",
+        )
 
     def test_esd_part_removed_from_a_header_branch_fails(self):
         self.assertFails(
@@ -844,6 +878,20 @@ class FailureTest(unittest.TestCase):
     def test_antifuse_net_with_duplicate_test_point_fails(self):
         self.assertFails(
             self.add_node(self.text, "IREF", "TP1", "1"), "IREF: bench-supplied"
+        )
+
+    def test_bare_hv_j11_esd_removed_fails(self):
+        _report, netlist = run_check()
+        esd = check.two_pin_between(netlist, "D_TVS", "VDDH_I_H", "GND")[0]
+        self.assertFails(
+            self.remove_node(self.text, esd, "1"), "VDDH_I: bare above-3.3 V"
+        )
+
+    def test_vprog_tvs_removed_fails(self):
+        _report, netlist = run_check()
+        tvs = check.two_pin_between(netlist, "D_TVS", "VPROG", "GND")[0]
+        self.assertFails(
+            self.remove_node(self.text, tvs, "1"), "VPROG: 6.0 V unidirectional TVS"
         )
 
     def test_unparseable_netlist_is_rejected(self):

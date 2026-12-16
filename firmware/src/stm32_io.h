@@ -20,6 +20,7 @@ public:
   uint32_t countEdges(Sig sig, uint32_t gateMs) override;
   void delayMs(uint32_t ms) override;
   void delayUs(uint32_t us) override;
+  uint32_t nowMs() override;
   void quietSleepMs(uint32_t ms) override;
   const char *serialNumber() override;
 

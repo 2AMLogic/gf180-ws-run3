@@ -33,6 +33,7 @@ void analogWrite(int pin, int duty);
 int analogRead(int pin);
 void delay(uint32_t ms);
 void delayMicroseconds(uint32_t us);
+uint32_t millis();
 void yield();
 
 struct FakeUsbSerial {

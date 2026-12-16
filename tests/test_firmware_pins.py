@@ -58,6 +58,10 @@ EXPECTED_PINS = {
     "DIE_EN": 21,
     "LED_EN": 39,
     "STATUS_LED": 38,
+    "LID_LED": 52,
+    "CLK_LED": 53,
+    "SPI_LED": 54,
+    "FAULT_LED": 55,
     "SDA0": 41,
     "SCL0": 40,
 }
@@ -87,6 +91,10 @@ EXPECTED_PIN_NAMES = {
     "DIE_EN": "PA7",
     "LED_EN": "PC7",
     "STATUS_LED": "PC6",
+    "LID_LED": "PC10",
+    "CLK_LED": "PC11",
+    "SPI_LED": "PC12",
+    "FAULT_LED": "PD2",
     "SDA0": "PC9",
     "SCL0": "PC8",
 }
@@ -332,7 +340,7 @@ class GeneratorTest(unittest.TestCase):
             )
         )
         self.assertIn("enum class Sig : uint8_t {\n    CLK,", text)
-        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Out"), 15)
+        self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Out"), 19)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::In"), 6)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::Adc"), 4)
         self.assertEqual(array(text, "WS_SIG_KINDS").count("SigKind::I2c"), 2)

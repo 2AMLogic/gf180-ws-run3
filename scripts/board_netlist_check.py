@@ -108,6 +108,10 @@ ANTIFUSE_HEADER_NETS = (
     "ADC_VBIAS",
     "ADC_IN",
 )
+BARE_HV_RAIL_NETS = ("VDDH_I", "VDDH_II", "VDDH_III")
+BARE_HV_BITLINE_NETS = ("BLG_I_MON", "BLG_II", "BLG_III")
+BARE_HV_HEADER_NETS = BARE_HV_RAIL_NETS + BARE_HV_BITLINE_NETS
+ESD_LINK_SUFFIX = "_ESD"
 CONTROL_COAX_LINES = ("CLK", "RO_OUT")
 ANALOG_COAX_NETS = ("IREF", "VCLAMP", "I_IN_EXT")
 SMA_FOOTPRINT_MARK = "SMA_"
@@ -156,6 +160,10 @@ CONTROLLER_TABLE = {
     "34": "LID_CLOSED_N",
     "39": "LED_EN",
     "38": "STATUS_LED",
+    "52": "LID_LED",
+    "53": "CLK_LED",
+    "54": "SPI_LED",
+    "55": "FAULT_LED",
     "8": "VPP_MON",
     "9": "VPROG_MON",
     "10": "PUMP_MON",
@@ -601,6 +609,13 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
             len(vprog_sma) == 1,
             "VPROG: parallel 50 ohm SMA coaxial jack on VPROG_SRC before the series resistor",
         )
+    vprog_tvs = two_pin_between(netlist, PART["d_tvs"], "VPROG", GROUND_NET, value="SMAJ6.0A")
+    report.check(
+        len(vprog_tvs) == 1
+        and netlist.net_of(vprog_tvs[0], "1") == "VPROG"
+        and netlist.net_of(vprog_tvs[0], "2") == GROUND_NET,
+        "VPROG: 6.0 V unidirectional TVS (SMAJ6.0A) to ground protecting bare HV pad when K2 is armed",
+    )
 
     check_pump_series(report, netlist, mezz_ref, pump_pin)
     check_relay_short(
@@ -901,6 +916,46 @@ def check_board_input(report, netlist):
 
 def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
     for net in ANTIFUSE_HEADER_NETS:
+        if net in BARE_HV_HEADER_NETS:
+            hdr_net = f"{net}{HEADER_SUFFIX}"
+            exp_r = "100R" if net in BARE_HV_RAIL_NETS else "1k"
+            series = two_pin_between(netlist, PART["r"], net, hdr_net, value=exp_r)
+            die_nodes = netlist.pins(net)
+            hdr_nodes = netlist.pins(hdr_net)
+            headers = [
+                (ref, int(pin))
+                for ref, pin in hdr_nodes
+                if ref in netlist.components
+                and "PinHeader_2x" in netlist.components[ref].footprint
+            ]
+            if net in BARE_HV_RAIL_NETS:
+                esd = two_pin_between(netlist, PART["d_tvs"], hdr_net, GROUND_NET, value="SD18C")
+                esd_ok = len(esd) == 1 and len(hdr_nodes) == 3
+            else:
+                esd_net = f"{net}{ESD_LINK_SUFFIX}"
+                link = two_pin_between(netlist, PART["r"], hdr_net, esd_net, value="0R")
+                esd = two_pin_between(netlist, PART["d_tvs"], esd_net, GROUND_NET, value="SD18C")
+                esd_ok = (
+                    len(link) == 1
+                    and len(esd) == 1
+                    and len(hdr_nodes) == 3
+                    and len(netlist.pins(esd_net)) == 2
+                )
+            ok = (
+                len(series) == 1
+                and len(die_nodes) == 2
+                and (mezz_ref, str(pin_of_net[net])) in die_nodes
+                and len(headers) == 1
+                and netlist.net_of(headers[0][0], str(headers[0][1] + 1)) == GROUND_NET
+                and esd_ok
+            )
+            report.check(
+                ok,
+                f"{net}: bare above-3.3 V silicon pad protected by {exp_r} series resistor and 18 V SD18C ESD diode "
+                f"before J11 header pin with ground opposite (found die={die_nodes}, hdr={hdr_nodes})",
+            )
+            continue
+
         nodes = netlist.pins(net)
         headers = [
             (ref, int(pin))
@@ -953,14 +1008,33 @@ def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
 
 
 def check_lid_and_leds(report, netlist):
-    """Verify the lid sense, independent coil cutoff and bring-up LEDs."""
-    hv_led_r = two_pin_between(netlist, PART["r"], "HV_COIL_5V", "HV_LED_A")
+    """Verify the lid sense, independent coil cutoff and 11 dark-mode-gated webcam bring-up LEDs."""
+    hv_pfets = [
+        ref
+        for ref in netlist.find(part=PART["q_pmos"])
+        if netlist.net_of(ref, "1") == "HV_LED_G"
+        and netlist.net_of(ref, "2") == "HV_COIL_5V"
+        and netlist.net_of(ref, "3") == "HV_LED_SUP"
+    ]
+    hv_gate_r = two_pin_between(netlist, PART["r"], "HV_COIL_5V", "HV_LED_G", value="100k")
+    hv_gate_pin = None
+    if hv_gate_r:
+        hv_gate_pin = "1" if netlist.net_of(hv_gate_r[0], "1") == "HV_COIL_5V" else "2"
     report.check(
-        len(hv_led_r) == 1
+        len(hv_pfets) == 1
+        and len(hv_gate_r) == 1
         and netlist.net_of("J19", "1") == RAIL_NET
         and set(netlist.pins("HV_COIL_5V"))
-        == {("J19", "2"), ("K1", "A1"), ("K2", "A1"), ("D17", "1"), ("D18", "1"), (hv_led_r[0], "1")},
-        "J19 is the only supply connection for both program relay coils, their flybacks and the HV indicator",
+        == {
+            ("J19", "2"),
+            ("K1", "A1"),
+            ("K2", "A1"),
+            ("D17", "1"),
+            ("D18", "1"),
+            (hv_pfets[0], "2"),
+            (hv_gate_r[0], hv_gate_pin),
+        },
+        "J19 is the only supply connection for both program relay coils, their flybacks and the dark-gated HV indicators",
     )
     lid_hdrs = [
         ref
@@ -976,18 +1050,29 @@ def check_lid_and_leds(report, netlist):
         "Faraday lid interlock header J2 carries ESD protection, 100R series resistor, and 3.3 V pull-up into LID_CLOSED_N",
     )
     leds = netlist.find(part=PART["led"])
-    report.check(len(leds) == 4, f"four bring-up debug LEDs on the board (found {len(leds)})")
-    # Verify Q6 and Q7 isolate 5V_RAIL and VDIE_DIE LED cathodes while sharing LED_EN gate
+    report.check(len(leds) == 11, f"eleven dark-gated webcam bring-up LEDs on the board (found {len(leds)})")
+    # Verify LED_EN drives 5 low-side N-FETs (3 rail switches Q6/Q7/Q8 + 2 high-side P-FET gate drivers Q10/Q12)
+    # with a 100k/150k cold-5V Thevenin divider (~3.0 V < 3.6 V FT limit, so 5V LED lights even if 3V3 is down)
     led_fets = [
         ref
         for ref in netlist.find(part=PART["q_nmos"])
         if netlist.net_of(ref, "1") == "LED_EN"
         and netlist.net_of(ref, "2") == GROUND_NET
     ]
+    pump_pfets = [
+        ref
+        for ref in netlist.find(part=PART["q_pmos"])
+        if netlist.net_of(ref, "1") == "PUMP_LED_G"
+        and netlist.net_of(ref, "2") == RAIL_NET
+        and netlist.net_of(ref, "3") == "PUMP_LED_SUP"
+    ]
     report.check(
-        len(led_fets) == 2
-        and len(two_pin_between(netlist, PART["r"], "LED_EN", CONTROLLER_3V3)) == 1,
-        "LED_EN drives two separate low-side N-FET switches (5V_RAIL and VDIE_DIE) with a default-on pull-up to 3.3 V",
+        len(led_fets) == 5
+        and len(pump_pfets) == 1
+        and len(two_pin_between(netlist, PART["r"], "LED_EN", RAIL_NET, value="100k")) == 1
+        and len(two_pin_between(netlist, PART["r"], "LED_EN", GROUND_NET, value="150k")) == 1,
+        "LED_EN gates all three rail LEDs (5V, 3V3, VDIE) and all three relay coil LEDs (VPP, VPROG, PUMP) "
+        "with 0 uA dark-mode shutoff and 100k/150k cold-5V bias",
     )
 
 

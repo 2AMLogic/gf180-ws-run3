@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-16T11:33:48")
+		(date "2026-12-16T13:05:45")
 		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
@@ -1454,7 +1454,7 @@
 			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			(fields
 				(field
-					(name "Function") "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)")
+					(name "Function") "Webcam bring-up LED 4/11: PWR / die power-good & select-zero OK (0603 green, 0 uA when LED OFF)")
 				(field
 					(name "LCSC") "C72043")
 				(field
@@ -1472,7 +1472,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)")
+				(value "Webcam bring-up LED 4/11: PWR / die power-good & select-zero OK (0603 green, 0 uA when LED OFF)")
 			)
 			(property
 				(name "LCSC")
@@ -1499,6 +1499,270 @@
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
 			(tstamps "beb23968-0bef-59a3-8627-b57e9e8b6253")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D24")
+			(value "GREEN")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 5/11: LID Faraday interlock J2 closed (0603 green, 0 uA when LED OFF)")
+				(field
+					(name "LCSC") "C72043")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 5/11: LID Faraday interlock J2 closed (0603 green, 0 uA when LED OFF)")
+			)
+			(property
+				(name "LCSC")
+				(value "C72043")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "c22c2487-d114-55b0-b9f7-f33942600039")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D25")
+			(value "YELLOW")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 6/11: CLK active on PA8 MCO/TIM1 (0603 yellow, 0 uA when LED OFF)")
+				(field
+					(name "LCSC") "C2287")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 6/11: CLK active on PA8 MCO/TIM1 (0603 yellow, 0 uA when LED OFF)")
+			)
+			(property
+				(name "LCSC")
+				(value "C2287")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "b3fb31e8-5211-5453-82b0-e35f11cc0a29")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D26")
+			(value "YELLOW")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 7/11: SPI XFER activity (50 ms stretch for 30 fps webcams; 0 uA immediately on LED OFF)")
+				(field
+					(name "LCSC") "C2287")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 7/11: SPI XFER activity (50 ms stretch for 30 fps webcams; 0 uA immediately on LED OFF)")
+			)
+			(property
+				(name "LCSC")
+				(value "C2287")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "a422b2ff-4809-52d0-9634-1adbe64515a2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D27")
+			(value "RED")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 11/11: FLT latched POST/I2C/DIE_PG/lid-trip fault (0603 red, 0 uA when LED OFF)")
+				(field
+					(name "LCSC") "C2286")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 11/11: FLT latched POST/I2C/DIE_PG/lid-trip fault (0603 red, 0 uA when LED OFF)")
+			)
+			(property
+				(name "LCSC")
+				(value "C2286")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "7e9186f8-a589-5c1d-8f19-54b6643b20e6")
 			(units
 				(unit
 					(name "A")
@@ -2365,7 +2629,7 @@
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field
-					(name "Function") "Current-limiting resistor for controller bring-up status LED (software-off during fA sweeps)")
+					(name "Function") "Current-limiting resistor for die-ready / PWR status LED (software-off during dark tests)")
 				(field
 					(name "LCSC") "C25879")
 				(field
@@ -2384,7 +2648,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Current-limiting resistor for controller bring-up status LED (software-off during fA sweeps)")
+				(value "Current-limiting resistor for die-ready / PWR status LED (software-off during dark tests)")
 			)
 			(property
 				(name "LCSC")
@@ -2411,6 +2675,270 @@
 				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
 			)
 			(tstamps "8843382e-302c-5cff-b4c8-ebab7d7967b1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R75")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for Faraday lid-closed status LED (software-off during dark tests)")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for Faraday lid-closed status LED (software-off during dark tests)")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "507a46a7-9a77-5963-8751-d02912122f73")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R76")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for die CLK active LED (software-off during dark tests)")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for die CLK active LED (software-off during dark tests)")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "d3ae24cf-1b80-5a5a-932f-bf14d7a64b7b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R77")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for 50 ms stretched SPI activity LED (software-off during dark tests)")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for 50 ms stretched SPI activity LED (software-off during dark tests)")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "aad11ad7-3e47-52d3-9ddb-f834e0ab5975")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R78")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for latched POST / interlock fault LED (software-off during dark tests)")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for latched POST / interlock fault LED (software-off during dark tests)")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "controller")
+			)
+			(property
+				(name "Sheetfile")
+				(value "controller.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/controller/")
+				(tstamps "/657204d4-aec3-5403-ae10-af2691c6c637/")
+			)
+			(tstamps "66767bf2-cb0e-512d-9a64-13823bc405a7")
 			(units
 				(unit
 					(name "A")
@@ -2822,6 +3350,402 @@
 						)
 						(pin
 							(num "4")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D38")
+			(value "SD18C")
+			(footprint "Diode_SMD:D_SOD-323")
+			(description "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			(fields
+				(field
+					(name "Function") "18 V bidirectional low-leakage ESD protection on bare HV rail VDDH_I at J11")
+				(field
+					(name "LCSC") "C53477726")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "18 V bidirectional low-leakage ESD protection on bare HV rail VDDH_I at J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C53477726")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "3c37cd2f-8d12-54f0-ae5c-65548be57d82")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D39")
+			(value "SD18C")
+			(footprint "Diode_SMD:D_SOD-323")
+			(description "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			(fields
+				(field
+					(name "Function") "18 V bidirectional low-leakage ESD protection on bare HV rail VDDH_II at J11")
+				(field
+					(name "LCSC") "C53477726")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "18 V bidirectional low-leakage ESD protection on bare HV rail VDDH_II at J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C53477726")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "139a892e-d413-508f-b6c8-ce0d0fb28c5f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D40")
+			(value "SD18C")
+			(footprint "Diode_SMD:D_SOD-323")
+			(description "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			(fields
+				(field
+					(name "Function") "18 V bidirectional low-leakage ESD protection on bare HV rail VDDH_III at J11")
+				(field
+					(name "LCSC") "C53477726")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "18 V bidirectional low-leakage ESD protection on bare HV rail VDDH_III at J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C53477726")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "9fe97396-4f06-5ddd-98ca-976597db343a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D41")
+			(value "SD18C")
+			(footprint "Diode_SMD:D_SOD-323")
+			(description "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			(fields
+				(field
+					(name "Function") "18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor BLG_I_MON at J11")
+				(field
+					(name "LCSC") "C53477726")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor BLG_I_MON at J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C53477726")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "e141e2c6-0d23-5232-beed-2491a87b8e7a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D42")
+			(value "SD18C")
+			(footprint "Diode_SMD:D_SOD-323")
+			(description "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			(fields
+				(field
+					(name "Function") "18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor BLG_II at J11")
+				(field
+					(name "LCSC") "C53477726")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor BLG_II at J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C53477726")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "f506d034-5e3a-59e2-8a19-b6712380c649")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D43")
+			(value "SD18C")
+			(footprint "Diode_SMD:D_SOD-323")
+			(description "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			(fields
+				(field
+					(name "Function") "18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor BLG_III at J11")
+				(field
+					(name "LCSC") "C53477726")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "18 V bidirectional low-leakage ESD protection on bare HV bit-line monitor BLG_III at J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C53477726")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "f6811d14-98c0-502b-9152-8095c376250f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
 						)
 					)
 				)
@@ -3422,6 +4346,600 @@
 			)
 		)
 		(comp
+			(ref "R89")
+			(value "100R")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Series current-limiting protection resistor between bare HV silicon pad VDDH_I and J11")
+				(field
+					(name "LCSC") "C22775")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Series current-limiting protection resistor between bare HV silicon pad VDDH_I and J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C22775")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "4b8f79b2-8af1-560d-8f74-7097667e290c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R90")
+			(value "100R")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Series current-limiting protection resistor between bare HV silicon pad VDDH_II and J11")
+				(field
+					(name "LCSC") "C22775")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Series current-limiting protection resistor between bare HV silicon pad VDDH_II and J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C22775")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "0332812a-d30c-5fbf-b556-4bc0e06cdbcb")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R91")
+			(value "100R")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Series current-limiting protection resistor between bare HV silicon pad VDDH_III and J11")
+				(field
+					(name "LCSC") "C22775")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Series current-limiting protection resistor between bare HV silicon pad VDDH_III and J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C22775")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "99e9bdaf-1286-588b-ad24-01e942cd517e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R92")
+			(value "1k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Series current-limiting protection resistor between bare HV bit-line pad BLG_I_MON and J11")
+				(field
+					(name "LCSC") "C21190")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Series current-limiting protection resistor between bare HV bit-line pad BLG_I_MON and J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C21190")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "621f696e-8487-5425-b606-7636a3a5b647")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R93")
+			(value "0R")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Desolderable 0R isolation link for BLG_I_MON ESD diode (open only for sub-nA direct bit-line leakage metrology)")
+				(field
+					(name "LCSC") "C21189")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Desolderable 0R isolation link for BLG_I_MON ESD diode (open only for sub-nA direct bit-line leakage metrology)")
+			)
+			(property
+				(name "LCSC")
+				(value "C21189")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "57de5d7c-a9eb-5238-9c04-d3d6c53c3129")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R94")
+			(value "1k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Series current-limiting protection resistor between bare HV bit-line pad BLG_II and J11")
+				(field
+					(name "LCSC") "C21190")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Series current-limiting protection resistor between bare HV bit-line pad BLG_II and J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C21190")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "2be5d578-6e09-541c-850f-2d0aa7960d85")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R95")
+			(value "0R")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Desolderable 0R isolation link for BLG_II ESD diode (open only for sub-nA direct bit-line leakage metrology)")
+				(field
+					(name "LCSC") "C21189")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Desolderable 0R isolation link for BLG_II ESD diode (open only for sub-nA direct bit-line leakage metrology)")
+			)
+			(property
+				(name "LCSC")
+				(value "C21189")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "7eb395ba-6679-5b7a-a9cc-eccef83e7a8c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R96")
+			(value "1k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Series current-limiting protection resistor between bare HV bit-line pad BLG_III and J11")
+				(field
+					(name "LCSC") "C21190")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Series current-limiting protection resistor between bare HV bit-line pad BLG_III and J11")
+			)
+			(property
+				(name "LCSC")
+				(value "C21190")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "df46039b-04af-52dc-94ca-7f69de44d519")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R97")
+			(value "0R")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Desolderable 0R isolation link for BLG_III ESD diode (open only for sub-nA direct bit-line leakage metrology)")
+				(field
+					(name "LCSC") "C21189")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Desolderable 0R isolation link for BLG_III ESD diode (open only for sub-nA direct bit-line leakage metrology)")
+			)
+			(property
+				(name "LCSC")
+				(value "C21189")
+			)
+			(property
+				(name "Sheetname")
+				(value "headers")
+			)
+			(property
+				(name "Sheetfile")
+				(value "headers.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/headers/")
+				(tstamps "/48b09775-4b03-52ea-8ee4-09188ca741ca/")
+			)
+			(tstamps "30a6ed06-cf58-5e9e-9223-8fd7026da871")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "D17")
 			(value "1N4148")
 			(footprint "Diode_SMD:D_SOD-323")
@@ -3752,13 +5270,13 @@
 			)
 		)
 		(comp
-			(ref "D26")
+			(ref "D31")
 			(value "RED")
 			(footprint "LED_SMD:LED_0603_1608Metric")
 			(description "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)")
 			(fields
 				(field
-					(name "Function") "Hardware HV-armed red warning LED (dark whenever VPP and VPROG relays are disarmed)")
+					(name "Function") "Webcam bring-up LED 9/11: VPP relay K1 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)")
 				(field
 					(name "LCSC") "C2286")
 				(field
@@ -3776,7 +5294,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Hardware HV-armed red warning LED (dark whenever VPP and VPROG relays are disarmed)")
+				(value "Webcam bring-up LED 9/11: VPP relay K1 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)")
 			)
 			(property
 				(name "LCSC")
@@ -3802,7 +5320,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "4e659022-7e2a-5b2c-9a45-64c6aad84402")
+			(tstamps "7372afcc-2301-519e-b83d-0fce21ef5d68")
 			(units
 				(unit
 					(name "A")
@@ -3818,12 +5336,12 @@
 			)
 		)
 		(comp
-			(ref "D27")
+			(ref "D32")
 			(value "1N4148")
 			(footprint "Diode_SMD:D_SOD-323")
 			(fields
 				(field
-					(name "Function") "HV-armed LED steering diode to K1 VPP_COIL")
+					(name "Function") "Reverse-blocking diode protecting VPP LED from K1 flyback and cross-coil bias")
 				(field
 					(name "LCSC") "C2128")
 				(field
@@ -3842,7 +5360,7 @@
 			)
 			(property
 				(name "Function")
-				(value "HV-armed LED steering diode to K1 VPP_COIL")
+				(value "Reverse-blocking diode protecting VPP LED from K1 flyback and cross-coil bias")
 			)
 			(property
 				(name "LCSC")
@@ -3868,7 +5386,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "0f648abb-0942-54f6-bee0-cb85843b857b")
+			(tstamps "1c1b4ee0-7cfd-5489-9bf4-95878824fdc9")
 			(units
 				(unit
 					(name "A")
@@ -3884,12 +5402,78 @@
 			)
 		)
 		(comp
-			(ref "D28")
+			(ref "D33")
+			(value "RED")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 10/11: VPROG relay K2 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)")
+				(field
+					(name "LCSC") "C2286")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 10/11: VPROG relay K2 coil energized & J19 closed (0603 red, dark when disarmed or LED OFF)")
+			)
+			(property
+				(name "LCSC")
+				(value "C2286")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "c49d777e-59b2-5154-b1e2-be90ae84721f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D34")
 			(value "1N4148")
 			(footprint "Diode_SMD:D_SOD-323")
 			(fields
 				(field
-					(name "Function") "HV-armed LED steering diode to K2 VPROG_COIL")
+					(name "Function") "Reverse-blocking diode protecting VPROG LED from K2 flyback and cross-coil bias")
 				(field
 					(name "LCSC") "C2128")
 				(field
@@ -3908,7 +5492,7 @@
 			)
 			(property
 				(name "Function")
-				(value "HV-armed LED steering diode to K2 VPROG_COIL")
+				(value "Reverse-blocking diode protecting VPROG LED from K2 flyback and cross-coil bias")
 			)
 			(property
 				(name "LCSC")
@@ -3934,7 +5518,205 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "bc3da142-24af-5ec6-87cc-f582fcf32ecd")
+			(tstamps "1ca60e2f-5ccc-531c-91c9-3abb66612912")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D35")
+			(value "YELLOW")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 8/11: PUMP relay K3 energized (PUMP MEASURE unshorted; 0603 yellow, dark on LED OFF)")
+				(field
+					(name "LCSC") "C2287")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 8/11: PUMP relay K3 energized (PUMP MEASURE unshorted; 0603 yellow, dark on LED OFF)")
+			)
+			(property
+				(name "LCSC")
+				(value "C2287")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "788cca1a-82eb-5892-8cce-3492d3083186")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D36")
+			(value "1N4148")
+			(footprint "Diode_SMD:D_SOD-323")
+			(fields
+				(field
+					(name "Function") "Reverse-blocking diode protecting PUMP LED from K3 flyback")
+				(field
+					(name "LCSC") "C2128")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "D_Schottky")
+				(description "Schottky diode")
+			)
+			(property
+				(name "Function")
+				(value "Reverse-blocking diode protecting PUMP LED from K3 flyback")
+			)
+			(property
+				(name "LCSC")
+				(value "C2128")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode Schottky")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "db9c38e1-fb75-54b9-b4cd-b07058705088")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D37")
+			(value "SMAJ6.0A")
+			(footprint "Diode_SMD:D_SMA")
+			(description "400W 6.0V unidirectional TVS diode, SMA (Diodes Inc SMAJ6.0A-13-F, LCSC C110522)")
+			(fields
+				(field
+					(name "Function") "6.0 V unidirectional TVS on bare HV pad VPROG (off at 5.5 V eFuse blow, clamps ESD below 10.3 V)")
+				(field
+					(name "LCSC") "C110522")
+				(field
+					(name "Footprint") "Diode_SMD:D_SMA")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "400W 6.0V unidirectional TVS diode, SMA (Diodes Inc SMAJ6.0A-13-F, LCSC C110522)")
+			)
+			(libsource
+				(lib "board")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "Function")
+				(value "6.0 V unidirectional TVS on bare HV pad VPROG (off at 5.5 V eFuse blow, clamps ESD below 10.3 V)")
+			)
+			(property
+				(name "LCSC")
+				(value "C110522")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "586e74b5-5fd9-5192-a4d2-64180bbeeffd")
 			(units
 				(unit
 					(name "A")
@@ -4814,6 +6596,266 @@
 			)
 		)
 		(comp
+			(ref "Q9")
+			(value "AO3401A")
+			(footprint "Package_TO_SOT_SMD:SOT-23")
+			(fields
+				(field
+					(name "Function") "High-side dark-mode P-FET cutting off VPP and VPROG relay LEDs when LED_EN=0")
+				(field
+					(name "LCSC") "C15127")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "Q_PMOS_GSD")
+				(description "P-MOSFET transistor, gate/source/drain")
+			)
+			(property
+				(name "Function")
+				(value "High-side dark-mode P-FET cutting off VPP and VPROG relay LEDs when LED_EN=0")
+			)
+			(property
+				(name "LCSC")
+				(value "C15127")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "transistor PMOS P-MOS P-MOSFET")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "507ee824-386d-58cd-a493-3cce08446f21")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "Q10")
+			(value "2N7002")
+			(footprint "Package_TO_SOT_SMD:SOT-23")
+			(fields
+				(field
+					(name "Function") "Gate driver enabling Q9 HV relay LEDs when LED_EN=1 (zero galvanic path from 5V_RAIL to HV_COIL_5V)")
+				(field
+					(name "LCSC") "C8545")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "Q_NMOS_GSD")
+				(description "N-MOSFET transistor, gate/source/drain")
+			)
+			(property
+				(name "Function")
+				(value "Gate driver enabling Q9 HV relay LEDs when LED_EN=1 (zero galvanic path from 5V_RAIL to HV_COIL_5V)")
+			)
+			(property
+				(name "LCSC")
+				(value "C8545")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "transistor NMOS N-MOS N-MOSFET")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "3770ca41-4948-54ef-a4f9-fffc669358bf")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "Q11")
+			(value "AO3401A")
+			(footprint "Package_TO_SOT_SMD:SOT-23")
+			(fields
+				(field
+					(name "Function") "High-side dark-mode P-FET cutting off PUMP_OUT relay LED when LED_EN=0")
+				(field
+					(name "LCSC") "C15127")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "Q_PMOS_GSD")
+				(description "P-MOSFET transistor, gate/source/drain")
+			)
+			(property
+				(name "Function")
+				(value "High-side dark-mode P-FET cutting off PUMP_OUT relay LED when LED_EN=0")
+			)
+			(property
+				(name "LCSC")
+				(value "C15127")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "transistor PMOS P-MOS P-MOSFET")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "8af76392-0b7b-58d1-8387-59464705aefd")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "Q12")
+			(value "2N7002")
+			(footprint "Package_TO_SOT_SMD:SOT-23")
+			(fields
+				(field
+					(name "Function") "Gate driver enabling Q11 PUMP_OUT relay LED when LED_EN=1")
+				(field
+					(name "LCSC") "C8545")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "Q_NMOS_GSD")
+				(description "N-MOSFET transistor, gate/source/drain")
+			)
+			(property
+				(name "Function")
+				(value "Gate driver enabling Q11 PUMP_OUT relay LED when LED_EN=1")
+			)
+			(property
+				(name "LCSC")
+				(value "C8545")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "transistor NMOS N-MOS N-MOSFET")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "5f1b1fb6-7abe-549d-a473-0578ec829aca")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "R45")
 			(value "10k")
 			(footprint "Resistor_SMD:R_0805_2012Metric")
@@ -5600,12 +7642,78 @@
 			)
 		)
 		(comp
-			(ref "R78")
+			(ref "R84")
+			(value "100k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Pull-up holding Q9 HV LED high-side switch OFF (0 uA) whenever LED_EN=0")
+				(field
+					(name "LCSC") "C25803")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Pull-up holding Q9 HV LED high-side switch OFF (0 uA) whenever LED_EN=0")
+			)
+			(property
+				(name "LCSC")
+				(value "C25803")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "123a1965-85d0-59b3-bb6f-4c3c0ad4a0c6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R85")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field
-					(name "Function") "Current-limiting resistor for hardware HV-armed warning LED")
+					(name "Function") "Current-limiting resistor for K1 VPP HV-armed red warning LED")
 				(field
 					(name "LCSC") "C25879")
 				(field
@@ -5624,7 +7732,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Current-limiting resistor for hardware HV-armed warning LED")
+				(value "Current-limiting resistor for K1 VPP HV-armed red warning LED")
 			)
 			(property
 				(name "LCSC")
@@ -5650,7 +7758,205 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "5d63c5ef-94c2-5c0b-abac-4b94e803a206")
+			(tstamps "ef0d90db-c8b1-521a-9c66-8ee4bd9590aa")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R86")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for K2 VPROG HV-armed red warning LED")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for K2 VPROG HV-armed red warning LED")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "38fad2fe-4405-5dca-be88-b0ea6843dbc0")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R87")
+			(value "100k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Pull-up holding Q11 PUMP LED high-side switch OFF (0 uA) whenever LED_EN=0")
+				(field
+					(name "LCSC") "C25803")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Pull-up holding Q11 PUMP LED high-side switch OFF (0 uA) whenever LED_EN=0")
+			)
+			(property
+				(name "LCSC")
+				(value "C25803")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "9ff3c515-d90c-5504-af72-abe4434dcb3d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R88")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for K3 PUMP_OUT measure-mode yellow LED")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for K3 PUMP_OUT measure-mode yellow LED")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "program")
+			)
+			(property
+				(name "Sheetfile")
+				(value "program.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/program/")
+				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
+			)
+			(tstamps "ac80e733-d305-5e99-90a8-9b0d208d29ef")
 			(units
 				(unit
 					(name "A")
@@ -5716,7 +8022,7 @@
 				(names "/program/")
 				(tstamps "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/")
 			)
-			(tstamps "bb0a4c5a-3576-57e1-b7d2-4602aa0d7c9f" "b6adbb6d-058b-51da-be19-76c2ee400cae"
+			(tstamps "b6adbb6d-058b-51da-be19-76c2ee400cae" "bb0a4c5a-3576-57e1-b7d2-4602aa0d7c9f"
 				"5615e693-6aa7-509e-bedc-3d6e048c292d"
 			)
 			(units
@@ -11388,13 +13694,13 @@
 			)
 		)
 		(comp
-			(ref "D24")
+			(ref "D28")
 			(value "GREEN")
 			(footprint "LED_SMD:LED_0603_1608Metric")
 			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			(fields
 				(field
-					(name "Function") "5V_RAIL power bring-up LED (dark when LED_EN=0)")
+					(name "Function") "Webcam bring-up LED 1/11: 5V_RAIL power present (lights even if 3V3 is down; dark when LED_EN=0)")
 				(field
 					(name "LCSC") "C72043")
 				(field
@@ -11412,7 +13718,7 @@
 			)
 			(property
 				(name "Function")
-				(value "5V_RAIL power bring-up LED (dark when LED_EN=0)")
+				(value "Webcam bring-up LED 1/11: 5V_RAIL power present (lights even if 3V3 is down; dark when LED_EN=0)")
 			)
 			(property
 				(name "LCSC")
@@ -11438,7 +13744,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "93f2dc91-12f3-5930-b33c-5c0627e9106d")
+			(tstamps "8bd606a8-d75d-5d0c-b1bc-5c13bdacb4b3")
 			(units
 				(unit
 					(name "A")
@@ -11454,13 +13760,13 @@
 			)
 		)
 		(comp
-			(ref "D25")
+			(ref "D29")
 			(value "GREEN")
 			(footprint "LED_SMD:LED_0603_1608Metric")
 			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			(fields
 				(field
-					(name "Function") "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)")
+					(name "Function") "Webcam bring-up LED 2/11: 3V3 controller LDO U7 healthy (dark when LED_EN=0)")
 				(field
 					(name "LCSC") "C72043")
 				(field
@@ -11478,7 +13784,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)")
+				(value "Webcam bring-up LED 2/11: 3V3 controller LDO U7 healthy (dark when LED_EN=0)")
 			)
 			(property
 				(name "LCSC")
@@ -11504,7 +13810,73 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "77915a02-b449-560c-99a6-a3d8cd114b0f")
+			(tstamps "07af5a5b-26b5-5dca-a784-0477e8a689f3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D30")
+			(value "GREEN")
+			(footprint "LED_SMD:LED_0603_1608Metric")
+			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
+			(fields
+				(field
+					(name "Function") "Webcam bring-up LED 3/11: VDIE switched die supply upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)")
+				(field
+					(name "LCSC") "C72043")
+				(field
+					(name "Footprint") "LED_SMD:LED_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
+			)
+			(libsource
+				(lib "board")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "Function")
+				(value "Webcam bring-up LED 3/11: VDIE switched die supply upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)")
+			)
+			(property
+				(name "LCSC")
+				(value "C72043")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "b74ec12f-f400-5786-a32e-8935f5618ea1")
 			(units
 				(unit
 					(name "A")
@@ -12188,7 +14560,7 @@
 			(footprint "Package_TO_SOT_SMD:SOT-23")
 			(fields
 				(field
-					(name "Function") "VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL)")
+					(name "Function") "VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL and 3V3)")
 				(field
 					(name "LCSC") "C8545")
 				(field
@@ -12207,7 +14579,7 @@
 			)
 			(property
 				(name "Function")
-				(value "VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL)")
+				(value "VDIE_DIE bring-up LED dark-mode low-side switch (isolated from 5V_RAIL and 3V3)")
 			)
 			(property
 				(name "LCSC")
@@ -12230,6 +14602,71 @@
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
 			(tstamps "f56e7e76-1327-5dc8-b5f5-5e5cac3609f6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "Q8")
+			(value "2N7002")
+			(footprint "Package_TO_SOT_SMD:SOT-23")
+			(fields
+				(field
+					(name "Function") "3V3 controller LDO bring-up LED dark-mode low-side switch")
+				(field
+					(name "LCSC") "C8545")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "Q_NMOS_GSD")
+				(description "N-MOSFET transistor, gate/source/drain")
+			)
+			(property
+				(name "Function")
+				(value "3V3 controller LDO bring-up LED dark-mode low-side switch")
+			)
+			(property
+				(name "LCSC")
+				(value "C8545")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "transistor NMOS N-MOS N-MOSFET")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "02b19c67-ec6e-515f-892d-495fba4d6bef")
 			(units
 				(unit
 					(name "A")
@@ -13040,12 +15477,12 @@
 			)
 		)
 		(comp
-			(ref "R75")
+			(ref "R79")
 			(value "100k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field
-					(name "Function") "Bring-up LED enable pull-up: rail LEDs on at power-up before firmware boots; drive LED_EN LOW for dark mode")
+					(name "Function") "Bring-up LED enable upper bias from 5V_RAIL: lights 5V LED at power-up even if 3V3 LDO is down")
 				(field
 					(name "LCSC") "C25803")
 				(field
@@ -13064,7 +15501,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Bring-up LED enable pull-up: rail LEDs on at power-up before firmware boots; drive LED_EN LOW for dark mode")
+				(value "Bring-up LED enable upper bias from 5V_RAIL: lights 5V LED at power-up even if 3V3 LDO is down")
 			)
 			(property
 				(name "LCSC")
@@ -13090,7 +15527,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "1face307-072f-5e2f-aacd-c3c0b92aa1ba")
+			(tstamps "cfbbb7b8-1628-5f04-bf5c-1d95d353fbcf")
 			(units
 				(unit
 					(name "A")
@@ -13106,7 +15543,73 @@
 			)
 		)
 		(comp
-			(ref "R76")
+			(ref "R80")
+			(value "150k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Bring-up LED enable lower divider resistor: caps cold-MCU LED_EN Thevenin bias to 0.60 x 5V_RAIL (~3.0 V < 3.6 V FT limit)")
+				(field
+					(name "LCSC") "C22807")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Bring-up LED enable lower divider resistor: caps cold-MCU LED_EN Thevenin bias to 0.60 x 5V_RAIL (~3.0 V < 3.6 V FT limit)")
+			)
+			(property
+				(name "LCSC")
+				(value "C22807")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "6623b6b5-2708-5d3d-b59f-7a9646dd50b7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R81")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -13156,7 +15659,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "9fe4ff82-6d44-5907-91a1-3872bf751429")
+			(tstamps "43a8f2c4-ed5b-5a38-9542-baa0f8c21612")
 			(units
 				(unit
 					(name "A")
@@ -13172,7 +15675,73 @@
 			)
 		)
 		(comp
-			(ref "R77")
+			(ref "R82")
+			(value "2.2k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Current-limiting resistor for 3V3 controller LDO bring-up LED")
+				(field
+					(name "LCSC") "C25879")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Function")
+				(value "Current-limiting resistor for 3V3 controller LDO bring-up LED")
+			)
+			(property
+				(name "LCSC")
+				(value "C25879")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "dcc58014-8b61-5c6d-8d15-7dfc268779be")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R83")
 			(value "2.2k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
@@ -13222,7 +15791,7 @@
 				(names "/power/")
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
-			(tstamps "2876e5ef-3e1a-521a-bf1f-d1ee90505e27")
+			(tstamps "f4b16617-8910-577a-b662-3223bdc9f678")
 			(units
 				(unit
 					(name "A")
@@ -16473,8 +19042,8 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R75")
-				(pin "2")
+				(ref "R82")
+				(pin "1")
 				(pintype "passive")
 			)
 			(node
@@ -16715,7 +19284,23 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R76")
+				(ref "Q11")
+				(pin "2")
+				(pinfunction "S_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R79")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R81")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R87")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -16829,9 +19414,8 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "J11")
-				(pin "21")
-				(pinfunction "Pin_21_21")
+				(ref "R94")
+				(pin "1")
 				(pintype "passive")
 			)
 		)
@@ -16846,14 +19430,87 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "J11")
-				(pin "25")
-				(pinfunction "Pin_25_25")
+				(ref "R96")
+				(pin "1")
 				(pintype "passive")
 			)
 		)
 		(net
 			(code "9")
+			(name "BLG_III_ESD")
+			(class "Default")
+			(node
+				(ref "D43")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R97")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "10")
+			(name "BLG_III_H")
+			(class "Default")
+			(node
+				(ref "J11")
+				(pin "25")
+				(pinfunction "Pin_25_25")
+				(pintype "passive")
+			)
+			(node
+				(ref "R96")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R97")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "11")
+			(name "BLG_II_ESD")
+			(class "Default")
+			(node
+				(ref "D42")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R95")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "12")
+			(name "BLG_II_H")
+			(class "Default")
+			(node
+				(ref "J11")
+				(pin "21")
+				(pinfunction "Pin_21_21")
+				(pintype "passive")
+			)
+			(node
+				(ref "R94")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R95")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "13")
 			(name "BLG_I_MON")
 			(class "Default")
 			(node
@@ -16863,14 +19520,50 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "R92")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "14")
+			(name "BLG_I_MON_ESD")
+			(class "Default")
+			(node
+				(ref "D41")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R93")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "15")
+			(name "BLG_I_MON_H")
+			(class "Default")
+			(node
 				(ref "J11")
 				(pin "19")
 				(pinfunction "Pin_19_19")
 				(pintype "passive")
 			)
+			(node
+				(ref "R92")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R93")
+				(pin "1")
+				(pintype "passive")
+			)
 		)
 		(net
-			(code "10")
+			(code "16")
 			(name "BOOT")
 			(class "Default")
 			(node
@@ -16886,7 +19579,7 @@
 			)
 		)
 		(net
-			(code "11")
+			(code "17")
 			(name "BUSY_AF")
 			(class "Default")
 			(node
@@ -16913,7 +19606,7 @@
 			)
 		)
 		(net
-			(code "12")
+			(code "18")
 			(name "BUSY_AF_H")
 			(class "Default")
 			(node
@@ -16935,7 +19628,7 @@
 			)
 		)
 		(net
-			(code "13")
+			(code "19")
 			(name "CLK")
 			(class "Default")
 			(node
@@ -16962,7 +19655,7 @@
 			)
 		)
 		(net
-			(code "14")
+			(code "20")
 			(name "CLK_H")
 			(class "Default")
 			(node
@@ -16990,7 +19683,39 @@
 			)
 		)
 		(net
-			(code "15")
+			(code "21")
+			(name "CLK_LED")
+			(class "Default")
+			(node
+				(ref "R76")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "53")
+				(pinfunction "PC11_53")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "22")
+			(name "CLK_LED_A")
+			(class "Default")
+			(node
+				(ref "D25")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R76")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "23")
 			(name "CS_N_AF")
 			(class "Default")
 			(node
@@ -17022,7 +19747,7 @@
 			)
 		)
 		(net
-			(code "16")
+			(code "24")
 			(name "CS_N_AF_H")
 			(class "Default")
 			(node
@@ -17044,7 +19769,7 @@
 			)
 		)
 		(net
-			(code "17")
+			(code "25")
 			(name "CS_N_AUX")
 			(class "Default")
 			(node
@@ -17076,7 +19801,7 @@
 			)
 		)
 		(net
-			(code "18")
+			(code "26")
 			(name "CS_N_AUX_H")
 			(class "Default")
 			(node
@@ -17098,7 +19823,7 @@
 			)
 		)
 		(net
-			(code "19")
+			(code "27")
 			(name "CS_N_EF")
 			(class "Default")
 			(node
@@ -17130,7 +19855,7 @@
 			)
 		)
 		(net
-			(code "20")
+			(code "28")
 			(name "CS_N_EF_H")
 			(class "Default")
 			(node
@@ -17152,7 +19877,7 @@
 			)
 		)
 		(net
-			(code "21")
+			(code "29")
 			(name "CS_N_RF")
 			(class "Default")
 			(node
@@ -17184,7 +19909,7 @@
 			)
 		)
 		(net
-			(code "22")
+			(code "30")
 			(name "CS_N_RF_H")
 			(class "Default")
 			(node
@@ -17206,7 +19931,7 @@
 			)
 		)
 		(net
-			(code "23")
+			(code "31")
 			(name "CS_N_SEL")
 			(class "Default")
 			(node
@@ -17238,7 +19963,7 @@
 			)
 		)
 		(net
-			(code "24")
+			(code "32")
 			(name "CS_N_SEL_H")
 			(class "Default")
 			(node
@@ -17260,7 +19985,7 @@
 			)
 		)
 		(net
-			(code "25")
+			(code "33")
 			(name "CTRL_BUSY_AF")
 			(class "Default")
 			(node
@@ -17282,7 +20007,7 @@
 			)
 		)
 		(net
-			(code "26")
+			(code "34")
 			(name "CTRL_CLK")
 			(class "Default")
 			(node
@@ -17304,7 +20029,7 @@
 			)
 		)
 		(net
-			(code "27")
+			(code "35")
 			(name "CTRL_CS_N_AF")
 			(class "Default")
 			(node
@@ -17325,7 +20050,7 @@
 			)
 		)
 		(net
-			(code "28")
+			(code "36")
 			(name "CTRL_CS_N_AUX")
 			(class "Default")
 			(node
@@ -17346,7 +20071,7 @@
 			)
 		)
 		(net
-			(code "29")
+			(code "37")
 			(name "CTRL_CS_N_EF")
 			(class "Default")
 			(node
@@ -17367,7 +20092,7 @@
 			)
 		)
 		(net
-			(code "30")
+			(code "38")
 			(name "CTRL_CS_N_RF")
 			(class "Default")
 			(node
@@ -17388,7 +20113,7 @@
 			)
 		)
 		(net
-			(code "31")
+			(code "39")
 			(name "CTRL_CS_N_SEL")
 			(class "Default")
 			(node
@@ -17409,7 +20134,7 @@
 			)
 		)
 		(net
-			(code "32")
+			(code "40")
 			(name "CTRL_READY")
 			(class "Default")
 			(node
@@ -17431,7 +20156,7 @@
 			)
 		)
 		(net
-			(code "33")
+			(code "41")
 			(name "CTRL_RO_OUT")
 			(class "Default")
 			(node
@@ -17453,7 +20178,7 @@
 			)
 		)
 		(net
-			(code "34")
+			(code "42")
 			(name "CTRL_RST_N")
 			(class "Default")
 			(node
@@ -17474,7 +20199,7 @@
 			)
 		)
 		(net
-			(code "35")
+			(code "43")
 			(name "CTRL_SPI_MISO")
 			(class "Default")
 			(node
@@ -17496,7 +20221,7 @@
 			)
 		)
 		(net
-			(code "36")
+			(code "44")
 			(name "CTRL_SPI_MOSI")
 			(class "Default")
 			(node
@@ -17517,7 +20242,7 @@
 			)
 		)
 		(net
-			(code "37")
+			(code "45")
 			(name "CTRL_SPI_SCLK")
 			(class "Default")
 			(node
@@ -17538,7 +20263,7 @@
 			)
 		)
 		(net
-			(code "38")
+			(code "46")
 			(name "DIE_EN")
 			(class "Default")
 			(node
@@ -17571,7 +20296,7 @@
 			)
 		)
 		(net
-			(code "39")
+			(code "47")
 			(name "DIE_PG")
 			(class "Default")
 			(node
@@ -17593,7 +20318,7 @@
 			)
 		)
 		(net
-			(code "40")
+			(code "48")
 			(name "DVDD")
 			(class "Default")
 			(node
@@ -17763,7 +20488,7 @@
 			)
 		)
 		(net
-			(code "41")
+			(code "49")
 			(name "F1")
 			(class "Default")
 			(node
@@ -17780,7 +20505,7 @@
 			)
 		)
 		(net
-			(code "42")
+			(code "50")
 			(name "F2")
 			(class "Default")
 			(node
@@ -17797,7 +20522,7 @@
 			)
 		)
 		(net
-			(code "43")
+			(code "51")
 			(name "F3")
 			(class "Default")
 			(node
@@ -17814,7 +20539,7 @@
 			)
 		)
 		(net
-			(code "44")
+			(code "52")
 			(name "F4")
 			(class "Default")
 			(node
@@ -17831,7 +20556,39 @@
 			)
 		)
 		(net
-			(code "45")
+			(code "53")
+			(name "FAULT_LED")
+			(class "Default")
+			(node
+				(ref "R78")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "55")
+				(pinfunction "PD2_55")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "54")
+			(name "FAULT_LED_A")
+			(class "Default")
+			(node
+				(ref "D27")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R78")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "55")
 			(name "GND")
 			(class "Default")
 			(node
@@ -18001,13 +20758,79 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "D24")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D25")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D26")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D27")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "D3")
 				(pin "2")
 				(pinfunction "A2_2")
 				(pintype "passive")
 			)
 			(node
+				(ref "D37")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D38")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D39")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
 				(ref "D4")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D40")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D41")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D42")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D43")
 				(pin "2")
 				(pinfunction "A2_2")
 				(pintype "passive")
@@ -18475,6 +21298,18 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "Q10")
+				(pin "2")
+				(pinfunction "S_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "Q12")
+				(pin "2")
+				(pinfunction "S_2")
+				(pintype "passive")
+			)
+			(node
 				(ref "Q2")
 				(pin "2")
 				(pinfunction "S_2")
@@ -18506,6 +21341,12 @@
 			)
 			(node
 				(ref "Q7")
+				(pin "2")
+				(pinfunction "S_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "Q8")
 				(pin "2")
 				(pinfunction "S_2")
 				(pintype "passive")
@@ -18587,6 +21428,11 @@
 			)
 			(node
 				(ref "R71")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R80")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -18820,7 +21666,7 @@
 			)
 		)
 		(net
-			(code "46")
+			(code "56")
 			(name "GUARD")
 			(class "Default")
 			(node
@@ -18837,7 +21683,7 @@
 			)
 		)
 		(net
-			(code "47")
+			(code "57")
 			(name "HV_COIL_5V")
 			(class "Default")
 			(node
@@ -18871,52 +21717,62 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R78")
+				(ref "Q9")
+				(pin "2")
+				(pinfunction "S_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R84")
 				(pin "1")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "48")
-			(name "HV_LED_A")
+			(code "58")
+			(name "HV_LED_G")
 			(class "Default")
 			(node
-				(ref "D26")
-				(pin "2")
-				(pinfunction "A_2")
+				(ref "Q10")
+				(pin "3")
+				(pinfunction "D_3")
 				(pintype "passive")
 			)
 			(node
-				(ref "R78")
-				(pin "2")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "49")
-			(name "HV_LED_K")
-			(class "Default")
-			(node
-				(ref "D26")
+				(ref "Q9")
 				(pin "1")
-				(pinfunction "K_1")
-				(pintype "passive")
+				(pinfunction "G_1")
+				(pintype "input")
 			)
 			(node
-				(ref "D27")
+				(ref "R84")
 				(pin "2")
-				(pinfunction "A_2")
-				(pintype "passive")
-			)
-			(node
-				(ref "D28")
-				(pin "2")
-				(pinfunction "A_2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "50")
+			(code "59")
+			(name "HV_LED_SUP")
+			(class "Default")
+			(node
+				(ref "Q9")
+				(pin "3")
+				(pinfunction "D_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R85")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R86")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "60")
 			(name "IREF")
 			(class "Default")
 			(node
@@ -18939,27 +21795,60 @@
 			)
 		)
 		(net
-			(code "51")
-			(name "LED_5V_A")
+			(code "61")
+			(name "LED_3V3_A")
 			(class "Default")
 			(node
-				(ref "D24")
+				(ref "D29")
 				(pin "2")
 				(pinfunction "A_2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R76")
+				(ref "R82")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "52")
+			(code "62")
+			(name "LED_3V3_K")
+			(class "Default")
+			(node
+				(ref "D29")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "Q8")
+				(pin "3")
+				(pinfunction "D_3")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "63")
+			(name "LED_5V_A")
+			(class "Default")
+			(node
+				(ref "D28")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R81")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "64")
 			(name "LED_5V_K")
 			(class "Default")
 			(node
-				(ref "D24")
+				(ref "D28")
 				(pin "1")
 				(pinfunction "K_1")
 				(pintype "passive")
@@ -18972,9 +21861,21 @@
 			)
 		)
 		(net
-			(code "53")
+			(code "65")
 			(name "LED_EN")
 			(class "Default")
+			(node
+				(ref "Q10")
+				(pin "1")
+				(pinfunction "G_1")
+				(pintype "input")
+			)
+			(node
+				(ref "Q12")
+				(pin "1")
+				(pinfunction "G_1")
+				(pintype "input")
+			)
 			(node
 				(ref "Q6")
 				(pin "1")
@@ -18988,7 +21889,18 @@
 				(pintype "input")
 			)
 			(node
-				(ref "R75")
+				(ref "Q8")
+				(pin "1")
+				(pinfunction "G_1")
+				(pintype "input")
+			)
+			(node
+				(ref "R79")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R80")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -19000,27 +21912,27 @@
 			)
 		)
 		(net
-			(code "54")
+			(code "66")
 			(name "LED_VDIE_A")
 			(class "Default")
 			(node
-				(ref "D25")
+				(ref "D30")
 				(pin "2")
 				(pinfunction "A_2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R77")
+				(ref "R83")
 				(pin "2")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "55")
+			(code "67")
 			(name "LED_VDIE_K")
 			(class "Default")
 			(node
-				(ref "D25")
+				(ref "D30")
 				(pin "1")
 				(pinfunction "K_1")
 				(pintype "passive")
@@ -19033,7 +21945,7 @@
 			)
 		)
 		(net
-			(code "56")
+			(code "68")
 			(name "LEG_VDD")
 			(class "Default")
 			(node
@@ -19050,7 +21962,7 @@
 			)
 		)
 		(net
-			(code "57")
+			(code "69")
 			(name "LID_CLOSED_N")
 			(class "Default")
 			(node
@@ -19071,7 +21983,39 @@
 			)
 		)
 		(net
-			(code "58")
+			(code "70")
+			(name "LID_LED")
+			(class "Default")
+			(node
+				(ref "R75")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "52")
+				(pinfunction "PC10_52")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "71")
+			(name "LID_LED_A")
+			(class "Default")
+			(node
+				(ref "D24")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R75")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "72")
 			(name "LID_SW_H")
 			(class "Default")
 			(node
@@ -19093,7 +22037,7 @@
 			)
 		)
 		(net
-			(code "59")
+			(code "73")
 			(name "MCU_BOOT0")
 			(class "Default")
 			(node
@@ -19115,7 +22059,7 @@
 			)
 		)
 		(net
-			(code "60")
+			(code "74")
 			(name "MCU_NRST")
 			(class "Default")
 			(node
@@ -19142,7 +22086,7 @@
 			)
 		)
 		(net
-			(code "61")
+			(code "75")
 			(name "MCU_SWCLK")
 			(class "Default")
 			(node
@@ -19159,7 +22103,7 @@
 			)
 		)
 		(net
-			(code "62")
+			(code "76")
 			(name "MCU_SWDIO")
 			(class "Default")
 			(node
@@ -19176,7 +22120,7 @@
 			)
 		)
 		(net
-			(code "63")
+			(code "77")
 			(name "PLG_I")
 			(class "Default")
 			(node
@@ -19193,7 +22137,7 @@
 			)
 		)
 		(net
-			(code "64")
+			(code "78")
 			(name "PLG_II")
 			(class "Default")
 			(node
@@ -19210,7 +22154,7 @@
 			)
 		)
 		(net
-			(code "65")
+			(code "79")
 			(name "PLG_III")
 			(class "Default")
 			(node
@@ -19227,13 +22171,19 @@
 			)
 		)
 		(net
-			(code "66")
+			(code "80")
 			(name "PUMP_COIL")
 			(class "Default")
 			(node
 				(ref "D19")
 				(pin "2")
 				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D36")
+				(pin "1")
+				(pinfunction "K_1")
 				(pintype "passive")
 			)
 			(node
@@ -19250,7 +22200,7 @@
 			)
 		)
 		(net
-			(code "67")
+			(code "81")
 			(name "PUMP_DIV")
 			(class "Default")
 			(node
@@ -19271,7 +22221,7 @@
 			)
 		)
 		(net
-			(code "68")
+			(code "82")
 			(name "PUMP_DIV_IN")
 			(class "Default")
 			(node
@@ -19287,7 +22237,78 @@
 			)
 		)
 		(net
-			(code "69")
+			(code "83")
+			(name "PUMP_LED_A")
+			(class "Default")
+			(node
+				(ref "D35")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R88")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "84")
+			(name "PUMP_LED_G")
+			(class "Default")
+			(node
+				(ref "Q11")
+				(pin "1")
+				(pinfunction "G_1")
+				(pintype "input")
+			)
+			(node
+				(ref "Q12")
+				(pin "3")
+				(pinfunction "D_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R87")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "85")
+			(name "PUMP_LED_K")
+			(class "Default")
+			(node
+				(ref "D35")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D36")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "86")
+			(name "PUMP_LED_SUP")
+			(class "Default")
+			(node
+				(ref "Q11")
+				(pin "3")
+				(pinfunction "D_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R88")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "87")
 			(name "PUMP_MON")
 			(class "Default")
 			(node
@@ -19309,7 +22330,7 @@
 			)
 		)
 		(net
-			(code "70")
+			(code "88")
 			(name "PUMP_OUT")
 			(class "Default")
 			(node
@@ -19325,7 +22346,7 @@
 			)
 		)
 		(net
-			(code "71")
+			(code "89")
 			(name "PUMP_PGOOD")
 			(class "Default")
 			(node
@@ -19342,7 +22363,7 @@
 			)
 		)
 		(net
-			(code "72")
+			(code "90")
 			(name "PUMP_PROT")
 			(class "Default")
 			(node
@@ -19376,7 +22397,7 @@
 			)
 		)
 		(net
-			(code "73")
+			(code "91")
 			(name "PUMP_SW")
 			(class "Default")
 			(node
@@ -19398,7 +22419,7 @@
 			)
 		)
 		(net
-			(code "74")
+			(code "92")
 			(name "READY")
 			(class "Default")
 			(node
@@ -19425,7 +22446,7 @@
 			)
 		)
 		(net
-			(code "75")
+			(code "93")
 			(name "READY_H")
 			(class "Default")
 			(node
@@ -19447,7 +22468,7 @@
 			)
 		)
 		(net
-			(code "76")
+			(code "94")
 			(name "RO_OUT")
 			(class "Default")
 			(node
@@ -19474,7 +22495,7 @@
 			)
 		)
 		(net
-			(code "77")
+			(code "95")
 			(name "RO_OUT_H")
 			(class "Default")
 			(node
@@ -19502,7 +22523,7 @@
 			)
 		)
 		(net
-			(code "78")
+			(code "96")
 			(name "RST_N")
 			(class "Default")
 			(node
@@ -19534,7 +22555,7 @@
 			)
 		)
 		(net
-			(code "79")
+			(code "97")
 			(name "RST_N_H")
 			(class "Default")
 			(node
@@ -19556,7 +22577,7 @@
 			)
 		)
 		(net
-			(code "80")
+			(code "98")
 			(name "S1")
 			(class "Default")
 			(node
@@ -19573,7 +22594,7 @@
 			)
 		)
 		(net
-			(code "81")
+			(code "99")
 			(name "S2")
 			(class "Default")
 			(node
@@ -19590,7 +22611,7 @@
 			)
 		)
 		(net
-			(code "82")
+			(code "100")
 			(name "S3")
 			(class "Default")
 			(node
@@ -19607,7 +22628,7 @@
 			)
 		)
 		(net
-			(code "83")
+			(code "101")
 			(name "S4")
 			(class "Default")
 			(node
@@ -19624,7 +22645,7 @@
 			)
 		)
 		(net
-			(code "84")
+			(code "102")
 			(name "SCL0")
 			(class "Default")
 			(node
@@ -19652,7 +22673,7 @@
 			)
 		)
 		(net
-			(code "85")
+			(code "103")
 			(name "SDA0")
 			(class "Default")
 			(node
@@ -19680,7 +22701,7 @@
 			)
 		)
 		(net
-			(code "86")
+			(code "104")
 			(name "SHIELD_F1")
 			(class "Default")
 			(node
@@ -19691,7 +22712,7 @@
 			)
 		)
 		(net
-			(code "87")
+			(code "105")
 			(name "SHIELD_F2")
 			(class "Default")
 			(node
@@ -19702,7 +22723,7 @@
 			)
 		)
 		(net
-			(code "88")
+			(code "106")
 			(name "SHIELD_F3")
 			(class "Default")
 			(node
@@ -19713,7 +22734,7 @@
 			)
 		)
 		(net
-			(code "89")
+			(code "107")
 			(name "SHIELD_F4")
 			(class "Default")
 			(node
@@ -19724,7 +22745,7 @@
 			)
 		)
 		(net
-			(code "90")
+			(code "108")
 			(name "SHIELD_GUARD")
 			(class "Default")
 			(node
@@ -19735,7 +22756,7 @@
 			)
 		)
 		(net
-			(code "91")
+			(code "109")
 			(name "SHIELD_S1")
 			(class "Default")
 			(node
@@ -19746,7 +22767,7 @@
 			)
 		)
 		(net
-			(code "92")
+			(code "110")
 			(name "SHIELD_S2")
 			(class "Default")
 			(node
@@ -19757,7 +22778,7 @@
 			)
 		)
 		(net
-			(code "93")
+			(code "111")
 			(name "SHIELD_S3")
 			(class "Default")
 			(node
@@ -19768,7 +22789,7 @@
 			)
 		)
 		(net
-			(code "94")
+			(code "112")
 			(name "SHIELD_S4")
 			(class "Default")
 			(node
@@ -19779,7 +22800,7 @@
 			)
 		)
 		(net
-			(code "95")
+			(code "113")
 			(name "SPARE_P6")
 			(class "Default")
 			(node
@@ -19790,7 +22811,7 @@
 			)
 		)
 		(net
-			(code "96")
+			(code "114")
 			(name "SPARE_P34")
 			(class "Default")
 			(node
@@ -19801,7 +22822,7 @@
 			)
 		)
 		(net
-			(code "97")
+			(code "115")
 			(name "SPARE_P44")
 			(class "Default")
 			(node
@@ -19812,7 +22833,7 @@
 			)
 		)
 		(net
-			(code "98")
+			(code "116")
 			(name "SPARE_P45")
 			(class "Default")
 			(node
@@ -19823,7 +22844,7 @@
 			)
 		)
 		(net
-			(code "99")
+			(code "117")
 			(name "SPARE_P48")
 			(class "Default")
 			(node
@@ -19834,7 +22855,7 @@
 			)
 		)
 		(net
-			(code "100")
+			(code "118")
 			(name "SPARE_P49")
 			(class "Default")
 			(node
@@ -19845,7 +22866,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "119")
 			(name "SPARE_P50")
 			(class "Default")
 			(node
@@ -19856,7 +22877,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "120")
 			(name "SPARE_P51")
 			(class "Default")
 			(node
@@ -19867,7 +22888,7 @@
 			)
 		)
 		(net
-			(code "103")
+			(code "121")
 			(name "SPARE_P54")
 			(class "Default")
 			(node
@@ -19878,7 +22899,7 @@
 			)
 		)
 		(net
-			(code "104")
+			(code "122")
 			(name "SPARE_P55")
 			(class "Default")
 			(node
@@ -19889,7 +22910,7 @@
 			)
 		)
 		(net
-			(code "105")
+			(code "123")
 			(name "SPARE_P56")
 			(class "Default")
 			(node
@@ -19900,7 +22921,7 @@
 			)
 		)
 		(net
-			(code "106")
+			(code "124")
 			(name "SPARE_P57")
 			(class "Default")
 			(node
@@ -19911,7 +22932,7 @@
 			)
 		)
 		(net
-			(code "107")
+			(code "125")
 			(name "SPARE_P58")
 			(class "Default")
 			(node
@@ -19922,7 +22943,7 @@
 			)
 		)
 		(net
-			(code "108")
+			(code "126")
 			(name "SPARE_P59")
 			(class "Default")
 			(node
@@ -19933,7 +22954,39 @@
 			)
 		)
 		(net
-			(code "109")
+			(code "127")
+			(name "SPI_LED")
+			(class "Default")
+			(node
+				(ref "R77")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "54")
+				(pinfunction "PC12_54")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "128")
+			(name "SPI_LED_A")
+			(class "Default")
+			(node
+				(ref "D26")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R77")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "129")
 			(name "SPI_MISO")
 			(class "Default")
 			(node
@@ -19960,7 +23013,7 @@
 			)
 		)
 		(net
-			(code "110")
+			(code "130")
 			(name "SPI_MISO_H")
 			(class "Default")
 			(node
@@ -19982,7 +23035,7 @@
 			)
 		)
 		(net
-			(code "111")
+			(code "131")
 			(name "SPI_MOSI")
 			(class "Default")
 			(node
@@ -20009,7 +23062,7 @@
 			)
 		)
 		(net
-			(code "112")
+			(code "132")
 			(name "SPI_MOSI_H")
 			(class "Default")
 			(node
@@ -20031,7 +23084,7 @@
 			)
 		)
 		(net
-			(code "113")
+			(code "133")
 			(name "SPI_SCLK")
 			(class "Default")
 			(node
@@ -20058,7 +23111,7 @@
 			)
 		)
 		(net
-			(code "114")
+			(code "134")
 			(name "SPI_SCLK_H")
 			(class "Default")
 			(node
@@ -20080,7 +23133,7 @@
 			)
 		)
 		(net
-			(code "115")
+			(code "135")
 			(name "STATUS_LED")
 			(class "Default")
 			(node
@@ -20096,7 +23149,7 @@
 			)
 		)
 		(net
-			(code "116")
+			(code "136")
 			(name "STATUS_LED_A")
 			(class "Default")
 			(node
@@ -20112,7 +23165,7 @@
 			)
 		)
 		(net
-			(code "117")
+			(code "137")
 			(name "SW")
 			(class "Default")
 			(node
@@ -20140,7 +23193,7 @@
 			)
 		)
 		(net
-			(code "118")
+			(code "138")
 			(name "T_CLK")
 			(class "Default")
 			(node
@@ -20157,7 +23210,7 @@
 			)
 		)
 		(net
-			(code "119")
+			(code "139")
 			(name "T_CS_N_AF")
 			(class "Default")
 			(node
@@ -20173,7 +23226,7 @@
 			)
 		)
 		(net
-			(code "120")
+			(code "140")
 			(name "T_CS_N_AUX")
 			(class "Default")
 			(node
@@ -20189,7 +23242,7 @@
 			)
 		)
 		(net
-			(code "121")
+			(code "141")
 			(name "T_CS_N_EF")
 			(class "Default")
 			(node
@@ -20205,7 +23258,7 @@
 			)
 		)
 		(net
-			(code "122")
+			(code "142")
 			(name "T_CS_N_RF")
 			(class "Default")
 			(node
@@ -20221,7 +23274,7 @@
 			)
 		)
 		(net
-			(code "123")
+			(code "143")
 			(name "T_CS_N_SEL")
 			(class "Default")
 			(node
@@ -20237,7 +23290,7 @@
 			)
 		)
 		(net
-			(code "124")
+			(code "144")
 			(name "T_RST_N")
 			(class "Default")
 			(node
@@ -20253,7 +23306,7 @@
 			)
 		)
 		(net
-			(code "125")
+			(code "145")
 			(name "T_SPI_MOSI")
 			(class "Default")
 			(node
@@ -20269,7 +23322,7 @@
 			)
 		)
 		(net
-			(code "126")
+			(code "146")
 			(name "T_SPI_SCLK")
 			(class "Default")
 			(node
@@ -20285,7 +23338,7 @@
 			)
 		)
 		(net
-			(code "127")
+			(code "147")
 			(name "USB_CC1")
 			(class "Default")
 			(node
@@ -20301,7 +23354,7 @@
 			)
 		)
 		(net
-			(code "128")
+			(code "148")
 			(name "USB_CC2")
 			(class "Default")
 			(node
@@ -20317,7 +23370,7 @@
 			)
 		)
 		(net
-			(code "129")
+			(code "149")
 			(name "USB_DM")
 			(class "Default")
 			(node
@@ -20352,7 +23405,7 @@
 			)
 		)
 		(net
-			(code "130")
+			(code "150")
 			(name "USB_DP")
 			(class "Default")
 			(node
@@ -20387,7 +23440,7 @@
 			)
 		)
 		(net
-			(code "131")
+			(code "151")
 			(name "VCLAMP")
 			(class "Default")
 			(node
@@ -20410,7 +23463,7 @@
 			)
 		)
 		(net
-			(code "132")
+			(code "152")
 			(name "VDD")
 			(class "Default")
 			(node
@@ -20437,7 +23490,7 @@
 			)
 		)
 		(net
-			(code "133")
+			(code "153")
 			(name "VDDA_MCU")
 			(class "Default")
 			(node
@@ -20469,7 +23522,7 @@
 			)
 		)
 		(net
-			(code "134")
+			(code "154")
 			(name "VDDH_I")
 			(class "Default")
 			(node
@@ -20479,14 +23532,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "J11")
+				(ref "R89")
 				(pin "1")
-				(pinfunction "Pin_1_1")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "135")
+			(code "155")
 			(name "VDDH_II")
 			(class "Default")
 			(node
@@ -20496,14 +23548,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "J11")
-				(pin "3")
-				(pinfunction "Pin_3_3")
+				(ref "R90")
+				(pin "1")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "136")
+			(code "156")
 			(name "VDDH_III")
 			(class "Default")
 			(node
@@ -20513,14 +23564,79 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "R91")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "157")
+			(name "VDDH_III_H")
+			(class "Default")
+			(node
+				(ref "D40")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
 				(ref "J11")
 				(pin "5")
 				(pinfunction "Pin_5_5")
 				(pintype "passive")
 			)
+			(node
+				(ref "R91")
+				(pin "2")
+				(pintype "passive")
+			)
 		)
 		(net
-			(code "137")
+			(code "158")
+			(name "VDDH_II_H")
+			(class "Default")
+			(node
+				(ref "D39")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J11")
+				(pin "3")
+				(pinfunction "Pin_3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R90")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "159")
+			(name "VDDH_I_H")
+			(class "Default")
+			(node
+				(ref "D38")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J11")
+				(pin "1")
+				(pinfunction "Pin_1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R89")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "160")
 			(name "VDDL")
 			(class "Default")
 			(node
@@ -20537,7 +23653,7 @@
 			)
 		)
 		(net
-			(code "138")
+			(code "161")
 			(name "VDIE_BENCH")
 			(class "Default")
 			(node
@@ -20554,7 +23670,7 @@
 			)
 		)
 		(net
-			(code "139")
+			(code "162")
 			(name "VDIE_DIE")
 			(class "Default")
 			(node
@@ -20574,7 +23690,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R77")
+				(ref "R83")
 				(pin "1")
 				(pintype "passive")
 			)
@@ -20592,7 +23708,7 @@
 			)
 		)
 		(net
-			(code "140")
+			(code "163")
 			(name "VDIE_MON")
 			(class "Default")
 			(node
@@ -20613,7 +23729,7 @@
 			)
 		)
 		(net
-			(code "141")
+			(code "164")
 			(name "VDIE_PGFB")
 			(class "Default")
 			(node
@@ -20634,7 +23750,7 @@
 			)
 		)
 		(net
-			(code "142")
+			(code "165")
 			(name "VDIE_REG")
 			(class "Default")
 			(node
@@ -20667,7 +23783,7 @@
 			)
 		)
 		(net
-			(code "143")
+			(code "166")
 			(name "VDIE_SET")
 			(class "Default")
 			(node
@@ -20689,7 +23805,7 @@
 			)
 		)
 		(net
-			(code "144")
+			(code "167")
 			(name "VDIE_SET_3V3")
 			(class "Default")
 			(node
@@ -20705,7 +23821,7 @@
 			)
 		)
 		(net
-			(code "145")
+			(code "168")
 			(name "VDIE_SET_5V")
 			(class "Default")
 			(node
@@ -20721,7 +23837,7 @@
 			)
 		)
 		(net
-			(code "146")
+			(code "169")
 			(name "VDIE_SRC")
 			(class "Default")
 			(node
@@ -20749,7 +23865,7 @@
 			)
 		)
 		(net
-			(code "147")
+			(code "170")
 			(name "VDIE_SW_G")
 			(class "Default")
 			(node
@@ -20771,7 +23887,7 @@
 			)
 		)
 		(net
-			(code "148")
+			(code "171")
 			(name "VIN")
 			(class "Default")
 			(node
@@ -20799,7 +23915,7 @@
 			)
 		)
 		(net
-			(code "149")
+			(code "172")
 			(name "VPP")
 			(class "Default")
 			(node
@@ -20815,7 +23931,7 @@
 			)
 		)
 		(net
-			(code "150")
+			(code "173")
 			(name "VPP_COIL")
 			(class "Default")
 			(node
@@ -20825,7 +23941,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "D27")
+				(ref "D32")
 				(pin "1")
 				(pinfunction "K_1")
 				(pintype "passive")
@@ -20844,7 +23960,7 @@
 			)
 		)
 		(net
-			(code "151")
+			(code "174")
 			(name "VPP_DIV")
 			(class "Default")
 			(node
@@ -20865,7 +23981,7 @@
 			)
 		)
 		(net
-			(code "152")
+			(code "175")
 			(name "VPP_EN")
 			(class "Default")
 			(node
@@ -20887,7 +24003,40 @@
 			)
 		)
 		(net
-			(code "153")
+			(code "176")
+			(name "VPP_LED_A")
+			(class "Default")
+			(node
+				(ref "D31")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R85")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "177")
+			(name "VPP_LED_K")
+			(class "Default")
+			(node
+				(ref "D31")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D32")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "178")
 			(name "VPP_MON")
 			(class "Default")
 			(node
@@ -20909,7 +24058,7 @@
 			)
 		)
 		(net
-			(code "154")
+			(code "179")
 			(name "VPP_PROT")
 			(class "Default")
 			(node
@@ -20936,7 +24085,7 @@
 			)
 		)
 		(net
-			(code "155")
+			(code "180")
 			(name "VPP_SRC")
 			(class "Default")
 			(node
@@ -20959,9 +24108,15 @@
 			)
 		)
 		(net
-			(code "156")
+			(code "181")
 			(name "VPROG")
 			(class "Default")
+			(node
+				(ref "D37")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J1")
 				(pin "19")
@@ -20981,7 +24136,7 @@
 			)
 		)
 		(net
-			(code "157")
+			(code "182")
 			(name "VPROG_COIL")
 			(class "Default")
 			(node
@@ -20991,7 +24146,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "D28")
+				(ref "D34")
 				(pin "1")
 				(pinfunction "K_1")
 				(pintype "passive")
@@ -21010,7 +24165,7 @@
 			)
 		)
 		(net
-			(code "158")
+			(code "183")
 			(name "VPROG_EN")
 			(class "Default")
 			(node
@@ -21032,7 +24187,40 @@
 			)
 		)
 		(net
-			(code "159")
+			(code "184")
+			(name "VPROG_LED_A")
+			(class "Default")
+			(node
+				(ref "D33")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R86")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "185")
+			(name "VPROG_LED_K")
+			(class "Default")
+			(node
+				(ref "D33")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D34")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "186")
 			(name "VPROG_MON")
 			(class "Default")
 			(node
@@ -21053,7 +24241,7 @@
 			)
 		)
 		(net
-			(code "160")
+			(code "187")
 			(name "VPROG_R")
 			(class "Default")
 			(node
@@ -21069,7 +24257,7 @@
 			)
 		)
 		(net
-			(code "161")
+			(code "188")
 			(name "VPROG_SRC")
 			(class "Default")
 			(node
@@ -21091,7 +24279,7 @@
 			)
 		)
 		(net
-			(code "162")
+			(code "189")
 			(name "VSS_ANALOG")
 			(class "Default")
 			(node
@@ -21108,7 +24296,7 @@
 			)
 		)
 		(net
-			(code "163")
+			(code "190")
 			(name "VUSB")
 			(class "Default")
 			(node
@@ -21125,7 +24313,7 @@
 			)
 		)
 		(net
-			(code "164")
+			(code "191")
 			(name "VUSB_RAW")
 			(class "Default")
 			(node
@@ -21171,7 +24359,7 @@
 			)
 		)
 		(net
-			(code "165")
+			(code "192")
 			(name "XTAL_IN")
 			(class "Default")
 			(node
@@ -21193,7 +24381,7 @@
 			)
 		)
 		(net
-			(code "166")
+			(code "193")
 			(name "XTAL_OUT")
 			(class "Default")
 			(node
@@ -21215,7 +24403,7 @@
 			)
 		)
 		(net
-			(code "167")
+			(code "194")
 			(name "unconnected-(J8-Pin_27-Pad27)")
 			(class "Default")
 			(node
@@ -21226,7 +24414,7 @@
 			)
 		)
 		(net
-			(code "168")
+			(code "195")
 			(name "unconnected-(J8-Pin_29-Pad29)")
 			(class "Default")
 			(node
@@ -21237,7 +24425,7 @@
 			)
 		)
 		(net
-			(code "169")
+			(code "196")
 			(name "unconnected-(J8-Pin_31-Pad31)")
 			(class "Default")
 			(node
@@ -21248,7 +24436,7 @@
 			)
 		)
 		(net
-			(code "170")
+			(code "197")
 			(name "unconnected-(J11-Pin_35-Pad35)")
 			(class "Default")
 			(node
@@ -21259,7 +24447,7 @@
 			)
 		)
 		(net
-			(code "171")
+			(code "198")
 			(name "unconnected-(J18-SBU1-PadA8)")
 			(class "Default")
 			(node
@@ -21270,7 +24458,7 @@
 			)
 		)
 		(net
-			(code "172")
+			(code "199")
 			(name "unconnected-(J18-SBU2-PadB8)")
 			(class "Default")
 			(node
@@ -21281,7 +24469,7 @@
 			)
 		)
 		(net
-			(code "173")
+			(code "200")
 			(name "unconnected-(U1-PA9-Pad43)")
 			(class "Default")
 			(node
@@ -21292,7 +24480,7 @@
 			)
 		)
 		(net
-			(code "174")
+			(code "201")
 			(name "unconnected-(U1-PA10-Pad44)")
 			(class "Default")
 			(node
@@ -21303,7 +24491,7 @@
 			)
 		)
 		(net
-			(code "175")
+			(code "202")
 			(name "unconnected-(U1-PA15-Pad51)")
 			(class "Default")
 			(node
@@ -21314,7 +24502,7 @@
 			)
 		)
 		(net
-			(code "176")
+			(code "203")
 			(name "unconnected-(U1-PB3-Pad56)")
 			(class "Default")
 			(node
@@ -21325,7 +24513,7 @@
 			)
 		)
 		(net
-			(code "177")
+			(code "204")
 			(name "unconnected-(U1-PB4-Pad57)")
 			(class "Default")
 			(node
@@ -21336,7 +24524,7 @@
 			)
 		)
 		(net
-			(code "178")
+			(code "205")
 			(name "unconnected-(U1-PB5-Pad58)")
 			(class "Default")
 			(node
@@ -21347,7 +24535,7 @@
 			)
 		)
 		(net
-			(code "179")
+			(code "206")
 			(name "unconnected-(U1-PB6-Pad59)")
 			(class "Default")
 			(node
@@ -21358,7 +24546,7 @@
 			)
 		)
 		(net
-			(code "180")
+			(code "207")
 			(name "unconnected-(U1-PB7-Pad60)")
 			(class "Default")
 			(node
@@ -21369,7 +24557,7 @@
 			)
 		)
 		(net
-			(code "181")
+			(code "208")
 			(name "unconnected-(U1-PB9-Pad62)")
 			(class "Default")
 			(node
@@ -21380,7 +24568,7 @@
 			)
 		)
 		(net
-			(code "182")
+			(code "209")
 			(name "unconnected-(U1-PB11-Pad33)")
 			(class "Default")
 			(node
@@ -21391,40 +24579,7 @@
 			)
 		)
 		(net
-			(code "183")
-			(name "unconnected-(U1-PC10-Pad52)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "52")
-				(pinfunction "PC10_52")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "184")
-			(name "unconnected-(U1-PC11-Pad53)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "53")
-				(pinfunction "PC11_53")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "185")
-			(name "unconnected-(U1-PC12-Pad54)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "54")
-				(pinfunction "PC12_54")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "186")
+			(code "210")
 			(name "unconnected-(U1-PC13-Pad2)")
 			(class "Default")
 			(node
@@ -21435,7 +24590,7 @@
 			)
 		)
 		(net
-			(code "187")
+			(code "211")
 			(name "unconnected-(U1-PC14-Pad3)")
 			(class "Default")
 			(node
@@ -21446,7 +24601,7 @@
 			)
 		)
 		(net
-			(code "188")
+			(code "212")
 			(name "unconnected-(U1-PC15-Pad4)")
 			(class "Default")
 			(node
@@ -21457,18 +24612,7 @@
 			)
 		)
 		(net
-			(code "189")
-			(name "unconnected-(U1-PD2-Pad55)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "55")
-				(pinfunction "PD2_55")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "190")
+			(code "213")
 			(name "unconnected-(U4-~{Alert}-Pad3)")
 			(class "Default")
 			(node
@@ -21479,7 +24623,7 @@
 			)
 		)
 		(net
-			(code "191")
+			(code "214")
 			(name "unconnected-(U6-O.S.-Pad3)")
 			(class "Default")
 			(node
@@ -21490,7 +24634,7 @@
 			)
 		)
 		(net
-			(code "192")
+			(code "215")
 			(name "unconnected-(U7-NC-Pad4)")
 			(class "Default")
 			(node
