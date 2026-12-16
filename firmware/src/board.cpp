@@ -266,7 +266,9 @@ BoardController::PowerResult BoardController::powerUp() {
     latchFault();
     return PowerResult::NoAnswer;
   }
-  faultLatched_ = !configureCurrentMonitor();
+  if (!configureCurrentMonitor()) {
+    latchFault();
+  }
   applyLedOutputs();
   return PowerResult::Ok;
 }
@@ -283,12 +285,7 @@ bool BoardController::resetDie() {
   selZero_ = clearSelectRegister();
   clockOn_ = wasOn;
   applyClock();
-  if (selZero_) {
-    faultLatched_ = false;
-    if (ledsEnabled_) {
-      io_.write(Sig::FAULT_LED, false);
-    }
-  } else {
+  if (!selZero_) {
     latchFault();
   }
   return selZero_;

@@ -218,6 +218,22 @@ def test_lid_interlock_and_software_darkenable_bringup_leds(link, board):
     board.power_down()
     for sig in ALL_LED_SIGNALS:
         assert link.hardware.level(sig) is False, sig
+    board.set_leds(True)
+    assert link.hardware.level("FAULT_LED") is False
+
+
+@pytest.mark.parametrize("command", [("PWR", "UP"), ("RST",)], ids=["power-up", "reset"])
+def test_lid_trip_stays_latched_through_bringup(link, board, command):
+    board.power_up()
+    board.hv_arm("VPP")
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    link.poll()
+    assert link.hardware.hv_armed == DISARMED
+    assert link.hardware.level("FAULT_LED") is True
+
+    link.hardware.inputs["LID_CLOSED_N"] = False
+    board.query(*command)
+    assert link.hardware.level("FAULT_LED") is True
 
 
 def test_status_reports_lid_and_leds(link, board):

@@ -160,7 +160,8 @@ What the commands do:
   live hardware/firmware visual telemetry for open-lid bench and webcam
   bring-up; **`LED OFF` immediately extinguishes all 11 LEDs to `0.0 µA` (`0`
   photons) — even while `VPP`, `VPROG`, `PUMP MEASURE`, `CLK`, or `SPI` are
-  active during testing**. `SAFE`, `PWR DOWN` and a USB link drop always force
+  active during testing**. A latched fault persists through `PWR UP` and `RST`.
+  `SAFE`, `PWR DOWN` and a USB link drop always force
   `LED OFF` and clear any latched `FAULT_LED`, and nothing turns the LEDs back
   on except `LED ON`, so a power-up after any of them starts dark. `STATUS?`
   reports the state as `leds=on|off`, and the lid as `lid=closed|open`. Earlier
