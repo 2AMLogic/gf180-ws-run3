@@ -30,9 +30,10 @@ Electro-mechanical architecture (verified by calipering TOJOIN P/N 60.06.050.007
     4-layer GUARD_CHk cylinder, and J40 sit inside it. The 5/8" rear hex nut
     (15.875 mm across flats, 18.33 mm across corners) is NOT inside the window by
     up to 0.54 mm (J1 left) / 0.34 mm (bottom) but clears the ~115 x 30 mm
-    cutout by >= 1.96 mm and the B.Cu gasket flange by >= 1.46 mm. Nut-to-GUARD
-    copper gap is 0.99 mm (flats) and the nut corner can reach GUARD, so B.Mask
-    stays closed over the GUARD top wall within +-1.6 mm of each connector.
+    cutout by >= 0.73 mm and the B.Cu gasket flange by >= 0.23 mm when a nut corner
+    (9.17 mm radius, any rotation) faces the edge. A rotated nut corner can reach
+    GUARD, so B.Mask stays closed over the GUARD top wall within +-3.0 mm of each
+    connector and the SMA shell pads sit >= 9.3 mm from every triax centre.
   * 5 x Triax-Outside (``board:Triax_Bulkhead_BJ78`` on ``F.Cu``, J1-J5) -> 4-layer
     stitched L-shaped ``GUARD_CHk`` guard cylinder (``CHASSIS_GND`` carved back
     >= 1.75 mm on all 4 layers; ``F.Mask`` & ``B.Mask`` opened over the
@@ -91,7 +92,7 @@ NUT_ACROSS_FLATS_MM = 15.875
 NUT_ACROSS_CORNERS_MM = round(NUT_ACROSS_FLATS_MM / math.cos(math.radians(30)), 4)  # 18.3308
 # B.Mask over the GUARD top wall is kept closed within +-this X span of each
 # connector so a nut corner pointed at +Y lands on mask, not bare GUARD copper.
-NUT_MASK_CLOSED_HALF_SPAN_MM = 1.6
+NUT_MASK_CLOSED_HALF_SPAN_MM = 3.0
 
 HOLE_X_MARGIN_MM = 5.50
 HOLE_X_PITCH_MM = 33.25         # 4 x 33.25 = 133.00 mm span (calipered 33.21 mm)
@@ -126,7 +127,7 @@ COAX_CHANNELS: tuple[str, ...] = ()  # Served natively by MS4345-C built-in CH1-
 TRIAX_X0_MM = 24.40
 TRIAX_PITCH_MM = 21.20
 TRIAX_Y_MM = 23.60
-INSIDE_SMA_DX_MM = 9.60
+INSIDE_SMA_DX_MM = 10.50       # keeps every SMA shell pad > 9.27 mm (nut corner radius + margin) from the triax centre
 INSIDE_SMA_Y_MM = 33.60
 ILOCK_X_MM = 124.40
 ILOCK_Y_MM = 21.80
@@ -806,9 +807,9 @@ def generate() -> dict[str, str]:
                     mask_runs = [(ax, bx)]
                     if lyr == "B.Cu" and idx_pt == 0:
                         # Top wall: leave B.Mask closed where a rear-nut corner can land.
-                        c0 = round(xk - NUT_MASK_CLOSED_HALF_SPAN_MM, 4)
+                        # The closed span covers the wall's whole left end (xk - 2.8).
                         c1 = round(xk + NUT_MASK_CLOSED_HALF_SPAN_MM, 4)
-                        mask_runs = [(ax, c0), (c1, bx)]
+                        mask_runs = [(c1, bx)]
                     for idx_run, (rx0, rx1) in enumerate(mask_runs):
                         suffix = "" if len(mask_runs) == 1 else f":{idx_run}"
                         graphics.append(

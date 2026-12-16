@@ -215,33 +215,61 @@ class BulkheadPcbTest(unittest.TestCase):
             self.assertIn(round(fp["y"], 2), expected_y)
 
     def test_rear_nut_envelope(self):
-        rf = bh.NUT_ACROSS_FLATS_MM / 2.0
+        # A rotated nut can put a corner (not the flats) toward any edge: use the
+        # across-corners radius everywhere. Gaps are nominal-geometry minimums.
         rc = bh.NUT_ACROSS_CORNERS_MM / 2.0
-        for k in range(5):
-            j = self.pcb.footprints[f"J{1 + k}"]
-            # Enclosure cutout ~115 x 30 mm, centered on the keep-in window.
-            cx = (bh.APERTURE_KEEPIN_X0_MM + bh.APERTURE_KEEPIN_X1_MM) / 2
-            cy = (bh.APERTURE_KEEPIN_Y0_MM + bh.APERTURE_KEEPIN_Y1_MM) / 2
-            self.assertLessEqual(abs(j["x"] - cx) + rf, 57.5 - 1.9)
-            self.assertLessEqual(abs(j["y"] - cy) + rf, 15.0 - 1.9)
-            # B.Cu gasket flange: 15.0 mm L/R, 14.0 mm T/B
-            self.assertGreaterEqual(j["x"] - rf, 15.0 + 1.4)
-            self.assertGreaterEqual(j["y"] - rf, 14.0 + 1.4)
-            # Nut corner reaching the GUARD top wall must land on closed B.Mask.
-            top_y = 32.70
-            dy = top_y - j["y"]
-            half = (rc * rc - dy * dy) ** 0.5 if rc > dy else 0.0
-            self.assertLess(half, bh.NUT_MASK_CLOSED_HALF_SPAN_MM)
-            # No B.Mask gr_line on the top wall may cover the connector X +-span.
+        cx = (bh.APERTURE_KEEPIN_X0_MM + bh.APERTURE_KEEPIN_X1_MM) / 2
+        cy = (bh.APERTURE_KEEPIN_Y0_MM + bh.APERTURE_KEEPIN_Y1_MM) / 2
+        half_w, half_h = 57.5, 15.0  # ~115 x 30 mm enclosure cutout
+        min_gap = 0.2
+        guard_half_w = 0.35 / 2.0
+        mask_lines = [
+            tuple(map(float, m.groups()))
             for m in re.finditer(
                 r'\(gr_line \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\)'
                 r' \(stroke \(width 0\.55\) \(type solid\)\) \(layer "B\.Mask"\)',
                 self.pcb.text,
-            ):
-                x0, y0, x1, y1 = map(float, m.groups())
-                if abs(y0 - top_y) < 1e-6 and abs(y1 - top_y) < 1e-6:
-                    lo, hi = sorted((x0, x1))
-                    self.assertFalse(lo < j["x"] < hi, f"B.Mask open over nut corner of J{1 + k}")
+            )
+        ]
+
+        def seg_dist(px, py, x0, y0, x1, y1):
+            vx, vy = x1 - x0, y1 - y0
+            t = ((px - x0) * vx + (py - y0) * vy) / (vx * vx + vy * vy)
+            t = max(0.0, min(1.0, t))
+            return math.hypot(px - (x0 + t * vx), py - (y0 + t * vy))
+
+        for k in range(5):
+            j = self.pcb.footprints[f"J{1 + k}"]
+            # Enclosure cutout: all four edges.
+            self.assertGreaterEqual(half_w - abs(j["x"] - cx) - rc, min_gap)
+            self.assertGreaterEqual(half_h - abs(j["y"] - cy) - rc, min_gap)
+            # B.Cu gasket flange: all four edges (15.0 mm L/R, 14.0 mm T/B).
+            self.assertGreaterEqual(j["x"] - rc - 15.0, min_gap)
+            self.assertGreaterEqual((144.0 - 15.0) - (j["x"] + rc), min_gap)
+            self.assertGreaterEqual(j["y"] - rc - 14.0, min_gap)
+            self.assertGreaterEqual((57.0 - 14.0) - (j["y"] + rc), min_gap)
+
+            # Exposed GUARD copper on B.Cu must stay outside the nut corner circle.
+            g_net = f"GUARD_{bh.GUARDED_CHANNELS[k]}"
+            nearest = float("inf")
+            for s in self.pcb.segments:
+                if s["net"] != g_net or s["layer"] != "B.Cu":
+                    continue
+                n = max(2, int(math.hypot(s["x2"] - s["x1"], s["y2"] - s["y1"]) / 0.02))
+                for i in range(n + 1):
+                    px = s["x1"] + (s["x2"] - s["x1"]) * i / n
+                    py = s["y1"] + (s["y2"] - s["y1"]) * i / n
+                    if not any(seg_dist(px, py, *ml) <= 0.275 for ml in mask_lines):
+                        continue  # covered by solder mask
+                    nearest = min(nearest, math.hypot(px - j["x"], py - j["y"]) - guard_half_w)
+            # Exposed SMA shell solder lands (full rectangle, not the pad centre).
+            for p in self.pcb.footprints[f"J{10 + k}"]["pads"]:
+                if p["num"] != "2":
+                    continue
+                dx = max(abs(j["x"] - p["wx"]) - p["w"] / 2.0, 0.0)
+                dy = max(abs(j["y"] - p["wy"]) - p["h"] / 2.0, 0.0)
+                nearest = min(nearest, math.hypot(dx, dy))
+            self.assertGreater(nearest, rc + 0.1, f"exposed GUARD copper within nut corner reach of J{1 + k}")
 
     def test_five_triax_outside_to_guarded_shell_sma_inside_channels_and_aperture_keepin(self):
         self.assertEqual(len(bh.GUARDED_CHANNELS), 5)

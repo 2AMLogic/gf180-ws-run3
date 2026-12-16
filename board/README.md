@@ -468,11 +468,13 @@ keeps its factory stainless-steel plate):
   the `~115 × 30 mm` enclosure cutout. The `5/8"` rear hex nuts
   (`15.875 mm` across flats, `18.33 mm` across corners) are **not** inside that
   window (`J1` is `0.54 mm` outside on the left, all five `0.34 mm` at the
-  bottom) but clear the enclosure cutout by `≥ 1.96 mm` and the `B.Cu` gasket
-  flange by `≥ 1.46 mm`. A nut is `0.99 mm` (flats) from the `GUARD_CHk` copper,
-  not the `1.75 mm` `CHASSIS_GND` moat, and a corner pointed at `+Y` overlaps
-  the wall; `B.Mask` is therefore kept closed over the `GUARD_CHk` top wall
-  within `±1.6 mm` of each connector. These nut figures come from the repo's
+  bottom) but, with a nut corner (`9.17 mm` radius, any rotation) facing the
+  edge, clear the enclosure cutout by `≥ 0.73 mm` and the `B.Cu` gasket
+  flange by `≥ 0.23 mm` (nominal geometry). A rotated nut corner can reach
+  the `GUARD_CHk` top wall, so `B.Mask` is kept closed over it within
+  `±3.0 mm` of each connector, and the interior SMA shell pads sit
+  `≥ 9.3 mm` from every triax centre (`INSIDE_SMA_DX_MM = 10.5`), outside the
+  corner radius. These nut figures come from the repo's
   `5/8"` dimension, not a caliper measurement of an installed nut. A deterministic
   3D-printable mock gauge (`fab/bulkhead/bulkhead-fit-check.stl`) includes a
   raised `110 × 25 mm` aperture witness lip and mock `B.Cu` SMA blocks for
