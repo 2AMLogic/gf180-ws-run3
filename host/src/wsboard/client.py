@@ -23,7 +23,7 @@ from .protocol import (
     parse_reply,
     to_hex,
 )
-from .transport import Transport
+from .transport import Transport, TransportTimeout
 
 
 @dataclass(frozen=True)
@@ -247,10 +247,25 @@ class Board:
         return value == "1"
 
     def wait_ready(self) -> bool:
-        """Poll READY for up to 100 ms after a mux commit (2.5 ms nominal relay settling)."""
+        """Poll READY for up to 100 ms after a mux commit (2.5 ms nominal relay settling).
+
+        Each request is bounded by the time left, and a reply that arrives after
+        the deadline counts as not ready, even if it says ``1``.
+        """
         deadline = time.monotonic() + 0.100
-        while time.monotonic() < deadline:
-            if self.ready():
+        bounded = getattr(self.transport, "bounded", None)
+        while (remaining := deadline - time.monotonic()) > 0:
+            try:
+                if bounded is None:
+                    ready = self.ready()
+                else:
+                    with bounded(remaining):
+                        ready = self.ready()
+            except TransportTimeout:
+                return False
+            if time.monotonic() > deadline:
+                return False
+            if ready:
                 return True
             time.sleep(0.001)
         return False
