@@ -165,7 +165,11 @@ What the commands do:
   `STATUS_LED = 0`), parks `CLK` at `0 Hz` DC, and puts the `STM32G431RBT6` CPU
   into `__WFI()` sleep for `<ms>` (`1` to `60000 ms`) during an external SMU
   `< 20 fA` integration window, restoring the prior clock and LED states before
-  answering `OK QUIET <ms>`. If either `VPP` or `VPROG` is armed, `QUIET` is
+  answering `OK QUIET <ms>`. The reply arrives only once the window has elapsed, so
+  a host's reply timeout must outlast `<ms>`; the host library widens its wait for
+  the replies to `QUIET` and to `RO? GATE <ms>`, whose gate blocks the same way, to
+  the window plus `1 s`, and never shortens a longer configured timeout. If either
+  `VPP` or `VPROG` is armed, `QUIET` is
   refused with `ERR 5 NOT READY` so the Faraday-lid HV safety poll loop is never
   suspended while high voltage is live.
 
