@@ -21,8 +21,10 @@ enclosure STLs:
 Electro-mechanical architecture (verified against Keithley 2600S-901-01 Figure 1-2,
 PA-905 Table 2, and PA-916 2600-TRIAX Connector Pathway Specification):
   * 62.0 x 35.6 x 1.6 mm 4-layer ENIG through-hole-only PCB (0 SMT components —
-    bare-PCB fab + hand-soldered THT assembly only; 180-deg symmetric width for
-    side-by-side Channel A and Channel B on Keithley 2601B/2602B/2611B/2612B).
+    bare-PCB fab + hand-soldered THT assembly only; bilaterally X-symmetric
+    62.0 mm width fits side-by-side upright Channel A and Channel B blocks on
+    Keithley 2601B/2602B/2611B/2612B, trading 180-deg Y-inversion symmetry for
+    external +Y screw-terminal access).
   * J1: Phoenix Contact 1825750 (ICV 2,5/ 8-GF-5,08), a vertical THT receptacle
     on B.Cu (-Z) for the inverted Phoenix Contact 1825378 plug:
       - Pin 1 = FORCE_LO  -> J2 (SENSE LO) Pad 2 inner shield + J5 Pin 1 (LO screw terminal)
@@ -863,25 +865,30 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
     """Return exact 3D lattice planes and solid predicates for the 4 nested Faraday + snap-fit housing STLs.
 
     Coordinate convention (all 4 parts print flat on Z_print >= 0 with zero supports):
-      * PCB frame has X in [0, 58.0], Y in [0, 28.5], B.Cu at Z_pcb = 0.0, F.Cu at Z_pcb = +1.60.
+      * PCB frame has X in [0, 62.0], Y in [0, 35.6], B.Cu at Z_pcb = 0.0, F.Cu at Z_pcb = +1.60.
       * Inner Faraday Liner (0.75 mm thin wall, Multi3D Electrifi or Conductive PLA):
-          - Outer XY: [-0.95, 58.95] x [-0.95, 29.45] (59.90 x 30.40 mm)
-          - Inner XY cavity around PCB: [-0.20, 58.20] x [-0.20, 28.70]
-          - Base cup covers B.Cu side (Z_pcb = -5.45..+0.80 mm; Z_print = 0..6.25 mm).
-          - Front lid covers F.Cu side (Z_pcb = +1.60..+13.05 mm), with a closed roof above JP1.
+          - Outer XY: [-0.95, 62.95] x [-0.95, 36.55] (63.90 x 37.50 mm)
+          - Inner XY cavity around PCB: [-0.20, 62.20] x [-0.20, 35.80]
+          - Base cup covers B.Cu side (Z_pcb = -5.75..+0.80 mm; Z_print = 0..6.55 mm; inside floor at
+            -5.00 mm leaves 1.60 mm >= 1.50 mm clearance below J5's -3.40 mm THT solder pins).
+          - Front lid covers F.Cu side (Z_pcb = +1.60..+13.05 mm), with a 13.60 mm-wide open +Y
+            U-cutout (X = 24.20..37.80, Y >= 22.80) clearing J5 and its insulating PETG U-collar.
       * Thicker Snap-Fit Outer Structural Housing (2.60 mm Y-wall / 3.60 mm X-wall / 2.40 mm faceplate,
         sized for PETG, Prusament PC Blend, ASA, or Tough PLA):
-          - Inner XY pocket around Faraday liner: [-1.20, 59.20] x [-1.20, 29.70] (0.25 mm slip-fit clearance)
-          - Outer XY envelope:                    [-4.80, 62.80] x [-3.80, 32.30] (67.60 x 36.10 mm flush brick)
-          - Base (`Z_pcb = -9.25..+4.15 mm`, `Z_print = 0..13.40 mm`) features a through-opening
+          - Inner XY pocket around Faraday liner: [-1.20, 63.20] x [-1.20, 36.80] (0.25 mm slip-fit clearance)
+          - Outer XY envelope:                    [-4.80, 66.80] x [-3.80, 39.40] (71.60 x 43.20 mm flush brick)
+          - Base (`Z_pcb = -9.55..+4.15 mm`, `Z_print = 0..13.70 mm`) features a through-opening
             for the 1825750 receptacle and mounting flanges,
-            and 4 upward cantilever snap beams (`L_eff = 7.80 mm`, `t = 1.35 mm`, `b = 5.60 mm`, `0.70 mm` undercut
-            engagement -> `eps_max ~= 2.33%` bending strain during snap-in, `0.00%` locked strain, `1.00 mm`
+            and 4 upward cantilever snap beams (`L_eff = 8.10 mm`, `t = 1.35 mm`, `b = 5.60 mm`, `0.70 mm` undercut
+            engagement -> `eps_max ~= 2.16%` bending strain during snap-in, `0.00%` locked strain, `1.00 mm`
             inward deflection gap clearing the inner conductive liner).
           - Lid (`Z_pcb = +15.70..-5.31 mm`) features a 2.40 mm front faceplate above the CBJ70 shoulders
-            (with 3 radial bayonet-lug keyways), 4 corner clamping
-            pillars pressing the Faraday liner onto bare-ENIG CHASSIS_GND, and a full-depth outer shroud with
-            4 internal latch guide channels + through-wall keeper/squeeze-release windows.
+            (with 3 radial bayonet-lug keyways), a 11.00 x 10.70 mm top screw-access window
+            (`X = 25.50..36.50`, `Y = 24.10..34.80`) over J5, a solid 1.05 mm insulating PETG U-collar
+            (`X = 24.45..37.55`, `Y = 23.05..36.80`, `Z_pcb = +1.85..+15.70 mm`) walling J5 off from the
+            inner Faraday liner, an overhang-free +Y wire & EBP 2-5 comb-bridge portal (`Z_pcb <= +11.80 mm`),
+            4 corner clamping pillars pressing the Faraday liner onto bare-ENIG CHASSIS_GND, and a
+            full-depth outer shroud with 4 internal latch guide channels + through-wall keeper/squeeze-release windows.
     """
     w, h = SMU_ADAPTER_WIDTH_MM, SMU_ADAPTER_HEIGHT_MM
     triax_xs = (TRIAX_SENSE_LO_X_MM, TRIAX_HI_X_MM, TRIAX_SENSE_HI_X_MM)
@@ -944,31 +951,31 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
                         return True
         return False
 
-    # Common XY lattice coordinates
-    lix0, lix1 = -LINER_PCB_GAP_MM, w + LINER_PCB_GAP_MM                      # -0.20, 58.20
-    lox0, lox1 = lix0 - LINER_WALL_MM, lix1 + LINER_WALL_MM                   # -0.95, 58.95
-    liy0, liy1 = -LINER_PCB_GAP_MM, h + LINER_PCB_GAP_MM                      # -0.20, 28.70
-    loy0, loy1 = liy0 - LINER_WALL_MM, liy1 + LINER_WALL_MM                   # -0.95, 29.45
+    # Common XY lattice coordinates (w = 62.00, h = 35.60)
+    lix0, lix1 = -LINER_PCB_GAP_MM, w + LINER_PCB_GAP_MM                      # -0.20, 62.20
+    lox0, lox1 = lix0 - LINER_WALL_MM, lix1 + LINER_WALL_MM                   # -0.95, 62.95
+    liy0, liy1 = -LINER_PCB_GAP_MM, h + LINER_PCB_GAP_MM                      # -0.20, 35.80
+    loy0, loy1 = liy0 - LINER_WALL_MM, liy1 + LINER_WALL_MM                   # -0.95, 36.55
 
-    six0, six1 = lox0 - SHELL_LINER_CLEARANCE_MM, lox1 + SHELL_LINER_CLEARANCE_MM  # -1.20, 59.20
-    sox0, sox1 = six0 - SHELL_WALL_X_MM, six1 + SHELL_WALL_X_MM               # -4.80, 62.80
-    siy0, siy1 = loy0 - SHELL_LINER_CLEARANCE_MM, loy1 + SHELL_LINER_CLEARANCE_MM  # -1.20, 29.70
-    soy0, soy1 = siy0 - SHELL_WALL_Y_MM, siy1 + SHELL_WALL_Y_MM               # -3.80, 32.30
+    six0, six1 = lox0 - SHELL_LINER_CLEARANCE_MM, lox1 + SHELL_LINER_CLEARANCE_MM  # -1.20, 63.20
+    sox0, sox1 = six0 - SHELL_WALL_X_MM, six1 + SHELL_WALL_X_MM               # -4.80, 66.80
+    siy0, siy1 = loy0 - SHELL_LINER_CLEARANCE_MM, loy1 + SHELL_LINER_CLEARANCE_MM  # -1.20, 36.80
+    soy0, soy1 = siy0 - SHELL_WALL_Y_MM, siy1 + SHELL_WALL_Y_MM               # -3.80, 39.40
 
-    # Snap-latch X geometry measured outward from PCB center X = w / 2 (symmetric on -X and +X):
-    #   liner outer face = 29.00 + 29.95 -> dx_liner = 29.95 (X = 58.95 / -0.95)
-    #   shell inner wall = 29.00 + 30.20 -> dx_six   = 30.20 (X = 59.20 / -1.20)
-    #   snap stem inner  = 29.00 + 30.95 -> dx_stem0 = 30.95 (X = 59.95 / -1.95; 1.00 mm inward travel gap to liner!)
-    #   snap stem outer  = 29.00 + 32.30 -> dx_stem1 = 32.30 (X = 61.30 / -3.30; 1.35 mm beam stem)
-    #   keeper inner     = 29.00 + 32.40 -> dx_keep0 = 32.40 (X = 61.40 / -3.40; 0.10 mm stem running clearance)
-    #   snap barb step   = 29.00 + 32.70 -> dx_barb1 = 32.70 (X = 61.70 / -3.70; 45-58 deg support-free ramp step)
-    #   snap barb peak   = 29.00 + 33.10 -> dx_barb2 = 33.10 (X = 62.10 / -4.10; 0.70 mm positive keeper lock, recessed 0.70 mm inside 62.80 outer face)
+    # Snap-latch X geometry measured outward from PCB center mid_x = w / 2 = 31.00 (symmetric on -X and +X):
+    #   liner outer face = 31.00 + 31.95 -> dx_liner = 31.95 (X = 62.95 / -0.95)
+    #   shell inner wall = 31.00 + 32.20 -> dx_six   = 32.20 (X = 63.20 / -1.20)
+    #   snap stem inner  = 31.00 + 32.95 -> dx_stem0 = 32.95 (X = 63.95 / -1.95; 1.00 mm inward travel gap to liner!)
+    #   snap stem outer  = 31.00 + 34.30 -> dx_stem1 = 34.30 (X = 65.30 / -3.30; 1.35 mm beam stem)
+    #   keeper inner     = 31.00 + 34.40 -> dx_keep0 = 34.40 (X = 65.40 / -3.40; 0.10 mm stem running clearance)
+    #   snap barb step   = 31.00 + 34.70 -> dx_barb1 = 34.70 (X = 65.70 / -3.70; 45-58 deg support-free ramp step)
+    #   snap barb peak   = 31.00 + 35.10 -> dx_barb2 = 35.10 (X = 66.10 / -4.10; 0.70 mm positive keeper lock, recessed 0.70 mm inside 66.80 outer face)
     mid_x = 0.5 * w
-    dx_stem0 = (w - mid_x) + LINER_PCB_GAP_MM + LINER_WALL_MM + 1.00          # 30.95
-    dx_stem1 = dx_stem0 + SNAP_BEAM_THICK_MM                                  # 32.30
-    dx_keep0 = dx_stem1 + 0.10                                                # 32.40
-    dx_barb1 = dx_keep0 + 0.30                                                # 32.70
-    dx_barb2 = dx_keep0 + SNAP_BARB_ENGAGE_MM                                 # 33.10
+    dx_stem0 = (w - mid_x) + LINER_PCB_GAP_MM + LINER_WALL_MM + 1.00          # 32.95
+    dx_stem1 = dx_stem0 + SNAP_BEAM_THICK_MM                                  # 34.30
+    dx_keep0 = dx_stem1 + 0.10                                                # 34.40
+    dx_barb1 = dx_keep0 + 0.30                                                # 34.70
+    dx_barb2 = dx_keep0 + SNAP_BARB_ENGAGE_MM                                 # 35.10
 
     half_snap_y = 0.5 * SNAP_WIDTH_MM                                         # 2.80
     half_win_y = half_snap_y + 0.40                                           # 3.20

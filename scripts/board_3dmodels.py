@@ -997,10 +997,10 @@ def build_phoenix_mkds(num_pins: int, pitch: float = 5.00, *, bridged_12: bool =
         px = i * pitch
         # THT solder pin
         m.add_cylinder_z(MAT_TIN, px, 0.0, -3.40, 0.10, 0.48, segments=14)
-        # Top recessed screw well + slotted silver M3 screw head
+        # Top screw-well collar + flush slotted silver M3 screw head (Z = 13.55..13.80 mm)
         m.add_cylinder_z(MAT_PLASTIC_BLK, px, 0.0, 13.30, 13.60, 1.75, segments=18)
         m.add_cylinder_z(MAT_NICKEL, px, 0.0, 13.55, 13.80, 1.50, segments=18)
-        m.add_box(MAT_PLASTIC_BLK, px - 1.35, -0.22, 13.74, px + 1.35, 0.22, 13.82)
+        m.add_box(MAT_PLASTIC_BLK, px - 1.35, -0.22, 13.74, px + 1.35, 0.22, 13.80)
         # Front wire-entry aperture + internal brass clamp cage on +y_fp face
         m.add_box(MAT_PLASTIC_BLK, px - 1.45, 4.10, 2.20, px + 1.45, 4.52, 6.20)
         m.add_box(MAT_BRASS, px - 1.25, 3.85, 2.40, px + 1.25, 4.15, 5.90)
