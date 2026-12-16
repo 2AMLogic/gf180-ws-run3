@@ -21,7 +21,7 @@ or the library files under `lib/`, and regenerate.
 
 ![4-Board Guarded Kelvin & Triaxial Test Fixture](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/fixture-overview.png)
 
-| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Bare-Metal Faraday Bulkhead Plate (`144 × 57 mm`, `2×/box`) | 3. Keithley `2600B` Rear Triax Adapter (`58 × 28.5 mm`) | 4. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
+| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Bare-Metal Faraday Bulkhead Plate (`144 × 57 mm`, `2×/box`) | 3. Keithley `2600B` Rear Triax Adapter (`62 × 28.5 mm`) | 4. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
 | :---: | :---: | :---: | :---: |
 | [![Motherboard Top Render (F.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) | [![Bulkhead Exterior Render (BJ78 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) | [![SMU Triax Adapter Top Render (F.Cu CBJ70)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/smu-triax-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/smu-triax-top.png) | [![Calibration COB Top Render (F.Cu Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) |
 | [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (BJ78 3-Lug Passthrough)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![SMU Triax Adapter Bottom Render (B.Cu 1825750)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/smu-triax-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/smu-triax-bottom.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
@@ -34,7 +34,7 @@ or the library files under `lib/`, and regenerate.
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus clearance) |
 | `fab/bulkhead/bulkhead-plate.{dxf,svg}`, `bulkhead-fit-check.stl`, `bulkhead-bom.csv` | Generated TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) CNC / laser-cut `144.0 × 57.0 × 1.6 mm` bare or clear-chromate (`MIL-DTL-5541 Type II Class 3`, non-anodized) `5052-H32`/`6061-T6` aluminum Faraday Bulkhead Plate (`12 × Ø3.20 mm` M3 flange holes, `5 ×` symmetrically centered official Trompeter `D3` `Ø12.83 mm` `+5.54 mm` flat anti-rotation cutouts for passive `BJ78` female-to-female 3-lug TRB passthroughs; `2` identical plates/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines, USB/DC power, and motherboard `J2` lid interlock) |
-| `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `58.0 × 28.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `1825750` vertical receptacle on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` on `F.Cu` + `J5` `M3` `LO` chassis lug + `JP1` `FORCE_LO`/`CHASSIS_GND` strap, `>= 1.50 mm` `42 Vpk` isolation moat, `0` SMT parts) |
+| `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `62.0 × 28.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `1825750` vertical receptacle on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` at `16.0 mm` pitch on `F.Cu` + `J5` `M3` `LO` chassis lug + `JP1` `FORCE_LO`/`CHASSIS_GND` strap, `>= 1.50 mm` `42 Vpk` isolation moat, `0` SMT parts) |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `0.1"` (`2.54 mm`) `1×05` vertical through-hole SWD header `J2` (`SWD_1x05_THT`), 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`), `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
 | `controller.kicad_sch` | On-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`), `25.000 MHz` quartz crystal `Y1`, USB-C 2.0 `J18` + `USBLC6-2SC6` `U8` + `JP_USB` VBUS isolation jumper, `0.1"` `1×05` THT SWD header `J12` + `JP_BOOT`, RC-filtered `VDDA_MCU`, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and `D23` `STATUS_LED` |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, `JP1` (`CLK`) jumper + `R59`–`R66` `0 Ω` links, safe defaults, series resistors and ESD parts |
@@ -265,8 +265,8 @@ left unused so every LED and switch sits on a full `±20 mA` CMOS GPIO.
 | | `DIE_PG` | `PA1` (pin `13`) | `LT3045` (`U3`) power-good input |
 | Monitor bus (2) | `SCL0`, `SDA0` | `PC8`, `PC9` (pins `40, 41`) | hardware `I2C3_SCL` / `I2C3_SDA` (`AF8`) |
 | Enclosure & bring-up (3) | `LID_CLOSED_N` | `PB12` (pin `34`) | active-low Faraday lid interlock input from `J2` (`R72` `100 Ω`, `R73` `10 kΩ` to `3V3`, `D22` `PESD5V0S1BA`) |
-| | `LED_EN` | `PC7` (pin `39`) | gate drive for `Q6`/`Q7` dark-mode switches on `D24` (`5V_RAIL`) & `D25` (`VDIE_DIE`) LEDs (`R75` `100 kΩ` pull-down) |
-| | `STATUS_LED` | `PC6` (pin `38`) | controller bring-up green LED `D23` (`R74` `2.2 kΩ` to `GND`; driven LOW during `< 20 fA` sweeps and `QUIET <ms>`) |
+| | `LED_EN` | `PC7` (pin `39`) | gate drive for `Q6`/`Q7` dark-mode switches on `D24` (`5V_RAIL`) & `D25` (`VDIE_DIE`) LEDs (`R76` `100 kΩ` pull-up to `3V3`) |
+| | `STATUS_LED` | `PC6` (pin `38`) | controller bring-up green LED `D23` (`R75` `2.2 kΩ` to `GND`; driven LOW during `< 20 fA` sweeps and `QUIET <ms>`) |
 | Dedicated MCU support | `XTAL_IN`/`OUT`, `USB_DM`/`DP`, `MCU_SWDIO`/`SWCLK`/`NRST`/`BOOT0` | `PF0`/`PF1` (`5, 6`), `PA11`/`PA12` (`45, 46`), `PA13`/`PA14`/`PG10`/`PB8` (`49, 50, 7, 61`) | `25.000 MHz` crystal `Y1`, USB-C `J18` + `U8`, `0.1"` `1×05` THT SWD `J12`, `JP_BOOT` USB-DFU |
 
 All controller I/Os operate at `3.3 V`; the `SN74LVC1T45` level-translator footprints (`U10`–`U22`) remain in series with `0 Ω` bridges for `5 V` die-I/O compatibility.
@@ -513,10 +513,8 @@ Right Vertical `BANK S` (`S1`–`S4`, `AUX` spare) slots):
   All seven `50 Ω` coaxial channels (`CLK`,
   `RO_OUT`, `VPP`, `VPROG`, `PUMP_OUT`, `IREF`, `VCLAMP`) route through the
   `MS4345-C`'s pre-installed **`CH1`–`CH7` rear bulkhead SMAs** (`CH8` spare),
-  USB-C + `6–12 V` DC power route through the built-in
-  **`79PS-RJ45*2+USB*2+DC*2-01`** filter module, and the Faraday-box lid
-  microswitch plugs directly into motherboard **`J2` (`Lid_interlock`, `1 × 2`
-  `0.1"`, `STM32G431RBT6` `PB12` / pin `34` `LID_CLOSED_N`, `LID?`)** inside the enclosure.
+  USB-C + `6–12 V` DC power + isolated interlock pairs route through the built-in
+  **`79PS-RJ45*2+USB*2+DC*2-01`** filter module.
 
 #### Enclosure lid interlock wiring
 
@@ -528,8 +526,8 @@ the DC load and minimum switching current of each circuit.
 
 | Circuit | Connection | On opening the lid |
 |---|---|---|
-| Program relay supply | One contact between `J19.1` (`5V_RAIL`) and `J19.2` (`HV_COIL_5V`). | K1 and K2 lose coil power even with both controller enables stuck high. Their normally closed contacts ground the protected nodes and their normally open contacts disconnect both bench sources. D26 uses the same switched supply. |
-| Controller readback | A separate low-current contact between `J2.1` (`LID_SW_H`) and `J2.2` (GND). | `LID?` reports open. Firmware refuses new arm requests and clears both enables when it next polls. |
+| Program relay supply | One contact between `J19.1` (`5V_RAIL`) and `J19.2` (`HV_COIL_5V`). | K1 and K2 lose coil power even with both `STM32G431RBT6` enables stuck high. Their normally closed contacts ground the protected nodes and their normally open contacts disconnect both bench sources. D26 uses the same switched supply. |
+| Controller readback | A separate low-current contact between `J2.1` (`LID_SW_H`) and `J2.2` (GND). | `LID?` reports open (`STM32G431RBT6` `PB12` / pin `34` `LID_CLOSED_N`). Firmware refuses new arm requests and clears both enables when it next polls. |
 | Keithley enclosure input | Route its own isolated pair through an insulated enclosure feedthrough. On a 2636B, the separate dry contact connects rear DIGITAL I/O pins 22 (+5 V) and 24 (INT), as shown in Appendix F of the instrument reference manual. | The instrument sees its own interlock open independently of the motherboard and USB. Configure and verify `smuX.source.outputenableaction = smuX.OE_OUTPUT_OFF` on each used channel for the fixture's low-voltage ranges. |
 
 On a 2602B, the rear input is Output Enable. Use the manufacturer's Output
@@ -539,14 +537,14 @@ interlock or source-disable input and keep the instrument pairs isolated from
 `J2`, `J19` and the aluminum plates. [Keithley 2600B Reference Manual](https://download.tek.com/manual/2600BS-901-01F_2600B_Reference_Aug2021.pdf)
 
 Before enabling programming voltages, commission the wired fixture with
-current-limited low-energy test sources. Arm both paths, halt the controller with
-both enables asserted, and open the lid. Check that K1/K2 release, the
+current-limited low-energy test sources. Arm both paths, halt the `STM32G431RBT6`
+with both enables asserted, and open the lid. Check that K1/K2 release, the
 protected nodes return to ground and instrument outputs turn off on every
 used range. Repeat with the host disconnected and with each enable loop
 unplugged. Verify that closing the lid leaves the inhibit latched until manual
 reset. Restore controller operation and disarm both paths before resetting.
 
-#### Keithley 2600/2600B Rear SMU-to-3-Lug-Triax Adapter PCB & Nested Faraday Enclosure (`smu_triax.kicad_pcb`, `58.0 × 28.5 mm`)
+#### Keithley 2600/2600B Rear SMU-to-3-Lug-Triax Adapter PCB & Nested Faraday Enclosure (`smu_triax.kicad_pcb`, `62.0 × 28.5 mm`)
 
 For `Keithley 2601B / 2602B / 2611B / 2612B` SourceMeters that expose 8-pin
 `5.08 mm`-pitch rear screw-flange headers rather than native rear 3-lug triaxial
@@ -557,7 +555,8 @@ PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
 
 - **Inline rear profile for the Phoenix `1825378` plug.** J1 is the
   Phoenix Contact `1825750` vertical receptacle (`ICV 2,5/ 8-GF-5,08`) on
-  `B.Cu`, opposite three `CBJ70` jacks at `14.00 mm` pitch on `F.Cu`.
+  `B.Cu`, opposite three `CBJ70` jacks at `16.00 mm` pitch on `F.Cu` (`1.52 mm`
+  air gap between adjacent `Ø14.48 mm` `Pomona 5223` / `PL75` bayonet plug collars).
   The two `Ø1.40 mm` solder tails for each contact sit on a `5.08 mm` grid.
   The two `Ø2.40 mm` flange holes sit on `45.72 mm` centers. Align the
   square pin-1 pads and the rear pin-1 mark with the plug's FORCE LO position.
@@ -635,7 +634,7 @@ Two-row 0.1" headers with a ground pin opposite each signal pin.
 |---|---|---|
 | `J8` (`2 × 16`, **DNP**) | unpopulated logic-analyzer probe footprint for the 13 control lines after their 100 Ω series resistors | 1 to 25 odd; 27, 29, 31 open |
 | `J11` (`2 × 18`) | the 17 antifuse, charge-pump status, and current-ADC nets | 1 to 33 odd; 35 open |
-| `J2` (`1 × 2` THT) | Faraday enclosure lid interlock switch (`Pin 1 = LID_SW_H`, `Pin 2 = GND`) | 1 × 2 |
+| `J2` (`1 × 2` THT) | Faraday enclosure lid sense (`Pin 1 = LID_SW_H`, `Pin 2 = GND`) | 1 × 2 |
 | `J19` (`1 × 2` THT) | Enclosure interlock contact in series with the K1/K2 coil supply (`Pin 1 = 5V_RAIL`, `Pin 2 = HV_COIL_5V`) | 1 × 2 |
 | `J3`–`J7` (`1 × 2` THT) | `0.1"` (`2.54 mm`) convenience through-hole headers for `VPP`, `VPROG`, `PUMP_OUT` (parallel with `50 Ω` SMAs `J32`–`J34`), `Bench_6-12V`, and `Bench_die_supply` | 1 × 2 each |
 | `J12` (`1 × 5` THT) | `0.1"` (`2.54 mm`) STM32 SWD programming header (`1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST`, matching `cal_cob` `J2`) | 1 × 5 |
@@ -784,7 +783,8 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
 - **North edge — 3-layer buried stitched coaxial guarded bus (`J20`–`J28`).** The nine
   3-lug TRB vertical THT Virgin-PTFE triaxial PCB jacks `J20`–`J28`
   (`board:Triax_Trompeter_CBJ70`) occupy the north board edge at `Y = 16.5 mm`,
-  `X = 110.0..217.2 mm` (`13.4 mm` pitch, labeled on `F.SilkS`
+  `X = 89.0..217.0 mm` (`16.0 mm` pitch — giving `1.52 mm` clearance between adjacent
+  `Ø14.48 mm` `Pomona 5223` / `PL75` bayonet plug collars — labeled on `F.SilkS`
   `J20-J28: CBJ70 3-LUG PTFE TRIAX (CENTER=BURIED IN1 SIG, INNER=3-LAYER COAX GUARD, OUTER=GND)`).
   Each of the nine low-current nets (`S1`, `F1`, `F2`, `S2`, `F3`, `S3`, `F4`,
   `S4`, `GUARD`) steps down from its `J1` SMD pad through a single dogboned entry

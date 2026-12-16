@@ -138,13 +138,13 @@ What the commands do:
   connects its monitor divider; `PUMP SHORT` puts it back. Nothing on the board
   ever drives `PUMP_OUT`.
 - **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
-   `LID_CLOSED_N` on `STM32G431RBT6` `PB12` / pin `34` with `10 kΩ` pull-up `R73`,
+  `LID_CLOSED_N` on `STM32G431RBT6` `PB12` / pin `34` with `10 kΩ` pull-up `R73`,
   `100 Ω` series `R72` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
   shorted to `GND` or `OK LID OPEN` when open. `HV ARM` answers
   `ERR 5 NOT READY` while the sense contact is open. A main-loop poll that
   observes the contact open clears both controller enables. The separate
-  `J19` contact removes relay coil power even if the controller is busy or
-  halted. `HV?` and `STATUS?` report commanded enables. See the
+  `J19` dry contact removes `HV_COIL_5V` relay coil power even if the controller
+  is busy or halted. `HV?` and `STATUS?` report commanded enables. See the
   [enclosure wiring](../../board/README.md#enclosure-lid-interlock-wiring)
   for the independent instrument circuit and bench checks.
 - **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, `PC6` / pin `38`)
@@ -158,14 +158,9 @@ What the commands do:
   missing field as `None` and checks lid capability before requesting an HV arm.
   Guarded qualification, open and short calibration, and list sweeps command
   and confirm `LED OFF` and require both HV paths disarmed so the hardware
-  warning LED is dark. The calibration board's single SPI activity LED `D1`
+  warning LED `D26` is dark. The calibration board's single SPI activity LED `D1`
   stays dark while `MEAS_EN` is set. Qualification selects open address 510
   with `MEAS_EN=1` for the unswitched S4 and F4 witnesses.
-
-  The host's guarded-measurement qualification sends `LED OFF` before its first
-  guarded sample. The calibration board has no relay-active LED. Its one LED
-  (`D1`, SPI activity) is driven by the calibration controller and is dark whenever
-  `MEAS_EN` is set.
 - **`QUIET <ms>`** temporarily extinguishes all indicator LEDs (`LED_EN = 0`,
   `STATUS_LED = 0`), parks `CLK` at `0 Hz` DC, and puts the `STM32G431RBT6` CPU
   into `__WFI()` sleep for `<ms>` (`1` to `60000 ms`) during an external SMU

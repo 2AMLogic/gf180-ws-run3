@@ -2,8 +2,8 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-16T19:35:18")
-		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
+		(date "2026-12-16T11:33:48")
+		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
 			(name "/")

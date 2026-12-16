@@ -61,7 +61,8 @@ to either input without that fails the check.
 - **Cold-COB Hi-Z isolation & serial bus (`SPI2` on `PB13`/`PB14`/`PB15`).** While
   the die is unpowered (`DIE_EN = 0`) or ramping before `DIE_PG = 1`, all five
   `CS_N_*` pins float in true CMOS `INPUT` (`Hi-Z`, `0.0 µA` back-powering through
-  the `10 kΩ` `DVDD` pull-ups). Hardware `SPI2` runs in Mode 0, MSB first; after
+  the `10 kΩ` `DVDD` pull-ups). Hardware `SPI2` runs in Mode 0, MSB first, with a
+  `16 µs` chip-select setup and inter-byte pause for `cal_cob` slave decode; after
   each frame `SPI_SCLK` and `SPI_MOSI` return to GPIO output low.
 - **`RO_OUT` (`PA0`, Pin `12`)** is counted asynchronously in hardware by the
   32-bit `TIM2` external clock mode 1 (`TIM2_ETR` `AF14`, zero per-edge CPU ISR).
@@ -83,8 +84,9 @@ to either input without that fails the check.
 Build the calibration-board firmware with the Arm GNU toolchain and Newlib
 using `make -C firmware/cal_cob stm32`. Program
 `firmware/cal_cob/build/stm32g031/cal_cob.elf` through the calibration board's
-`J2` SWD connector. Use the matching controller firmware, which supplies the
-chip-select timing and inter-byte pause for the slave.
+`0.1"` `1×05` through-hole `J2` SWD connector. Use the matching `STM32G431RBT6`
+controller firmware, which supplies the chip-select timing and `16 µs`
+inter-byte pause for the slave.
 
 With the fixture in bring-up mode, send an AUX register read and check PB8 for
 a roughly 20 ms active-low pulse after chip select releases. Commit a selection

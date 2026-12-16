@@ -101,8 +101,8 @@ POWER_NETS = {
     "BENCH_FUSED",
     "SW",
     "5V_RAIL",
-    "VUSB_RAW",
     "HV_COIL_5V",
+    "VUSB_RAW",
     "VUSB",
     "3V3",
     "VDDA_MCU",
@@ -118,9 +118,9 @@ ROUTE_LAYERS = ("F.Cu", "In2.Cu", "B.Cu")
 ALL_CU_LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
 
 # Guarded low-current corridor polygon: no ground/power planes, no non-guarded signals.
-# CBJ70 3-lug TRB jacks (J20-J28) sit at X = 110.0 + k * 13.4 (110.0 .. 217.2) at Y = 16.5, clearing corner Subble foot zones.
+# CBJ70 3-lug TRB jacks (J20-J28) sit at X = 89.0 + k * 16.0 (89.0 .. 217.0, 16.0 mm pitch clearing 14.48 mm plug collars) at Y = 16.5.
 GUARD_KEEPOUT_POLY = (
-    (104.0, 11.0),
+    (83.0, 11.0),
     (221.8, 11.0),
     (221.8, 65.0),
     (142.0, 65.0),
@@ -132,7 +132,7 @@ GUARD_KEEPOUT_POLY = (
     (119.85, 60.5),
     (119.5, 60.5),
     (119.5, 39.5),
-    (104.0, 39.5),
+    (83.0, 39.5),
 )
 J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
 
@@ -510,7 +510,8 @@ def place_components(
         raise PcbError(f"expected 1 mezzanine component, found {mezz_refs}")
     assign(mezz_refs[0], 116.0, 74.0, 0.0)
 
-    # 2. Guarded low-current bus: 9 x CBJ70 3-lug TRB THT triaxial jacks along the dedicated NORTH edge (X = 110.0 .. 217.2)
+    # 2. Guarded low-current bus: 9 x CBJ70 3-lug TRB THT triaxial jacks along the dedicated NORTH edge
+    #    at 16.00 mm pitch (X = 89.0 .. 217.0, giving 1.52 mm clearance between 14.48 mm-OD Pomona 5223 plug collars)
     for idx, gnet in enumerate(GUARDED_ORDER):
         guarded_jacks = [
             r
@@ -519,7 +520,7 @@ def place_components(
         ]
         if len(guarded_jacks) != 1:
             raise PcbError(f"expected 1 CBJ70 triaxial jack on {gnet}, found {guarded_jacks}")
-        assign(guarded_jacks[0], 110.0 + idx * 13.4, 16.5, 0.0)
+        assign(guarded_jacks[0], 89.0 + idx * 16.0, 16.5, 0.0)
 
     # 3. West sector: STM32G431RBT6 low-noise controller, USB-C + ESD, 25 MHz crystal, SWD, lid interlock, status LED
     for ref in nl.find(part="STM32G431RBT6"):
@@ -887,13 +888,14 @@ def route_guarded_bus(
         tx = p_sig.wx
         ty = p_sig.wy  # 16.5
 
-        # 2.20 mm X-pitch vertical stems (stem_x[1] == 123.4 == tx[1]) and 3.80 mm Y-pitch horizontal turns:
+        # 2.20 mm X-pitch vertical stems and planar V-shaped Y-pitch horizontal turns
+        # (westbound k=0..2 turn at 35.6, 31.8, 28.0; eastbound k=3..8 turn at 29.9..48.9 -> zero crossings):
         stem_x = round(121.2 + k * 2.20, 4)  # 121.20 .. 138.80
         ry_k = round(68.2 + k * 0.42, 4)     # 68.20 .. 71.56 (F.Cu exit river just North of J1)
         entry_vy = 66.6                      # Single dogboned F.Cu -> In1.Cu entry via (>=4.5 mm clear of J1 SMD pads)
         cover_start_y = 65.25                # F.Cu & In2.Cu solid tunnel roofs start 1.35 mm North of entry via
         cover_end_y = 19.35                  # F.Cu & In2.Cu solid tunnel roofs end 2.85 mm South of CBJ70 Pad 1
-        turn_y = round(28.0 + k * 3.80, 4)   # 28.00 (S1) .. 58.40 (GUARD)
+        turn_y = (35.6, 31.8, 28.0, 29.9, 33.7, 37.5, 41.3, 45.1, 48.9)[k]
 
         # 1. Short F.Cu stub from J1 SMD pad to single entry via at (stem_x, entry_vy), then 100% buried on In1.Cu
         #    all the way into CBJ70 Pad 1's THT barrel (0 via at CBJ70).
@@ -1537,7 +1539,7 @@ class GridRouter:
                     self.hv_via_halo[base + gy] = -1
 
         # 2. Guarded low-current corridor + 1.5 mm margin blocked on ALL layers!
-        for gx in range(int(101.0 / GRID), int(225.0 / GRID) + 1):
+        for gx in range(int(80.0 / GRID), int(225.0 / GRID) + 1):
             wx = gx * GRID
             base = gx * GH
             for gy in range(int(11.0 / GRID), int(78.0 / GRID) + 1):
@@ -2276,7 +2278,7 @@ def build_in1_gnd_zone(
     rule_pts = f"(xy {fmt(rx0)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry1)}) (xy {fmt(rx0)} {fmt(ry1)})"
     gnd_zone_outline = (
         f"(xy 2 2) (xy {fmt(BOARD_W - 2)} 2) (xy {fmt(BOARD_W - 2)} 10.4) "
-        f"(xy 103.5 10.4) (xy 103.5 40.0) (xy 119.1 40.0) (xy 119.1 67.2) "
+        f"(xy 82.5 10.4) (xy 82.5 40.0) (xy 119.1 40.0) (xy 119.1 67.2) "
         f"(xy 119.5 73.6) (xy 122.2 73.6) (xy 122.2 76.5) (xy 126.4 76.5) "
         f"(xy 142.5 73.6) (xy 142.5 65.5) (xy 222.3 65.5) (xy 222.3 10.6) (xy {fmt(BOARD_W - 2)} 10.6) "
         f"(xy {fmt(BOARD_W - 2)} {fmt(BOARD_H - 2)}) (xy 2 {fmt(BOARD_H - 2)})"
@@ -2683,7 +2685,7 @@ def render_pcb(
             ylo, yhi = min(seg.y1, seg.y2), max(seg.y1, seg.y2)
             in_cbj_collar = ylo >= 13.5 and yhi <= 19.5
             in_j1_collar = ylo >= 65.1 and yhi <= 67.6
-            if min(seg.x1, seg.x2) >= 106.0 and (in_cbj_collar or in_j1_collar):
+            if min(seg.x1, seg.x2) >= 84.0 and (in_cbj_collar or in_j1_collar):
                 mlyr = "F.Mask" if seg.layer == "F.Cu" else "B.Mask"
                 muid = uid(f"gr:mask:{idx}:{mlyr}")
                 mask_graphics.append(
@@ -2706,7 +2708,7 @@ def render_pcb(
         f'(at 120 177.2 0) (layer "F.SilkS") (uuid "{uid("gr:title")}") '
         f'(effects (font (size 1.4 1.4) (thickness 0.2))))',
         f'\t(gr_text "J20-J28: CBJ70 3-LUG PTFE TRIAX (CENTER=BURIED IN1 SIG, INNER=3-LAYER COAX GUARD, OUTER=GND)" '
-        f'(at 162.5 5.5 0) (layer "F.SilkS") (uuid "{uid("gr:silk:guard_sma")}") '
+        f'(at 153 5.5 0) (layer "F.SilkS") (uuid "{uid("gr:silk:guard_sma")}") '
         f'(effects (font (size 1.0 1.0) (thickness 0.15))))',
         f'\t(gr_text "3-LAYER BURIED COAXIAL GUARDED LOW-CURRENT BUS (NO GND/PWR PLANES)" '
         f'(at 162.5 8.2 0) (layer "F.Fab") (uuid "{uid("gr:note:guard")}") '

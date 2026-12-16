@@ -20,7 +20,7 @@ enclosure STLs:
 
 Electro-mechanical architecture (verified against Keithley 2600S-901-01 Figure 1-2,
 PA-905 Table 2, and PA-916 2600-TRIAX Connector Pathway Specification):
-  * 58.0 x 28.5 x 1.6 mm 4-layer ENIG through-hole-only PCB (0 SMT components —
+  * 62.0 x 28.5 x 1.6 mm 4-layer ENIG through-hole-only PCB (0 SMT components —
     bare-PCB fab + hand-soldered THT assembly only; 180-deg symmetric fit for
     both Channel A and 180-deg-inverted Channel B on Keithley 2601B/2602B/2611B/2612B).
   * J1: Phoenix Contact 1825750 (ICV 2,5/ 8-GF-5,08), a vertical THT receptacle
@@ -71,16 +71,16 @@ BOARD_DIR = REPO_ROOT / "board"
 LIB_DIR = BOARD_DIR / "lib"
 FAB_DIR = BOARD_DIR / "fab" / "smu_triax"
 
-SMU_ADAPTER_WIDTH_MM = 58.0
+SMU_ADAPTER_WIDTH_MM = 62.0
 SMU_ADAPTER_HEIGHT_MM = 28.5
 PCB_THICKNESS_MM = 1.6
 MAX_FLOATING_VPK = 42.0
 CHASSIS_ISOLATION_MIN_MM = 1.50
 
-PHOENIX_X_MM = 29.00
+PHOENIX_X_MM = 31.00
 PHOENIX_Y_MM = 19.05
 PHOENIX_PITCH_MM = 5.08
-PHOENIX_FLANGE_SPAN_MM = 45.72  # Mounting holes at X = 29.00 +/- 22.86 = 6.14 & 51.86 mm
+PHOENIX_FLANGE_SPAN_MM = 45.72  # Mounting holes at X = 31.00 +/- 22.86 = 8.14 & 53.86 mm
 J1_FOOTPRINT = "board:Phoenix_ICV_2.5_8-GF-5.08_1825750"
 J1_VALUE = "Phoenix_1825750"
 J1_DATASHEET = "https://www.datasheetarchive.com/datasheet/1825750/Phoenix-Contact?term=1825750&version=1"
@@ -98,19 +98,19 @@ J1_NETS = {
 
 TRIAX_Y_MM = 8.40
 TRIAX_SENSE_LO_X_MM = 15.00
-TRIAX_HI_X_MM = 29.00
-TRIAX_SENSE_HI_X_MM = 43.00
+TRIAX_HI_X_MM = 31.00
+TRIAX_SENSE_HI_X_MM = 47.00
 
 LO_LUG_X_MM = 5.20
 LO_LUG_Y_MM = 11.90
-JP_LO_X_MM = 40.60
+JP_LO_X_MM = 42.60
 JP_LO_Y_MM = 26.50
 
 CORNER_MOUNT_HOLES_MM: tuple[tuple[str, float, float], ...] = (
     ("H1", 4.20, 4.20),
-    ("H2", 53.80, 4.20),
+    ("H2", 57.80, 4.20),
     ("H3", 4.20, 24.30),
-    ("H4", 53.80, 24.30),
+    ("H4", 57.80, 24.30),
 )
 FLANGE_ACCESS_HOLES_MM: tuple[tuple[str, float, float], ...] = (
     ("H5", round(PHOENIX_X_MM - PHOENIX_FLANGE_SPAN_MM / 2.0, 4), PHOENIX_Y_MM),
@@ -444,7 +444,7 @@ def generate() -> dict[str, str]:
 
     # 5. Guarded Center Signal Routes on F.Cu ONLY (0 vias, minimum leakage/capacitance)
     fcu_sig_paths = (
-        ("SENSE_LO", [(j1_x[2], j1_top), (TRIAX_SENSE_LO_X_MM, 14.80), (TRIAX_SENSE_LO_X_MM, TRIAX_Y_MM)], 0.25),
+        ("SENSE_LO", [(j1_x[2], j1_top), (TRIAX_SENSE_LO_X_MM, 15.80), (TRIAX_SENSE_LO_X_MM, TRIAX_Y_MM)], 0.25),
         ("FORCE_HI", [(j1_x[4], j1_top), (TRIAX_HI_X_MM, 14.65), (TRIAX_HI_X_MM, TRIAX_Y_MM)], 0.30),
         ("SENSE_HI", [(j1_x[8], j1_top), (TRIAX_SENSE_HI_X_MM, 15.80), (TRIAX_SENSE_HI_X_MM, TRIAX_Y_MM)], 0.25),
     )
@@ -478,12 +478,12 @@ def generate() -> dict[str, str]:
     j4_w, j4_e = add_cbj70_guard_octagon(TRIAX_SENSE_HI_X_MM, TRIAX_Y_MM, "GUARD")
 
     guard_chains = [
-        [j3_w, (28.22, 13.85), (26.35, 15.20), (24.70, 15.55),
-         (j1_x[3], PHOENIX_Y_MM), (23.20, 23.35), (29.80, 23.35), (j1_x[5], PHOENIX_Y_MM)],
-        [j3_e, (29.78, 15.60), (j1_x[5], PHOENIX_Y_MM), (j1_x[6], PHOENIX_Y_MM), (j1_x[7], PHOENIX_Y_MM)],
-        [j4_w, (42.22, 15.20), (j1_x[7], PHOENIX_Y_MM)],
-        [j4_e, (43.78, 15.14), (48.55, 15.14), (48.55, 22.30),
-         (47.25, 23.35), (43.20, 23.35), (j1_x[7], PHOENIX_Y_MM)],
+        [j3_w, (30.22, 13.85), (28.35, 15.20), (26.70, 15.55),
+         (j1_x[3], PHOENIX_Y_MM), (25.20, 23.35), (31.80, 23.35), (j1_x[5], PHOENIX_Y_MM)],
+        [j3_e, (31.78, 15.60), (j1_x[5], PHOENIX_Y_MM), (j1_x[6], PHOENIX_Y_MM), (j1_x[7], PHOENIX_Y_MM)],
+        [j4_w, (46.22, 14.80), (j1_x[7], PHOENIX_Y_MM)],
+        [j4_e, (47.78, 15.14), (51.20, 15.14), (51.20, 22.30),
+         (49.90, 23.35), (45.20, 23.35), (j1_x[7], PHOENIX_Y_MM)],
     ]
     for lyr in ALL_CU_LAYERS:
         for chain in guard_chains:
@@ -491,14 +491,14 @@ def generate() -> dict[str, str]:
                 segments.append(Segment(ax, ay, bx, by, 0.20, lyr, "GUARD"))
 
     guard_vias = [
-        (24.70, 15.55),
-        (29.95, 15.80),
-        (26.50, 23.35),
-        (34.08, PHOENIX_Y_MM),
-        (39.16, PHOENIX_Y_MM),
-        (42.10, 15.40),
-        (48.55, 17.10),
-        (45.20, 23.35),
+        (26.70, 15.55),
+        (31.95, 15.80),
+        (28.50, 23.35),
+        (36.08, PHOENIX_Y_MM),
+        (41.16, PHOENIX_Y_MM),
+        (46.10, 15.00),
+        (51.20, 17.10),
+        (47.20, 23.35),
     ]
     for vx, vy in guard_vias:
         vias.append(Via(vx, vy, 0.60, 0.30, "GUARD"))
@@ -508,9 +508,9 @@ def generate() -> dict[str, str]:
     flo_chains = [
         [j2_w, (14.22, 15.00), (j1_x[1], 16.40), (j1_x[1], PHOENIX_Y_MM),
          (j1_x[1], j1_bottom), (j1_x[1], 23.35)],
-        [j2_e, (15.78, 14.45), (18.10, 16.15), (18.10, 22.10),
-         (16.85, 23.35), (j1_x[1], 23.35)],
-        [(LO_LUG_X_MM, LO_LUG_Y_MM), (8.72, 17.50), (j1_x[1], PHOENIX_Y_MM)],
+        [j2_e, (15.78, 15.15), (20.80, 15.15), (20.80, 22.10),
+         (18.85, 23.35), (j1_x[1], 23.35)],
+        [(LO_LUG_X_MM, LO_LUG_Y_MM), (10.72, 17.50), (j1_x[1], PHOENIX_Y_MM)],
     ]
     for lyr in ALL_CU_LAYERS:
         for chain in flo_chains:
@@ -518,10 +518,10 @@ def generate() -> dict[str, str]:
                 segments.append(Segment(ax, ay, bx, by, 0.20, lyr, "FORCE_LO"))
     for lyr in ("In2.Cu", "B.Cu"):
         segments.extend([
-            Segment(j1_x[1], 23.35, 13.40, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"),
-            Segment(13.40, JP_LO_Y_MM, JP_LO_X_MM, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"),
+            Segment(j1_x[1], 23.35, 15.40, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"),
+            Segment(15.40, JP_LO_Y_MM, JP_LO_X_MM, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"),
         ])
-    for vx, vy in ((14.22, 15.00), (18.10, 18.60), (16.85, 23.35)):
+    for vx, vy in ((14.22, 15.00), (20.80, 18.60), (18.85, 23.35)):
         vias.append(Via(vx, vy, 0.60, 0.30, "FORCE_LO"))
 
     # 8. 4-Layer Stitched CHASSIS_GND Faraday Shield Frame (H1-H4 + all 12 CBJ70 Pad 3 legs + JP1 Pin 2)
@@ -529,16 +529,16 @@ def generate() -> dict[str, str]:
     triax_xs = (TRIAX_SENSE_LO_X_MM, TRIAX_HI_X_MM, TRIAX_SENSE_HI_X_MM)
     y_p3_n = round(TRIAX_Y_MM - 3.81, 4)  # 4.59
     y_p3_s = round(TRIAX_Y_MM + 3.81, 4)  # 12.21
-    jp_p2_x = round(JP_LO_X_MM + 2.54, 4)  # 43.14
+    jp_p2_x = round(JP_LO_X_MM + 2.54, 4)  # 45.14
 
     chassis_chains: list[list[tuple[float, float]]] = [
-        # North perimeter Faraday bar connecting H1 (4.20, 4.20) -> H2 (53.80, 4.20) at Y = 1.40 mm
-        [(4.20, 4.20), (4.20, 1.40), (53.80, 1.40), (53.80, 4.20)],
-        # West edge Faraday bar H1 -> H3 avoiding left flange drill (6.14, 18.20, R=1.60) via X = 1.40 mm
+        # North perimeter Faraday bar connecting H1 (4.20, 4.20) -> H2 (57.80, 4.20) at Y = 1.40 mm
+        [(4.20, 4.20), (4.20, 1.40), (57.80, 1.40), (57.80, 4.20)],
+        # West edge Faraday bar H1 -> H3 avoiding left flange drill (8.14, 19.05, R=1.20) via X = 0.60 mm
         [(4.20, 4.20), (0.60, 4.20), (0.60, 24.30), (4.20, 24.30)],
-        # East edge Faraday bar H2 -> H4 avoiding right flange drill (51.86, 18.20, R=1.60) via X = 56.60 mm
-        [(53.80, 4.20), (56.60, 4.20), (56.60, 24.30), (53.80, 24.30)],
-        [(53.80, 24.30), (50.00, 27.10), (jp_p2_x, 27.10), (jp_p2_x, JP_LO_Y_MM)],
+        # East edge Faraday bar H2 -> H4 avoiding right flange drill (53.86, 19.05, R=1.20) via X = 60.60 mm
+        [(57.80, 4.20), (60.60, 4.20), (60.60, 24.30), (57.80, 24.30)],
+        [(57.80, 24.30), (54.00, 27.10), (jp_p2_x, 27.10), (jp_p2_x, JP_LO_Y_MM)],
     ]
     for tx in triax_xs:
         xw, xw_out = round(tx - 3.81, 4), round(tx - 4.35, 4)
@@ -552,11 +552,11 @@ def generate() -> dict[str, str]:
             for (ax, ay), (bx, by) in zip(chain, chain[1:]):
                 segments.append(Segment(ax, ay, bx, by, 0.40, lyr, "CHASSIS_GND"))
 
-    for vx in (11.19, 18.81, 22.00, 25.19, 32.81, 36.00, 39.19, 46.81):
+    for vx in (11.19, 18.81, 23.00, 27.19, 34.81, 39.00, 43.19, 50.81):
         vias.append(Via(vx, 1.40, 0.65, 0.32, "CHASSIS_GND"))
     for vy in (8.40, 13.00):
         vias.append(Via(0.60, vy, 0.60, 0.32, "CHASSIS_GND"))
-        vias.append(Via(56.60, vy, 0.65, 0.32, "CHASSIS_GND"))
+        vias.append(Via(60.60, vy, 0.65, 0.32, "CHASSIS_GND"))
 
     # Bare-ENIG F.Mask openings over guarded center traces (clipped strictly to Y >= 15.35 to clear CBJ70 F.SilkS arcs at Y <= 14.85)
     y_mask_min = 15.35
@@ -582,25 +582,25 @@ def generate() -> dict[str, str]:
         [
             f'\t(gr_rect (start 0 0) (end {fmt(SMU_ADAPTER_WIDTH_MM)} {fmt(SMU_ADAPTER_HEIGHT_MM)}) '
             f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
-            f'\t(gr_text "SENSE LO" (at 17.6 24.5 0) (layer "F.SilkS") '
+            f'\t(gr_text "SENSE LO" (at 18.0 24.5 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:slo")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
             f'\t(gr_text "HI" (at {fmt(TRIAX_HI_X_MM)} 21.3 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:hi")}") (effects (font (size 0.85 0.85) (thickness 0.15))))',
-            f'\t(gr_text "SENSE HI" (at 47.5 24.0 0) (layer "F.SilkS") '
+            f'\t(gr_text "SENSE HI" (at 51.0 24.0 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:shi")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
             f'\t(gr_text "LO LUG" (at {LO_LUG_X_MM:g} {LO_LUG_Y_MM - 3.70:g} 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:lo")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "SHD=LO" (at 35.2 24.3 0) (layer "F.SilkS") '
+            f'\t(gr_text "SHD=LO" (at 37.2 24.3 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:jp")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "MAX FLOATING LO-CHASSIS: 42Vpk" (at 24.8 27.1 0) (layer "F.SilkS") '
+            f'\t(gr_text "MAX FLOATING LO-CHASSIS: 42Vpk" (at 26.8 27.1 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:warn:F")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "2600B SMU -> TRIAX (MAX 42Vpk LO-CHASSIS)" (at 29.0 24.5 0) (layer "B.SilkS") '
+            f'\t(gr_text "2600B SMU -> TRIAX (MAX 42Vpk LO-CHASSIS)" (at {fmt(PHOENIX_X_MM)} 24.5 0) (layer "B.SilkS") '
             f'(uuid "{uid("gr:warn:B")}") (effects (font (size 0.8 0.8) (thickness 0.14)) (justify mirror)))',
         ]
     )
 
     # Rule area around JP1 2.54 mm jumper pins so custom 1.50 mm 42 Vpk moat checks 100% of the board outside JP1's 2.54 mm pitch
-    rx0, ry0, rx1, ry1 = 39.20, JP_LO_Y_MM - 1.50, 44.50, JP_LO_Y_MM + 1.50
+    rx0, ry0, rx1, ry1 = round(JP_LO_X_MM - 1.40, 4), JP_LO_Y_MM - 1.50, round(JP_LO_X_MM + 3.90, 4), JP_LO_Y_MM + 1.50
     rule_pts = f"(xy {fmt(rx0)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry1)}) (xy {fmt(rx0)} {fmt(ry1)})"
     zones_sexp = (
         f"\t(zone\n"

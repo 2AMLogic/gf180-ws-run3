@@ -954,10 +954,12 @@ def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
 
 def check_lid_and_leds(report, netlist):
     """Verify the lid sense, independent coil cutoff and bring-up LEDs."""
+    hv_led_r = two_pin_between(netlist, PART["r"], "HV_COIL_5V", "HV_LED_A")
     report.check(
-        netlist.net_of("J19", "1") == RAIL_NET
+        len(hv_led_r) == 1
+        and netlist.net_of("J19", "1") == RAIL_NET
         and set(netlist.pins("HV_COIL_5V"))
-        == {("J19", "2"), ("K1", "A1"), ("K2", "A1"), ("D17", "1"), ("D18", "1"), ("R78", "1")},
+        == {("J19", "2"), ("K1", "A1"), ("K2", "A1"), ("D17", "1"), ("D18", "1"), (hv_led_r[0], "1")},
         "J19 is the only supply connection for both program relay coils, their flybacks and the HV indicator",
     )
     lid_hdrs = [

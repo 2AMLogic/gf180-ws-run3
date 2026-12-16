@@ -372,7 +372,7 @@ void Stm32IO::shift(const uint8_t *mosi, uint8_t *miso, size_t n, uint32_t sclkH
       miso[i] = rx;
     }
     if (i + 1 < n) {
-      // The calibration mezzanine decodes the address before loading its reply byte.
+      // Allow the calibration mezzanine to decode the address before loading its reply byte.
       delayMicroseconds(16);
     }
   }

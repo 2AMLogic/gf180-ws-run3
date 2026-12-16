@@ -376,7 +376,7 @@ class StackupAndPlacementTest(unittest.TestCase):
         x1, y1 = _xy(edge_rects[0], "end")
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
-    def test_all_195_schematic_and_8_mechanical_footprints_placed_inside_board(self):
+    def test_all_schematic_and_mechanical_footprints_placed_inside_board(self):
         mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
         sch_fp_refs = {
             ref
@@ -412,6 +412,21 @@ class StackupAndPlacementTest(unittest.TestCase):
             self.pcb.footprints["U1"]["fp_id"],
             "Package_QFP:LQFP-64_10x10mm_P0.5mm",
         )
+        # Verify 16.00 mm pitch across all 9 CBJ70 3-lug TRB jacks (J20-J28) so adjacent
+        # Pomona 5223 / Trompeter PL75 bayonet plug collars (14.48 mm max OD) clear by >= 1.00 mm
+        triax_fps = sorted(
+            (
+                fp
+                for fp in self.pcb.footprints.values()
+                if fp["fp_id"] == "board:Triax_Trompeter_CBJ70"
+            ),
+            key=lambda fp: fp["x"],
+        )
+        self.assertEqual(len(triax_fps), 9)
+        for fa, fb in zip(triax_fps, triax_fps[1:]):
+            pitch = fb["x"] - fa["x"]
+            self.assertAlmostEqual(pitch, 16.00, places=3)
+            self.assertGreaterEqual(pitch - 14.48, 1.00)
 
     def test_zero_smd_via_in_pad_and_mask_dam_clearance(self):
         """Every via maintains >=0.15 mm solder-mask dam and >=0.25 mm drill clearance from every SMD pad (0 VIPPO)."""
@@ -719,8 +734,16 @@ class GuardedBusLayoutTest(unittest.TestCase):
         ]
         self.assertEqual(len(guarded_fps), 9)
         xs = sorted(fp["x"] for fp in guarded_fps)
-        self.assertAlmostEqual(xs[0], 110.0, places=3)
-        self.assertAlmostEqual(xs[-1], 217.2, places=3)
+        self.assertAlmostEqual(xs[0], 89.0, places=3)
+        self.assertAlmostEqual(xs[-1], 217.0, places=3)
+        for x0, x1 in zip(xs, xs[1:]):
+            pitch = x1 - x0
+            self.assertAlmostEqual(pitch, 16.0, places=3)
+            self.assertGreaterEqual(
+                pitch - 14.48,
+                1.0,
+                "CBJ70 pitch must leave >= 1.0 mm gap between Ø14.48 mm Pomona 5223 / PL75 bayonet collars",
+            )
         seen_guarded = set()
         for fp in guarded_fps:
             self.assertEqual(fp["y"], 16.5, fp["ref"])
@@ -1180,6 +1203,7 @@ class FabricationOutputsTest(unittest.TestCase):
             "J2",
             "J12",
             "J18",
+            "J19",
             "U1",
             "U7",
             "U8",

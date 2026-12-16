@@ -231,8 +231,8 @@ class SmuTriaxPcbTest(unittest.TestCase):
         # KiCad plots in millionths of a millimeter with Y inverted. Require
         # both strokes from the mask cutoff through the bend to J1 pin 8.
         for start, end in (
-            ("X43000000Y-15350000", "X43000000Y-15800000"),
-            ("X43000000Y-15800000", "X46780000Y-16510000"),
+            ("X47000000Y-15350000", "X47000000Y-15800000"),
+            ("X47000000Y-15800000", "X48780000Y-16510000"),
         ):
             with self.subTest(start=start, end=end):
                 self.assertRegex(mask, rf"(?m)^(?:{start}D02\*\n{end}D01|{end}D02\*\n{start}D01)\*$")
@@ -298,7 +298,14 @@ class SmuTriaxPcbTest(unittest.TestCase):
             self.assertEqual(len(p3), 4)
             self.assertEqual({p["net"] for p in p3}, {"CHASSIS_GND"})
 
-        # Guarded center signals route strictly on F.Cu with 0 vias; GUARD and FORCE_LO span all 4 layers
+        # Adjacent 3-lug TRB jacks maintain >= 15.50 mm pitch (16.00 mm nominal) so mated
+        # Pomona 5223 / Trompeter PL75 bayonet plug collars (14.48 mm max OD) clear by >= 1.00 mm
+        max_plug_collar_od_mm = 14.48
+        triax_xs = [self.pcb.footprints[r]["x"] for r in ("J2", "J3", "J4")]
+        for xa, xb in zip(triax_xs, triax_xs[1:]):
+            pitch = xb - xa
+            self.assertAlmostEqual(pitch, 16.00, places=3)
+            self.assertGreaterEqual(pitch - max_plug_collar_od_mm, 1.00)
         for snet in ("SENSE_LO", "FORCE_HI", "SENSE_HI"):
             segs = [s for s in self.pcb.segments if s["net"] == snet]
             vias = [v for v in self.pcb.vias if v["net"] == snet]
@@ -429,9 +436,10 @@ class SmuTriaxPcbTest(unittest.TestCase):
 
         # Verify all 4 cantilever snap barbs (-X/+X at Y = 7.25, 21.25 mm) positively overlap
         # above outer-shell-lid's solid keeper bridge and remain >= 1.00 mm clear of the Faraday liner
+        half_w = 0.5 * st.SMU_ADAPTER_WIDTH_MM
         for side_sign in (-1.0, 1.0):
-            x_barb = 0.5 * st.SMU_ADAPTER_WIDTH_MM + side_sign * 32.85  # Inside 0.70 mm undercut barb (32.40..33.10)
-            x_gap = 0.5 * st.SMU_ADAPTER_WIDTH_MM + side_sign * 30.45   # Inside 1.00 mm inward release air gap (29.95..30.95)
+            x_barb = half_w + side_sign * (half_w + 3.85)  # Inside 0.70 mm undercut barb
+            x_gap = half_w + side_sign * (half_w + 1.45)   # Inside 1.00 mm inward release air gap
             for cy in st.SNAP_CENTERS_Y_MM:
                 # At locked barb Z_pcb = +2.35 mm (Z_base = 11.60, Z_lid = 10.69): barb is solid inside open keeper window
                 self.assertTrue(fn_sb(x_barb, cy, 2.35 - sb), (side_sign, cy))
