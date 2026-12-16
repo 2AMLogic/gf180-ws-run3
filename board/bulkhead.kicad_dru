@@ -1,7 +1,0 @@
-(version 1)
-
-# >= 1.50 mm isolation moat between CHASSIS_GND and safety lid-interlock feedthrough J40
-(rule "interlock_to_chassis_isolation"
-	(condition "(A.NetName == 'ILOCK_A' || A.NetName == 'ILOCK_B') && B.NetName == 'CHASSIS_GND'")
-	(constraint clearance (min 1.50mm))
-)

@@ -5,7 +5,7 @@
 // Pin assignment (matching scripts/cal_cob_pcb.py U1 netlist 1-to-1):
 //   Pin  3: VDD      <- DVDD (3.3 V)
 //   Pin  4: VSS      <- GND
-//   Pin  5: PF2/NRST <- SWD_NRST (J2 Pin 10 + R19 10k / C7 100n)
+//   Pin  5: PF2/NRST <- SWD_NRST (J2 0.1" Pin 5 + R19 10k / C7 100n)
 //   Pin  6: PA0      <- CLK (25 MHz / programmable board clock -> TIM2_ETR)
 //   Pin  7: PA1      <- SPI_SCLK (SPI1_SCK)
 //   Pin  8: PA2      <- SPI_MOSI (SPI1_MOSI)
@@ -20,14 +20,15 @@
 //   Pin 17: PC6      -> GPIO_DRV1 (U3 2B -> K1, K2 CRF03-1A)
 //   Pin 18: PA9      -> GPIO_DRV2 (U3 3B -> K3, K4 CRF03-1A)
 //   Pin 19: PA10     -> GPIO_DRV3 (U3 4B -> K5, K6 CRF03-1A)
-//   Pin 20: PA13     <> SWDIO (J2 Pin 2)
-//   Pin 21: PA14     <- SWCLK (J2 Pin 4)
+//   Pin 20: PA13     <> SWDIO (J2 0.1" Pin 4)
+//   Pin 21: PA14     <- SWCLK (J2 0.1" Pin 2)
 //   Pin 22: PA15     -> GPIO_DRV4 (U3 5B -> K7..K10 CRF03-1A)
 //   Pin 23: PB3      -> GPIO_DRV5 (U3 1B -> K11 CRF03-1A)
 //   Pin 24: PB4      -> GPIO_DRV6 (U2 4B -> K12 CRF03-1A)
 //   Pin 25: PB5      -> GPIO_DRV7 (U2 3B -> K13 CRF03-1A)
 //   Pin 26: PB6      -> GPIO_DRV8 (U2 2B -> K14 CRF03-1A)
 //   Pin 27: PB7      -> GPIO_DRV9 (U2 1B -> K15..K18 CRF03-1A)
+//   Pin 28: PB8      -> LED_ACT (D1 GREEN_SPI bring-up LED; 0 during <20 fA sweeps)
 
 #include "cal_cob_core.h"
 

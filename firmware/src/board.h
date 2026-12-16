@@ -43,6 +43,7 @@ private:
   void selectsHigh();
   void disarmHv();
   void applyHvOutputs();
+  void applyLedOutputs();
   void safeState();
   void powerOff();
   PowerResult powerUp();
@@ -67,6 +68,7 @@ private:
   bool hvVppArmed_ = false;
   bool hvVprogArmed_ = false;
   bool pumpMeasuring_ = false;
+  bool ledsEnabled_ = true;
   bool selZero_ = false;
   bool selectHigh_[kSelectCount] = {true, true, true, true, true};
   uint32_t clockKhz_ = kDefaultClockKhz;

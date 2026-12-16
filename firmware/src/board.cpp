@@ -72,9 +72,11 @@ int32_t signExtend(uint32_t value, uint8_t bits) {
 void BoardController::begin() {
   powerOn_ = false;
   clockOn_ = false;
+  ledsEnabled_ = true;
   selZero_ = false;
   applyClock();
   disarmHv();
+  applyLedOutputs();
   selectsHigh();
   io_.write(Sig::RST_N, false);
   io_.write(Sig::SPI_SCLK, false);
@@ -141,6 +143,11 @@ void BoardController::applyHvOutputs() {
   io_.write(Sig::PUMP_SW, pumpMeasuring_);
 }
 
+void BoardController::applyLedOutputs() {
+  io_.write(Sig::LED_EN, ledsEnabled_);
+  io_.write(Sig::STATUS_LED, ledsEnabled_ && powerOn_);
+}
+
 void BoardController::safeState() {
   disarmHv();
   selectsHigh();
@@ -164,6 +171,7 @@ void BoardController::powerOff() {
   io_.write(Sig::DIE_EN, false);
   powerOn_ = false;
   selZero_ = false;
+  applyLedOutputs();
 }
 
 BoardController::PowerResult BoardController::powerUp() {
@@ -188,6 +196,7 @@ BoardController::PowerResult BoardController::powerUp() {
   io_.write(Sig::RST_N, true);
   io_.delayUs(settleUs());
   powerOn_ = true;
+  applyLedOutputs();
   selZero_ = clearSelectRegister();
   if (!selZero_) {
     powerOff();
@@ -448,6 +457,14 @@ const char *BoardController::execute(const Command &cmd) {
       return cmd.flag ? "OK PUMP MEASURING" : "OK PUMP SHORTED";
     case Op::PumpQuery:
       return pumpMeasuring_ ? "OK PUMP MEASURING" : "OK PUMP SHORTED";
+    case Op::LidQuery:
+      return io_.read(Sig::LID_CLOSED_N) ? "OK LID OPEN" : "OK LID CLOSED";
+    case Op::Led:
+      ledsEnabled_ = cmd.flag;
+      applyLedOutputs();
+      return cmd.flag ? "OK LED ON" : "OK LED OFF";
+    case Op::LedQuery:
+      return ledsEnabled_ ? "OK LED ON" : "OK LED OFF";
   }
   formatError(reply_, kMaxReply, Err::Internal);
   return reply_;

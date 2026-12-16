@@ -119,10 +119,9 @@ class Board3DModelsTests(unittest.TestCase):
             self.assertTrue(resolved.is_file(), f"missing 3D model file {resolved}")
             self.assertGreater(resolved.stat().st_size, 400)
 
-    def test_all_four_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
+    def test_all_three_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
         pcb_expectations = (
             ("board.kicad_pcb", 150),
-            ("bulkhead.kicad_pcb", 6),
             ("cal_cob.kicad_pcb", 49),
             ("smu_triax.kicad_pcb", 6),
         )
@@ -184,12 +183,12 @@ class Board3DModelsTests(unittest.TestCase):
 
             self.assertGreaterEqual(modeled_count, min_modeled, pcb_name)
             if pcb_name == "board.kicad_pcb":
-                self.assertEqual(dnp_hidden_refs, {f"U{i}" for i in range(10, 23)})
+                self.assertEqual(dnp_hidden_refs, {"J8", *(f"U{i}" for i in range(10, 23))})
                 self.assertEqual(visible_sot23_6_refs, {"U2"})
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 53)
+        self.assertEqual(len(wrl_files), 56)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -229,9 +228,12 @@ class Board3DModelsTests(unittest.TestCase):
             rows = {r["Designator"]: r for r in csv.DictReader(f)}
         self.assertEqual(rows["U2"]["Package"], "SOT-23-6")
         self.assertEqual(rows["U2"]["Rotation"], "270.0")
-        for q_ref in ("Q1", "Q2", "Q3", "Q4", "Q5"):
+        for q_ref in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"):
             self.assertEqual(rows[q_ref]["Package"], "SOT-23")
             self.assertEqual(rows[q_ref]["Rotation"], "180.0")
+        for led_ref in ("D23", "D24", "D25", "D26"):
+            self.assertEqual(rows[led_ref]["Package"], "LED_0603_1608Metric")
+            self.assertEqual(rows[led_ref]["Rotation"], "180.0")
 
 
 if __name__ == "__main__":

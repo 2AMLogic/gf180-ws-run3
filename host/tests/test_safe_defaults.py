@@ -151,3 +151,29 @@ def test_power_up_disarms_what_was_armed(link, board):
     board.power_up()
     assert_safe(link)
     assert_select_register_zero(link)
+
+
+def test_lid_interlock_and_software_darkenable_bringup_leds(link, board):
+    assert board.lid_closed() is True
+    link.hardware.inputs["LID_CLOSED_N"] = True
+    assert board.lid_closed() is False
+    link.hardware.inputs["LID_CLOSED_N"] = False
+    assert board.lid_closed() is True
+
+    assert board.leds_enabled() is True
+    assert link.hardware.level("LED_EN") is True
+    assert link.hardware.level("STATUS_LED") is False
+    board.power_up()
+    assert link.hardware.level("STATUS_LED") is True
+
+    board.set_leds(False)
+    assert board.leds_enabled() is False
+    assert link.hardware.level("LED_EN") is False
+    assert link.hardware.level("STATUS_LED") is False
+
+    board.set_leds(True)
+    assert board.leds_enabled() is True
+    assert link.hardware.level("LED_EN") is True
+    assert link.hardware.level("STATUS_LED") is True
+    board.power_down()
+    assert link.hardware.level("STATUS_LED") is False

@@ -327,6 +327,26 @@ class Board:
             raise ProtocolViolation(f"malformed PUMP reply {value!r}")
         return value == "MEASURING"
 
+    def lid_closed(self) -> bool:
+        """Return ``True`` when the Faraday enclosure lid switch is closed to ground."""
+        value = _after_verb(self.query("LID?"), "LID")
+        if value not in ("CLOSED", "OPEN"):
+            raise ProtocolViolation(f"malformed LID reply {value!r}")
+        return value == "CLOSED"
+
+    def set_leds(self, enabled: bool) -> None:
+        """Enable bring-up debug LEDs or force 100% dark mode (``enabled=False``) for fA sweeps."""
+        word = "ON" if enabled else "OFF"
+        reply = _after_verb(self.query("LED", word), "LED")
+        if reply != word:
+            raise ProtocolViolation(f"malformed LED reply {reply!r}")
+
+    def leds_enabled(self) -> bool:
+        value = _after_verb(self.query("LED?"), "LED")
+        if value not in ("ON", "OFF"):
+            raise ProtocolViolation(f"malformed LED reply {value!r}")
+        return value == "ON"
+
     def transfer(self, select: str, data: bytes) -> bytes:
         """Shift one raw frame to the block behind ``select``; return the bytes on MISO."""
         if select not in SELECTS:

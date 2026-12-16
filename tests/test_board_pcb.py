@@ -295,31 +295,36 @@ class PcbGeneratorTest(unittest.TestCase):
         self.assertNotIn("Traceback", proc.stderr)
 
     def test_dynamic_a1_spare_reassignment_to_expanded_j11_routes_cleanly(self):
-        """Simulate moving 3 more spare signals from J10 onto an expanded 2x20 J11 header."""
+        """Simulate promoting 3 spare mezzanine signals onto an expanded 2x20 J11 header."""
         src = NETLIST_FILE.read_text(encoding="utf-8")
-        # J11 is the sole 2x18 header (pins 1..34 populated, pin 35 unconnected);
-        # expand to 2x20 and remap J10 pins 1..6 onto J11 pins 35..40 (leaving J10 pin 7/8 as the sole J10 signal).
+        # J11 is the 2x18 antifuse/analog header (pins 1..34 populated, pin 35 unconnected);
+        # expand to 2x20 and wire SPARE_P6, SPARE_P34, SPARE_P44 onto J11 pins 35, 37, 39 (with 36, 38, 40 on GND).
         self.assertIn("PinHeader_2x18_P2.54mm_Vertical", src)
         mutated = src.replace(
             "PinHeader_2x18_P2.54mm_Vertical", "PinHeader_2x20_P2.54mm_Vertical"
         )
-        # Drop J11's old unconnected-(J11-Pin_35-Pad35) net so pin 35 is free
         mutated = re.sub(
             r'\t\t\(net\n\t\t\t\(code "\d+"\)\n\t\t\t\(name "unconnected-\(J11-Pin_35-Pad35\)"\).*?\n\t\t\)\n',
             "",
             mutated,
             flags=re.DOTALL,
         )
-
-        def _remap_j10_node(match: re.Match[str]) -> str:
-            old_pin = int(match.group(1))
-            new_pin = old_pin + 34
-            return f'(ref "J11") (pin "{new_pin}")'
-
-        mutated, remapped_nodes = re.subn(
-            r'\(ref "J10"\)\s*\(pin "([1-6])"\)', _remap_j10_node, mutated
-        )
-        self.assertEqual(remapped_nodes, 6)
+        for spare_net, sig_pin in (("SPARE_P6", "35"), ("SPARE_P34", "37"), ("SPARE_P44", "39")):
+            target = f'(name "{spare_net}")\n\t\t\t(class "Default")'
+            self.assertIn(target, mutated)
+            mutated = mutated.replace(
+                target,
+                target + f'\n\t\t\t(node (ref "J11") (pin "{sig_pin}") (pintype "passive"))',
+                1,
+            )
+        gnd_target = '(name "GND")\n\t\t\t(class "Default")'
+        self.assertIn(gnd_target, mutated)
+        for gnd_pin in ("36", "38", "40"):
+            mutated = mutated.replace(
+                gnd_target,
+                gnd_target + f'\n\t\t\t(node (ref "J11") (pin "{gnd_pin}") (pintype "passive"))',
+                1,
+            )
         with tempfile.TemporaryDirectory() as tmp:
             mut_net = Path(tmp) / "board_a2_mut.net"
             mut_net.write_text(mutated, encoding="utf-8")
@@ -369,17 +374,22 @@ class StackupAndPlacementTest(unittest.TestCase):
         x1, y1 = _xy(edge_rects[0], "end")
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
-    def test_all_164_schematic_and_8_mechanical_footprints_placed_inside_board(self):
+    def test_all_181_schematic_and_8_mechanical_footprints_placed_inside_board(self):
         mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
+        sch_fp_refs = {
+            ref
+            for ref, comp in self.pcb.netlist.components.items()
+            if comp.footprint
+        }
         self.assertEqual(
             set(self.pcb.footprints.keys()),
-            set(self.pcb.netlist.components.keys()) | mech_refs,
+            sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 194)
+        self.assertEqual(len(self.pcb.footprints), 189)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
-        self.assertEqual(dnp_refs, {f"U{n}" for n in range(10, 23)})
+        self.assertEqual(dnp_refs, {"J8", *(f"U{n}" for n in range(10, 23))})
         for ref, fp in self.pcb.footprints.items():
             self.assertGreater(fp["x"], 2.0, ref)
             self.assertLess(fp["x"], 238.0, ref)
@@ -714,8 +724,7 @@ class GuardedBusLayoutTest(unittest.TestCase):
                 self.assertEqual(shell_pad["net"], "GND")
                 self.assertAlmostEqual(shell_pad["drill"], 1.80, places=2)
         self.assertEqual(seen_guarded, bp.GUARDED_SET)
-        j13 = self.pcb.footprints["J13"]
-        self.assertLessEqual(j13["y"], 20.0)
+        self.assertNotIn("J13", self.pcb.footprints)
 
         # Verify mandatory F.SilkS callout on North guarded CBJ70 triaxial bank
         silk_texts = [
@@ -726,40 +735,83 @@ class GuardedBusLayoutTest(unittest.TestCase):
         self.assertTrue(
             any(
                 "J20-J28: CBJ70 3-LUG PTFE TRIAX" in txt
-                and "INNER=DRIVEN GUARD -> J13, OUTER=GND" in txt
+                and "INNER=3-LAYER COAX GUARD, OUTER=GND" in txt
                 for txt in silk_texts
             ),
             f"missing CBJ70 triaxial callout on F.SilkS: {silk_texts}",
         )
 
-    def test_guarded_signals_route_only_on_f_cu_with_zero_vias(self):
+    def test_guarded_signals_route_buried_on_in1_cu_via_single_j1_entry_via(self):
         for gnet in bp.GUARDED_ORDER:
             segs = [s for s in self.pcb.segments if s["net"] == gnet]
             vias = [v for v in self.pcb.vias if v["net"] == gnet]
-            self.assertGreaterEqual(len(segs), 3, gnet)
+            self.assertEqual(len(vias), 1, f"guarded signal {gnet} must have exactly 1 J1 entry via")
+            self.assertAlmostEqual(vias[0]["y"], 66.6, places=2, msg=gnet)
+            fcu_segs = [s for s in segs if s["layer"] == "F.Cu"]
+            in1_segs = [s for s in segs if s["layer"] == "In1.Cu"]
+            self.assertGreaterEqual(len(fcu_segs), 2, gnet)
+            self.assertGreaterEqual(len(in1_segs), 2, gnet)
             self.assertEqual(
                 {s["layer"] for s in segs},
-                {"F.Cu"},
-                f"guarded signal {gnet} left F.Cu",
+                {"F.Cu", "In1.Cu"},
+                f"guarded signal {gnet} used unexpected layer(s)",
             )
-            self.assertEqual(vias, [], f"guarded signal {gnet} must have 0 vias")
+            for s in fcu_segs:
+                self.assertGreaterEqual(min(s["y1"], s["y2"]), 66.59, f"{gnet} F.Cu stub extended into buried trunk")
+            self.assertTrue(
+                any(abs(min(s["y1"], s["y2"]) - 16.5) < 1e-3 for s in in1_segs),
+                f"{gnet} buried In1.Cu trunk must land directly in CBJ70 Pad 1 at Y=16.5",
+            )
 
-    def test_continuous_four_layer_driven_guard_rings_and_stitching_vias(self):
+    def test_three_layer_stitched_coaxial_guard_tunnels_and_empty_bcu_trunk(self):
+        all_shield_vias: list[dict] = []
         for gnet in bp.GUARDED_ORDER:
             shd = f"SHIELD_{gnet}"
             segs = [s for s in self.pcb.segments if s["net"] == shd]
             vias = [v for v in self.pcb.vias if v["net"] == shd]
+            all_shield_vias.extend(vias)
             layers_present = {s["layer"] for s in segs}
             self.assertEqual(
                 layers_present,
                 {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"},
-                f"{shd} missing guard ring layer(s)",
+                f"{shd} missing guard tunnel/collar layer(s)",
+            )
+            # Solid F.Cu top cover and In2.Cu bottom cover (>= 1.50 mm wide) over the buried In1.Cu trunk
+            self.assertGreaterEqual(
+                len([s for s in segs if s["layer"] == "F.Cu" and s["w"] >= 1.50]),
+                2,
+                f"{shd} missing wide solid F.Cu top cover",
             )
             self.assertGreaterEqual(
-                len(vias), 6, f"{shd} expected >= 6 guard stitching/bus vias"
+                len([s for s in segs if s["layer"] == "In2.Cu" and s["w"] >= 1.50]),
+                2,
+                f"{shd} missing wide solid In2.Cu bottom cover",
+            )
+            # B.Cu stays 100% empty across the buried coaxial trunk (19.5 < Y < 65.0)
+            bcu_trunk = [
+                s
+                for s in segs
+                if s["layer"] == "B.Cu"
+                and not (max(s["y1"], s["y2"]) <= 19.5 or min(s["y1"], s["y2"]) >= 65.0)
+            ]
+            self.assertEqual(bcu_trunk, [], f"{shd} placed B.Cu copper in buried trunk: {bcu_trunk}")
+            self.assertGreaterEqual(
+                len(vias), 24, f"{shd} expected >= 24 dual-wall coaxial stitching vias"
             )
 
-    def test_solder_mask_openings_over_guarded_corridor_on_top_and_bottom(self):
+        # Enforce >= 0.50 mm different-net drill-to-drill spacing across all coaxial stitching vias
+        for i, va in enumerate(all_shield_vias):
+            for vb in all_shield_vias[i + 1 :]:
+                if va["net"] == vb["net"]:
+                    continue
+                d_edge = math.hypot(va["x"] - vb["x"], va["y"] - vb["y"]) - 0.5 * (va["drill"] + vb["drill"])
+                self.assertGreaterEqual(
+                    d_edge,
+                    0.50,
+                    f"cross-channel shield via drill spacing < 0.50 mm between {va} and {vb}: {d_edge:.3f} mm",
+                )
+
+    def test_solder_mask_openings_only_at_j1_and_cbj70_guard_collars(self):
         mask_lines = [
             ln
             for ln in find_all(self.pcb.tree, "gr_line")
@@ -767,8 +819,16 @@ class GuardedBusLayoutTest(unittest.TestCase):
         ]
         f_mask = [ln for ln in mask_lines if value(ln, "layer") == "F.Mask"]
         b_mask = [ln for ln in mask_lines if value(ln, "layer") == "B.Mask"]
-        self.assertGreaterEqual(len(f_mask), 9)
-        self.assertGreaterEqual(len(b_mask), 9)
+        self.assertGreaterEqual(len(f_mask), 18)
+        self.assertGreaterEqual(len(b_mask), 18)
+        for ln in mask_lines:
+            _x1, y1 = _xy(ln, "start")
+            _x2, y2 = _xy(ln, "end")
+            ylo, yhi = min(y1, y2), max(y1, y2)
+            self.assertTrue(
+                (ylo >= 13.5 and yhi <= 19.5) or (ylo >= 65.1 and yhi <= 67.6),
+                f"mask opening leaked onto sealed coaxial trunk: y=({ylo}, {yhi})",
+            )
 
     def test_plane_and_signal_keepout_under_guarded_bus(self):
         keepouts = [
@@ -1080,7 +1140,7 @@ class FabricationOutputsTest(unittest.TestCase):
         bom_refs_text = ",".join(row["Refs"] for row in bom_rows)
         for must_have in ("J1", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
             self.assertRegex(bom_refs_text, rf"\b{must_have}\b")
-        for dnp_ref in (f"U{n}" for n in range(10, 23)):
+        for dnp_ref in ("J8", *(f"U{n}" for n in range(10, 23))):
             self.assertNotRegex(bom_refs_text, rf"\b{dnp_ref}\b")
         j1_rows = [row for row in bom_rows if row["Refs"] == "J1"]
         self.assertEqual(len(j1_rows), 1)
@@ -1089,10 +1149,11 @@ class FabricationOutputsTest(unittest.TestCase):
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 186 schematic - 13 DNP translators - 29 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 148
-        self.assertEqual(len(pos_refs), 148)
+        # 181 schematic footprints - 14 DNP (J8 + U10-U22) - 12 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 159
+        self.assertEqual(len(pos_refs), 159)
         for must_have in (
             "J1",
+            "J2",
             "U1",
             "J20",
             "J28",
@@ -1100,13 +1161,17 @@ class FabricationOutputsTest(unittest.TestCase):
             "J32",
             "J35",
             "J36",
+            "D23",
+            "D24",
+            "D25",
+            "D26",
             "FID1",
             "FID2",
             "FID3",
             "FID4",
         ):
             self.assertIn(must_have, pos_refs)
-        for excluded_ref in [*(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4"]:
+        for excluded_ref in ["J8", *(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4"]:
             self.assertNotIn(excluded_ref, pos_refs)
 
         # Verify every CPL row's (PosX, -PosY, Side) matches committed board.kicad_pcb footprint geometry
@@ -1142,7 +1207,7 @@ class FabricationOutputsTest(unittest.TestCase):
         cpl_refs = {row["Designator"] for row in jlc_cpl}
         self.assertEqual(bom_refs, cpl_refs)
         self.assertIn("J1", bom_refs)
-        for hand_or_dnp in ("U1", "J20", "J28", "J30", "K1", "R56", *(f"U{n}" for n in range(10, 23))):
+        for hand_or_dnp in ("U1", "J8", "J20", "J28", "J30", "K1", "R56", *(f"U{n}" for n in range(10, 23))):
             self.assertNotIn(hand_or_dnp, bom_refs)
 
 

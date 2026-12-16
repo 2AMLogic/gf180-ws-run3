@@ -84,8 +84,8 @@ class TestBoardPrefabSafety(unittest.TestCase):
 
     def test_electrical_polarity_and_cpl_coordinates(self) -> None:
         c = self.report.cpl_polarity_summary
-        self.assertEqual(c["electrical_polarities_verified"], 31)
-        self.assertEqual(c["board_cpl_polarized_parts_verified"], 32)
+        self.assertEqual(c["electrical_polarities_verified"], 40)
+        self.assertEqual(c["board_cpl_polarized_parts_verified"], 41)
 
 
 if __name__ == "__main__":

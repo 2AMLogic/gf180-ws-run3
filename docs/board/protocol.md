@@ -13,8 +13,6 @@ and a host reaches every block through it over one USB cable.
   the port open (DTR asserted). When that stops, the cable is pulled or the
   host closes the port, the controller goes to the [safe state](#safe-state)
   at once, and a line it had only partly received is discarded.
-- The UART header to a Raspberry Pi (`UART_TX1`, `UART_RX1`) is not served by
-  this version.
 
 ## Framing
 
@@ -44,6 +42,9 @@ The state the board is in whenever no host is driving it:
 - all five selects high, `SPI_SCLK` and `SPI_MOSI` low, the die clock stopped;
 - `VPP_EN`, `VPROG_EN` and `PUMP_SW` low: each program source open, and `VPP`
   and `PUMP_OUT` shorted to ground by their relays, the unpowered state;
+- `LED_EN` and `STATUS_LED` low: all bring-up indicator LEDs inside the Faraday
+  enclosure dark (`0 µA`) so no stray photons reach the bare COB die during
+  `< 20 fA` sweeps;
 - with the die powered, the select register written to its all-zero code
   (`SEL0` then `SEL1`, both `0x00`, all branches open) and read back to confirm
   it.
@@ -63,7 +64,7 @@ of the last clearing in `sel_zero`.
 | Command | Reply | Needs |
 |---|---|---|
 | `*IDN?` | `OK IDN <vendor>,<model>,<serial>,<firmware>,<protocol>` | |
-| `STATUS?` | `OK STATUS pwr=<on\|off> clk=<on\|off> clk_khz=<n> cs=<HHHHH> hv_vpp=<armed\|disarmed> hv_vprog=<armed\|disarmed> pump=<measuring\|shorted> sel_zero=<0\|1>` | |
+| `STATUS?` | `OK STATUS pwr=<on\|off> clk=<on\|off> clk_khz=<n> cs=<HHHHH> hv_vpp=<armed\|disarmed> hv_vprog=<armed\|disarmed> pump=<measuring\|shorted> sel_zero=<0\|1> lid=<closed\|open> leds=<on\|off>` | |
 | `SAFE` | `OK SAFE` | |
 | `PWR UP` | `OK PWR UP` | power-good within 1 s, then the select register reads zero |
 | `PWR DOWN` | `OK PWR DOWN` | |
@@ -85,6 +86,10 @@ of the last clearing in `sel_zero`.
 | `PUMP MEASURE` | `OK PUMP MEASURING` | |
 | `PUMP SHORT` | `OK PUMP SHORTED` | |
 | `PUMP?` | `OK PUMP MEASURING` or `OK PUMP SHORTED` | |
+| `LID?` | `OK LID CLOSED` or `OK LID OPEN` | |
+| `LED ON` | `OK LED ON` | |
+| `LED OFF` | `OK LED OFF` | |
+| `LED?` | `OK LED ON` or `OK LED OFF` | |
 
 What the commands do:
 
@@ -127,6 +132,15 @@ What the commands do:
 - **`PUMP MEASURE`** releases the relay that shorts `PUMP_OUT` to ground and
   connects its monitor divider; `PUMP SHORT` puts it back. Nothing on the board
   ever drives `PUMP_OUT`.
+- **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
+  `LID_CLOSED_N` on Teensy pin `26` with `10 kΩ` pull-up `R68`, `100 Ω` series
+  `R67` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
+  shorted to `GND` or `OK LID OPEN` when open.
+- **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, Teensy pin `28`)
+  and `LED_EN` (`Q6`/`Q7` low-side dark-mode switches for `D24` `5V_RAIL` and
+  `D25` `VDIE_DIE`, Teensy pin `27`) high for open-lid bench bring-up or low
+  (`0 µA`, 100% dark) before closed-box `< 20 fA` analog sweeps. `SAFE` and
+  `PWR DOWN` always force `LED OFF`.
 
 ## Error replies
 
@@ -146,7 +160,7 @@ Every malformed command gets one of them. By command, with the reply's code:
 
 | Command | Blank, or an unknown verb | Tokens | Form | Range |
 |---|---|---|---|---|
-| `*IDN?`, `STATUS?`, `SAFE`, `RST`, `PWR?`, `CLK?`, `READY?`, `MON?`, `SUPPLIES?`, `TEMP?`, `HV?`, `PUMP?` | 1 | any argument: 2 | | |
+| `*IDN?`, `STATUS?`, `SAFE`, `RST`, `PWR?`, `CLK?`, `READY?`, `MON?`, `SUPPLIES?`, `TEMP?`, `HV?`, `PUMP?`, `LID?`, `LED?` | 1 | any argument: 2 | | |
 | `PWR UP\|DOWN` | | no argument, or more than one: 2 | a keyword other than `UP`, `DOWN`: 3 | |
 | `CLK ON\|OFF` | | no argument: 2 | a keyword other than `ON`, `OFF`: 3 | |
 | `CLK FREQ <khz>` | | `FREQ` without a number, or with more tokens: 2 | not a decimal number: 3 | below 100, above 25000, or above 2³² − 1: 4 |
@@ -155,7 +169,8 @@ Every malformed command gets one of them. By command, with the reply's code:
 | `HV ARM <path>` | | `ARM` without a path, or with more tokens: 2 | a path other than `VPP`, `VPROG`: 3 | |
 | `HV DISARM [path]` | | more than one path: 2 | a keyword other than `ARM`, `DISARM`, or a path other than `VPP`, `VPROG`: 3 | |
 | `PUMP MEASURE\|SHORT` | | no argument, or more than one: 2 | a keyword other than `MEASURE`, `SHORT`: 3 | |
+| `LED ON\|OFF` | | no argument, or more than one: 2 | a keyword other than `ON`, `OFF`: 3 | |
 
-`CLK` alone, `HV` alone and `PUMP` alone are `BAD ARGUMENT COUNT` (2). A verb
+`CLK` alone, `HV` alone, `PUMP` alone and `LED` alone are `BAD ARGUMENT COUNT` (2). A verb
 that is a command without its question mark, such as `STATUS`, is an unknown
 command (1). `host/tests/test_protocol_errors.py` sends one line per cell.

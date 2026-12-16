@@ -3,8 +3,9 @@
 """Deterministic pure-Python VRML 2.0 (.wrl) 3D component model library generator.
 
 Generates ``board/lib/3dmodels/*.wrl`` for every populated and DNP component
-footprint across ``board/board.kicad_pcb``, ``board/bulkhead.kicad_pcb``,
-``board/cal_cob.kicad_pcb``, and ``board/smu_triax.kicad_pcb`` (plus all
+footprint across ``board/board.kicad_pcb``, ``board/cal_cob.kicad_pcb``, and
+``board/smu_triax.kicad_pcb`` (plus ``Triax_Bulkhead_BJ78.wrl`` for the
+bare-metal bulkhead plate and all
 vendored header footprints in ``board/lib/kicad/``), using only the Python
 standard library so every checkout renders 100% of components identically
 without external CAD packages.
@@ -62,6 +63,8 @@ MAT_TEENSY_PCB = Material("TeensyGreen", (0.06, 0.33, 0.16), (0.22, 0.35, 0.24),
 MAT_HVC_BLUE = Material("HvcBlue", (0.09, 0.30, 0.68), (0.30, 0.42, 0.65), shininess=0.40, ambient=0.28)
 MAT_PORCELAIN = Material("PorcelainWhite", (0.93, 0.94, 0.96), (0.45, 0.46, 0.48), shininess=0.48, ambient=0.36)
 MAT_SHUNT_BLU = Material("JumperBlue", (0.12, 0.26, 0.56), (0.28, 0.34, 0.48), shininess=0.34, ambient=0.26)
+MAT_LED_GRN = Material("EmeraldLens", (0.12, 0.80, 0.34), (0.60, 0.95, 0.70), emissive=(0.03, 0.18, 0.07), shininess=0.62, ambient=0.38, transparency=0.18)
+MAT_LED_RED = Material("RubyLens", (0.86, 0.14, 0.16), (0.95, 0.55, 0.55), emissive=(0.18, 0.03, 0.03), shininess=0.62, ambient=0.38, transparency=0.18)
 
 
 def _f(val: float) -> str:
@@ -896,6 +899,23 @@ def build_pin_header_254(cols: int, rows: int, *, shunt_rows: tuple[int, int] | 
     return m.to_wrl()
 
 
+def build_led_0603(title: str = "LED_0603_1608Metric", *, lens_mat: Material = MAT_LED_GRN) -> str:
+    """0603 (1608 metric) SMD indicator LED (Pad 1 = -X Cathode with green polarity bar, Pad 2 = +X Anode)."""
+    m = VrmlModelBuilder(title)
+    hx, hy = 0.80, 0.40
+    tw = 0.28
+    # Tin end-cap terminations (Pad 1 = -X Cathode, Pad 2 = +X Anode)
+    m.add_box(MAT_TIN, -hx, -hy, 0.0, -hx + tw, hy, 0.28)
+    m.add_box(MAT_TIN, hx - tw, -hy, 0.0, hx, hy, 0.28)
+    # White FR-4/ceramic submount carrier + green cathode polarity stripe on -X (Pad 1)
+    m.add_box(MAT_ALUMINA, -hx + tw, -hy + 0.01, 0.0, hx - tw, hy - 0.01, 0.25)
+    m.add_box(MAT_TEENSY_PCB, -hx + tw, -hy + 0.02, 0.24, -hx + tw + 0.16, hy - 0.02, 0.27)
+    # Internal gold anode/cathode die cup & molded translucent epoxy dome (Z = 0.25..0.68 mm)
+    m.add_cylinder_z(MAT_GOLD, 0.04, 0.0, 0.24, 0.31, 0.16, segments=12)
+    m.add_chamfered_box(lens_mat, 0.02, 0.0, 0.25, 0.96, 0.74, 0.68, chamfer_xy=0.18, bevel_top=0.14)
+    return m.to_wrl()
+
+
 def build_pin_header_127_2x05_smd() -> str:
     """ARM Cortex-M 10-pin 1.27 mm 2x05 vertical SMD SWD header (PZ1.27-2x5P)."""
     m = VrmlModelBuilder("PinHeader_2x05_P1.27mm_Vertical_SMD")
@@ -909,6 +929,24 @@ def build_pin_header_127_2x05_smd() -> str:
         # Horizontal gull-wing SMD feet extending outward to x = +/-2.65 mm
         m.add_box(MAT_GOLD, -2.65, py - 0.22, 0.0, -0.45, py + 0.22, 0.18)
         m.add_box(MAT_GOLD, 0.45, py - 0.22, 0.0, 2.65, py + 0.22, 0.18)
+    return m.to_wrl()
+
+
+def build_pin_header_254_1x05_smd_pin1right() -> str:
+    """Standard 0.1-inch (2.54 mm) 1x05 vertical staggered SMD SWD header (HX PZ2.54-1x5P TP-YQ, LCSC C41417362)."""
+    m = VrmlModelBuilder("PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right")
+    pitch = 2.54
+    for idx in range(5):
+        py = -5.08 + idx * pitch
+        m.add_chamfered_box(MAT_PLASTIC_BLK, 0.0, py, 0.15, 2.50, 2.50, 2.65, chamfer_xy=0.30, bevel_top=0.10)
+        # Vertical 0.64 mm square gold post (Z = 0.15..8.90 mm; 0.00 mm B.Cu underside protrusion!)
+        m.add_box(MAT_GOLD, -0.32, py - 0.32, 0.15, 0.32, py + 0.32, 8.60)
+        m.add_chamfered_box(MAT_GOLD, 0.0, py, 8.60, 0.64, 0.64, 8.90, chamfer_xy=0.12, bevel_top=0.22)
+        # Staggered horizontal SMD gull-wing foot: odd pins (1,3,5 -> idx 0,2,4) on +X right, even pins (2,4) on -X left
+        if idx % 2 == 0:
+            m.add_box(MAT_GOLD, -0.20, py - 0.32, 0.0, 2.85, py + 0.32, 0.20)
+        else:
+            m.add_box(MAT_GOLD, -2.85, py - 0.32, 0.0, 0.20, py + 0.32, 0.20)
     return m.to_wrl()
 
 
@@ -927,9 +965,11 @@ def generate_all_models() -> dict[str, str]:
             "C_0603_1608Metric_Porcelain (Murata GJM High-Q)", 1.60, 0.80, 0.80, 0.32, body_mat=MAT_PORCELAIN
         ),
         "C_1206_3216Metric.wrl": build_chip_capacitor("C_1206_3216Metric", 3.20, 1.60, 1.15, 0.50),
-        # Diodes & power inductor
+        # Diodes, 0603 bring-up LEDs, & power inductor
         "D_SOD-323.wrl": build_diode_sod323(),
         "D_SMA.wrl": build_diode_sma(),
+        "LED_0603_1608Metric.wrl": build_led_0603("LED_0603_1608Metric", lens_mat=MAT_LED_GRN),
+        "LED_0603_1608Metric_Red.wrl": build_led_0603("LED_0603_1608Metric_Red", lens_mat=MAT_LED_RED),
         "L_Bourns_SRN6045TA.wrl": build_inductor_srn6045ta(),
         # Leadless DFN / QFN ICs
         "DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm.wrl": build_dfn_10_3x3(),
@@ -1019,8 +1059,9 @@ def generate_all_models() -> dict[str, str]:
         # Phoenix 5.00 mm screw terminal blocks
         "TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl": build_phoenix_mkds(2),
         "TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal.wrl": build_phoenix_mkds(9),
-        # Headers (1.27 mm SMD SWD + 2.54 mm THT 1x02, 1x03, shunted jumpers, 2x04..2x20)
+        # Headers (1.27 mm SMD, 2.54 mm 1x05 staggered SMD SWD, & 2.54 mm THT 1x02, 1x03, shunted jumpers, 2x04..2x20)
         "PinHeader_2x05_P1.27mm_Vertical_SMD.wrl": build_pin_header_127_2x05_smd(),
+        "PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right.wrl": build_pin_header_254_1x05_smd_pin1right(),
         "PinHeader_1x02_P2.54mm_Vertical.wrl": build_pin_header_254(1, 2),
         "PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl": build_pin_header_254(1, 2, shunt_rows=(0, 1)),
         "PinHeader_1x03_P2.54mm_Vertical.wrl": build_pin_header_254(1, 3),

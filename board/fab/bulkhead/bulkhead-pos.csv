@@ -1,6 +1,0 @@
-Ref,Val,Package,PosX,PosY,Rot,Side
-"FID1","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",13.200000,-12.000000,0.000000,top
-"FID2","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",132.800000,-12.000000,0.000000,top
-"FID3","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",13.200000,-45.000000,0.000000,top
-"FID4","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",130.800000,-45.000000,0.000000,top
-"J40","LID_INTERLOCK","PinHeader_1x02_P2.54mm_Vertical",123.000000,-27.230000,0.000000,top

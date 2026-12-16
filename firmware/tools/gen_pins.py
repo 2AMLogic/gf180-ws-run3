@@ -75,10 +75,13 @@ SIGNALS = (
     Signal("PUMP_MON", ADC),
     Signal("VDIE_MON", ADC),
     Signal("DIE_PG", IN),
+    Signal("LID_CLOSED_N", IN),
     Signal("VPP_EN", OUT),
     Signal("VPROG_EN", OUT),
     Signal("PUMP_SW", OUT),
     Signal("DIE_EN", OUT),
+    Signal("LED_EN", OUT),
+    Signal("STATUS_LED", OUT),
     Signal("SDA0", I2C),
     Signal("SCL0", I2C),
 )
@@ -90,7 +93,14 @@ DIVIDERS = {
     "VDIE_MON": ("R_VDIE_DIV_TOP", "R_VDIE_DIV_BOTTOM"),
 }
 SHUNT_RESISTOR = "R_SHUNT"
-NET_TABLES = ("PROGRAM_MONITORS", "SWITCH_OUTPUTS", "SUPPLY_INPUTS", "I2C_NETS")
+NET_TABLES = (
+    "PROGRAM_MONITORS",
+    "SWITCH_OUTPUTS",
+    "SUPPLY_INPUTS",
+    "I2C_NETS",
+    "ENCLOSURE_INPUTS",
+    "LED_OUTPUTS",
+)
 
 
 class PinError(Exception):

@@ -69,6 +69,7 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "R_1206_3216Metric": 0.65,
     "C_1206_3216Metric": 1.35,
     "D_SOD-323": 1.10,
+    "LED_0603_1608Metric": 0.85,
     "D_SMA": 2.30,
     "SOT-23": 1.15,
     "SOT-23-5": 1.45,
@@ -78,6 +79,7 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "TSSOP-16_4.4x5mm_P0.65mm": 1.20,
     "DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm": 0.80,
     "QFN-28_4x4mm_P0.5mm": 0.65,
+    "PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right": 8.60,
     "Fiducial_1mm_Mask2mm": 0.05,
     "Fiducial_1mm_Mask3mm": 0.05,
 }
@@ -92,12 +94,14 @@ STANDARD_JLCPCB_OFFSETS: tuple[tuple[str, tuple[float, ...]], ...] = (
     ("SOT-23", (180.0,)),
     ("D_SOD-*", (180.0,)),
     ("D_SMA*", (180.0,)),
+    ("LED_0603*", (180.0,)),
     ("SOIC-*", (270.0,)),
     ("TSSOP-*", (270.0,)),
     ("DFN-*", (270.0,)),
     ("QFN-*", (270.0,)),
     ("CONN-SMD_70P-*", (0.0,)),
     ("PinHeader_2x05_P1.27mm_Vertical_SMD", (0.0, 90.0, 270.0)),
+    ("PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right", (0.0, 90.0, 180.0, 270.0)),
 )
 
 TEENSY_DIE_SIGNALS: tuple[tuple[str, int, str], ...] = (
@@ -890,12 +894,22 @@ def audit_jlcpcb_cpl_and_polarity(
         # Unidirectional 18V HV TVS clamps SMAJ18A-13-F (Pin 1 = Cathode on +HV, Pin 2 = Anode on GND)
         "D20": {"1": "VPP_PROT", "2": "GND"},
         "D21": {"1": "PUMP_PROT", "2": "GND"},
+        # Faraday lid interlock ESD diode & bring-up debug LEDs / HV steering diodes (Pin 1 = Cathode, Pin 2 = Anode)
+        "D22": {"1": "LID_SW_H", "2": "GND"},
+        "D23": {"1": "GND", "2": "STATUS_LED_A"},
+        "D24": {"1": "LED_5V_K", "2": "LED_5V_A"},
+        "D25": {"1": "LED_VDIE_K", "2": "LED_VDIE_A"},
+        "D26": {"1": "HV_LED_K", "2": "HV_LED_A"},
+        "D27": {"1": "VPP_COIL", "2": "HV_LED_K"},
+        "D28": {"1": "VPROG_COIL", "2": "HV_LED_K"},
         # SOT-23 MOSFETs (1=G, 2=S, 3=D)
         "Q1": {"1": "VDIE_SW_G", "2": "VDIE_SRC", "3": "VDIE_DIE"},
         "Q2": {"1": "DIE_EN", "2": "GND", "3": "VDIE_SW_G"},
         "Q3": {"1": "VPP_EN", "2": "GND", "3": "VPP_COIL"},
         "Q4": {"1": "VPROG_EN", "2": "GND", "3": "VPROG_COIL"},
         "Q5": {"1": "PUMP_SW", "2": "GND", "3": "PUMP_COIL"},
+        "Q6": {"1": "LED_EN", "2": "GND", "3": "LED_5V_K"},
+        "Q7": {"1": "LED_EN", "2": "GND", "3": "LED_VDIE_K"},
         # Active ICs
         "U2": {"1": "BOOT", "2": "GND", "3": "5V_RAIL", "4": "VIN", "5": "VIN", "6": "SW"},
         "U3": {"1": "5V_RAIL", "3": "DIE_EN", "4": "DIE_PG", "8": "GND", "10": "VDIE_REG", "11": "GND"},

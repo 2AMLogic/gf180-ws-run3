@@ -53,6 +53,9 @@ enum class Op : uint8_t {
   HvQuery,
   Pump,
   PumpQuery,
+  LidQuery,
+  Led,
+  LedQuery,
 };
 
 enum class Path : uint8_t { Vpp = 0, Vprog = 1, Both = 2 };

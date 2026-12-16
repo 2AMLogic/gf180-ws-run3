@@ -134,8 +134,6 @@ HEADER_SUFFIX = "_H"
 
 TEENSY_PART = "Teensy_4.1"
 CONTROLLER_TABLE = {
-    "2": "UART_RX1",
-    "3": "UART_TX1",
     "4": "VPP_EN",
     "5": "VPROG_EN",
     "6": "PUMP_SW",
@@ -153,6 +151,9 @@ CONTROLLER_TABLE = {
     "9": "CTRL_READY",
     "16": "T_CS_N_RF",
     "17": "CTRL_BUSY_AF",
+    "18": "LID_CLOSED_N",
+    "19": "LED_EN",
+    "20": "STATUS_LED",
     "36": "VPP_MON",
     "37": "VPROG_MON",
     "38": "PUMP_MON",
@@ -170,6 +171,7 @@ PART = {
     "d": "D",
     "d_schottky": "D_Schottky",
     "d_tvs": "D_TVS",
+    "led": "LED",
     "q_nmos": "Q_NMOS_GSD",
     "q_pmos": "Q_PMOS_GSD",
     "relay": "Relay_SPDT",
@@ -410,26 +412,19 @@ def check_guarded_bus(report, netlist, mezz_ref, pin_of_net):
             f"(found {nodes})",
         )
         if len(guarded_jacks) == 1:
-            shields = netlist.find(footprint="TerminalBlock")
             shield_net = netlist.net_of(guarded_jacks[0], "2")
             shell_net = netlist.net_of(guarded_jacks[0], "3")
-            strap_ok = any(
-                netlist.net_of(block_ref, pin) == shield_net
-                for block_ref in shields
-                for _net, pin in netlist.of_part(block_ref)
-            )
             report.check(
                 shield_net == f"{SHIELD_PREFIX}{net}"
                 and shield_net != GROUND_NET
                 and shell_net == GROUND_NET
-                and strap_ok
                 and len(netlist.of_part(guarded_jacks[0])) == 3,
-                f"triaxial jack {net}: inner guard (pin 2) strictly on driven guard {shield_net} to the strap block "
+                f"triaxial jack {net}: inner guard (pin 2) strictly on isolated driven guard {shield_net} "
                 f"(never {GROUND_NET}) and outer shell (pin 3) on {GROUND_NET}",
             )
             report.check(
-                len(netlist.pins(shield_net)) == 2,
-                f"shield net {shield_net} reaches only its triaxial inner guard and the strap block",
+                netlist.pins(shield_net) == [(guarded_jacks[0], "2")],
+                f"shield net {shield_net} connects exclusively to its own triaxial inner guard (no cross-channel PCB strap block)",
             )
 
 
@@ -746,10 +741,16 @@ def check_control_lines(report, netlist):
             )
         if driven:
             t_net = f"{JUMPER_PREFIX}{net}"
-            report.check(
-                len(two_pin_between(netlist, PART["jumper2"], t_net, ctrl)) == 1,
-                f"{net}: bench-drive jumper in series with the controller",
-            )
+            if net == "CLK":
+                report.check(
+                    len(two_pin_between(netlist, PART["jumper2"], t_net, ctrl)) == 1,
+                    f"{net}: bench-drive jumper in series with the controller",
+                )
+            else:
+                report.check(
+                    len(two_pin_between(netlist, PART["r"], t_net, ctrl, value="0R")) == 1,
+                    f"{net}: controller-side 0R isolation link in series with the controller",
+                )
         else:
             ctrl_teensy = [
                 ref
@@ -878,30 +879,64 @@ def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
             and "PinHeader_2x" not in netlist.components[n[0]].footprint
         ]
         ok = (
-            len(nodes) == 3 + expect_coax
+            len(nodes) == 2 + expect_coax
             and (mezz_ref, str(pin_of_net[net])) in nodes
             and len(headers) == 1
-            and len(tps) == 1
+            and len(tps) == 0
             and len(coax) == expect_coax
             and netlist.net_of(headers[0][0], str(headers[0][1] + 1)) == GROUND_NET
             and not others
         )
         report.check(
             ok,
-            f"{net}: bench-supplied on its own header pin with ground opposite and a test point, "
+            f"{net}: bench-supplied on its own header pin with ground opposite (no duplicate THT test point), "
             f"no regulator, not on a program path or the guarded bus (found {nodes})",
         )
+
+
+def check_lid_and_leds(report, netlist):
+    """Verify Faraday lid interlock input (J2) and software-darkenable bring-up LEDs."""
+    lid_hdrs = [
+        ref
+        for ref in netlist.find(part=PART["conn_1x2"], footprint="PinHeader_1x02")
+        if netlist.net_of(ref, "1") == "LID_SW_H"
+        and netlist.net_of(ref, "2") == GROUND_NET
+    ]
+    report.check(
+        len(lid_hdrs) == 1
+        and len(two_pin_between(netlist, PART["r"], "LID_SW_H", "LID_CLOSED_N")) == 1
+        and len(two_pin_between(netlist, PART["r"], "LID_CLOSED_N", CONTROLLER_3V3)) == 1
+        and len(two_pin_between(netlist, PART["d_tvs"], "LID_SW_H", GROUND_NET)) == 1,
+        "Faraday lid interlock header J2 carries ESD protection, 100R series resistor, and 3.3 V pull-up into LID_CLOSED_N",
+    )
+    leds = netlist.find(part=PART["led"])
+    report.check(len(leds) == 4, f"four bring-up debug LEDs on the board (found {len(leds)})")
+    # Verify Q6 and Q7 isolate 5V_RAIL and VDIE_DIE LED cathodes while sharing LED_EN gate
+    led_fets = [
+        ref
+        for ref in netlist.find(part=PART["q_nmos"])
+        if netlist.net_of(ref, "1") == "LED_EN"
+        and netlist.net_of(ref, "2") == GROUND_NET
+    ]
+    report.check(
+        len(led_fets) == 2
+        and len(two_pin_between(netlist, PART["r"], "LED_EN", CONTROLLER_3V3)) == 1,
+        "LED_EN drives two separate low-side N-FET switches (5V_RAIL and VDIE_DIE) with a default-on pull-up to 3.3 V",
+    )
 
 
 def check_no_dangling(report, netlist):
     dangling = sorted(
         net
         for net, nodes in netlist.nets.items()
-        if len(nodes) < 2 and not net.startswith("unconnected-(")
+        if len(nodes) < 2
+        and not net.startswith("unconnected-(")
+        and not net.startswith(SHIELD_PREFIX)
+        and not net.startswith(SPARE_PREFIX)
     )
     report.check(
         not dangling,
-        f"every net joins at least two pins ({len(netlist.nets)} nets)"
+        f"every non-spare/non-shield net joins at least two pins ({len(netlist.nets)} nets)"
         + (f": dangling {dangling}" if dangling else ""),
     )
 
@@ -926,6 +961,7 @@ def check_all(netlist, rows, grounds, lib_fp):
     check_control_lines(report, netlist)
     check_controller(report, netlist)
     check_board_input(report, netlist)
+    check_lid_and_leds(report, netlist)
     check_no_dangling(report, netlist)
     return report
 

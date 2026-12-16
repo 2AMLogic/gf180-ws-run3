@@ -449,7 +449,6 @@ class CalCobPcbTest(unittest.TestCase):
 
         # Explicitly verify surrounding tall/active motherboard parts sit completely outside the XY projection
         for must_clear_ref in (
-            "J13",
             "U4",
             "U5",
             "U6",
@@ -559,8 +558,8 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual(part_info("C4"), ("Capacitor_SMD:C_0603_1608Metric", "100.0p_1%_C0G", {"1": "C4_H", "2": "PORT2_STAR"}))
         self.assertEqual(part_info("Q1"), ("Package_TO_SOT_SMD:SOT-23", "BSS138", {"1": "Q1_G", "2": "Q1_S", "3": "Q1_D"}))
 
-        # 4. Active SPI MCU (STM32G031G8U6), SWD header, and flyback-clamped relay drivers strictly outside GUARD_KEEPOUT_POLY
-        for active_ref in ("U1", "U2", "U3", "J2"):
+        # 4. Active SPI MCU (STM32G031G8U6), 0.1" SWD header, bring-up LEDs, and relay drivers strictly outside GUARD_KEEPOUT_POLY
+        for active_ref in ("U1", "U2", "U3", "J2", "D1", "D2", "R20", "R21"):
             afp = self.pcb.footprints[active_ref]
             self.assertFalse(
                 cc.point_in_poly(afp["x"], afp["y"], cc.GUARD_KEEPOUT_POLY),
@@ -572,9 +571,14 @@ class CalCobPcbTest(unittest.TestCase):
             self.assertEqual(drv_val, "ULN2003LVPWR")
             self.assertEqual(drv_nets["8"], "GND")
             self.assertEqual(drv_nets["9"], "VDD")
-        j2_fp, j2_val, _ = part_info("J2")
-        self.assertEqual(j2_fp, "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical_SMD")
-        self.assertEqual(j2_val, "PZ1.27-2x5P")
+        j2_fp, j2_val, j2_nets = part_info("J2")
+        self.assertEqual(j2_fp, "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right")
+        self.assertEqual(j2_val, "PZ2.54-1x5P-SMD")
+        self.assertEqual(j2_nets, {"1": "DVDD", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "SWD_NRST"})
+        self.assertEqual(part_info("D1"), ("LED_SMD:LED_0603_1608Metric", "GREEN_SPI", {"1": "LED_ACT", "2": "LED_ACT_A"}))
+        self.assertEqual(part_info("D2"), ("LED_SMD:LED_0603_1608Metric", "RED_RELAY", {"1": "COIL_DRV1", "2": "LED_REL_A"}))
+        self.assertEqual(part_info("R20"), ("Resistor_SMD:R_0603_1608Metric", "2.2k", {"1": "LED_ACT_A", "2": "VDD"}))
+        self.assertEqual(part_info("R21"), ("Resistor_SMD:R_0603_1608Metric", "2.2k", {"1": "LED_REL_A", "2": "VDD"}))
         u1_fp, u1_val, u1_nets = part_info("U1")
         self.assertEqual(u1_fp, "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm")
         self.assertEqual(u1_val, "STM32G031G8U6")
@@ -592,6 +596,7 @@ class CalCobPcbTest(unittest.TestCase):
             "CS_N_EF",
             "READY",
             "RO_OUT",
+            "LED_ACT",
             *(f"GPIO_DRV{i}" for i in range(1, 10)),
         ):
             self.assertIn(req_net, u1_nets.values(), f"U1 missing net {req_net}")
@@ -779,17 +784,17 @@ class CalCobPcbTest(unittest.TestCase):
 
         with (CAL_FAB_DIR / "cal_cob-bom.csv").open(encoding="utf-8", newline="") as f:
             bom_rows = list(csv.DictReader(f))
-        self.assertEqual(len(bom_rows), 24)
-        self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 49)
+        self.assertEqual(len(bom_rows), 27)
+        self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 53)
 
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-bom.csv").open(encoding="utf-8", newline="") as f:
             jlc_bom = list(csv.DictReader(f))
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             jlc_cpl = list(csv.DictReader(f))
         jlc_bom_refs = [ref for r in jlc_bom for ref in r["Designator"].split(",")]
-        self.assertEqual(len(jlc_bom), 19)
-        self.assertEqual(len(jlc_bom_refs), 27)
-        self.assertEqual(len(jlc_cpl), 27)
+        self.assertEqual(len(jlc_bom), 22)
+        self.assertEqual(len(jlc_bom_refs), 31)
+        self.assertEqual(len(jlc_cpl), 31)
         self.assertEqual(set(jlc_bom_refs), {r["Designator"] for r in jlc_cpl})
         cpl_by_ref = {r["Designator"]: r for r in jlc_cpl}
         self.assertEqual((cpl_by_ref["J1"]["Layer"], cpl_by_ref["J1"]["Rotation"]), ("Bottom", "90.0"))
@@ -797,6 +802,8 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual((cpl_by_ref["U2"]["Layer"], cpl_by_ref["U2"]["Rotation"]), ("Top", "90.0"))
         self.assertEqual((cpl_by_ref["Q1"]["Layer"], cpl_by_ref["Q1"]["Rotation"]), ("Top", "90.0"))
         self.assertEqual((cpl_by_ref["J2"]["Layer"], cpl_by_ref["J2"]["Rotation"]), ("Top", "0.0"))
+        self.assertEqual((cpl_by_ref["D1"]["Layer"], cpl_by_ref["D1"]["Rotation"]), ("Top", "0.0"))
+        self.assertEqual((cpl_by_ref["D2"]["Layer"], cpl_by_ref["D2"]["Rotation"]), ("Top", "0.0"))
 
         with (CAL_FAB_DIR / "cal_cob-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))

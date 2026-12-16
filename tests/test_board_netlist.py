@@ -215,32 +215,22 @@ class GuardedBusTest(unittest.TestCase):
             }
             self.assertFalse(any("PinHeader" in f for f in footprints), net)
 
-    def test_nine_shields_meet_at_the_strap_block(self):
+    def test_nine_shields_stay_isolated_to_their_own_triaxial_inner_guards(self):
         guarded_smas = self.netlist.find(footprint=check.GUARDED_SMA_FOOTPRINT)
         self.assertEqual(len(guarded_smas), 9)
         blocks = [
             ref
             for ref in self.netlist.find(footprint="TerminalBlock")
-            if len(
-                [
-                    n
-                    for n, _p in self.netlist.of_part(ref)
-                    if n.startswith(check.SHIELD_PREFIX)
-                ]
+            if any(
+                n.startswith(check.SHIELD_PREFIX) for n, _p in self.netlist.of_part(ref)
             )
-            == 9
         ]
-        self.assertEqual(len(blocks), 1)
+        self.assertEqual(blocks, [])
         for ref in guarded_smas:
             shield = self.netlist.net_of(ref, "2")
             self.assertTrue(shield.startswith(check.SHIELD_PREFIX))
             self.assertNotEqual(shield, "GND")
-            nodes = self.netlist.pins(shield)
-            self.assertEqual([n for n in nodes if n[0] == ref], [(ref, "2")])
-            self.assertEqual(len(nodes), 2)
-            self.assertEqual(
-                nodes[0][0] if nodes[0][0] != ref else nodes[1][0], blocks[0]
-            )
+            self.assertEqual(self.netlist.pins(shield), [(ref, "2")])
             self.assertEqual(self.netlist.net_of(ref, "3"), "GND")
 
 
@@ -460,7 +450,7 @@ class ControlLineTest(unittest.TestCase):
             len(check.two_pin_between(self.netlist, "R", "RST_N", "GND")), 1
         )
 
-    def test_controller_driven_lines_have_a_bench_drive_jumper(self):
+    def test_clk_has_bench_drive_jumper_and_other_driven_lines_have_0r_links(self):
         for net, driven in check.CONTROL_LINES:
             jumpers = check.two_pin_between(
                 self.netlist,
@@ -468,7 +458,22 @@ class ControlLineTest(unittest.TestCase):
                 f"{check.JUMPER_PREFIX}{net}",
                 f"{check.CTRL_PREFIX}{net}",
             )
-            self.assertEqual(len(jumpers), 1 if driven else 0, net)
+            links = check.two_pin_between(
+                self.netlist,
+                "R",
+                f"{check.JUMPER_PREFIX}{net}",
+                f"{check.CTRL_PREFIX}{net}",
+                value="0R",
+            )
+            if driven and net == "CLK":
+                self.assertEqual(len(jumpers), 1, net)
+                self.assertEqual(len(links), 0, net)
+            elif driven:
+                self.assertEqual(len(jumpers), 0, net)
+                self.assertEqual(len(links), 1, net)
+            else:
+                self.assertEqual(len(jumpers), 0, net)
+                self.assertEqual(len(links), 0, net)
 
 
 class ControllerTest(unittest.TestCase):
@@ -476,8 +481,8 @@ class ControllerTest(unittest.TestCase):
         self.report, self.netlist = run_check()
         self.teensy = self.netlist.find(part="Teensy_4.1")[0]
 
-    def test_26_lines_on_their_teensy_41_pads(self):
-        self.assertEqual(check.CONTROLLER_LINE_COUNT, 26)
+    def test_27_lines_on_their_teensy_41_pads(self):
+        self.assertEqual(check.CONTROLLER_LINE_COUNT, 27)
         for pad, net in check.CONTROLLER_TABLE.items():
             self.assertEqual(self.netlist.net_of(self.teensy, pad), net, f"pad {pad}")
 
@@ -486,8 +491,9 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(self.netlist.net_of(self.teensy, "13"), "T_SPI_MOSI")
         self.assertEqual(self.netlist.net_of(self.teensy, "14"), "CTRL_SPI_MISO")
         self.assertEqual(self.netlist.net_of(self.teensy, "11"), "CTRL_RO_OUT")
-        self.assertEqual(self.netlist.net_of(self.teensy, "3"), "UART_TX1")
-        self.assertEqual(self.netlist.net_of(self.teensy, "2"), "UART_RX1")
+        self.assertEqual(self.netlist.net_of(self.teensy, "18"), "LID_CLOSED_N")
+        self.assertEqual(self.netlist.net_of(self.teensy, "19"), "LED_EN")
+        self.assertEqual(self.netlist.net_of(self.teensy, "20"), "STATUS_LED")
         self.assertEqual(self.netlist.net_of(self.teensy, "40"), "SDA0")
         self.assertEqual(self.netlist.net_of(self.teensy, "41"), "SCL0")
 
@@ -506,8 +512,8 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(self.netlist.net_of(self.teensy, "36"), "VPP_MON")
         self.assertEqual(self.netlist.net_of(self.teensy, "35"), "T_SPI_SCLK")
         self.assertEqual(self.netlist.net_of(self.teensy, "16"), "T_CS_N_RF")
-        self.assertEqual(self.netlist.net_of(self.teensy, "19"), "AUX_27")
-        self.assertEqual(self.netlist.net_of(self.teensy, "25"), "AUX_33")
+        self.assertEqual(self.netlist.net_of(self.teensy, "19"), "LED_EN")
+        self.assertTrue(self.netlist.net_of(self.teensy, "25").startswith("unconnected-("))
 
 
 class PowerTest(unittest.TestCase):
@@ -801,7 +807,7 @@ class FailureTest(unittest.TestCase):
 
     def test_dangling_net_fails(self):
         self.assertFails(
-            self.remove_node(self.text, "J13", "1"), "every net joins at least two pins"
+            self.remove_node(self.text, "J6", "1"), "joins at least two pins"
         )
 
     def test_controller_line_on_the_wrong_pad_fails(self):
@@ -810,9 +816,9 @@ class FailureTest(unittest.TestCase):
             "controller lines are on their Teensy 4.1 pads",
         )
 
-    def test_antifuse_net_without_test_point_fails(self):
+    def test_antifuse_net_with_duplicate_test_point_fails(self):
         self.assertFails(
-            self.remove_node(self.text, "TP5", "1"), "IREF: bench-supplied"
+            self.add_node(self.text, "IREF", "TP1", "1"), "IREF: bench-supplied"
         )
 
     def test_unparseable_netlist_is_rejected(self):

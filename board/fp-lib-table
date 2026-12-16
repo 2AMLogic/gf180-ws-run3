@@ -9,6 +9,7 @@
 	(lib (name "Diode_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Diode_SMD.pretty")(options "")(descr "Vendored KiCad 10 SMD diodes"))
 	(lib (name "Fiducial")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Fiducial.pretty")(options "")(descr "Vendored KiCad 10 optical fiducials"))
 	(lib (name "Inductor_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Inductor_SMD.pretty")(options "")(descr "Vendored KiCad 10 SMD inductors"))
+	(lib (name "LED_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/LED_SMD.pretty")(options "")(descr "Vendored KiCad 10 SMD LEDs"))
 	(lib (name "MountingHole")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/MountingHole.pretty")(options "")(descr "Vendored KiCad 10 M3 mounting holes"))
 	(lib (name "Package_DFN_QFN")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Package_DFN_QFN.pretty")(options "")(descr "Vendored KiCad 10 DFN/QFN packages"))
 	(lib (name "Package_SO")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Package_SO.pretty")(options "")(descr "Vendored KiCad 10 SOIC/TSSOP packages"))
