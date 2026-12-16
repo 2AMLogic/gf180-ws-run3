@@ -36,8 +36,8 @@ Architecture ("Surrogate Silicon Metrology Mezzanine"):
           * ``ADDR = 256``: ``Q1`` (``BSS138`` discrete NMOS: ``D=F1/S1, G=F2/S2, S=F3/S3``)
   * Active SPI MCU & Flyback-Clamped Coil Driver Bay (strictly outside ``GUARD_KEEPOUT_POLY``):
       - ``U1`` (``STM32G031G8U6`` UFQFN-28 on ``DVDD``, LCSC C432211) + ``J2``
-        (``PZ2.54-1x5P-SMD`` standard 0.1-inch / 2.54 mm 1x05 vertical SMD SWD header,
-        LCSC C41417362, 0.00 mm B.Cu protrusion) + ``D1`` software-darkenable
+        (``SWD_1x05_THT`` standard 0.1-inch / 2.54 mm 1x05 vertical through-hole SWD header;
+        friction-fit or hand-solderable over open motherboard bay) + ``D1`` software-darkenable
         0603 ``SPI_ACT`` green bring-up LED (extinguished during < 20 fA analog sweeps; there is
         deliberately no relay-active LED, since any LED on a coil driver conducts whenever that
         relay is selected) wired to ``CLK``,
@@ -97,7 +97,7 @@ PLUG_ROT = 90.0
 RELAY_FP = "Relay_SMD:Relay_Reed_Coaxial_CRF03-1A"
 MCU_FP = "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm"
 DRV_FP = "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
-SWD_FP = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right"
+SWD_FP = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
 LED_FP = "LED_SMD:LED_0603_1608Metric"
 NMOS_FP = "Package_TO_SOT_SMD:SOT-23"
 
@@ -277,14 +277,14 @@ def resolve_footprint_path(fp_id: str, lib_dir: Path = LIB_DIR) -> Path:
 
 
 def extract_part_pads(
-    part: PlacedPart, parsed_cache: dict[str, list[tuple[str, float, float, float, float]]]
+    part: PlacedPart, parsed_cache: dict[str, list[tuple[str, float, float, float, float, bool]]]
 ) -> list[dict[str, object]]:
-    """Return world pad geometries ``(num, wx, wy, w, h, layer, net)`` for ``part``."""
+    """Return world pad geometries ``(num, wx, wy, w, h, layer, net, is_tht)`` for ``part``."""
     if part.fp_id not in parsed_cache:
         tree = parse_sexp(
             resolve_footprint_path(part.fp_id).read_text(encoding="utf-8"), part.fp_id
         )[0]
-        raw_pads: list[tuple[str, float, float, float, float]] = []
+        raw_pads: list[tuple[str, float, float, float, float, bool]] = []
         for pad in find_all(tree, "pad"):
             pnum = pad[1]
             layers_blk = next(
@@ -292,16 +292,17 @@ def extract_part_pads(
             )
             if not layers_blk or not any(".Cu" in str(t) for t in layers_blk[1:]):
                 continue
+            is_tht = "*.Cu" in {str(t) for t in layers_blk[1:]}
             pat = next(x for x in pad[1:] if isinstance(x, list) and x and x[0] == "at")
             psz = next(x for x in pad[1:] if isinstance(x, list) and x and x[0] == "size")
             raw_pads.append(
-                (pnum, float(pat[1]), float(pat[2]), float(psz[1]), float(psz[2]))
+                (pnum, float(pat[1]), float(pat[2]), float(psz[1]), float(psz[2]), is_tht)
             )
         parsed_cache[part.fp_id] = raw_pads
 
     out: list[dict[str, object]] = []
     rot_rad = round(part.rot) % 180
-    for pnum, lx, ly, sx, sy in parsed_cache[part.fp_id]:
+    for pnum, lx, ly, sx, sy, is_tht in parsed_cache[part.fp_id]:
         eff_ly = -ly if part.side == "B.Cu" else ly
         wx, wy = pad_world(part.x, part.y, part.rot, lx, eff_ly)
         w, h = (sy, sx) if rot_rad == 90 else (sx, sy)
@@ -315,6 +316,7 @@ def extract_part_pads(
                 "h": h,
                 "layer": part.side,
                 "net": part.pad_nets.get(pnum, ""),
+                "is_tht": is_tht,
             }
         )
     return out
@@ -845,7 +847,9 @@ class _GridRouter:
             remaining = [r for r in remaining if r not in tree_nodes]
 
 
-def build_in1_gnd_zone(vias: list[Via], segments: list[Segment], gnd_nid: int) -> str:
+def build_in1_gnd_zone(
+    vias: list[Via], segments: list[Segment], all_pads: list[dict[str, object]], gnd_nid: int
+) -> str:
     """Build keyhole-connected In1.Cu GND reference plane excluding GUARD_KEEPOUT_POLY and fiducials."""
     step = 0.15
     nx = int(round(CAL_COB_W / step))
@@ -890,6 +894,13 @@ def build_in1_gnd_zone(vias: list[Via], segments: list[Segment], gnd_nid: int) -
             continue
         clr = 0.58 if v.net == "VPP" else 0.24
         carve_seg(v.x, v.y, v.x, v.y, v.size / 2 + clr)
+
+    for pd in all_pads:
+        if not pd.get("is_tht") or pd["net"] == "GND":
+            continue
+        px, py = float(pd["wx"]), float(pd["wy"])
+        rad_p = math.hypot(float(pd["w"]) / 2.0, float(pd["h"]) / 2.0) + 0.26
+        carve_seg(px, py, px, py, rad_p)
 
     for s in segments:
         if s.layer != "In1.Cu" or s.net == "GND":
@@ -1488,10 +1499,10 @@ def generate() -> dict[str, str]:
             ),
             PlacedPart(
                 ref="J2",
-                value="PZ2.54-1x5P-SMD",
+                value="SWD_1x05_THT",
                 fp_id=SWD_FP,
-                x=32.85,
-                y=43.32,
+                x=27.30,
+                y=43.50,
                 rot=90.0,
                 side="F.Cu",
                 pad_nets={
@@ -1501,9 +1512,9 @@ def generate() -> dict[str, str]:
                     "4": "SWDIO",
                     "5": "SWD_NRST",
                 },
-                datasheet="https://www.lcsc.com/product-detail/C41417362.html",
-                description="Standard 0.1-inch (2.54mm) 1x05 vertical staggered SMD SWD header (HX PZ2.54-1x5P TP-YQ, LCSC C41417362; 1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST)",
-                lcsc="C41417362",
+                datasheet="https://www.lcsc.com/product-detail/C2337.html",
+                description="Standard 0.1-inch (2.54mm) 1x05 vertical through-hole SWD header (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST; friction-fit or hand-solder, LCSC C2337)",
+                lcsc="",
             ),
             PlacedPart(
                 ref="D1",
@@ -1827,19 +1838,30 @@ def generate() -> dict[str, str]:
 
     # 8. Extract all placed pad geometries, register obstacles, escape J1 B.Cu pads, stitch GND, and route!
     router = _GridRouter(CAL_COB_W, CAL_COB_H)
-    parsed_pad_cache: dict[str, list[tuple[str, float, float, float, float]]] = {}
+    parsed_pad_cache: dict[str, list[tuple[str, float, float, float, float, bool]]] = {}
     all_pads: list[dict[str, object]] = []
     for p in parts:
         all_pads.extend(extract_part_pads(p, parsed_pad_cache))
 
-    # Register every F.Cu pad on layer 0 of router, and every B.Cu pad in via_forbid
+    # Register every F.Cu pad on layer 0, every THT pad on layers 0 & 1 + via_forbid, and every B.Cu pad in via_forbid
     part_by_ref = {p.ref: p for p in parts}
     for pd in all_pads:
         owner = str(pd["net"]) or f"__NC_{pd['ref']}_{pd['num']}"
         w_half = float(pd["w"]) / 2.0
         h_half = float(pd["h"]) / 2.0
         wx, wy = float(pd["wx"]), float(pd["wy"])
-        if pd["layer"] == "F.Cu":
+        if pd.get("is_tht"):
+            router.mark_box(0, wx - w_half, wy - h_half, wx + w_half, wy + h_half, owner, 0.22)
+            router.mark_box(1, wx - w_half, wy - h_half, wx + w_half, wy + h_half, owner, 0.22)
+            v_m = 0.46
+            vx0 = max(0, int(math.floor((wx - w_half - v_m) / router.STEP)))
+            vx1 = min(router.nx - 1, int(math.ceil((wx + w_half + v_m) / router.STEP)))
+            vy0 = max(0, int(math.floor((wy - h_half - v_m) / router.STEP)))
+            vy1 = min(router.ny - 1, int(math.ceil((wy + h_half + v_m) / router.STEP)))
+            for ix_b in range(vx0, vx1 + 1):
+                for iy_b in range(vy0, vy1 + 1):
+                    router.via_forbid[ix_b][iy_b].add(owner)
+        elif pd["layer"] == "F.Cu":
             router.mark_box(0, wx - w_half, wy - h_half, wx + w_half, wy + h_half, owner, 0.17)
         elif pd["layer"] == "B.Cu":
             v_m = 0.46
@@ -1964,28 +1986,22 @@ def generate() -> dict[str, str]:
                 router.mark_via(vx_r19, vy_r19, "DVDD", 0.44)
                 continue
             elif ref == "J2":
-                p_obj = part_by_ref[ref]
                 if pd["num"] == "1":
                     tx, ty = 28.25, 39.50
-                    segments.append(Segment(wx, wy, tx, wy, 0.16, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.16, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.24, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.24, via_radius=0.38)
+                    segments.append(Segment(wx, wy, wx, 41.50, 0.18, "F.Cu", net))
+                    segments.append(Segment(wx, 41.50, tx, 41.50, 0.18, "F.Cu", net))
+                    segments.append(Segment(tx, 41.50, tx, ty, 0.18, "F.Cu", net))
+                    router.mark_seg(0, wx, wy, wx, 41.50, net, 0.25, via_radius=0.38)
+                    router.mark_seg(0, wx, 41.50, tx, 41.50, net, 0.25, via_radius=0.38)
+                    router.mark_seg(0, tx, 41.50, tx, ty, net, 0.25, via_radius=0.38)
                     vias.append(Via(tx, ty, 0.45, 0.25, net))
                     router.mark_via(tx, ty, net, 0.44)
-                elif wy < p_obj.y:
-                    tx, ty = round(wx * 4.0) / 4.0, round((wy - 1.995) * 4.0) / 4.0
-                    segments.append(Segment(wx, wy, tx, wy, 0.16, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.16, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.24, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.24, via_radius=0.38)
-                    net_terminals[net].append((0, tx, ty))
                 else:
-                    tx, ty = round((wx - 0.90) * 4.0) / 4.0, round(wy * 4.0) / 4.0
-                    segments.append(Segment(wx, wy, tx, wy, 0.16, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.16, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.24, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.24, via_radius=0.38)
+                    tx, ty = round(wx * 4.0) / 4.0, 41.25
+                    segments.append(Segment(wx, wy, tx, wy, 0.18, "F.Cu", net))
+                    segments.append(Segment(tx, wy, tx, ty, 0.18, "F.Cu", net))
+                    router.mark_seg(0, wx, wy, tx, wy, net, 0.25, via_radius=0.38)
+                    router.mark_seg(0, tx, wy, tx, ty, net, 0.25, via_radius=0.38)
                     net_terminals[net].append((0, tx, ty))
                 continue
             if abs(tx - wx) > 1e-4 or abs(ty - wy) > 1e-4:
@@ -2044,12 +2060,11 @@ def generate() -> dict[str, str]:
         ("R15", "2"): (0.85, 0.0),
         ("R14", "2"): (0.85, 0.0),
         ("U1", "4"): (1.20, 0.0),
-        ("J2", "3"): (0.0, -1.995),
         ("U2", "8"): (1.00, 0.0),
         ("U3", "8"): (1.00, 0.0),
     }
     for pd in all_pads:
-        if pd["net"] != "GND" or pd["layer"] != "F.Cu":
+        if pd["net"] != "GND" or pd["layer"] != "F.Cu" or pd.get("is_tht"):
             continue
         if pd["ref"] == "U3" and pd["num"] in ("6", "7"):
             continue
@@ -2538,7 +2553,7 @@ def generate() -> dict[str, str]:
                     if seg_dist_sq(s_b.x1, s_b.y1, s_b.x2, s_b.y2, wx_b, wy_b) < clr_s * clr_s:
                         return False
             for pd_b in all_pads:
-                if pd_b["layer"] == "B.Cu" and pd_b["net"] != b_net:
+                if (pd_b["layer"] == "B.Cu" or pd_b.get("is_tht")) and pd_b["net"] != b_net:
                     if (
                         abs(float(pd_b["wx"]) - wx_b) < float(pd_b["w"]) / 2.0 + 0.26
                         and abs(float(pd_b["wy"]) - wy_b) < float(pd_b["h"]) / 2.0 + 0.26
@@ -2625,14 +2640,12 @@ def generate() -> dict[str, str]:
             f'(uuid "{uid("gr:title")}") (effects (font (size 0.85 0.85) (thickness 0.15))))',
             f'\t(gr_text "SPI" (at 41.15 6.10 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:led:d1")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
-            f'\t(gr_text "REL" (at 8.20 45.2 0) (layer "F.SilkS") '
-            f'(uuid "{uid("gr:led:d2")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
             f'\t(gr_text "SWD" (at 23.6 45.2 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:swd:lbl")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
         ]
     )
 
-    zones_sexp = build_in1_gnd_zone(vias, segments, net_ids["GND"])
+    zones_sexp = build_in1_gnd_zone(vias, segments, all_pads, net_ids["GND"])
 
     fp_cache: dict[str, str] = {}
     fps_sexp = "\n".join(format_footprint(p, net_ids, fp_cache) for p in parts)
@@ -2755,12 +2768,12 @@ def build_bom_rows() -> list[dict[str, str]]:
         },
         {
             "Refs": "J2",
-            "Value": "PZ2.54-1x5P-SMD",
+            "Value": "SWD_1x05_THT",
             "Footprint": SWD_FP,
             "Qty": "1",
             "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C41417362.html",
-            "Description": "Standard 0.1-inch (2.54mm) 1x05 vertical staggered SMD SWD programming header (HX PZ2.54-1x5P TP-YQ, LCSC C41417362; 1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST)",
+            "Datasheet": "https://www.lcsc.com/product-detail/C2337.html",
+            "Description": "Standard 0.1-inch (2.54mm) 1x05 vertical through-hole SWD programming header (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST; friction-fit or hand-solder, LCSC C2337)",
         },
         {
             "Refs": "D1",

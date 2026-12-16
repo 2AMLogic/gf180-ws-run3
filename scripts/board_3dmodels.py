@@ -377,6 +377,65 @@ class VrmlModelBuilder:
         # 3. Flat foot resting on SMD pad at Z = 0..thickness
         self.add_box(mat, x_heel, y_fp - hw, 0.0, x_tip, y_fp + hw, thickness)
 
+    def add_gullwing_y(
+        self,
+        mat: Material,
+        x_fp: float,
+        body_edge_y_fp: float,
+        pad_y_fp: float,
+        lead_width: float,
+        z_shoulder: float,
+        *,
+        thickness: float = 0.14,
+        foot_len: float = 0.55,
+    ) -> None:
+        """Add a 3-segment gull-wing SMD lead along +/-Y_fp landing at ``(x_fp, pad_y_fp, z=0)``."""
+        sign_fp = 1.0 if pad_y_fp >= body_edge_y_fp else -1.0
+        hw = lead_width / 2.0
+        y_tip = pad_y_fp + sign_fp * (foot_len * 0.45)
+        y_heel = pad_y_fp - sign_fp * (foot_len * 0.55)
+        y_knee = body_edge_y_fp + sign_fp * max(0.12, abs(y_heel - body_edge_y_fp) * 0.45)
+        # 1. Shoulder emerging horizontally from IC body
+        self.add_box(
+            mat,
+            x_fp - hw,
+            body_edge_y_fp,
+            z_shoulder - thickness,
+            x_fp + hw,
+            y_knee,
+            z_shoulder,
+        )
+        # 2. Sloped leg from knee down to heel (note world Y = -y_fp, so world sign = -sign_fp)
+        b = self._bucket(mat)
+        wx0, wx1 = x_fp - hw, x_fp + hw
+        wy_knee, wy_heel = -y_knee, -y_heel
+        w_sign = -sign_fp
+        if w_sign > 0:
+            pts_lo = [
+                (wx0, wy_knee, z_shoulder),
+                (wx0, wy_heel + thickness * 0.7, thickness),
+                (wx0, wy_heel + thickness * 0.7, 0.0),
+                (wx0, wy_heel, 0.0),
+                (wx0, wy_knee, z_shoulder - thickness),
+            ]
+        else:
+            pts_lo = [
+                (wx0, wy_knee, z_shoulder - thickness),
+                (wx0, wy_heel, 0.0),
+                (wx0, wy_heel - thickness * 0.7, 0.0),
+                (wx0, wy_heel - thickness * 0.7, thickness),
+                (wx0, wy_knee, z_shoulder),
+            ]
+        pts_hi = [(wx1, py, pz) for _, py, pz in pts_lo]
+        b.add_poly_world(pts_lo)
+        b.add_poly_world(list(reversed(pts_hi)))
+        n = len(pts_lo)
+        for i in range(n):
+            j = (i + 1) % n
+            b.add_quad_world(pts_lo[j], pts_lo[i], pts_hi[i], pts_hi[j])
+        # 3. Flat foot resting on SMD pad at Z = 0..thickness
+        self.add_box(mat, x_fp - hw, y_heel, 0.0, x_fp + hw, y_tip, thickness)
+
     def to_wrl(self) -> str:
         lines = [
             "#VRML V2.0 utf8",
@@ -550,6 +609,79 @@ def build_qfn_28_4x4() -> str:
         m.add_box(MAT_TIN, off - 0.125, -2.06, 0.0, off + 0.125, -1.65, 0.20)
     # Pin-1 laser dot at North-West corner near Pad 1 (-1.998, -1.50)
     m.add_cylinder_z(MAT_IC_MARK, -1.35, -1.35, 0.60, 0.615, 0.24, segments=16)
+    return m.to_wrl()
+
+
+def build_lqfp_64_10x10() -> str:
+    """JEDEC MS-026 LQFP-64 10x10 mm P0.50 mm gull-wing package (STM32G431RBT6)."""
+    m = VrmlModelBuilder("LQFP-64_10x10mm_P0.5mm (STM32G431RBT6)")
+    z_bot, z_top = 0.10, 1.50
+    m.add_chamfered_box(MAT_IC_BODY, 0.0, 0.0, z_bot, 10.00, 10.00, z_top, chamfer_xy=0.40, bevel_top=0.12)
+    z_sh = 0.78
+    for i in range(16):
+        off = -3.75 + i * 0.50
+        m.add_gullwing_x(MAT_TIN, -5.00, -5.675, off, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+        m.add_gullwing_x(MAT_TIN, 5.00, 5.675, off, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+        m.add_gullwing_y(MAT_TIN, off, -5.00, -5.675, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+        m.add_gullwing_y(MAT_TIN, off, 5.00, 5.675, 0.22, z_sh, thickness=0.13, foot_len=0.60)
+    # Molded Pin-1 corner dimple near Pad 1 (-5.675, -3.75) + ST laser label bar
+    m.add_cylinder_z(MAT_IC_MARK, -3.75, -3.75, z_top, z_top + 0.02, 0.38, segments=18)
+    m.add_box(MAT_IC_MARK, -2.50, -0.75, z_top, 2.60, 0.75, z_top + 0.015)
+    return m.to_wrl()
+
+
+def build_crystal_3225_4pin() -> str:
+    """3.2 x 2.5 x 0.75 mm 4-pad seam-sealed SMD quartz crystal (25.000 MHz)."""
+    m = VrmlModelBuilder("Crystal_SMD_3225-4Pin_3.2x2.5mm")
+    for sx in (-1.10, 1.10):
+        for sy in (-0.85, 0.85):
+            m.add_box(MAT_GOLD, sx - 0.48, sy - 0.38, 0.0, sx + 0.48, sy + 0.38, 0.10)
+    m.add_chamfered_box(MAT_IC_BODY, 0.0, 0.0, 0.04, 3.20, 2.50, 0.50, chamfer_xy=0.16, bevel_top=0.02)
+    m.add_chamfered_box(MAT_NICKEL, 0.0, 0.0, 0.50, 3.04, 2.34, 0.76, chamfer_xy=0.18, bevel_top=0.04)
+    # Pin-1 laser dot near Pad 1 (-1.10, +0.85)
+    m.add_cylinder_z(MAT_IC_BODY, -1.05, 0.72, 0.76, 0.775, 0.18, segments=14)
+    return m.to_wrl()
+
+
+def build_usb_c_hro_type_c_31_m_12() -> str:
+    """HRO TYPE-C-31-M-12 16-pin USB 2.0 Type-C receptacle (8.94 x 7.30 x 3.26 mm)."""
+    m = VrmlModelBuilder("USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+    # Outer drawn stainless-steel shield shell (x = -4.47..+4.47, y = -3.65..+3.65, Z = 0.04..3.26 mm)
+    # Rear molded black LCP insulator block + hollow open front mating cavity facing +y_fp (+3.65)
+    m.add_chamfered_box(MAT_NICKEL, 0.0, -2.25, 0.04, 8.94, 2.80, 3.26, chamfer_xy=0.65, bevel_top=0.10)
+    # Bottom, top, left, and right stainless shell walls framing the +y_fp mating opening (-0.85..+3.65)
+    m.add_box(MAT_NICKEL, -4.15, -0.95, 0.04, 4.15, 3.65, 0.32)
+    m.add_box(MAT_NICKEL, -4.15, -0.95, 2.98, 4.15, 3.65, 3.26)
+    m.add_box(MAT_NICKEL, -4.47, -0.95, 0.32, -4.15, 3.65, 2.98)
+    m.add_box(MAT_NICKEL, 4.15, -0.95, 0.32, 4.47, 3.65, 2.98)
+    # Internal black LCP mid-tongue + gold contact fingers inside mouth
+    m.add_box(MAT_PLASTIC_BLK, -3.35, -1.10, 1.35, 3.35, 2.95, 1.95)
+    for px in (-2.75, -2.05, -1.35, -0.65, 0.0, 0.65, 1.35, 2.05, 2.75):
+        m.add_box(MAT_GOLD, px - 0.14, -0.90, 1.95, px + 0.14, 2.75, 2.02)
+        m.add_box(MAT_GOLD, px - 0.14, -0.90, 1.28, px + 0.14, 2.75, 1.35)
+    # 4 THT stainless shield retention tabs at (+/-4.32, -3.13) and (+/-4.32, +1.05)
+    for sx in (-4.32, 4.32):
+        m.add_box(MAT_TIN, sx - 0.22, -3.75, -1.60, sx + 0.22, -2.50, 0.20)
+        m.add_box(MAT_TIN, sx - 0.22, 0.55, -1.60, sx + 0.22, 1.55, 0.20)
+    # 2 black LCP positioning pegs into Ø0.65 mm NPTH holes at (+/-2.89, -2.60)
+    for sx in (-2.89, 2.89):
+        m.add_cylinder_z(MAT_PLASTIC_BLK, sx, -2.60, -1.10, 0.10, 0.28, segments=12)
+    # 12 rear SMD gold signal leads at y_fp = -4.045
+    for px, pw in (
+        (-3.25, 0.45),
+        (-2.45, 0.45),
+        (-1.75, 0.22),
+        (-1.25, 0.22),
+        (-0.75, 0.22),
+        (-0.25, 0.22),
+        (0.25, 0.22),
+        (0.75, 0.22),
+        (1.25, 0.22),
+        (1.75, 0.22),
+        (2.45, 0.45),
+        (3.25, 0.45),
+    ):
+        m.add_box(MAT_GOLD, px - pw * 0.5, -4.65, 0.0, px + pw * 0.5, -3.45, 0.18)
     return m.to_wrl()
 
 
@@ -971,9 +1103,11 @@ def generate_all_models() -> dict[str, str]:
         "LED_0603_1608Metric.wrl": build_led_0603("LED_0603_1608Metric", lens_mat=MAT_LED_GRN),
         "LED_0603_1608Metric_Red.wrl": build_led_0603("LED_0603_1608Metric_Red", lens_mat=MAT_LED_RED),
         "L_Bourns_SRN6045TA.wrl": build_inductor_srn6045ta(),
-        # Leadless DFN / QFN ICs
+        # Leadless DFN / QFN ICs, LQFP-64 MCU, & 3225 SMD quartz crystal
         "DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm.wrl": build_dfn_10_3x3(),
         "QFN-28_4x4mm_P0.5mm.wrl": build_qfn_28_4x4(),
+        "LQFP-64_10x10mm_P0.5mm.wrl": build_lqfp_64_10x10(),
+        "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": build_crystal_3225_4pin(),
         # Gull-wing leaded ICs & transistors
         "SOIC-8_3.9x4.9mm_P1.27mm.wrl": build_gullwing_ic(
             "SOIC-8_3.9x4.9mm_P1.27mm",
@@ -1027,6 +1161,19 @@ def generate_all_models() -> dict[str, str]:
             (-0.32, -0.95),
             pin1_r=0.16,
         ),
+        "SOT-23-5.wrl": build_gullwing_ic(
+            "SOT-23-5",
+            1.60,
+            2.90,
+            0.06,
+            1.15,
+            1.1375,
+            [-0.95, 0.0, 0.95],
+            [-0.95, 0.95],
+            0.38,
+            (-0.45, -0.95),
+            pin1_r=0.17,
+        ),
         "SOT-23-6.wrl": build_gullwing_ic(
             "SOT-23-6",
             1.60,
@@ -1051,6 +1198,7 @@ def generate_all_models() -> dict[str, str]:
         "Triax_PTFE.wrl": build_triax_trompeter_cbj70("Triax_PTFE"),
         "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": build_phoenix_1825750(),
         "Lug_Chassis_M3_4mm.wrl": build_lug_chassis_m3(),
+        "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": build_usb_c_hro_type_c_31_m_12(),
         # Wafer.space 70-pin 0.40 mm mezzanine connectors
         "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(),
         "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": build_mezzanine_70dp_plug(),
@@ -1066,6 +1214,7 @@ def generate_all_models() -> dict[str, str]:
         "PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl": build_pin_header_254(1, 2, shunt_rows=(0, 1)),
         "PinHeader_1x03_P2.54mm_Vertical.wrl": build_pin_header_254(1, 3),
         "PinHeader_1x03_P2.54mm_Vertical_Shunted_12.wrl": build_pin_header_254(1, 3, shunt_rows=(0, 1)),
+        "PinHeader_1x05_P2.54mm_Vertical.wrl": build_pin_header_254(1, 5),
     }
     for rows in range(4, 21):
         models[f"PinHeader_2x{rows:02d}_P2.54mm_Vertical.wrl"] = build_pin_header_254(2, rows)

@@ -39,7 +39,8 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["cal_cob_70dp_mp_pad_count"], 4)
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 2.30)
-        self.assertGreaterEqual(m["min_cal_cob_z_clearance_mm"], 2.30)
+        # Flush-clipped (<= 1.00 mm) THT J2 solder tails on cal_cob B.Cu leave >= 1.35 mm air gap over R45 (0.65 mm)
+        self.assertGreaterEqual(m["min_cal_cob_z_clearance_mm"], 1.30)
         under_refs = sorted(item["ref"] for item in m["under_cal_cob_components"])
         self.assertEqual(under_refs, ["R45", "R50"])
 
@@ -84,8 +85,8 @@ class TestBoardPrefabSafety(unittest.TestCase):
 
     def test_electrical_polarity_and_cpl_coordinates(self) -> None:
         c = self.report.cpl_polarity_summary
-        self.assertEqual(c["electrical_polarities_verified"], 40)
-        self.assertEqual(c["board_cpl_polarized_parts_verified"], 41)
+        self.assertEqual(c["electrical_polarities_verified"], 44)
+        self.assertEqual(c["board_cpl_polarized_parts_verified"], 45)
 
 
 if __name__ == "__main__":

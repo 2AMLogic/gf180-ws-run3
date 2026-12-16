@@ -351,6 +351,24 @@ class Board:
             raise ProtocolViolation(f"malformed LED reply {value!r}")
         return value == "ON"
 
+    def quiet(self, duration_ms: int) -> int:
+        """Hold dark, zero-clock-edge low-noise sleep for ``duration_ms`` (1..60000 ms)."""
+        if (
+            isinstance(duration_ms, bool)
+            or not isinstance(duration_ms, int)
+            or not (1 <= duration_ms <= 60_000)
+        ):
+            raise ValueError(
+                f"quiet duration must be an integer in 1..60000 ms, got {duration_ms!r}"
+            )
+        reply = _after_verb(self.query("QUIET", str(duration_ms)), "QUIET")
+        actual = _int(reply, "quiet duration")
+        if actual != duration_ms:
+            raise ProtocolViolation(
+                f"quiet duration {actual} ms is not the requested {duration_ms} ms"
+            )
+        return actual
+
     def transfer(self, select: str, data: bytes) -> bytes:
         """Shift one raw frame to the block behind ``select``; return the bytes on MISO."""
         if select not in SELECTS:

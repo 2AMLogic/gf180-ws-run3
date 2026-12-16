@@ -184,11 +184,11 @@ class Board3DModelsTests(unittest.TestCase):
             self.assertGreaterEqual(modeled_count, min_modeled, pcb_name)
             if pcb_name == "board.kicad_pcb":
                 self.assertEqual(dnp_hidden_refs, {"J8", *(f"U{i}" for i in range(10, 23))})
-                self.assertEqual(visible_sot23_6_refs, {"U2"})
+                self.assertEqual(visible_sot23_6_refs, {"U2", "U8"})
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 56)
+        self.assertEqual(len(wrl_files), 61)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -215,6 +215,11 @@ class Board3DModelsTests(unittest.TestCase):
             "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": (15.60, 3.76, 0.0, 2.88, 0.15),
             "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": (15.00, 3.36, 0.0, 2.15, 0.15),
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
+            "LQFP-64_10x10mm_P0.5mm.wrl": (11.89, 11.89, 0.0, 1.52, 0.20),
+            "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": (9.08, 8.30, -1.60, 3.26, 0.25),
+            "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": (3.20, 2.50, 0.0, 0.78, 0.15),
+            "SOT-23-5.wrl": (2.62, 2.90, 0.0, 1.16, 0.15),
+            "PinHeader_1x05_P2.54mm_Vertical.wrl": (2.50, 12.66, -3.00, 8.84, 0.20),
         }
         for fname, (exp_dx, exp_dy, exp_z0, exp_z1, tol) in expected_spans.items():
             x0, x1, y0, y1, z0, z1 = bboxes[fname]
@@ -226,8 +231,16 @@ class Board3DModelsTests(unittest.TestCase):
     def test_sot23_6_u2_turnkey_cpl_rotation_is_270_deg(self):
         with (BOARD_DIR / "fab" / "board-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             rows = {r["Designator"]: r for r in csv.DictReader(f)}
+        self.assertEqual(rows["U1"]["Package"], "LQFP-64_10x10mm_P0.5mm")
+        self.assertEqual(rows["U1"]["Rotation"], "90.0")
         self.assertEqual(rows["U2"]["Package"], "SOT-23-6")
         self.assertEqual(rows["U2"]["Rotation"], "270.0")
+        self.assertEqual(rows["U7"]["Package"], "SOT-23-5")
+        self.assertEqual(rows["U7"]["Rotation"], "270.0")
+        self.assertEqual(rows["U8"]["Package"], "SOT-23-6")
+        self.assertEqual(rows["U8"]["Rotation"], "270.0")
+        self.assertEqual(rows["J18"]["Package"], "USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+        self.assertEqual(rows["J18"]["Rotation"], "270.0")
         for q_ref in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"):
             self.assertEqual(rows[q_ref]["Package"], "SOT-23")
             self.assertEqual(rows[q_ref]["Rotation"], "180.0")

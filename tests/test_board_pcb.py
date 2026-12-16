@@ -135,11 +135,13 @@ class ParsedPcb:
                 net_blk = _child(pad, "net")
                 pnet = net_blk[2] if (net_blk and len(net_blk) >= 3) else ""
                 drill_blk = _child(pad, "drill")
-                drill = (
-                    float(drill_blk[1])
-                    if (drill_blk and len(drill_blk) > 1 and not isinstance(drill_blk[1], list))
-                    else 0.0
-                )
+                if drill_blk and len(drill_blk) > 1 and not isinstance(drill_blk[1], list):
+                    if drill_blk[1] == "oval" and len(drill_blk) >= 4:
+                        drill = min(float(drill_blk[2]), float(drill_blk[3]))
+                    else:
+                        drill = float(drill_blk[1])
+                else:
+                    drill = 0.0
                 pinfo = {
                     "ref": ref,
                     "num": pnum,
@@ -374,7 +376,7 @@ class StackupAndPlacementTest(unittest.TestCase):
         x1, y1 = _xy(edge_rects[0], "end")
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
-    def test_all_181_schematic_and_8_mechanical_footprints_placed_inside_board(self):
+    def test_all_194_schematic_and_8_mechanical_footprints_placed_inside_board(self):
         mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
         sch_fp_refs = {
             ref
@@ -385,7 +387,7 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 189)
+        self.assertEqual(len(self.pcb.footprints), 202)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -395,6 +397,21 @@ class StackupAndPlacementTest(unittest.TestCase):
             self.assertLess(fp["x"], 238.0, ref)
             self.assertGreater(fp["y"], 2.0, ref)
             self.assertLess(fp["y"], 178.0, ref)
+            self.assertNotIn("TestPoint", fp["fp_id"], ref)
+            self.assertNotIn("TerminalBlock", fp["fp_id"], ref)
+        for h_ref in ("J3", "J4", "J5", "J6", "J7"):
+            self.assertEqual(
+                self.pcb.footprints[h_ref]["fp_id"],
+                "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+            )
+        self.assertEqual(
+            self.pcb.footprints["J12"]["fp_id"],
+            "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+        )
+        self.assertEqual(
+            self.pcb.footprints["U1"]["fp_id"],
+            "Package_QFP:LQFP-64_10x10mm_P0.5mm",
+        )
 
     def test_zero_smd_via_in_pad_and_mask_dam_clearance(self):
         """Every via maintains >=0.15 mm solder-mask dam and >=0.25 mm drill clearance from every SMD pad (0 VIPPO)."""
@@ -1022,6 +1039,7 @@ class FabricationOutputsTest(unittest.TestCase):
         holes: collections.Counter = collections.Counter()
         tool_def = re.compile(r"^(T\d+)C([\d.]+)$")
         hit_re = re.compile(r"^X([+-]?[\d.]+)Y([+-]?[\d.]+)$")
+        slot_re = re.compile(r"^X([+-]?[\d.]+)Y([+-]?[\d.]+)G85X([+-]?[\d.]+)Y([+-]?[\d.]+)$")
         for raw in drl_path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             tm = tool_def.match(line)
@@ -1030,6 +1048,12 @@ class FabricationOutputsTest(unittest.TestCase):
                 continue
             if line in tools:
                 active_diam_um = tools[line]
+                continue
+            sm = slot_re.match(line)
+            if sm and active_diam_um is not None:
+                cx = 0.5 * (float(sm.group(1)) + float(sm.group(3)))
+                cy = -0.5 * (float(sm.group(2)) + float(sm.group(4)))
+                holes[(round(cx * 1000), round(cy * 1000), active_diam_um)] += 1
                 continue
             hm = hit_re.match(line)
             if hm and active_diam_um is not None:
@@ -1149,12 +1173,17 @@ class FabricationOutputsTest(unittest.TestCase):
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 181 schematic footprints - 14 DNP (J8 + U10-U22) - 12 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 159
-        self.assertEqual(len(pos_refs), 159)
+        # 194 schematic footprints - 14 DNP (J8 + U10-U22) + 4 global SMT fiducials (FID1-FID4) = 184
+        self.assertEqual(len(pos_refs), 184)
         for must_have in (
             "J1",
             "J2",
+            "J12",
+            "J18",
             "U1",
+            "U7",
+            "U8",
+            "Y1",
             "J20",
             "J28",
             "J30",
@@ -1206,8 +1235,23 @@ class FabricationOutputsTest(unittest.TestCase):
 
         cpl_refs = {row["Designator"] for row in jlc_cpl}
         self.assertEqual(bom_refs, cpl_refs)
-        self.assertIn("J1", bom_refs)
-        for hand_or_dnp in ("U1", "J8", "J20", "J28", "J30", "K1", "R56", *(f"U{n}" for n in range(10, 23))):
+        for turnkey_smt in ("J1", "U1", "U7", "U8", "Y1", "J18"):
+            self.assertIn(turnkey_smt, bom_refs)
+        for hand_or_dnp in (
+            "J3",
+            "J4",
+            "J5",
+            "J6",
+            "J7",
+            "J12",
+            "J8",
+            "J20",
+            "J28",
+            "J30",
+            "K1",
+            "R56",
+            *(f"U{n}" for n in range(10, 23)),
+        ):
             self.assertNotIn(hand_or_dnp, bom_refs)
 
 
@@ -1233,7 +1277,7 @@ class MechanicalAndFiducialTest(unittest.TestCase):
         self.assertEqual(len(b_silk_circles), 4)
 
         npth_text = (FAB_DIR / "board-NPTH.drl").read_text(encoding="utf-8")
-        self.assertIn("T1C3.200", npth_text)
+        self.assertRegex(npth_text, r"T\d+C3\.200")
         for drill_coord in ("X9.5Y-9.5", "X230.5Y-9.5", "X9.5Y-170.5", "X230.5Y-170.5"):
             self.assertIn(drill_coord, npth_text)
 

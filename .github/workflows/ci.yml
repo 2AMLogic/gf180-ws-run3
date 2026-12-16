@@ -124,5 +124,5 @@ jobs:
           python-version: "3.12"
       - name: Install PlatformIO
         run: python3 -m pip install platformio
-      - name: Build for the Teensy 4.1
-        run: make -C firmware teensy
+      - name: Build for the STM32G431RBT6 controller
+        run: make -C firmware stm32

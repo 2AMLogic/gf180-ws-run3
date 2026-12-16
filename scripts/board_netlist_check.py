@@ -72,12 +72,13 @@ GROUND_NET = "GND"
 SPARE_PREFIX = "SPARE_P"
 DIE_SUPPLY_IO = "DVDD"
 CONTROLLER_3V3 = "3V3"
+CONTROLLER_VDDA = "VDDA_MCU"
 RAIL_NET = "5V_RAIL"
 USB_NET = "VUSB"
-TEENSY_VIN_PAD = "48"
-TEENSY_VUSB_PAD = "49"  # the interior pad beside pads 47 and 48
-TEENSY_3V3_PADS = ("15", "46")
-TEENSY_GND_PADS = ("1", "34", "47")
+USB_RAW_NET = "VUSB_RAW"
+MCU_VDD_PADS = ("1", "16", "32", "48", "64")
+MCU_VDDA_PADS = ("28", "29")
+MCU_GND_PADS = ("15", "27", "31", "47", "63")
 
 GUARDED_BUS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
 TRIAX_FOOTPRINT = "board:Triax_Trompeter_CBJ70"
@@ -132,35 +133,36 @@ CTRL_PREFIX = "CTRL_"
 JUMPER_PREFIX = "T_"
 HEADER_SUFFIX = "_H"
 
-TEENSY_PART = "Teensy_4.1"
+MCU_PART = "STM32G431RBT6"
+TEENSY_PART = MCU_PART  # backward-compatible constant alias for controller part queries
 CONTROLLER_TABLE = {
-    "4": "VPP_EN",
-    "5": "VPROG_EN",
-    "6": "PUMP_SW",
-    "7": "DIE_EN",
-    "8": "T_CLK",
-    "10": "T_RST_N",
-    "13": "T_SPI_MOSI",
+    "18": "VPP_EN",
+    "19": "VPROG_EN",
+    "20": "PUMP_SW",
+    "21": "DIE_EN",
+    "42": "T_CLK",
+    "22": "T_RST_N",
+    "37": "T_SPI_MOSI",
     "35": "T_SPI_SCLK",
-    "12": "T_CS_N_AF",
-    "42": "T_CS_N_EF",
-    "43": "T_CS_N_AUX",
-    "44": "T_CS_N_SEL",
-    "14": "CTRL_SPI_MISO",
-    "11": "CTRL_RO_OUT",
-    "9": "CTRL_READY",
-    "16": "T_CS_N_RF",
+    "23": "T_CS_N_AF",
+    "24": "T_CS_N_EF",
+    "25": "T_CS_N_AUX",
+    "26": "T_CS_N_SEL",
+    "36": "CTRL_SPI_MISO",
+    "12": "CTRL_RO_OUT",
+    "14": "CTRL_READY",
+    "30": "T_CS_N_RF",
     "17": "CTRL_BUSY_AF",
-    "18": "LID_CLOSED_N",
-    "19": "LED_EN",
-    "20": "STATUS_LED",
-    "36": "VPP_MON",
-    "37": "VPROG_MON",
-    "38": "PUMP_MON",
-    "39": "VDIE_MON",
-    "45": "DIE_PG",
-    "40": "SDA0",
-    "41": "SCL0",
+    "34": "LID_CLOSED_N",
+    "39": "LED_EN",
+    "38": "STATUS_LED",
+    "8": "VPP_MON",
+    "9": "VPROG_MON",
+    "10": "PUMP_MON",
+    "11": "VDIE_MON",
+    "13": "DIE_PG",
+    "41": "SDA0",
+    "40": "SCL0",
 }
 CONTROLLER_LINE_COUNT = len(CONTROLLER_TABLE)
 
@@ -181,8 +183,14 @@ PART = {
     "testpoint": "TestPoint",
     "opamp": "TLV9062xD",
     "ina": "INA228",
-    "teensy": "Teensy_4.1",
+    "mcu": "STM32G431RBT6",
+    "teensy": "STM32G431RBT6",
+    "usbc": "USB_C_Receptacle_USB2.0_16P",
+    "usb_esd": "USBLC6-2SC6",
+    "xtal": "Crystal_GND24",
+    "ldo_mcu": "AP2112K-3.3",
     "conn_1x2": "Conn_01x02",
+    "conn_1x5": "Conn_01x05",
     "conn_coax": "Conn_Coaxial",
     "conn_triax": "Conn_Triax",
     "temp": "LM75B",
@@ -393,7 +401,8 @@ def check_guarded_bus(report, netlist, mezz_ref, pin_of_net):
         guarded_jacks = [
             ref
             for ref, pin in nodes
-            if netlist.components[ref].part == PART["conn_triax"]
+            if ref in netlist.components
+            and netlist.components[ref].part == PART["conn_triax"]
             and netlist.components[ref].footprint == TRIAX_FOOTPRINT
             and pin == "1"
         ]
@@ -542,13 +551,13 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
     if vpp_relays:
         sources = [
             ref
-            for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+            for ref in netlist.find(part=PART["conn_1x2"], footprint="PinHeader_1x02")
             if netlist.net_of(ref, "1") == "VPP_SRC"
             and netlist.net_of(ref, "2") == GROUND_NET
         ]
         report.check(
             len(sources) == 1,
-            "VPP: its own source connector, none of it on a 0.1 inch header",
+            "VPP: its own dedicated 0.1 inch 1x02 through-hole source header in parallel with SMA_VPP",
         )
         vpp_sma = [
             ref
@@ -574,13 +583,13 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
         )
         sources = [
             ref
-            for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+            for ref in netlist.find(part=PART["conn_1x2"], footprint="PinHeader_1x02")
             if netlist.net_of(ref, "1") == "VPROG_SRC"
             and netlist.net_of(ref, "2") == GROUND_NET
         ]
         report.check(
             len(sources) == 1,
-            "VPROG: its own source connector, none of it on a 0.1 inch header",
+            "VPROG: its own dedicated 0.1 inch 1x02 through-hole source header in parallel with SMA_VPROG",
         )
         vprog_sma = [
             ref
@@ -603,13 +612,13 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
     )
     meters = [
         ref
-        for ref in netlist.find(part=PART["conn_1x2"], footprint="TerminalBlock")
+        for ref in netlist.find(part=PART["conn_1x2"], footprint="PinHeader_1x02")
         if netlist.net_of(ref, "1") == PUMP_PROTECTED
         and netlist.net_of(ref, "2") == GROUND_NET
     ]
     report.check(
         len(meters) == 1,
-        f"{PUMP_NET}: its own monitor connector behind the series resistor, none of it on a 0.1 inch header",
+        f"{PUMP_NET}: its own dedicated 0.1 inch 1x02 through-hole monitor header behind the series resistor",
     )
     pump_sma = [
         ref
@@ -654,24 +663,25 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
         and len(two_pin_between(netlist, PART["r"], "VPROG_MON", GROUND_NET)) == 1,
         "VPROG: monitor divider into the controller's analogue input",
     )
-    for net, label in (
-        (VPP_PROTECTED, "VPP"),
-        ("VPROG", "VPROG"),
-        (PUMP_PROTECTED, PUMP_NET),
-    ):
-        tps = [
-            ref
-            for ref, pin in netlist.pins(net)
-            if netlist.components[ref].footprint.startswith("TestPoint")
-        ]
-        report.check(len(tps) == 1, f"{label}: a test point for a bench meter")
+    all_tps = [
+        ref
+        for ref, comp in netlist.components.items()
+        if comp.footprint.startswith("TestPoint")
+    ]
+    report.check(not all_tps, f"zero standalone TestPoint footprints on the board (found {all_tps})")
+    all_terms = [
+        ref
+        for ref, comp in netlist.components.items()
+        if "TerminalBlock" in comp.footprint
+    ]
+    report.check(not all_terms, f"zero screw-terminal blocks on the board (found {all_terms})")
     for net in ("VPP_MON", "VPROG_MON", "PUMP_MON"):
-        teensy = [
+        mcu = [
             ref
             for ref, pin in netlist.pins(net)
-            if netlist.components[ref].part == PART["teensy"]
+            if netlist.components[ref].part == PART["mcu"]
         ]
-        report.check(len(teensy) == 1, f"{net}: into a controller analogue input")
+        report.check(len(mcu) == 1, f"{net}: into a controller analogue input")
 
 
 def check_control_lines(report, netlist):
@@ -763,11 +773,11 @@ def check_control_lines(report, netlist):
 
 
 def check_controller(report, netlist):
-    teensy = netlist.find(part=PART["teensy"])
-    report.check(len(teensy) == 1, "one controller (Teensy 4.1) in the netlist")
-    if len(teensy) != 1:
+    mcu = netlist.find(part=PART["mcu"])
+    report.check(len(mcu) == 1, "one controller (STM32G431RBT6) in the netlist")
+    if len(mcu) != 1:
         return
-    ref = teensy[0]
+    ref = mcu[0]
     wrong = [
         f"pad {pad} on {netlist.net_of(ref, pad)}, expected {net}"
         for pad, net in sorted(CONTROLLER_TABLE.items(), key=lambda item: int(item[0]))
@@ -775,25 +785,63 @@ def check_controller(report, netlist):
     ]
     report.check(
         not wrong,
-        f"the {CONTROLLER_LINE_COUNT} controller lines are on their Teensy 4.1 pads"
+        f"the {CONTROLLER_LINE_COUNT} controller lines are on their STM32G431RBT6 pads"
         + (f": {wrong}" if wrong else ""),
     )
     report.check(
-        all(netlist.net_of(ref, pad) == CONTROLLER_3V3 for pad in TEENSY_3V3_PADS),
-        f"controller 3.3 V output on pads {' and '.join(TEENSY_3V3_PADS)}",
+        all(netlist.net_of(ref, pad) == CONTROLLER_3V3 for pad in MCU_VDD_PADS),
+        f"controller 3.3 V supply on pads {', '.join(MCU_VDD_PADS)}",
     )
     report.check(
-        all(netlist.net_of(ref, pad) == GROUND_NET for pad in TEENSY_GND_PADS),
-        f"controller ground on pads {', '.join(TEENSY_GND_PADS)}",
+        all(netlist.net_of(ref, pad) == CONTROLLER_VDDA for pad in MCU_VDDA_PADS)
+        and len(two_pin_between(netlist, PART["r"], CONTROLLER_3V3, CONTROLLER_VDDA)) == 1,
+        f"controller filtered VDDA/VREF+ analog domain on pads {' and '.join(MCU_VDDA_PADS)}",
+    )
+    report.check(
+        all(netlist.net_of(ref, pad) == GROUND_NET for pad in MCU_GND_PADS),
+        f"controller ground on pads {', '.join(MCU_GND_PADS)}",
+    )
+    xtals = netlist.find(part=PART["xtal"])
+    report.check(
+        len(xtals) == 1
+        and netlist.net_of(ref, "5") == "XTAL_IN"
+        and netlist.net_of(ref, "6") == "XTAL_OUT"
+        and netlist.net_of(xtals[0], "1") == "XTAL_IN"
+        and netlist.net_of(xtals[0], "3") == "XTAL_OUT",
+        "controller 25.000 MHz quartz crystal wired to PF0/PF1 (OSC_IN/OSC_OUT)",
+    )
+    swd = [
+        r
+        for r in netlist.find(part=PART["conn_1x5"], footprint="PinHeader_1x05_P2.54mm_Vertical")
+        if netlist.net_of(r, "1") == CONTROLLER_3V3
+        and netlist.net_of(r, "2") == "MCU_SWCLK"
+        and netlist.net_of(r, "3") == GROUND_NET
+        and netlist.net_of(r, "4") == "MCU_SWDIO"
+        and netlist.net_of(r, "5") == "MCU_NRST"
+    ]
+    report.check(
+        len(swd) == 1
+        and netlist.net_of(ref, "49") == "MCU_SWDIO"
+        and netlist.net_of(ref, "50") == "MCU_SWCLK"
+        and netlist.net_of(ref, "7") == "MCU_NRST",
+        "controller 0.1 inch 1x05 through-hole SWD header matches cal_cob pinout (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST)",
     )
 
 
 def check_power_stage(report, netlist):
-    """The pre-regulator's catch diode and the die supply regulator's ILIM, PGFB and SET pins."""
+    """The pre-regulator's catch diode, dedicated 3.3 V MCU LDO, and the die supply regulator's ILIM, PGFB and SET pins."""
     report.check(
         len(two_pin_between(netlist, PART["d_schottky"], "SW", GROUND_NET)) == 1,
         "SW: Schottky catch diode, cathode on the switch node, anode on ground "
         "(the pre-regulator is non-synchronous)",
+    )
+    mcu_ldo = netlist.find(part=PART["ldo_mcu"])
+    report.check(
+        len(mcu_ldo) == 1
+        and netlist.net_of(mcu_ldo[0], "1") == RAIL_NET
+        and netlist.net_of(mcu_ldo[0], "2") == GROUND_NET
+        and netlist.net_of(mcu_ldo[0], "5") == CONTROLLER_3V3,
+        "dedicated 3.3 V linear LDO (AP2112K-3.3) isolates controller digital rail from die LT3045",
     )
     ldo = netlist.find(part=PART["ldo"])
     if not report.check(len(ldo) == 1, "one die supply regulator (LT3045)"):
@@ -817,25 +865,29 @@ def check_power_stage(report, netlist):
 
 
 def check_board_input(report, netlist):
-    """USB power enters the 5 V rail through one diode; the rail has no board path back into USB."""
-    teensy = netlist.find(part=PART["teensy"])
+    """USB-C power enters through JP_USB and one Schottky diode into 5V_RAIL; the rail has no path back into USB."""
+    usbc = netlist.find(part=PART["usbc"])
+    usb_esd = netlist.find(part=PART["usb_esd"])
+    usb_jmp = two_pin_between(netlist, PART["jumper2"], USB_RAW_NET, USB_NET)
     usb_diodes = [
         ref
         for ref in netlist.find(part=PART["d_schottky"])
         if netlist.net_of(ref, "2") == USB_NET and netlist.net_of(ref, "1") == RAIL_NET
     ]
-    controller_ok = len(teensy) == 1 and (
-        netlist.net_of(teensy[0], TEENSY_VUSB_PAD) == USB_NET
-        and netlist.net_of(teensy[0], TEENSY_VIN_PAD) == RAIL_NET
+    usbc_ok = len(usbc) == 1 and (
+        all(netlist.net_of(usbc[0], p) == USB_RAW_NET for p in ("A4", "A9", "B4", "B9"))
+        and all(netlist.net_of(usbc[0], p) == GROUND_NET for p in ("A1", "A12", "B1", "B12", "SH"))
+        and len(usb_esd) == 1
+        and len(usb_jmp) == 1
     )
     report.check(
-        len(usb_diodes) == 1 and controller_ok,
-        f"{USB_NET}: the controller's USB power reaches {RAIL_NET} through one Schottky diode, "
-        f"cathode on the rail, so the bench input has no path on the board back into the USB cable",
+        len(usb_diodes) == 1 and usbc_ok,
+        f"{USB_NET}: USB-C VBUS reaches {RAIL_NET} through isolation jumper JP_USB and one Schottky diode, "
+        f"cathode on the rail, so bench power has no path back into the USB cable and VBUS ripple can be unlinked",
     )
-    if not (usb_diodes and teensy):
+    if not (usb_diodes and usb_jmp):
         return
-    expected = {(teensy[0], TEENSY_VUSB_PAD), (usb_diodes[0], "2")}
+    expected = {(usb_jmp[0], "1"), (usb_jmp[0], "2"), (usb_diodes[0], "2")}
     others = [
         n
         for n in netlist.pins(USB_NET)
@@ -843,7 +895,7 @@ def check_board_input(report, netlist):
     ]
     report.check(
         not others,
-        f"{USB_NET}: nothing but the controller pad and the diode is on the USB net (found {others})",
+        f"{USB_NET}: nothing but JP_USB and the Schottky diode is on {USB_NET} (found {others})",
     )
 
 
@@ -853,17 +905,20 @@ def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
         headers = [
             (ref, int(pin))
             for ref, pin in nodes
-            if "PinHeader_2x" in netlist.components[ref].footprint
+            if ref in netlist.components
+            and "PinHeader_2x" in netlist.components[ref].footprint
         ]
         tps = [
             ref
             for ref, _pin in nodes
-            if netlist.components[ref].footprint.startswith("TestPoint")
+            if ref in netlist.components
+            and netlist.components[ref].footprint.startswith("TestPoint")
         ]
         coax = [
             ref
             for ref, pin in nodes
-            if netlist.components[ref].part == PART["conn_coax"]
+            if ref in netlist.components
+            and netlist.components[ref].part == PART["conn_coax"]
             and SMA_FOOTPRINT_MARK in netlist.components[ref].footprint
             and pin == "1"
             and netlist.net_of(ref, "2") == GROUND_NET
@@ -876,7 +931,10 @@ def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
             and (n[0], int(n[1])) not in headers
             and n[0] not in tps
             and n[0] not in coax
-            and "PinHeader_2x" not in netlist.components[n[0]].footprint
+            and not (
+                n[0] in netlist.components
+                and "PinHeader_2x" in netlist.components[n[0]].footprint
+            )
         ]
         ok = (
             len(nodes) == 2 + expect_coax

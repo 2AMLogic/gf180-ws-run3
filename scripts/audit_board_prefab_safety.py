@@ -79,6 +79,10 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "TSSOP-16_4.4x5mm_P0.65mm": 1.20,
     "DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm": 0.80,
     "QFN-28_4x4mm_P0.5mm": 0.65,
+    "LQFP-64_10x10mm_P0.5mm": 1.60,
+    "USB_C_Receptacle_HRO_TYPE-C-31-M-12": 3.30,
+    "Crystal_SMD_3225-4Pin_3.2x2.5mm": 0.80,
+    "PinHeader_1x05_P2.54mm_Vertical": 8.60,
     "PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right": 8.60,
     "Fiducial_1mm_Mask2mm": 0.05,
     "Fiducial_1mm_Mask3mm": 0.05,
@@ -99,26 +103,32 @@ STANDARD_JLCPCB_OFFSETS: tuple[tuple[str, tuple[float, ...]], ...] = (
     ("TSSOP-*", (270.0,)),
     ("DFN-*", (270.0,)),
     ("QFN-*", (270.0,)),
+    ("LQFP-*", (270.0,)),
+    ("Crystal_SMD_3225*", (0.0,)),
+    ("USB_C_Receptacle_HRO_TYPE-C-31-M-12*", (0.0,)),
     ("CONN-SMD_70P-*", (0.0,)),
     ("PinHeader_2x05_P1.27mm_Vertical_SMD", (0.0, 90.0, 270.0)),
+    ("PinHeader_1x05_P2.54mm_Vertical", (0.0, 90.0, 180.0, 270.0)),
     ("PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right", (0.0, 90.0, 180.0, 270.0)),
 )
 
+# STM32G431RBT6 U1 LQFP-64 package pin numbers (1..64) matching board_pins.h.
 TEENSY_DIE_SIGNALS: tuple[tuple[str, int, str], ...] = (
-    ("CLK", 6, "out_low"),
-    ("RST_N", 8, "out_low"),
-    ("SPI_SCLK", 13, "out_low"),
-    ("SPI_MOSI", 11, "out_low"),
-    ("SPI_MISO", 12, "in_hiz"),
-    ("CS_N_AF", 10, "cs_active_low"),
-    ("CS_N_EF", 20, "cs_active_low"),
-    ("CS_N_AUX", 21, "cs_active_low"),
-    ("CS_N_SEL", 22, "cs_active_low"),
-    ("RO_OUT", 9, "in_hiz"),
-    ("READY", 7, "in_hiz"),
-    ("CS_N_RF", 24, "cs_active_low"),
-    ("BUSY_AF", 25, "in_hiz"),
+    ("CLK", 42, "out_low"),
+    ("RST_N", 22, "out_low"),
+    ("SPI_SCLK", 35, "out_low"),
+    ("SPI_MOSI", 37, "out_low"),
+    ("SPI_MISO", 36, "in_hiz"),
+    ("CS_N_AF", 23, "cs_active_low"),
+    ("CS_N_EF", 24, "cs_active_low"),
+    ("CS_N_AUX", 25, "cs_active_low"),
+    ("CS_N_SEL", 26, "cs_active_low"),
+    ("RO_OUT", 12, "in_hiz"),
+    ("READY", 14, "in_hiz"),
+    ("CS_N_RF", 30, "cs_active_low"),
+    ("BUSY_AF", 17, "in_hiz"),
 )
+MCU_DIE_PG_PIN = 13
 
 
 @dataclass
@@ -454,6 +464,31 @@ def audit_cob_3d_mating_and_clearance(
                     )
                 )
 
+    # Also check flush-trimmed (<= 1.00 mm) B.Cu solder tails of cal_cob 1x05 THT SWD header J2
+    cc_j2_tail_mm = 1.00
+    cc_j2_pts_bd = []
+    for r in cc_recs:
+        if r["ref"] == "J2":
+            dx, dy = r["x_mm"] - cc_cx, r["y_mm"] - cc_cy
+            rx, ry = bd_cx + dy, bd_cy - dx  # Rz(+270 deg)
+            cc_j2_pts_bd.append((rx, -ry))
+    if cc_j2_pts_bd:
+        min_cc_clearance_mm = min(min_cc_clearance_mm, mated_stack_mm - cc_j2_tail_mm)
+        for jx, jy in cc_j2_pts_bd:
+            for item in under_cal_cob:
+                if math.hypot(item["x"] - jx, item["y"] - jy) <= 2.50:
+                    j2_clr = mated_stack_mm - cc_j2_tail_mm - float(item["height_mm"])
+                    min_cc_clearance_mm = min(min_cc_clearance_mm, j2_clr)
+                    if j2_clr < 0.50:
+                        findings.append(
+                            AuditFinding(
+                                "6.1",
+                                "CAL_COB_J2_THT_Z_COLLISION",
+                                "ERROR",
+                                f"cal_cob THT J2 tail collides with {item['ref']} (clearance={j2_clr:.2f} mm)",
+                            )
+                        )
+
     # 5. Check cal_cob J1 (70DP C19089236) 74-joint land pattern (row span 2.71 mm + 4 MP tabs)
     cc_row_span_mm = abs(cc_j1[70]["x_mm"] - cc_j1[1]["x_mm"])
     cc_mp_pads = [r for r in cc_recs if r["ref"] == "J1" and r["pin"] in ("MP", "71", "72", "73", "74", "S1", "S2")]
@@ -781,7 +816,7 @@ def audit_hiz_boot_and_cold_cob(
 
     @_Cb._fields_[2][1]
     def _on_pin_read(_ctx: int, pin: int) -> int:
-        if pin == 23:  # DIE_PG
+        if pin == MCU_DIE_PG_PIN:  # DIE_PG (STM32G431RBT6 PA1, LQFP-64 pin 13)
             if state["ramp_snapshot"] is None and sim_box[0]:
                 # Capture the exact GPIO modes during DVDD ramp right BEFORE DIE_PG goes high!
                 state["ramp_snapshot"] = snapshot_13_pins(sim_box[0])
@@ -911,11 +946,28 @@ def audit_jlcpcb_cpl_and_polarity(
         "Q6": {"1": "LED_EN", "2": "GND", "3": "LED_5V_K"},
         "Q7": {"1": "LED_EN", "2": "GND", "3": "LED_VDIE_K"},
         # Active ICs
+        "U1": {
+            "1": "3V3",
+            "5": "XTAL_IN",
+            "6": "XTAL_OUT",
+            "7": "MCU_NRST",
+            "15": "GND",
+            "28": "VDDA_MCU",
+            "29": "VDDA_MCU",
+            "45": "USB_DM",
+            "46": "USB_DP",
+            "49": "MCU_SWDIO",
+            "50": "MCU_SWCLK",
+            "61": "MCU_BOOT0",
+        },
         "U2": {"1": "BOOT", "2": "GND", "3": "5V_RAIL", "4": "VIN", "5": "VIN", "6": "SW"},
         "U3": {"1": "5V_RAIL", "3": "DIE_EN", "4": "DIE_PG", "8": "GND", "10": "VDIE_REG", "11": "GND"},
         "U4": {"1": "GND", "2": "GND", "4": "SDA0", "5": "SCL0", "6": "3V3", "7": "GND", "9": "DVDD", "10": "VDIE_DIE"},
         "U5": {"1": "VPP_MON", "4": "GND", "7": "PUMP_MON", "8": "3V3"},
         "U6": {"1": "SDA0", "2": "SCL0", "4": "GND", "8": "3V3"},
+        "U7": {"1": "5V_RAIL", "2": "GND", "3": "5V_RAIL", "5": "3V3"},
+        "U8": {"1": "USB_DM", "2": "GND", "3": "USB_DP", "4": "USB_DP", "5": "VUSB_RAW", "6": "USB_DM"},
+        "Y1": {"1": "XTAL_IN", "2": "GND", "3": "XTAL_OUT", "4": "GND"},
     }
     # Plus D1-D13 bidirectional ESD diodes (one side on *_H signal, one side on GND)
     for idx in range(1, 14):
@@ -981,7 +1033,7 @@ def audit_jlcpcb_cpl_and_polarity(
                     f"board CPL {ref} Mid=({mx},{my}) != PCB ({kx},{ky})",
                 )
             )
-        if (ref, "1") not in bd_d356:
+        if (ref, "1") not in bd_d356 and (ref, "A1") not in bd_d356:
             findings.append(
                 AuditFinding("6.3", f"MISSING_D356_PAD1_{ref}", "ERROR", f"{ref} Pad 1 missing in board.d356")
             )

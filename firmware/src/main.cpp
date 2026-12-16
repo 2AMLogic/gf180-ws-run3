@@ -4,11 +4,11 @@
 
 #include "board.h"
 #include "protocol.h"
-#include "teensy_io.h"
+#include "stm32_io.h"
 
 namespace {
 
-ws::TeensyIO io;
+ws::Stm32IO io;
 ws::BoardController controller(io);
 ws::LineReader reader;
 bool linkUp = false;
@@ -16,7 +16,11 @@ bool linkUp = false;
 void reply(const char *text) {
   Serial.write(text);
   Serial.write("\r\n");
+#ifdef ARDUINO_ARCH_STM32
+  Serial.flush();
+#else
   Serial.send_now();
+#endif
 }
 
 void pollLink() {

@@ -1,9 +1,10 @@
 # Test board controller protocol
 
 Protocol version 1, as `firmware/` implements it and `host/` speaks it. The
-controller is the Teensy 4.1 on the test board ([requirements](requirements.md),
-[board](../../board/README.md)); it is the only master of the die's serial bus,
-and a host reaches every block through it over one USB cable.
+controller is the on-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`) on the
+test board ([requirements](requirements.md), [board](../../board/README.md));
+it is the only master of the die's serial bus, and a host reaches every block
+through it over one USB-C cable (`J18`).
 
 ## Link
 
@@ -90,6 +91,7 @@ of the last clearing in `sel_zero`.
 | `LED ON` | `OK LED ON` | |
 | `LED OFF` | `OK LED OFF` | |
 | `LED?` | `OK LED ON` or `OK LED OFF` | |
+| `QUIET <ms>` | `OK QUIET <ms>` | `VPP` and `VPROG` both disarmed; `ms` 1 to 60000 |
 
 What the commands do:
 
@@ -133,19 +135,19 @@ What the commands do:
   connects its monitor divider; `PUMP SHORT` puts it back. Nothing on the board
   ever drives `PUMP_OUT`.
 - **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
-  `LID_CLOSED_N` on Teensy pin `26` with `10 kΩ` pull-up `R68`, `100 Ω` series
-  `R67` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
+  `LID_CLOSED_N` on `STM32G431RBT6` `PB12` / pin `34` with `10 kΩ` pull-up `R73`,
+  `100 Ω` series `R72` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
   shorted to `GND` or `OK LID OPEN` when open. The lid is an interlock for the
   high-voltage relays, enforced in the controller firmware: `HV ARM` answers
   `ERR 5 NOT READY` while the lid is open, and the controller's main loop opens
   both relays within one pass when it sees the lid open while armed. The main
   loop runs with or without a host connected. A reading of open also covers a
-  broken or unplugged switch lead, since `R68` pulls the input high. The check is
+  broken or unplugged switch lead, since `R73` pulls the input high. The check is
   in firmware, so it does not protect against a hung controller; an instrument
   that needs its own lid protection must keep it on that instrument.
-- **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, Teensy pin `28`)
+- **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, `PC6` / pin `38`)
   and `LED_EN` (`Q6`/`Q7` low-side dark-mode switches for `D24` `5V_RAIL` and
-  `D25` `VDIE_DIE`, Teensy pin `27`) high for open-lid bench bring-up or low
+  `D25` `VDIE_DIE`, `PC7` / pin `39`) high for open-lid bench bring-up or low
   (`0 µA`, 100% dark) before closed-box `< 20 fA` analog sweeps. `SAFE`,
   `PWR DOWN` and a USB link drop always force `LED OFF`, and nothing turns the
   LEDs back on except `LED ON`, so a power-up after any of them starts dark.
@@ -154,6 +156,13 @@ What the commands do:
   guarded sample. The calibration board has no relay-active LED. Its one LED
   (`D1`, SPI activity) is driven by the calibration controller and is dark whenever
   `MEAS_EN` is set.
+- **`QUIET <ms>`** temporarily extinguishes all indicator LEDs (`LED_EN = 0`,
+  `STATUS_LED = 0`), parks `CLK` at `0 Hz` DC, and puts the `STM32G431RBT6` CPU
+  into `__WFI()` sleep for `<ms>` (`1` to `60000 ms`) during an external SMU
+  `< 20 fA` integration window, restoring the prior clock and LED states before
+  answering `OK QUIET <ms>`. If either `VPP` or `VPROG` is armed, `QUIET` is
+  refused with `ERR 5 NOT READY` so the Faraday-lid HV safety poll loop is never
+  suspended while high voltage is live.
 
 ## Error replies
 
@@ -163,7 +172,7 @@ What the commands do:
 | 2 | `BAD ARGUMENT COUNT` | too few or too many tokens |
 | 3 | `BAD ARGUMENT` | a token has the wrong form: not a decimal number, not a whole number of hex digits, not one of the keywords |
 | 4 | `OUT OF RANGE` | a well-formed number is outside its limits |
-| 5 | `NOT READY` | the die is not powered or not clocked, or did not answer at power-up; or `HV ARM` with the lid open |
+| 5 | `NOT READY` | the die is not powered or not clocked, or did not answer at power-up; `HV ARM` with the lid open; or `QUIET` while `VPP` or `VPROG` is armed |
 | 6 | `NOT FITTED` | the current monitor or the temperature sensor gives no answer on the I²C bus |
 | 7 | `TOO LONG` | the line was longer than 128 characters |
 | 8 | `TIMEOUT` | power-good did not come within 1 s |
@@ -183,6 +192,7 @@ Every malformed command gets one of them. By command, with the reply's code:
 | `HV DISARM [path]` | | more than one path: 2 | a keyword other than `ARM`, `DISARM`, or a path other than `VPP`, `VPROG`: 3 | |
 | `PUMP MEASURE\|SHORT` | | no argument, or more than one: 2 | a keyword other than `MEASURE`, `SHORT`: 3 | |
 | `LED ON\|OFF` | | no argument, or more than one: 2 | a keyword other than `ON`, `OFF`: 3 | |
+| `QUIET <ms>` | | no argument, or more than one: 2 | not a decimal number: 3 | 0 or above 60000: 4 |
 
 `CLK` alone, `HV` alone, `PUMP` alone and `LED` alone are `BAD ARGUMENT COUNT` (2). A verb
 that is a command without its question mark, such as `STATUS`, is an unknown

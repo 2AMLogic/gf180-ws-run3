@@ -110,7 +110,16 @@ class ParsedCouponPcb:
                 psz = _child(pad, "size")
                 sx, sy = float(psz[1]), float(psz[2])
                 layers_blk = _child(pad, "layers")
-                layers = tuple(layers_blk[1:]) if layers_blk else ()
+                raw_layers = tuple(layers_blk[1:]) if layers_blk else ()
+                cu_expanded: list[str] = []
+                for tok in raw_layers:
+                    if tok == "*.Cu":
+                        cu_expanded.extend(("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"))
+                    elif tok == "F&B.Cu":
+                        cu_expanded.extend(("F.Cu", "B.Cu"))
+                    else:
+                        cu_expanded.append(tok)
+                layers = tuple(dict.fromkeys(cu_expanded))
                 net_blk = _child(pad, "net")
                 pnet = net_blk[2] if (net_blk and len(net_blk) >= 3) else ""
                 pinfo = {
@@ -572,8 +581,8 @@ class CalCobPcbTest(unittest.TestCase):
             self.assertEqual(drv_nets["8"], "GND")
             self.assertEqual(drv_nets["9"], "VDD")
         j2_fp, j2_val, j2_nets = part_info("J2")
-        self.assertEqual(j2_fp, "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right")
-        self.assertEqual(j2_val, "PZ2.54-1x5P-SMD")
+        self.assertEqual(j2_fp, "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical")
+        self.assertEqual(j2_val, "SWD_1x05_THT")
         self.assertEqual(j2_nets, {"1": "DVDD", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "SWD_NRST"})
         self.assertEqual(part_info("D1"), ("LED_SMD:LED_0603_1608Metric", "GREEN_SPI", {"1": "LED_ACT", "2": "LED_ACT_A"}))
         # No relay-active LED: an LED on COIL_DRV1 conducts whenever ADDR=2 is selected, even with LEDs "off".
@@ -666,6 +675,8 @@ class CalCobPcbTest(unittest.TestCase):
             for pi, p in enumerate(net_pads):
                 px, py = p["wx"], p["wy"]
                 pr = max(p["w"], p["h"]) / 2 + 0.05
+                if net == "GND" and "In1.Cu" in p["layers"]:
+                    union(pi, total - 1)
                 for si, s in enumerate(nsegs):
                     if s["layer"] in p["layers"]:
                         if cc.seg_dist_sq(s["x1"], s["y1"], s["x2"], s["y2"], px, py) <= pr * pr:
@@ -793,16 +804,16 @@ class CalCobPcbTest(unittest.TestCase):
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             jlc_cpl = list(csv.DictReader(f))
         jlc_bom_refs = [ref for r in jlc_bom for ref in r["Designator"].split(",")]
-        self.assertEqual(len(jlc_bom), 21)
-        self.assertEqual(len(jlc_bom_refs), 29)
-        self.assertEqual(len(jlc_cpl), 29)
+        self.assertEqual(len(jlc_bom), 20)
+        self.assertEqual(len(jlc_bom_refs), 28)
+        self.assertEqual(len(jlc_cpl), 28)
         self.assertEqual(set(jlc_bom_refs), {r["Designator"] for r in jlc_cpl})
         cpl_by_ref = {r["Designator"]: r for r in jlc_cpl}
         self.assertEqual((cpl_by_ref["J1"]["Layer"], cpl_by_ref["J1"]["Rotation"]), ("Bottom", "90.0"))
         self.assertEqual((cpl_by_ref["U1"]["Layer"], cpl_by_ref["U1"]["Rotation"]), ("Top", "270.0"))
         self.assertEqual((cpl_by_ref["U2"]["Layer"], cpl_by_ref["U2"]["Rotation"]), ("Top", "90.0"))
         self.assertEqual((cpl_by_ref["Q1"]["Layer"], cpl_by_ref["Q1"]["Rotation"]), ("Top", "90.0"))
-        self.assertEqual((cpl_by_ref["J2"]["Layer"], cpl_by_ref["J2"]["Rotation"]), ("Top", "0.0"))
+        self.assertNotIn("J2", cpl_by_ref)
         self.assertEqual((cpl_by_ref["D1"]["Layer"], cpl_by_ref["D1"]["Rotation"]), ("Top", "0.0"))
 
         with (CAL_FAB_DIR / "cal_cob-pos.csv").open(encoding="utf-8", newline="") as f:

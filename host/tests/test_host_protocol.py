@@ -33,6 +33,7 @@ WELL_FORMED = {
     "PUMP?": "OK PUMP SHORTED",
     "PWR?": "OK PWR OFF",
     "READY?": "OK READY 0",
+    "QUIET": "OK QUIET 250",
 }
 
 
@@ -200,6 +201,7 @@ def test_commands_are_built_as_the_spec_writes_them():
     board.pump_measure()
     board.pump_short()
     board.pump_measuring()
+    board.quiet(250)
     board.transfer("SEL", b"\x80\x01\x5a")
     assert transport.lines == [
         "*IDN?",
@@ -221,6 +223,7 @@ def test_commands_are_built_as_the_spec_writes_them():
         "PUMP MEASURE",
         "PUMP SHORT",
         "PUMP?",
+        "QUIET 250",
         "XFER SEL 80015A",
     ]
 
@@ -231,6 +234,15 @@ def test_argument_validation():
         board.set_clock_khz(0)
     with pytest.raises(ValueError):
         board.ring_oscillator(0)
+    with pytest.raises(ValueError):
+        board.quiet(0)
+    with pytest.raises(ValueError):
+        board.quiet(60_001)
+    with pytest.raises(ValueError):
+        board.quiet(True)
+    board_mismatch, _ = board_with("OK QUIET 100")
+    with pytest.raises(ProtocolViolation):
+        board_mismatch.quiet(250)
     with pytest.raises(ValueError):
         board.hv_arm("XX")
     with pytest.raises(ValueError):

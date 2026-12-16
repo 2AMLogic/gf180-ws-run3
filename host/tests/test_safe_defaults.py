@@ -259,3 +259,43 @@ def test_leds_go_dark_on_safe_transitions(link, board, transition):
     board.power_up()
     assert link.hardware.level("LED_EN") is False
     assert link.hardware.level("STATUS_LED") is False
+
+
+def test_quiet_mode_dark_zero_clock_window_and_hv_interlock_guard(link, board):
+    board.power_up()
+    board.set_leds(True)
+    assert board.clock().on is True
+    assert link.hardware.level("LED_EN") is True
+    assert link.hardware.level("STATUS_LED") is True
+
+    # Never suspend Faraday-lid HV monitoring while VPP or VPROG is armed!
+    board.hv_arm("VPP")
+    with pytest.raises(NotReady):
+        board.quiet(50)
+    board.hv_disarm()
+    board.hv_arm("VPROG")
+    with pytest.raises(NotReady):
+        board.quiet(50)
+    board.hv_disarm()
+
+    # With HV disarmed, QUIET extinguishes LEDs, parks CLK at 0 Hz during the sleep, and restores both.
+    link.hardware.events.clear()
+    t_before = link.hardware.time_us
+    assert board.quiet(125) == 125
+    assert link.hardware.time_us - t_before == 125_000
+    events = link.hardware.events
+    kinds_and_args = [(ev[1], ev[2], ev[3]) for ev in events]
+    assert kinds_and_args == [
+        ("write", "LED_EN", False),
+        ("write", "STATUS_LED", False),
+        ("clock", "CLK", (False, 0)),
+        ("clock", "CLK", (True, 25_000_000)),
+        ("write", "LED_EN", True),
+        ("write", "STATUS_LED", True),
+    ]
+    assert events[3][0] - events[2][0] == 125_000
+    # Restored after the sleep window
+    assert link.hardware.clock_on is True
+    assert link.hardware.clock_hz == 25_000_000
+    assert link.hardware.level("LED_EN") is True
+    assert link.hardware.level("STATUS_LED") is True

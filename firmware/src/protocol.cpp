@@ -315,6 +315,13 @@ Err parseLine(const char *line, Command &cmd) {
   if (strcmp(verb, "LED") == 0) {
     return parseSwitchCommand(t, Op::Led, cmd, "ON", "OFF");
   }
+  if (strcmp(verb, "QUIET") == 0) {
+    if (t.count != 2 || t.more) {
+      return Err::ArgCount;
+    }
+    cmd.op = Op::Quiet;
+    return parseNumber(t.items[1], cmd.arg, 1, kMaxQuietMs);
+  }
   if (strcmp(verb, "CLK") == 0) {
     if (one) {
       return Err::ArgCount;

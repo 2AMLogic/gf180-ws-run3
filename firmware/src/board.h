@@ -24,6 +24,7 @@ public:
   virtual uint32_t countEdges(Sig sig, uint32_t gateMs) = 0;
   virtual void delayMs(uint32_t ms) = 0;
   virtual void delayUs(uint32_t us) = 0;
+  virtual void quietSleepMs(uint32_t ms) { delayMs(ms); }
   virtual const char *serialNumber() = 0;
 };
 

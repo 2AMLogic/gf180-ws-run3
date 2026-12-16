@@ -2068,7 +2068,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal"
+		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 172.72 34.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2101,7 +2101,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VPP source connector: external source with its own current limit"
+		)		(property "Function" "VPP 0.1-inch THT bench header in parallel with SMA_VPP: external source with its own current limit"
 			(at 172.72 38.1 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2112,7 +2112,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C474881"
+		)		(property "LCSC" "C32713261"
 			(at 172.72 39.37 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3429,7 +3429,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal"
+		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 78.74 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3462,7 +3462,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "VPROG source connector: external source with its own current limit"
+		)		(property "Function" "VPROG 0.1-inch THT bench header in parallel with SMA_VPROG: external source with its own current limit"
 			(at 78.74 77.47 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3473,7 +3473,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C474881"
+		)		(property "LCSC" "C32713261"
 			(at 78.74 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5655,7 +5655,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal"
+		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 78.74 135.89 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5688,7 +5688,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "PUMP_OUT monitor connector for a bench instrument, behind the series resistor; never driven"
+		)		(property "Function" "PUMP_OUT 0.1-inch THT monitor header in parallel with SMA_PUMP_OUT, behind the series resistor; never driven"
 			(at 78.74 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5699,7 +5699,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C474881"
+		)		(property "LCSC" "C32713261"
 			(at 78.74 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8099,8 +8099,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "4224b511-45f0-5c59-8e4d-021185a02cfe")
-		(property "Reference" "R73"
+		(uuid "5d63c5ef-94c2-5c0b-abac-4b94e803a206")
+		(property "Reference" "R78"
 			(at 172.72 187.96 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8176,15 +8176,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "4f3f09f1-158b-564e-8c00-bb6dd104820c")
+			(uuid "4ebffd06-0e93-58a4-8ddd-34b70f938e4d")
 		)
 		(pin "2"
-			(uuid "1b2e160a-330e-5cbb-911f-4e73372832ba")
+			(uuid "8beeeb1d-e861-5e7e-9a01-7b4e702d7c53")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
-					(reference "R73")
+					(reference "R78")
 					(unit 1)
 				)
 			)

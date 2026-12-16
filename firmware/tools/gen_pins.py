@@ -6,8 +6,9 @@ The firmware holds no controller pin numbers of its own. For every line the
 controller drives or reads, this script takes the die side from
 ``docs/board/pinmap.csv`` (net, board mezzanine pin, voltage class) and the
 controller side from the tables ``scripts/board_schematic.py`` draws the
-schematic from (the Teensy pin of each net, the monitor dividers, the shunt),
-checks that the two agree and writes ``firmware/src/generated/board_pins.h``.
+schematic from (the STM32G431RBT6 LQFP-64 pin of each net, the monitor dividers,
+the shunt), checks that the two agree and writes
+``firmware/src/generated/board_pins.h``.
 
 Usage, from the repository root::
 
@@ -40,7 +41,7 @@ OUT, IN, ADC, I2C = "out", "in", "adc", "i2c"
 KIND_NAMES = {OUT: "Out", IN: "In", ADC: "Adc", I2C: "I2c"}
 DIRECTIONS = {OUT: "out", IN: "in"}
 
-TEENSY_PIN_MIN, TEENSY_PIN_MAX = 0, 41
+MCU_PACKAGE_PIN_MIN, MCU_PACKAGE_PIN_MAX = 1, 64
 DIGITAL_CLASS = "digital"
 GUARDED_BUS_NETS = ("F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4", "GUARD")
 MULTIPLIERS = {"": 1, "k": 10**3, "M": 10**6, "G": 10**9}
@@ -111,6 +112,7 @@ class PinError(Exception):
 class Resolved:
     signal: Signal
     pin: int
+    pin_name: str
     mezzanine_pin: int
 
 
@@ -178,12 +180,12 @@ def controller_nets(schematic) -> dict[str, tuple[str, str | None]]:
 
 
 def resolve(signals, rows, schematic) -> list[Resolved]:
-    """Match every signal to its Teensy pin and, on the die side, its pin map row."""
+    """Match every signal to its STM32G431RBT6 LQFP-64 pin and, on the die side, its pin map row."""
     nets = controller_nets(schematic)
-    pad_names = {
-        name.split("/")[0]
-        for name in schematic.TEENSY_LEFT_NAMES + schematic.TEENSY_RIGHT_NAMES
-    }
+    pin_to_pad: dict[str, str] = dict(getattr(schematic, "STM32_PIN_TO_PAD", {}))
+    dedicated: dict[str, str] = dict(getattr(schematic, "STM32_DEDICATED_NETS", {}))
+    if not pin_to_pad:
+        raise PinError("board: schematic defines no STM32_PIN_TO_PAD table")
     for net in nets:
         if net in GUARDED_BUS_NETS:
             raise PinError(
@@ -204,30 +206,35 @@ def resolve(signals, rows, schematic) -> list[Resolved]:
         )
 
     owner: dict[int, str] = {}
+    for ded_pin, ded_net in dedicated.items():
+        if ded_pin in pin_to_pad:
+            owner[int(pin_to_pad[ded_pin])] = ded_net
+
     resolved: list[Resolved] = []
     for signal in signals:
         if signal.name not in nets:
             raise PinError(f"board: no controller pin for {signal.name}")
         pin_text, direction = nets[signal.name]
+        if not isinstance(pin_text, str) or pin_text not in pin_to_pad:
+            raise PinError(
+                f"board: {signal.name}: {pin_text!r} is not an STM32G431RBT6 GPIO pin"
+            )
+        pad_str = pin_to_pad[pin_text]
         if (
-            not pin_text.isdigit()
-            or not TEENSY_PIN_MIN <= int(pin_text) <= TEENSY_PIN_MAX
+            not pad_str.isdigit()
+            or not MCU_PACKAGE_PIN_MIN <= int(pad_str) <= MCU_PACKAGE_PIN_MAX
         ):
             raise PinError(
-                f"board: {signal.name}: {pin_text!r} is not a Teensy 4.1 pin"
+                f"board: {signal.name}: LQFP-64 package pin {pad_str!r} out of range"
             )
-        pin = int(pin_text)
-        if pin_text not in pad_names:
-            raise PinError(
-                f"board: {signal.name}: Teensy pin {pin_text} is not on the header"
-            )
+        pin = int(pad_str)
         if direction is not None and direction != DIRECTIONS.get(signal.kind):
             raise PinError(
                 f"board: {signal.name} is an {direction} on the board and {signal.kind} in the firmware"
             )
         if pin in owner:
             raise PinError(
-                f"board: {signal.name} and {owner[pin]} share Teensy pin {pin}"
+                f"board: {signal.name} and {owner[pin]} share STM32G431RBT6 pin {pin_text} (pad {pin})"
             )
         owner[pin] = signal.name
 
@@ -250,7 +257,7 @@ def resolve(signals, rows, schematic) -> list[Resolved]:
                     f"pin map: net {signal.name} is not on a board mezzanine pin"
                 )
             mezzanine = int(mezz_text)
-        resolved.append(Resolved(signal, pin, mezzanine))
+        resolved.append(Resolved(signal, pin, pin_text, mezzanine))
     return resolved
 
 
@@ -306,6 +313,10 @@ def render(
             (f"SigKind::{KIND_NAMES[item.signal.kind]}" for item in resolved),
         ),
         ("inline constexpr int WS_PINS[]", (str(item.pin) for item in resolved)),
+        (
+            "inline constexpr const char *const WS_PIN_NAMES[]",
+            (f'"{item.pin_name}"' for item in resolved),
+        ),
         (
             "inline constexpr int WS_MEZZ_PINS[]",
             (str(item.mezzanine_pin) for item in resolved),

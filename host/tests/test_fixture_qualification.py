@@ -119,7 +119,7 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
     assert bom["U2"] == "ULN2003LVPWR" and bom["U3"] == "ULN2003LVPWR"
     assert bom["Q1"] == "BSS138"
     assert bom["J1"] == "HC-PBB40C-70DP-0.4V-02"
-    assert bom["J2"] == "PZ2.54-1x5P-SMD"
+    assert bom["J2"] == "SWD_1x05_THT"
     # D2/R21 (a relay-active LED on COIL_DRV1) were removed: it lit whenever the 100 Gohm standard was selected.
     assert bom["D1"] == "GREEN_SPI" and "D2" not in bom and "R21" not in bom
     for idx in range(1, 19):

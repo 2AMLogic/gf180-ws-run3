@@ -101,8 +101,10 @@ POWER_NETS = {
     "BENCH_FUSED",
     "SW",
     "5V_RAIL",
+    "VUSB_RAW",
     "VUSB",
     "3V3",
+    "VDDA_MCU",
     "VDIE_REG",
     "VDIE_BENCH",
     "VDIE_SRC",
@@ -518,23 +520,50 @@ def place_components(
             raise PcbError(f"expected 1 CBJ70 triaxial jack on {gnet}, found {guarded_jacks}")
         assign(guarded_jacks[0], 110.0 + idx * 13.4, 16.5, 0.0)
 
-    # 3. West sector: Teensy 4.1 controller, Faraday lid interlock (J2), and controller status LED
-    for ref in nl.find(part="Teensy_4.1"):
-        assign(ref, 24.0, 86.0, 0.0)
+    # 3. West sector: STM32G431RBT6 low-noise controller, USB-C + ESD, 25 MHz crystal, SWD, lid interlock, status LED
+    for ref in nl.find(part="STM32G431RBT6"):
+        assign(ref, 27.0, 62.0, 180.0)
+    for ref in nl.find(part="USB_C_Receptacle_USB2.0_16P"):
+        assign(ref, 6.5, 62.0, 270.0)
+    for ref in nl.find(part="USBLC6-2SC6"):
+        assign(ref, 13.0, 77.0, 0.0)
+    for ref in nl.find(part="Crystal_GND24"):
+        assign(ref, 27.0, 35.0, 0.0)
+    for ref in nl.find(part="Conn_01x05"):
+        assign(ref, 10.0, 92.0, 0.0)
+    ctrl_slots = [
+        (gx, gy)
+        for gy in (22.5, 29.0, 42.0, 81.5, 88.0, 94.5, 101.0, 107.5, 114.0, 120.5)
+        for gx in (19.0, 27.0, 35.0)
+    ]
+    ctrl_slot_idx = 0
+    xtal_cap_x = [19.5, 34.5]
     for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
+        if ref in placements or m.sheetname != "controller":
+            continue
         nets = comp_nets(ref)
         if m.part == "Conn_01x02" and "LID_SW_H" in nets:
             assign(ref, 10.0, 127.0, 0.0)
         elif m.part == "D_TVS" and "LID_SW_H" in nets:
             assign(ref, 17.5, 126.0, 0.0)
         elif m.part == "R" and nets == {"LID_SW_H", "LID_CLOSED_N"}:
-            assign(ref, 17.5, 130.5, 0.0)
+            assign(ref, 17.5, 131.0, 0.0)
         elif m.part == "R" and nets == {"LID_CLOSED_N", "3V3"}:
-            assign(ref, 24.5, 130.5, 0.0)
+            assign(ref, 25.5, 131.0, 0.0)
         elif m.part == "R" and "STATUS_LED_A" in nets:
-            assign(ref, 17.5, 136.5, 0.0)
+            assign(ref, 17.5, 137.0, 0.0)
         elif m.part == "LED" and "STATUS_LED_A" in nets:
-            assign(ref, 10.0, 136.5, 0.0)
+            assign(ref, 10.0, 137.0, 0.0)
+        elif m.part == "Jumper_2_Open" and "VUSB_RAW" in nets:
+            assign(ref, 10.0, 45.0, 0.0)
+        elif m.part == "Jumper_2_Open" and "MCU_BOOT0" in nets:
+            assign(ref, 10.0, 112.0, 0.0)
+        elif m.part == "C" and m.value == "18p" and xtal_cap_x:
+            assign(ref, xtal_cap_x.pop(0), 35.0, 0.0)
+        else:
+            gx, gy = ctrl_slots[ctrl_slot_idx]
+            ctrl_slot_idx += 1
+            assign(ref, gx, gy, 0.0)
 
     # 4. West-center digital control bank (up to 13 control channels, 12 mm east of U1 right row!)
     ctrl_names = [name for name, _driven in bnc.CONTROL_LINES]
@@ -596,9 +625,9 @@ def place_components(
         ("PUMP_OUT", "PUMP_PROT", "PUMP_PROT", "PUMP_SW", "PUMP_COIL", "PUMP_DIV", 146.0),
     ]
     for _label, relay_common, jack_net, en_net, coil_net, div_net, cx in hv_cols:
-        # Screw terminal on South edge + parallel 50 ohm SMA jack right beside it
-        for ref in nl.find(part="Conn_01x02", footprint="TerminalBlock"):
-            if nl.net_of(ref, "1") == jack_net:
+        # 0.1-inch THT header on South edge + parallel 50 ohm SMA jack right beside it
+        for ref in nl.find(part="Conn_01x02", footprint="PinHeader_1x02"):
+            if nl.net_of(ref, "1") == jack_net and metas[ref].sheetname == "program":
                 assign(ref, cx - 4.0, 167.0, 0.0)
         for ref in nl.find(part="Conn_Coaxial"):
             if nl.net_of(ref, "1") == jack_net:
@@ -653,8 +682,8 @@ def place_components(
             assign(ref, 136.0, 97.0 + (decoup_y - 92.0), 0.0)
             decoup_y += 5.0
 
-    # Bench power terminal blocks on East edge
-    for ref in nl.find(part="Conn_01x02", footprint="TerminalBlock"):
+    # Bench power 0.1-inch THT headers on East edge
+    for ref in nl.find(part="Conn_01x02", footprint="PinHeader_1x02"):
         if nl.net_of(ref, "1") == "BENCH_VIN":
             assign(ref, 226.0, 72.0, 270.0)
         elif nl.net_of(ref, "1") == "VDIE_BENCH":
@@ -665,6 +694,8 @@ def place_components(
         assign(ref, 198.0, 75.0, 0.0)
     for ref in nl.find(part="L"):
         assign(ref, 186.0, 75.0, 0.0)
+    for ref in nl.find(part="AP2112K-3.3"):
+        assign(ref, 186.0, 90.0, 0.0)
     for ref in nl.find(part="LT3045xDD"):
         assign(ref, 172.0, 90.0, 0.0)
     for ref in nl.find(part="Q_PMOS_GSD"):
@@ -674,13 +705,14 @@ def place_components(
     for ref in bnc.two_pin_between(nl, "R", "VDIE_DIE", "DVDD"):
         assign(ref, 150.0, 100.0, 0.0)
 
-    # Remaining power-sheet components on a spacious grid (Y >= 70.0, avoiding U4 and U3 fanout zones)
+    # Remaining power-sheet components on a spacious grid (Y >= 70.0, avoiding U4, U3, and U7 fanout zones)
     pwr_slots = [
         (gx, gy)
         for gy in (70.0, 77.0, 84.0, 91.0, 98.0)
         for gx in (214.0, 206.0, 198.0, 190.0, 182.0, 174.0, 164.0, 156.0)
         if not (143.0 <= gx <= 157.0 and 85.0 <= gy <= 102.0)
         and not (165.0 <= gx <= 179.0 and 85.0 <= gy <= 95.0)
+        and not (182.0 <= gx <= 191.0 and 86.0 <= gy <= 94.0)
         and not (182.0 <= gx <= 202.0 and 71.0 <= gy <= 79.0)
         and not (158.0 <= gx <= 166.0 and 96.0 <= gy <= 103.0)
     ]
@@ -1150,6 +1182,86 @@ def fanout_mezzanine_and_gnd(
             segments.append(Segment(tip_x, pad.wy, vx, vy, 0.15, "F.Cu", pad.net))
             vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
             anchors[(ref, pad.num)] = (vx, vy)
+    # C3. Disjoint 4-sided planar river fan-out for 0.50 mm pitch LQFP-64 (STM32G431RBT6):
+    #     West/East rivers stay strictly in |dx| in [5.675..10.0], |dy| <= 8.0;
+    #     North/South rivers stay in |dx| <= 3.75 out to |dy| >= 9.20, then splay to |dx| <= 8.0 at |dy| = 12.5!
+    for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
+        if pc.meta.fp_id != "Package_QFP:LQFP-64_10x10mm_P0.5mm":
+            continue
+        for pad in pc.pads:
+            if not pad.num or not pad.net or pad.net == "GND" or pad.net.startswith("unconnected-("):
+                continue
+            dx_p = round(pad.wx - pc.x, 3)
+            dy_p = round(pad.wy - pc.y, 3)
+            if abs(dx_p) > abs(dy_p):
+                sx = -1.0 if dx_p < 0 else 1.0
+                sy = -1.0 if dy_p < 0 else 1.0
+                # k = 0 (outermost |dy|=3.75) .. 7 (innermost |dy|=0.25)
+                k = int(round((3.75 - abs(dy_p)) / 0.5))
+                turn_x = round(pc.x + sx * (6.80 + 0.38 * k), 4)
+                vy = round(pc.y + sy * (8.0 - 1.0 * k), 4)
+                vx = round(pc.x + sx * 10.0, 4)
+                segments.append(Segment(pad.wx, pad.wy, turn_x, pad.wy, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(turn_x, pad.wy, turn_x, vy, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(turn_x, vy, vx, vy, 0.15, "F.Cu", pad.net))
+                vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
+                anchors[(ref, pad.num)] = (vx, vy)
+            else:
+                sy = -1.0 if dy_p < 0 else 1.0
+                sx = -1.0 if dx_p < 0 else 1.0
+                k = int(round((3.75 - abs(dx_p)) / 0.5))
+                turn_y = round(pc.y + sy * (9.20 + 0.38 * k), 4)
+                vx = round(pc.x + sx * (8.0 - 1.0 * k), 4)
+                vy = round(pc.y + sy * 12.5, 4)
+                segments.append(Segment(pad.wx, pad.wy, pad.wx, turn_y, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(pad.wx, turn_y, vx, turn_y, 0.15, "F.Cu", pad.net))
+                segments.append(Segment(vx, turn_y, vx, vy, 0.15, "F.Cu", pad.net))
+                vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
+                anchors[(ref, pad.num)] = (vx, vy)
+
+    # C4. Planar zero-via D+/D- crossover & 0.50 mm grid escape for 16-pin USB-C receptacle (J18 at (6.5, 62.0, 270)):
+    for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
+        if pc.meta.fp_id != "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12":
+            continue
+        p_map = {p.num: p for p in pc.pads if p.num and not p.is_tht}
+        # USB_DM (B7 at y-0.75, A7 at y+0.25): tie on West side (x = pc.x + 2.85 = 9.35) clear of A6, exit East from B7
+        pb7, pa7 = p_map["B7"], p_map["A7"]
+        west_x = round(pc.x + 2.85, 4)
+        segments.append(Segment(pa7.wx, pa7.wy, west_x, pa7.wy, 0.15, "F.Cu", "USB_DM"))
+        segments.append(Segment(west_x, pa7.wy, west_x, pb7.wy, 0.15, "F.Cu", "USB_DM"))
+        segments.append(Segment(west_x, pb7.wy, pb7.wx, pb7.wy, 0.15, "F.Cu", "USB_DM"))
+        dm_vx, dm_vy = round(pc.x + 6.0, 4), round(pc.y - 0.5, 4)
+        segments.append(Segment(pb7.wx, pb7.wy, dm_vx, pb7.wy, 0.15, "F.Cu", "USB_DM"))
+        segments.append(Segment(dm_vx, pb7.wy, dm_vx, dm_vy, 0.15, "F.Cu", "USB_DM"))
+        vias.append(Via(dm_vx, dm_vy, 0.60, 0.30, "USB_DM"))
+        anchors[(ref, "A7")] = anchors[(ref, "B7")] = (dm_vx, dm_vy)
+
+        # USB_DP (A6 at y-0.25, B6 at y+0.75): tie on East side (x = pc.x + 5.50 = 12.00), exit East from B6
+        pa6, pb6 = p_map["A6"], p_map["B6"]
+        east_x = round(pc.x + 5.50, 4)
+        dp_vx, dp_vy = round(pc.x + 6.0, 4), round(pc.y + 0.5, 4)
+        segments.append(Segment(pa6.wx, pa6.wy, east_x, pa6.wy, 0.15, "F.Cu", "USB_DP"))
+        segments.append(Segment(east_x, pa6.wy, east_x, pb6.wy, 0.15, "F.Cu", "USB_DP"))
+        segments.append(Segment(pb6.wx, pb6.wy, dp_vx, pb6.wy, 0.15, "F.Cu", "USB_DP"))
+        segments.append(Segment(dp_vx, pb6.wy, dp_vx, dp_vy, 0.15, "F.Cu", "USB_DP"))
+        vias.append(Via(dp_vx, dp_vy, 0.60, 0.30, "USB_DP"))
+        anchors[(ref, "A6")] = anchors[(ref, "B6")] = (dp_vx, dp_vy)
+
+        # VUSB_RAW pairs (A4/B9 North, A9/B4 South) & CC1 (A5) / CC2 (B5)
+        for pnums, net_u, vx_off, vy_off in (
+            (("A4", "B9"), "VUSB_RAW", 6.0, -3.0),
+            (("A9", "B4"), "VUSB_RAW", 6.0, 3.0),
+            (("A5",), "USB_CC1", 7.0, -1.5),
+            (("B5",), "USB_CC2", 7.0, 1.5),
+        ):
+            p0 = p_map[pnums[0]]
+            uvx, uvy = round(pc.x + vx_off, 4), round(pc.y + vy_off, 4)
+            segments.append(Segment(p0.wx, p0.wy, uvx, p0.wy, 0.15, "F.Cu", net_u))
+            segments.append(Segment(uvx, p0.wy, uvx, uvy, 0.15, "F.Cu", net_u))
+            vias.append(Via(uvx, uvy, 0.60, 0.30, net_u))
+            for pn in pnums:
+                anchors[(ref, pn)] = (uvx, uvy)
+
     # C. Explicit grounded screen trace between J1's North/East guarded sector and South HV program paths!
     segments.append(Segment(106.0, 74.0, 119.0, 74.0, 0.30, "F.Cu", "GND"))
     vias.append(Via(106.0, 74.0, 0.60, 0.30, "GND"))
@@ -1273,11 +1385,20 @@ def fanout_mezzanine_and_gnd(
             abs(pc.x - p.wx) < (p.w / 2 + 0.55) and abs(pc.y - p.wy) < (p.h / 2 + 0.55)
             for p in pc.pads
         )
-        if smd_gnds and len(pc.pads) >= 6 and not center_blocked:
+        if (
+            smd_gnds
+            and len(pc.pads) >= 6
+            and not center_blocked
+            and not pc.meta.fp_id.startswith("Connector_USB:")
+        ):
             vias.append(Via(pc.x, pc.y, 0.60, 0.30, "GND"))
             for pad in smd_gnds:
-                segments.append(Segment(pad.wx, pad.wy, pc.x, pad.wy, 0.16, "F.Cu", "GND"))
-                segments.append(Segment(pc.x, pad.wy, pc.x, pc.y, 0.20, "F.Cu", "GND"))
+                if abs(pad.wy - pc.y) > abs(pad.wx - pc.x):
+                    segments.append(Segment(pad.wx, pad.wy, pad.wx, pc.y, 0.16, "F.Cu", "GND"))
+                    segments.append(Segment(pad.wx, pc.y, pc.x, pc.y, 0.20, "F.Cu", "GND"))
+                else:
+                    segments.append(Segment(pad.wx, pad.wy, pc.x, pad.wy, 0.16, "F.Cu", "GND"))
+                    segments.append(Segment(pc.x, pad.wy, pc.x, pc.y, 0.20, "F.Cu", "GND"))
             continue
 
         for pad in pc.pads:
@@ -1451,8 +1572,17 @@ class GridRouter:
         self._mark_box(self.halo[0], 108.0, 71.0, 124.5, 77.0, -1)
         self._mark_box(self.hv_halo[0], 108.0, 71.0, 124.5, 77.0, -1)
 
-        # 4. Register all placed pads
+        # 4. Register all placed pads (plus any non-plated positioning drill holes such as USB-C pegs)
         for pc in self.placed.values():
+            for pdef in pc.template.pads:
+                if not pdef.has_cu and pdef.drill > 0:
+                    hx, hy = local_to_world(pc.x, pc.y, pc.rot, pdef.lx, pdef.ly)
+                    hr = pdef.drill / 2.0
+                    for l in range(3):
+                        self._mark_seg(self.halo[l], hx, hy, hx, hy, hr + 0.38, -1)
+                        self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, hr + 0.68, -1)
+                    self._mark_seg(self.via_halo, hx, hy, hx, hy, hr + 0.56, -1)
+                    self._mark_seg(self.hv_via_halo, hx, hy, hx, hy, hr + 0.86, -1)
             for p in pc.pads:
                 nid = self._nid(p.net)
                 is_hv = p.net in HV_ALL_NETS
@@ -1950,8 +2080,12 @@ def build_in1_gnd_zone(
     for _fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
         carve_seg(fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.35)
 
-    # Carve clearance around every non-GND through-hole pad, non-GND via, and In1.Cu segment (shield rings!)
+    # Carve clearance around every non-plated positioning hole, non-GND through-hole pad, non-GND via, and In1.Cu segment
     for pc in placed.values():
+        for pdef in pc.template.pads:
+            if not pdef.has_cu and pdef.drill > 0:
+                hx, hy = local_to_world(pc.x, pc.y, pc.rot, pdef.lx, pdef.ly)
+                carve_seg(hx, hy, hx, hy, pdef.drill / 2.0 + 0.35)
         for p in pc.pads:
             if not p.is_tht or p.net == "GND":
                 continue
@@ -2482,7 +2616,7 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
         out.append(pblk)
     out.append(raw[pos:])
     raw = "".join(out)
-    if m.part == "Jumper_2_Open" and "Bench-drive" in m.function:
+    if m.part == "Jumper_2_Open" and ("Bench-drive" in m.function or "USB VBUS" in m.function):
         raw = raw.replace(
             "PinHeader_1x02_P2.54mm_Vertical.wrl",
             "PinHeader_1x02_P2.54mm_Vertical_Shunted_12.wrl",
@@ -2810,6 +2944,7 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
 
 JLCPCB_ROTATION_CORRECTIONS = (
     ("SOT-23-6*", 270.0),
+    ("SOT-23-5*", 270.0),
     ("SOT-23*", 180.0),
     ("D_SOD-*", 180.0),
     ("D_SMA*", 180.0),
@@ -2818,6 +2953,9 @@ JLCPCB_ROTATION_CORRECTIONS = (
     ("TSSOP-*", 270.0),
     ("DFN-*", 270.0),
     ("QFN-*", 270.0),
+    ("LQFP-*", 270.0),
+    ("USB_C_Receptacle_HRO_TYPE-C-31-M-12*", 0.0),
+    ("Crystal_SMD_3225*", 0.0),
 )
 
 
@@ -2841,7 +2979,7 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
         m = pc.meta
         if m.is_dnp or m.excl_bom or not m.lcsc:
             continue
-        if any(p.is_tht for p in pc.pads) or not pc.pads:
+        if all(p.is_tht for p in pc.pads) or not pc.pads:
             continue
         smt_items.append(pc)
 

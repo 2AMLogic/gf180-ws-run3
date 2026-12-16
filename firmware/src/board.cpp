@@ -483,6 +483,21 @@ const char *BoardController::execute(const Command &cmd) {
       return cmd.flag ? "OK LED ON" : "OK LED OFF";
     case Op::LedQuery:
       return ledsEnabled_ ? "OK LED ON" : "OK LED OFF";
+    case Op::Quiet:
+      // Never suspend the Faraday-lid HV safety poll loop while HV is armed.
+      if (hvVppArmed_ || hvVprogArmed_) {
+        formatError(reply_, kMaxReply, Err::NotReady);
+        return reply_;
+      }
+      io_.write(Sig::LED_EN, false);
+      io_.write(Sig::STATUS_LED, false);
+      io_.clock(false, 0);
+      io_.quietSleepMs(cmd.arg);
+      applyClock();
+      applyLedOutputs();
+      poll();
+      snprintf(reply_, kMaxReply, "OK QUIET %lu", static_cast<unsigned long>(cmd.arg));
+      return reply_;
   }
   formatError(reply_, kMaxReply, Err::Internal);
   return reply_;
