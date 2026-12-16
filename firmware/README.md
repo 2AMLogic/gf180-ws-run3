@@ -33,13 +33,25 @@ make -C firmware pins      # regenerates the pin header
 ```
 
 `stm32` needs [PlatformIO](https://platformio.org), `python3 -m pip install
-platformio`; the first run downloads the ARM GCC toolchain and STM32duino
-framework (`platform = ststm32`, `board = nucleo_g431rb`). It writes
+platformio==6.2.0`; the first run downloads the ARM GCC toolchain and STM32duino
+framework (`platform = ststm32@20.1.0`, `board = nucleo_g431rb`). It writes
 `.pio/build/stm32g431rb/firmware.elf` (`.bin` / `.hex`), programmed over the
 `0.1"` (`2.54 mm`) `1×05` vertical through-hole SWD header `J12` (matching the
 identical `1×05` `0.1"` through-hole SWD header `J2` on `cal_cob`) or over native
 STM32 ROM USB-DFU via `J18` with `JP_BOOT` shunted. `native` needs a C++17
 compiler. CI runs both builds and the check.
+
+The platform and PlatformIO versions are pinned on purpose, and CI installs
+the same PlatformIO (`6.2.0`), so CI and a local build use the same releases.
+A bare `ststm32` takes the latest release at build time, and this image leans
+on core and HAL behaviour that an upstream release can change without a line
+of this repository moving: the `SystemClock_Config()` override, the
+`__has_include("hal_conf_extra.h")` hook behind `HSE_VALUE`, the
+`nucleo_g431rb` pin table, and the `RCC`/`TIM1`/`TIM2` register writes.
+`ststm32@20.1.0` is the release CI built `main` with on 2026-12-16; it
+resolves to STM32duino `4.30100.0` (`3.1.0`) and GCC `12.3.1`. Raise either
+pin only on purpose, then re-check the `150 MHz` core clock and the `PA8`
+output on the board.
 
 ## Pins
 
