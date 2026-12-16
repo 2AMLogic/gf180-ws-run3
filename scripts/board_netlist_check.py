@@ -895,7 +895,13 @@ def check_antifuse_nets(report, netlist, mezz_ref, pin_of_net):
 
 
 def check_lid_and_leds(report, netlist):
-    """Verify Faraday lid interlock input (J2) and software-darkenable bring-up LEDs."""
+    """Verify the lid sense, independent coil cutoff and bring-up LEDs."""
+    report.check(
+        netlist.net_of("J18", "1") == RAIL_NET
+        and set(netlist.pins("HV_COIL_5V"))
+        == {("J18", "2"), ("K1", "A1"), ("K2", "A1"), ("D17", "1"), ("D18", "1"), ("R73", "1")},
+        "J18 is the only supply connection for both program relay coils, their flybacks and the HV indicator",
+    )
     lid_hdrs = [
         ref
         for ref in netlist.find(part=PART["conn_1x2"], footprint="PinHeader_1x02")

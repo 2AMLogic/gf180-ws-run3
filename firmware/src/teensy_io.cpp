@@ -193,7 +193,13 @@ void TeensyIO::shift(const uint8_t *mosi, uint8_t *miso, size_t n, uint32_t sclk
   }
   SPI.begin();
   SPI.beginTransaction(SPISettings(sclkHz, MSBFIRST, SPI_MODE0));
-  SPI.transfer(mosi, miso, static_cast<uint32_t>(n));
+  for (size_t i = 0; i < n; ++i) {
+    SPI.transfer(mosi == nullptr ? nullptr : mosi + i, miso == nullptr ? nullptr : miso + i, 1);
+    if (i + 1 < n) {
+      // The calibration mezzanine decodes the address before loading its reply byte.
+      delayMicroseconds(16);
+    }
+  }
   SPI.endTransaction();
   busIdle();
 }

@@ -267,11 +267,19 @@ def test_guarded_samples_are_taken_with_leds_dark():
     transport = bench.create_firmware_transport()
     board = Board(transport)
     samples = []
+    cal_cob = bench.cal_cob_die
+    assert cal_cob is not None
     original = bench.measure_guarded_smu
 
     def recording(channel, *args, **kwargs):
         samples.append(
-            (channel, transport.hardware.level("LED_EN"), transport.hardware.level("STATUS_LED"))
+            (
+                channel,
+                transport.hardware.level("LED_EN"),
+                transport.hardware.level("STATUS_LED"),
+                cal_cob.led_act_level,
+                cal_cob.active_relay_mask,
+            )
         )
         return original(channel, *args, **kwargs)
 
@@ -282,8 +290,36 @@ def test_guarded_samples_are_taken_with_leds_dark():
         transport.close()
     assert report.passed is True and report.pass_count == 16
     assert samples, "no guarded sample was taken"
-    assert all(led_en is False and status is False for _, led_en, status in samples), samples
-    assert any(channel == "S4" for channel, _, _ in samples)
+    assert all(not led_en and not status and pb8 for _, led_en, status, pb8, _ in samples), samples
+    assert {channel for channel, _, _, _, mask in samples if mask == 0} >= {"S4", "F4"}
+
+
+def test_coil_contact_cuts_both_program_sources_during_a_blocking_gate(monkeypatch):
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        sequencer = ColdCobSafetySequencer(bench)
+        sequencer.safe_power_up(board)
+        try:
+            for path in ("VPP", "VPROG"):
+                sequencer.drive_hv_channel(path, 1.0, 0.01, True)
+                board.hv_arm(path)
+                assert bench.measure_hv_channel(path)[1] > 0
+
+            def open_lid_during_gate():
+                transport.hardware.inputs["LID_CLOSED_N"] = True
+                transport.hardware.lid_coil_contact_closed = False
+                for path in ("VPP", "VPROG"):
+                    assert transport.hardware.hv_armed[path]
+                    assert not transport.hardware.hv_relays_energized[path]
+                    assert bench.measure_hv_channel(path)[1] == 0
+                return 0
+
+            monkeypatch.setattr(bench, "current_ro_edge_count", open_lid_during_gate)
+            assert board.ring_oscillator(60_000).count == 0
+            assert not any(board.hv_state().values())
+        finally:
+            sequencer.safe_power_down(board)
 
 
 def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
@@ -349,10 +385,10 @@ def test_fault_injection_two_wire_vs_four_wire_22_ohm_kelvin_lead_error():
 
 
 def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
-    """Fault Injection: un-mirrored 1..70 pin mating fails HV, guarded, Kelvin, and digital checks."""
+    """Un-mirrored mating fails HV and SPI checks and prevents guarded sampling."""
     bench = SimulatedCalCobBench(reversed_pin_mating=True)
     report = qualify_fixture(bench=bench, smu_mode="2636b")
-    assert report.passed is False
+    assert not report.passed and report.aborted
     failed_names = {c.name for c in report.checks if c.status == "FAIL"}
     expected_failures = {
         "pump_out_k3_r8_100k",
@@ -360,21 +396,16 @@ def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
         "vprog_k2_r7_220r",
         "spi_4cs_id_and_sha256_kat",
         "digital_ro_divider_and_freq_counter",
-        "guarded_open_s4_leakage_floor",
-        "switched_kelvin_short_addr511",
-        "kelvin_4wire_r2_r3_r4",
-        "antifuse_1g_r5_addr3",
-        "high_z_100g_r1_10pa_at_1v",
-        "femtoamp_100g_r1_100fa_at_10mv",
-        "reference_nmos_q1_addr256",
+        "guarded_dark_mode",
     }
     assert expected_failures.issubset(failed_names)
     # Sequencer still powered down cleanly with zero back-powering!
     by_name = {c.name: c for c in report.checks}
+    assert "guarded_open_s4_leakage_floor" not in by_name
     assert by_name["safe_power_down_zero_backpower"].status == "PASS"
 
 
-def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep():
+def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(monkeypatch):
     """Verify native C++17 break-before-make READY timing and GuardedDutSweepRunner on ADDR=256 BSS138."""
     # 1. Explicit microsecond break-before-make relay timing (500 us all-open + 2000 us settle)
     bbm_bench = SimulatedCalCobBench(auto_settle_relays=False, enforce_break_before_make=True)
@@ -421,11 +452,25 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep()
     sweep_board = Board(sweep_transport)
     try:
         ColdCobSafetySequencer(sweep_bench).safe_power_up(sweep_board)
+        cal_cob = sweep_bench.cal_cob_die
+        assert cal_cob is not None
+        measure = sweep_bench.measure_guarded_smu
+        sampled_addresses = set()
+
+        def dark_sample(*args, **kwargs):
+            assert not sweep_transport.hardware.level("LED_EN")
+            assert not sweep_transport.hardware.level("STATUS_LED")
+            assert cal_cob.led_act_level
+            sampled_addresses.add(cal_cob.sel_addr)
+            return measure(*args, **kwargs)
+
+        monkeypatch.setattr(sweep_bench, "measure_guarded_smu", dark_sample)
         sweep_board.aux.write_register(0x30, 0x31)  # enable RO_OUT before sweep to verify quiet_digital freeze
         runner = GuardedDutSweepRunner(sweep_board, sweep_bench, verify_mux_readback=True)
         vds_grid = [0.0, 0.25, 0.50, 1.00]
         vgs_grid = [0.0, 1.50, 2.50]
 
+        sweep_board.set_leds(True)
         open_cal = runner.capture_open_calibration(
             vds_grid,
             channel="F1",
@@ -434,6 +479,7 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep()
             return_channel="F3",
             four_wire_sense=True,
         )
+        sweep_board.set_leds(True)
         short_cal = runner.capture_short_calibration(
             [-0.0002, -0.0001, 0.0001, 0.0002],
             channel="F1",
@@ -444,6 +490,10 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep()
         )
         assert short_cal.r_short_2wire_ohms == pytest.approx(0.0702, rel=1e-2)
         assert short_cal.r_short_4wire_ohms == pytest.approx(0.0002, abs=1e-4)
+
+        sweep_board.set_leds(True)
+        high_z = DutDescriptor(name="cal_cob_100g", mux_addr=2, voltage_domain="06v0", force_channel="F1")
+        runner.sweep_1d(high_z, [0.0, 0.01])
 
         q1_dut = DutDescriptor(
             name="cal_cob_q1_bss138",
@@ -456,6 +506,7 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep()
             sense_lo_channel="S3",
             four_wire_sense=True,
         )
+        sweep_board.set_leds(True)
         res = runner.sweep_2d(
             q1_dut,
             step_voltages_v=vgs_grid,
@@ -469,6 +520,7 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep()
         assert res.clock_stopped_during_sweep is True
         assert res.ro_disabled_during_sweep is True
         assert len(res.points_2d) == 12
+        assert {2, 256, 510, 511} <= sampled_addresses
         # At Vds=1.0 V: Id(Vgs=0) < 50 pA < Id(Vgs=1.5 V) < Id(Vgs=2.5 V)
         id_vg0 = res.points_2d[3].i_corr_a
         id_vg15 = res.points_2d[7].i_corr_a

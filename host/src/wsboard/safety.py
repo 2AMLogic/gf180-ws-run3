@@ -214,6 +214,8 @@ def load_cal_cob_library(path: str | os.PathLike[str] | None = None) -> ctypes.C
     lib.cal_cob_spi_transfer.restype = None
     lib.cal_cob_ready.argtypes = [ctypes.c_void_p]
     lib.cal_cob_ready.restype = ctypes.c_uint8
+    lib.cal_cob_led_act_level.argtypes = [ctypes.c_void_p]
+    lib.cal_cob_led_act_level.restype = ctypes.c_uint8
     lib.cal_cob_active_relay_mask.argtypes = [ctypes.c_void_p]
     lib.cal_cob_active_relay_mask.restype = ctypes.c_uint16
     lib.cal_cob_target_relay_mask.argtypes = [ctypes.c_void_p]
@@ -1437,6 +1439,11 @@ class CalCobCouponDieInterface(DieInterface):
         return bool(self._handle and self._lib.cal_cob_ready(self._handle))
 
     @property
+    def led_act_level(self) -> bool:
+        """PB8 is high when the calibration board's activity LED is dark."""
+        return not self._handle or bool(self._lib.cal_cob_led_act_level(self._handle))
+
+    @property
     def active_relay_mask(self) -> int:
         return int(self._lib.cal_cob_active_relay_mask(self._handle)) if self._handle else 0
 
@@ -2072,13 +2079,13 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         hw.adc_millivolts["VDIE_MON"] = round(v_dvdd * 1000.0 * 10000.0 / 20000.0)
 
         # VPP_MON: K1 armed connects VPP_SRC to VPP_PROT; K1 disarmed shorts VPP_PROT to GND
-        vpp_armed = hw.hv_armed.get("VPP", False)
+        vpp_armed = hw.hv_relays_energized["VPP"]
         vpp_ch = self.hv_channels["VPP"]
         v_vpp_prot = vpp_ch.voltage_v if (vpp_armed and vpp_ch.enabled) else 0.0
         hw.adc_millivolts["VPP_MON"] = round(v_vpp_prot * 1000.0 * 240000.0 / 1840000.0)
 
         # VPROG_MON: K2 armed connects VPROG_SRC -> 1.0 ohm -> VPROG (loaded by R7=220R || 22k divider)
-        vprog_armed = hw.hv_armed.get("VPROG", False)
+        vprog_armed = hw.hv_relays_energized["VPROG"]
         vprog_ch = self.hv_channels["VPROG"]
         if vprog_armed and vprog_ch.enabled:
             if self.reversed_pin_mating:
@@ -2185,7 +2192,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         v_src = ch.voltage_v
         hw = self._transport.hardware if self._transport is not None else None
         if rail == "VPP":
-            armed = hw.hv_armed.get("VPP", False) if hw is not None else True
+            armed = hw.hv_relays_energized["VPP"] if hw is not None else True
             if not armed:
                 # K1 disarmed: VPP_SRC contact is open -> 0 A
                 return v_src, 0.0
@@ -2197,7 +2204,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 i_total = v_src / r_cob_branch + v_src / BOARD_R_VPP_MON_DIV_OHMS
             return v_src, min(i_total, ch.current_limit_a)
         if rail == "VPROG":
-            armed = hw.hv_armed.get("VPROG", False) if hw is not None else True
+            armed = hw.hv_relays_energized["VPROG"] if hw is not None else True
             if not armed:
                 return v_src, 0.0
             if self.reversed_pin_mating:
