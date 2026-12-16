@@ -68,12 +68,15 @@ public:
     // Execute one 2-byte {RW|ADDR[6:0], DATA} SPI frame on the given chip-select.
     // Non-2-byte frames return zeros without mutating state (matching SerialBusBlock).
     void spi_transfer(Select sel, const uint8_t* mosi, uint8_t* miso, size_t len);
+    // Look up the second reply byte before the master clocks it out.
+    uint8_t spi_reply(Select sel, uint8_t command) const;
 
     // Live hardware output pin states driven by U1 (STM32G031G8U6).
     bool ready() const { return ready_; }
     uint16_t active_relay_mask() const { return active_relay_mask_; }
     uint16_t target_relay_mask() const { return target_relay_mask_; }
     RelayPhase relay_phase() const { return relay_phase_; }
+    uint8_t ro_divisor() const;  // Input edges per RO_OUT period, or zero when disabled.
     uint32_t ro_out_hz() const;
 
     // SPI activity LED D1 (PB8 -> LED_ACT, cathode side: PB8 LOW lights it, HIGH is dark with

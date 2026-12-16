@@ -1526,7 +1526,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "LED_ACT", "2": "LED_ACT_A"},
                 datasheet="https://www.lcsc.com/product-detail/C72043.html",
-                description="0603 emerald-green SPI/status bring-up LED (KT-0603G, LCSC C72043; Pad 1=K sunk by U1 PB8 Pin 28, Pad 2=A; Hi-Z/high dark during <20 fA sweeps)",
+                description="0603 emerald-green SPI/status bring-up LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043; Pad 1=K sunk by U1 PB8 Pin 28, Pad 2=A; Hi-Z/high dark during <20 fA sweeps)",
                 lcsc="C72043",
             ),
             PlacedPart(
@@ -2782,7 +2782,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C72043.html",
-            "Description": "0603 emerald-green SPI/status bring-up LED (KT-0603G, LCSC C72043; software-off during <20 fA open-floor sweeps)",
+            "Description": "0603 emerald-green SPI/status bring-up LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043; software-off during <20 fA open-floor sweeps)",
         },
         {
             "Refs": "U1",

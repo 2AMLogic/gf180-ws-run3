@@ -19,4 +19,7 @@
 	(lib (name "Resistor_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Resistor_SMD.pretty")(options "")(descr "Vendored KiCad 10 SMD resistors"))
 	(lib (name "TerminalBlock_Phoenix")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/TerminalBlock_Phoenix.pretty")(options "")(descr "Vendored KiCad 10 Phoenix terminal blocks"))
 	(lib (name "TestPoint")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/TestPoint.pretty")(options "")(descr "Vendored KiCad 10 test points"))
+	(lib (name "Connector_USB")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Connector_USB.pretty")(options "")(descr "Vendored KiCad 10 USB connectors"))
+	(lib (name "Crystal")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Crystal.pretty")(options "")(descr "Vendored KiCad 10 crystals"))
+	(lib (name "Package_QFP")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Package_QFP.pretty")(options "")(descr "Vendored KiCad 10 QFP packages"))
 )

@@ -2615,7 +2615,7 @@
 		)
 		(uuid "fb85f9b6-486f-5bde-b5a0-fc7a10ae3bd0")
 	)
-	(global_label "5V_RAIL"
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
 		(at 160.02 43.18 180)
 		(fields_autoplaced yes)
@@ -3163,7 +3163,7 @@
 		)
 		(uuid "fef1dd90-ad76-536d-b076-4c884fca0be4")
 	)
-	(global_label "5V_RAIL"
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
 		(at 69.85 55.88 180)
 		(fields_autoplaced yes)
@@ -3976,7 +3976,7 @@
 		)
 		(uuid "153f107f-0ae6-55da-8fd5-4fe838952a11")
 	)
-	(global_label "5V_RAIL"
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
 		(at 66.04 81.28 180)
 		(fields_autoplaced yes)
@@ -4524,7 +4524,7 @@
 		)
 		(uuid "ef8bd370-6059-52a8-8e33-966bd6224e62")
 	)
-	(global_label "5V_RAIL"
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
 		(at 257.81 95.25 180)
 		(fields_autoplaced yes)
@@ -8038,7 +8038,7 @@
 		)
 		(uuid "214acc9f-8c98-57fd-b846-1cc6960df14f")
 	)
-	(global_label "5V_RAIL"
+	(global_label "HV_COIL_5V"
 		(shape bidirectional)
 		(at 163.83 190.5 180)
 		(fields_autoplaced yes)
@@ -8671,6 +8671,168 @@
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
 					(reference "D28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 165.1 205.74) (xy 162.56 205.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5a885a59-d111-5c55-afa0-d9f1aad11e11")
+	)
+	(global_label "5V_RAIL"
+		(shape bidirectional)
+		(at 162.56 205.74 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7d38c6bc-7818-53f6-9ba0-d831a4c98c9e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 165.1 208.28) (xy 162.56 208.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe7f93bf-1321-58e2-b309-45b0008a65b7")
+	)
+	(global_label "HV_COIL_5V"
+		(shape bidirectional)
+		(at 162.56 208.28 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e8158cf7-7724-59c3-94cc-974fa5c75ecf")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:Conn_01x02")
+		(at 170.18 205.74 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "12ddc8bf-65ff-53ff-b10e-290d96a73bfd")
+		(property "Reference" "J19"
+			(at 172.72 203.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "Lid_coil_cutoff"
+			(at 172.72 205.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 172.72 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 172.72 209.55 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 172.72 210.82 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "External lid interlock dry contact in series with both program relay coils; open removes coil power"
+			(at 172.72 212.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C32713261"
+			(at 172.72 213.36 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "6d68aee9-f552-592c-9dc2-e55dc4040514")
+		)
+		(pin "2"
+			(uuid "49b93d37-feb3-5a1e-a232-4ff34a8b29c9")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/3122d07d-dfb1-524e-8845-2d1ca11c6989"
+					(reference "J19")
 					(unit 1)
 				)
 			)

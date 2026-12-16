@@ -922,9 +922,9 @@ def audit_jlcpcb_cpl_and_polarity(
         "D14": {"1": "VIN", "2": "BENCH_FUSED"},
         "D15": {"1": "SW", "2": "GND"},
         "D16": {"1": "5V_RAIL", "2": "VUSB"},
-        # Relay coil flyback diodes (Pin 1 = Cathode on +5V_RAIL, Pin 2 = Anode on switched drain)
-        "D17": {"1": "5V_RAIL", "2": "VPP_COIL"},
-        "D18": {"1": "5V_RAIL", "2": "VPROG_COIL"},
+        # Relay flybacks (cathode on the corresponding coil supply, anode on switched drain)
+        "D17": {"1": "HV_COIL_5V", "2": "VPP_COIL"},
+        "D18": {"1": "HV_COIL_5V", "2": "VPROG_COIL"},
         "D19": {"1": "5V_RAIL", "2": "PUMP_COIL"},
         # Unidirectional 18V HV TVS clamps SMAJ18A-13-F (Pin 1 = Cathode on +HV, Pin 2 = Anode on GND)
         "D20": {"1": "VPP_PROT", "2": "GND"},

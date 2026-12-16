@@ -102,6 +102,7 @@ POWER_NETS = {
     "SW",
     "5V_RAIL",
     "VUSB_RAW",
+    "HV_COIL_5V",
     "VUSB",
     "3V3",
     "VDDA_MCU",
@@ -624,7 +625,8 @@ def place_components(
         ("VPROG", "VPROG", "VPROG_SRC", "VPROG_EN", "VPROG_COIL", "VPROG_MON", 112.0),
         ("PUMP_OUT", "PUMP_PROT", "PUMP_PROT", "PUMP_SW", "PUMP_COIL", "PUMP_DIV", 146.0),
     ]
-    for _label, relay_common, jack_net, en_net, coil_net, div_net, cx in hv_cols:
+    assign("J19", 96.0, 153.0, 0.0)
+    for label, relay_common, jack_net, en_net, coil_net, div_net, cx in hv_cols:
         # 0.1-inch THT header on South edge + parallel 50 ohm SMA jack right beside it
         for ref in nl.find(part="Conn_01x02", footprint="PinHeader_1x02"):
             if nl.net_of(ref, "1") == jack_net and metas[ref].sheetname == "program":
@@ -641,7 +643,8 @@ def place_components(
                 assign(ref, cx - 10.0, 126.0, 0.0)
         for ref in bnc.two_pin_between(nl, "R", en_net, "GND"):
             assign(ref, cx - 10.0, 120.0, 0.0)
-        for ref in bnc.two_pin_between(nl, "D_Schottky", "5V_RAIL", coil_net):
+        coil_supply = "5V_RAIL" if label == "PUMP_OUT" else "HV_COIL_5V"
+        for ref in bnc.two_pin_between(nl, "D_Schottky", coil_supply, coil_net):
             assign(ref, cx - 3.0, 126.0, 0.0)
         # TVS diode (VPP_PROT, PUMP_PROT)
         for ref in bnc.two_pin_between(nl, "D_TVS", relay_common, "GND"):

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import TypeVar
 
 _TransportT = TypeVar("_TransportT", bound="Transport")
@@ -26,6 +28,16 @@ class Transport(ABC):
 
     def close(self) -> None:
         pass
+
+    @contextmanager
+    def bounded(self, seconds: float) -> Iterator[None]:
+        """Cap the wait for a reply at ``seconds`` while the block runs."""
+        saved = self.timeout
+        self.timeout = max(seconds, 0.0)
+        try:
+            yield
+        finally:
+            self.timeout = saved
 
     def __enter__(self: _TransportT) -> _TransportT:
         return self
@@ -62,6 +74,17 @@ class SerialTransport(Transport):
         self._serial = serial.Serial(
             port=port, baudrate=baudrate, timeout=timeout, write_timeout=timeout
         )
+
+    @contextmanager
+    def bounded(self, seconds: float) -> Iterator[None]:
+        saved = self._serial.timeout, self._serial.write_timeout
+        seconds = max(seconds, 0.001)
+        self._serial.timeout = self._serial.write_timeout = seconds
+        try:
+            with super().bounded(seconds):
+                yield
+        finally:
+            self._serial.timeout, self._serial.write_timeout = saved
 
     def query(self, line: str) -> str:
         self._serial.reset_input_buffer()

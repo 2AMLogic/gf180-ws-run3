@@ -8,9 +8,10 @@ pin map (#10), the schematic and layout (#11) and the firmware and host library
 (#12) take their inputs from this document. No change to the die is in scope.
 
 The board takes the die's wafer.space chip-on-board (COB) assembly and lets a
-computer drive every block over one USB cable. Every pad a bench measurement
-needs is on a labelled header or connector. Bare dies stay available for
-on-wafer probing of the RF structures. Run 3 ships in Q2 2027.
+computer drive its bonded measurement interfaces over one USB cable. The
+as-built RF macro's local analog terminals sit under passivation. Probing them
+requires a separately prepared die with the Metal3 terminals exposed. Run 3
+ships in Q2 2027.
 
 ## Sources
 

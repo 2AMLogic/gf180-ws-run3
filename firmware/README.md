@@ -77,3 +77,17 @@ to either input without that fails the check.
   averaging against the RC-filtered `VDDA_MCU` reference) reads the four board
   voltage dividers; hardware `I2C3` (`PC8` `SCL`, `PC9` `SDA`) reads the INA228
   (`0x40`, `ADCRANGE = 1`, `±40.96 mV`) and LM75B (`0x48`).
+
+## Calibration mezzanine STM32 firmware
+
+Build the calibration-board firmware with the Arm GNU toolchain and Newlib
+using `make -C firmware/cal_cob stm32`. Program
+`firmware/cal_cob/build/stm32g031/cal_cob.elf` through the calibration board's
+`J2` SWD connector. Use the matching controller firmware, which supplies the
+chip-select timing and inter-byte pause for the slave.
+
+With the fixture in bring-up mode, send an AUX register read and check PB8 for
+a roughly 20 ms active-low pulse after chip select releases. Commit a selection
+with `MEAS_EN=1` and repeat the read. PB8 should stay high while the selected
+relay is energized. `make -C firmware/cal_cob native` exercises the same target
+frame and timer logic through simulated peripheral inputs.

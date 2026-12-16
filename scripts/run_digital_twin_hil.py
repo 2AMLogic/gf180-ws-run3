@@ -487,8 +487,8 @@ class CalCobPinEdgeTarget:
     """Compiled `libcal_cob_fw.so` (`0xC2`) driven purely via `cal_cob` `J1` pin edges."""
 
     # Map cal_cob J1 pin numbers (from cal_cob.d356!) to select indices in cal_cob_c_api.h:
-    # 0=SEL (J1-68), 1=AUX (J1-69), 2=AF (J1-1), 3=EF (J1-70), 4=RF (J1-67)
-    _COB_J1_TO_SEL_IDX = {68: 0, 69: 1, 1: 2, 70: 3, 67: 4}
+    # 0=SEL (J1-68), 1=AUX (J1-69), 2=AF (J1-1), 3=EF (J1-70). J1-67 (RF) has no connection to U1.
+    _COB_J1_TO_SEL_IDX = {68: 0, 69: 1, 1: 2, 70: 3}
 
     def __init__(self, repo_root: Path = REPO_ROOT) -> None:
         lib_path = repo_root / "firmware/cal_cob/build/native/libcal_cob_fw.so"
@@ -955,7 +955,7 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
 
         def _query_with_settle(cmd: str) -> str:
             if cmd == "READY?":
-                target.advance_us(2600)
+                target.advance_us(500)
             return orig_query(cmd)
 
         transport.query = _query_with_settle  # type: ignore[method-assign]

@@ -70,6 +70,7 @@ VPP_PROTECTED = "VPP_PROT"
 DIE_SUPPLY_IO = "DVDD"
 DIE_SUPPLY_CORE = "VDD"
 RAIL_NET = "5V_RAIL"
+HV_COIL_SUPPLY = "HV_COIL_5V"
 USB_NET = "VUSB"
 
 ANTIFUSE_HEADER_NETS = (
@@ -1365,7 +1366,7 @@ def build(rows, grounds):
                 "11": common,
                 "12": GROUND_NET,
                 "14": f"{net}_SRC" if die_side else f"{net}_R",
-                "A1": "5V_RAIL",
+                "A1": HV_COIL_SUPPLY,
                 "A2": f"{net}_COIL",
             },
             description="1 Form C (SPDT) relay: common 11, normally closed 12, normally open 14",
@@ -1388,7 +1389,7 @@ def build(rows, grounds):
         program.diode(
             "board:D_Schottky",
             "1N4148",
-            "5V_RAIL",
+            HV_COIL_SUPPLY,
             f"{net}_COIL",
             f"{net} relay coil flyback diode",
         )
@@ -1738,7 +1739,7 @@ def build(rows, grounds):
         GROUND_NET,
         "STATUS_LED_A",
         "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)",
-        description="0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
 
     power.heading(
@@ -1803,7 +1804,7 @@ def build(rows, grounds):
         "LED_5V_K",
         "LED_5V_A",
         "5V_RAIL power bring-up LED (dark when LED_EN=0)",
-        description="0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
     power.resistor(
         "VDIE_DIE",
@@ -1816,7 +1817,7 @@ def build(rows, grounds):
         "LED_VDIE_K",
         "LED_VDIE_A",
         "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)",
-        description="0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
 
     program.heading(
@@ -1825,7 +1826,7 @@ def build(rows, grounds):
         "whenever both HV relays are disarmed."
     )
     program.resistor(
-        RAIL_NET,
+        HV_COIL_SUPPLY,
         "HV_LED_A",
         R_LED,
         "Current-limiting resistor for hardware HV-armed warning LED",
@@ -1850,6 +1851,14 @@ def build(rows, grounds):
         "VPROG_COIL",
         "HV_LED_K",
         "HV-armed LED steering diode to K2 VPROG_COIL",
+    )
+    program.connector(
+        "board:Conn_01x02",
+        "J19",
+        "Lid_coil_cutoff",
+        FP["hdr_1x2"],
+        [RAIL_NET, HV_COIL_SUPPLY],
+        function="External lid interlock dry contact in series with both program relay coils; open removes coil power",
     )
 
     sheets = [controller, control, headers, power, program, bus, monitor]

@@ -62,6 +62,7 @@ Ref,Val,Package,PosX,PosY,Rot,Side
 "J11","Antifuse_header","PinHeader_2x18_P2.54mm_Vertical",176.000000,-125.000000,0.000000,top
 "J12","SWD_1x05_THT","PinHeader_1x05_P2.54mm_Vertical",10.000000,-92.000000,0.000000,top
 "J18","USB_C_16P","USB_C_Receptacle_HRO_TYPE-C-31-M-12",6.500000,-62.000000,-90.000000,top
+"J19","Lid_coil_cutoff","PinHeader_1x02_P2.54mm_Vertical",96.000000,-153.000000,0.000000,top
 "J20","TRIAX_F1","Triax_Trompeter_CBJ70",123.400000,-16.500000,0.000000,top
 "J21","TRIAX_F2","Triax_Trompeter_CBJ70",136.800000,-16.500000,0.000000,top
 "J22","TRIAX_F3","Triax_Trompeter_CBJ70",163.600000,-16.500000,0.000000,top

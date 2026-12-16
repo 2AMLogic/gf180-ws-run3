@@ -9259,7 +9259,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)"
+		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
 			(at 88.9 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)

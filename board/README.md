@@ -62,12 +62,12 @@ or the library files under `lib/`, and regenerate.
 | `fab/smu_triax/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL, PDF, IPC-D-356 netlist, and 4 watertight 2-part nested 3D-printable Faraday enclosure STLs (`smu-triax-inner-liner-{base,lid}.stl` + `smu-triax-outer-shell-{base,lid}.stl`) for `smu_triax.kicad_pcb` |
 | `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 50 parts + 3 fiducials on top), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`28` Bucket-1 LCSC SMT placements across `20` BOM lines), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
-The schematic netlist has 194 electrical components (`180` fitted plus `14` DNP:
+The schematic netlist has 195 electrical components (`181` fitted plus `14` DNP:
 the `13` unpopulated `SN74LVC1T45` translators `U10`–`U22` and `J8` `2 × 16`
 logic-analyzer probe footprint) on 192 nets; `board.kicad_pcb` adds 8
 board-only mechanical/assembly footprints (`H1`–`H4` corner M3 mounting holes
 centered inside `16.4 mm` bottom Subble silicone-foot landing zones, plus
-`FID1`–`FID4` corner global SMT optical fiducials) for 202 total footprints. Every via
+`FID1`–`FID4` corner global SMT optical fiducials) for 203 total footprints. Every via
 on `board.kicad_pcb` is dogboned outside SMD pad copper (`>= 0.175 mm` solder-mask dam,
 `>= 0.325 mm` drill-to-pad clearance, `0` via-in-pad), so standard tented vias are used
 with zero VIPPO surcharge. It
@@ -287,7 +287,7 @@ of the records are proposals or simulations and may change.
 | Pre-regulator `U2` | `LMR16006YQ5`, 5 V, SOT-23-6, 22 µH | "a switcher in front when the input is above 5 V"; 4 V to 40 V input (65 V transient) covers 6–12 V (`JP2` + `D14` `SS34`). Non-synchronous: `D15`, `SS34` is its catch diode on `SW` |
 | USB input diode `D16` | `SS34`, SMA | USB power into the 5 V rail with its cathode on the rail; see "Die supply" |
 | Die supply `U3` | `LT3045`, DFN-10 | low-noise linear, 500 mA; 3.3 V with a 33 kΩ SET resistor, 5 V with 50 kΩ, by link `JP3`; `ILIM` tied to ground, `PGFB` on a 270 kΩ / 30 kΩ divider (300 mV threshold, about 91 % of 3.3 V), 4.7 µF on `SET` |
-| Bring-up LEDs `D23`–`D26` | `0603` green (`KT-0603G`, `C72043`) & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | `D23` (`STATUS_LED`), `D24` (`5V_RAIL` via `Q6`), `D25` (`VDIE_DIE` upstream of `R41` via `Q7`), `D26` (`RED` `HV_ARMED` diode-ORed via `D27`/`D28` to `VPP_COIL`/`VPROG_COIL`); 100% dark (`0 µA`) during closed-box `< 20 fA` sweeps |
+| Bring-up LEDs `D23`–`D26` | `0603` green (`Everlight 19-217/GHC-YR1S2/3T`, `C72043`) & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | `D23` (`STATUS_LED`), `D24` (`5V_RAIL` via `Q6`), `D25` (`VDIE_DIE` upstream of `R41` via `Q7`), `D26` (`RED` `HV_ARMED` diode-ORed via `D27`/`D28` to `VPP_COIL`/`VPROG_COIL`); 100% dark (`0 µA`) during closed-box `< 20 fA` sweeps |
 | Enable switch `Q1`, `Q2` | `AO3401A` P-FET and `2N7002` | after the source select, so the controller still sequences a bench source; gate pull-up holds it off unpowered |
 | Current monitor `U4` | `INA228`, VSSOP-10, shunt 0.082 Ω | 20-bit: in the ±40.96 mV range one LSB is 78 nV, so 0.95 µA per LSB and ±499 mA full scale, against the 1 µA target and the 500 mA provisional rating. Address 0x40 |
 | Monitor buffers `U5` | `TLV9062`, SOIC-8 | unity-gain followers for the two high-impedance dividers; pA input bias |
@@ -509,14 +509,42 @@ Right Vertical `BANK S` (`S1`–`S4`, `AUX` spare) slots):
   `1.0 m` 3-lug TRB SMU cables mate directly on the outside (`+Z`) and interior
   `0.3 m` 3-lug TRB cables mate directly on the inside (`−Z`) to motherboard
   `J20`–`J28`.
-- **Built-in enclosure `50 Ω` coax (`CH1`–`CH8`), filtered USB/DC (`79PS`), and
-  motherboard `J2` lid interlock.** All seven `50 Ω` coaxial channels (`CLK`,
+- **Built-in enclosure `50 Ω` coax (`CH1`–`CH8`) and filtered USB/DC (`79PS`).**
+  All seven `50 Ω` coaxial channels (`CLK`,
   `RO_OUT`, `VPP`, `VPROG`, `PUMP_OUT`, `IREF`, `VCLAMP`) route through the
   `MS4345-C`'s pre-installed **`CH1`–`CH7` rear bulkhead SMAs** (`CH8` spare),
   USB-C + `6–12 V` DC power route through the built-in
   **`79PS-RJ45*2+USB*2+DC*2-01`** filter module, and the Faraday-box lid
   microswitch plugs directly into motherboard **`J2` (`Lid_interlock`, `1 × 2`
   `0.1"`, `STM32G431RBT6` `PB12` / pin `34` `LID_CLOSED_N`, `LID?`)** inside the enclosure.
+
+#### Enclosure lid interlock wiring
+
+The enclosure harness uses isolated dry contacts that close only when the lid
+is latched and the interlock has been manually reset. An open lid, loss of
+interlock power or unplugged harness opens the enable circuits. Use a
+manual-reset interlock with independent contacts and select the contacts for
+the DC load and minimum switching current of each circuit.
+
+| Circuit | Connection | On opening the lid |
+|---|---|---|
+| Program relay supply | One contact between `J19.1` (`5V_RAIL`) and `J19.2` (`HV_COIL_5V`). | K1 and K2 lose coil power even with both controller enables stuck high. Their normally closed contacts ground the protected nodes and their normally open contacts disconnect both bench sources. D26 uses the same switched supply. |
+| Controller readback | A separate low-current contact between `J2.1` (`LID_SW_H`) and `J2.2` (GND). | `LID?` reports open. Firmware refuses new arm requests and clears both enables when it next polls. |
+| Keithley enclosure input | Route its own isolated pair through an insulated enclosure feedthrough. On a 2636B, the separate dry contact connects rear DIGITAL I/O pins 22 (+5 V) and 24 (INT), as shown in Appendix F of the instrument reference manual. | The instrument sees its own interlock open independently of the motherboard and USB. Configure and verify `smuX.source.outputenableaction = smuX.OE_OUTPUT_OFF` on each used channel for the fixture's low-voltage ranges. |
+
+On a 2602B, the rear input is Output Enable. Use the manufacturer's Output
+Enable wiring and settings for source shutdown and a separate safety circuit
+where operator protection is required. Use each instrument's documented
+interlock or source-disable input and keep the instrument pairs isolated from
+`J2`, `J19` and the aluminum plates. [Keithley 2600B Reference Manual](https://download.tek.com/manual/2600BS-901-01F_2600B_Reference_Aug2021.pdf)
+
+Before enabling programming voltages, commission the wired fixture with
+current-limited low-energy test sources. Arm both paths, halt the controller with
+both enables asserted, and open the lid. Check that K1/K2 release, the
+protected nodes return to ground and instrument outputs turn off on every
+used range. Repeat with the host disconnected and with each enable loop
+unplugged. Verify that closing the lid leaves the inhibit latched until manual
+reset. Restore controller operation and disarm both paths before resetting.
 
 #### Keithley 2600/2600B Rear SMU-to-3-Lug-Triax Adapter PCB & Nested Faraday Enclosure (`smu_triax.kicad_pcb`, `58.0 × 28.5 mm`)
 
@@ -608,6 +636,7 @@ Two-row 0.1" headers with a ground pin opposite each signal pin.
 | `J8` (`2 × 16`, **DNP**) | unpopulated logic-analyzer probe footprint for the 13 control lines after their 100 Ω series resistors | 1 to 25 odd; 27, 29, 31 open |
 | `J11` (`2 × 18`) | the 17 antifuse, charge-pump status, and current-ADC nets | 1 to 33 odd; 35 open |
 | `J2` (`1 × 2` THT) | Faraday enclosure lid interlock switch (`Pin 1 = LID_SW_H`, `Pin 2 = GND`) | 1 × 2 |
+| `J19` (`1 × 2` THT) | Enclosure interlock contact in series with the K1/K2 coil supply (`Pin 1 = 5V_RAIL`, `Pin 2 = HV_COIL_5V`) | 1 × 2 |
 | `J3`–`J7` (`1 × 2` THT) | `0.1"` (`2.54 mm`) convenience through-hole headers for `VPP`, `VPROG`, `PUMP_OUT` (parallel with `50 Ω` SMAs `J32`–`J34`), `Bench_6-12V`, and `Bench_die_supply` | 1 × 2 each |
 | `J12` (`1 × 5` THT) | `0.1"` (`2.54 mm`) STM32 SWD programming header (`1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST`, matching `cal_cob` `J2`) | 1 × 5 |
 
@@ -889,8 +918,8 @@ release:
   `kicad-cli pcb export ipcd356` (`fab/board.d356`) and checking 3D copper
   continuity in `tests/test_board_pcb.py` confirms `100 %` pad-for-pad parity
   with `build/board.net`: `0` unrouted nets, `0` shorted/merged nets, and `0`
-  added or lost nets across all 194 electrical components (`180` fitted + `14`
-  DNP; `202` total PCB footprints) and 192 nets.
+  added or lost nets across all 195 electrical components (`181` fitted + `14`
+  DNP; `203` total PCB footprints) and 192 nets.
 - **Note on `--schematic-parity` and `J1` pin `MP`.** Running `kicad-cli pcb drc
   --schematic-parity` matches every component, value, BOM/DNP attribute, and net
   across the schematic and PCB, reporting only the single expected schematic-only
@@ -943,8 +972,8 @@ end-to-end before silicon arrives:
     `SLOT_ID`, `0x20`/`0x21` `SEL` readback, `0x00`–`0x08` gated `freq_counter`,
     `0x30` programmable `CLK / 2^N` `RO_OUT` divider, and `0x6F`/`0x70`–`0x7F`
     live FIPS 180-4 `SHA-256("abc")` KAT), plus `CS_N_AF` (`0x00 = 0xAF`) and
-    `CS_N_EF` (`0x00 = 0xEF`) non-destructive shadow banks (with `CS_N_RF` also
-    modeled in `libcal_cob_fw.so` for offline 5-CS simulation).
+    `CS_N_EF` (`0x00 = 0xEF`) non-destructive shadow banks. The RF select ends at J1 pin 67.
+    Qualification exercises SEL, AUX, AF and EF.
   - `make -C firmware native` builds `firmware/cal_cob/build/native/libcal_cob_fw.so`,
     which `wsboard.safety.CalCobCouponDieInterface` loads directly via `ctypes`.
 - **Coaxial-guarded `10 TΩ` reed-relay metrology bay (`K1`–`K18` `CRF03-1A`,

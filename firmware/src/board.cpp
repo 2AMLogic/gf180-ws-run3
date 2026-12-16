@@ -19,6 +19,7 @@ constexpr uint32_t kPowerGoodTimeoutMs = 1000;
 constexpr uint32_t kPowerGoodPollMs = 10;
 constexpr uint32_t kResetLowMs = 1;
 constexpr uint32_t kSettleClocks = 4;
+constexpr uint32_t kMinSpiSelectUs = 16;
 constexpr uint32_t kClocksPerSclk = 8;
 
 constexpr uint8_t kRegWrite = 0x80;
@@ -236,15 +237,17 @@ bool BoardController::resetDie() {
 
 void BoardController::transfer(Select select, const uint8_t *mosi, uint8_t *miso, size_t n) {
   const auto index = static_cast<uint8_t>(select);
-  const uint32_t wait = settleUs();
+  const uint32_t dieWait = settleUs();
+  // Allow the calibration mezzanine to observe both edges of chip select.
+  io_.delayUs(kMinSpiSelectUs);
   selectHigh_[index] = false;
   io_.write(kSelectSigs[index], false);
-  io_.delayUs(wait);
-  io_.shift(mosi, miso, n, sclkHz(), wait);
-  io_.delayUs(wait);
+  io_.delayUs(dieWait < kMinSpiSelectUs ? kMinSpiSelectUs : dieWait);
+  io_.shift(mosi, miso, n, sclkHz(), dieWait);
+  io_.delayUs(dieWait);
   selectHigh_[index] = true;
   io_.write(kSelectSigs[index], true);
-  io_.delayUs(wait);
+  io_.delayUs(dieWait);
 }
 
 bool BoardController::clearSelectRegister() {

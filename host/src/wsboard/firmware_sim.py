@@ -210,6 +210,7 @@ class SimHardware:
         self.power_good_delay_ms = 5
         self.adc_millivolts: dict[str, int] = {}
         self.inputs: dict[str, bool] = {}
+        self.lid_coil_contact_closed = True
         self.edge_counts: dict[str, int] = {}
         self.i2c_devices: dict[int, object] = {
             Ina228Model.address: Ina228Model(),
@@ -237,9 +238,17 @@ class SimHardware:
 
     @property
     def hv_armed(self) -> dict[str, bool]:
-        """The program paths whose source enable relay is energised."""
+        """The program path enables driven by the controller."""
         return {
             path: bool(self.levels.get(output)) for path, output in HV_OUTPUTS.items()
+        }
+
+    @property
+    def hv_relays_energized(self) -> dict[str, bool]:
+        """The physical source relays also need 5 V through the J18 lid contact."""
+        return {
+            path: enabled and self.lid_coil_contact_closed
+            for path, enabled in self.hv_armed.items()
         }
 
     @property

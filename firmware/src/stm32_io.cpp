@@ -371,6 +371,10 @@ void Stm32IO::shift(const uint8_t *mosi, uint8_t *miso, size_t n, uint32_t sclkH
     if (miso != nullptr) {
       miso[i] = rx;
     }
+    if (i + 1 < n) {
+      // The calibration mezzanine decodes the address before loading its reply byte.
+      delayMicroseconds(16);
+    }
   }
   SPI.endTransaction();
   busIdle();

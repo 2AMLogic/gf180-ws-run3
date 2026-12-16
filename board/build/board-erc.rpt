@@ -1,7 +1,16 @@
-ERC report (2026-12-16T10:11:30, Encoding UTF8)
+ERC report (2026-12-16T19:35:14, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
+[footprint_link_issues]: The current configuration does not include the footprint library 'Package_QFP'
+    ; warning
+    @(198.12 mm, 71.12 mm): Symbol U1 [STM32G431RBT6]
+[footprint_link_issues]: The current configuration does not include the footprint library 'Crystal'
+    ; warning
+    @(421.64 mm, 33.02 mm): Symbol Y1 [Crystal_GND24]
+[footprint_link_issues]: The current configuration does not include the footprint library 'Connector_USB'
+    ; warning
+    @(421.64 mm, 92.71 mm): Symbol J18 [USB_C_Receptacle_USB2.0_16P]
 
 ***** Sheet /controller/
 
@@ -17,7 +26,7 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /guarded_bus/
 
- ** ERC messages: 0  Errors 0  Warnings 0
+ ** ERC messages: 3  Errors 0  Warnings 3
 
  ** Ignored checks:
     - Label connected to only one pin
