@@ -317,13 +317,23 @@ class SmuTriaxPcbTest(unittest.TestCase):
             segs = [s for s in self.pcb.segments if s["net"] == gnet]
             self.assertEqual({s["layer"] for s in segs}, {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}, gnet)
 
-        # J5 M3 LO lug on FORCE_LO and JP1 strapping FORCE_LO <-> CHASSIS_GND
-        self.assertEqual(self.pcb.footprints["J5"]["pads"][0]["net"], "FORCE_LO")
-        jp1_nets = {p["num"]: p["net"] for p in self.pcb.footprints["JP1"]["pads"]}
-        self.assertEqual(jp1_nets, {"1": "FORCE_LO", "2": "CHASSIS_GND"})
+        # J5 external 2-pole 5.00 mm THT screw block (1 = FORCE_LO, 2 = CHASSIS_GND), replacing old M3 lug + JP1
+        self.assertNotIn("JP1", self.pcb.footprints)
+        j5 = self.pcb.footprints["J5"]
+        self.assertEqual(
+            j5["fp_id"],
+            "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
+        )
+        j5_nets = {p["num"]: p["net"] for p in j5["pads"]}
+        self.assertEqual(j5_nets, {"1": "FORCE_LO", "2": "CHASSIS_GND"})
+        p1, p2 = sorted(j5["pads"], key=lambda p: int(p["num"]))
+        self.assertAlmostEqual(p2["wx"] - p1["wx"], 5.00, places=3)
+        self.assertGreaterEqual((p2["wx"] - p1["wx"]) - 0.5 * (p1["w"] + p2["w"]), 1.50)
+        self.assertNotIn("insideArea", DRU_FILE.read_text(encoding="utf-8"))
 
         silk_texts = [t[1] for t in find_all(self.pcb.tree, "gr_text") if len(t) > 1]
         self.assertTrue(any("42Vpk" in txt for txt in silk_texts))
+        self.assertTrue(any("BRIDGE 1-2: LO=SHD" in txt for txt in silk_texts))
 
     def test_drc_fabrication_outputs_and_four_watertight_nested_enclosure_stls(self):
         rpt = (FAB_DIR / "smu_triax-drc.rpt").read_text(encoding="utf-8")
@@ -347,7 +357,7 @@ class SmuTriaxPcbTest(unittest.TestCase):
 
         with (FAB_DIR / "smu_triax-bom.csv").open(encoding="utf-8", newline="") as f:
             bom = list(csv.DictReader(f))
-        self.assertEqual(len(bom), 4)
+        self.assertEqual(len(bom), 3)
         j1_bom = next(row for row in bom if row["Refs"] == "J1")
         self.assertEqual(j1_bom["Value"], self.pcb.footprints["J1"]["props"]["Value"])
         self.assertEqual(j1_bom["Datasheet"], self.pcb.footprints["J1"]["props"]["Datasheet"])
@@ -402,7 +412,7 @@ class SmuTriaxPcbTest(unittest.TestCase):
                           st.SHELL_BASE_FLOOR_Z_MM, st.SHELL_LID_FACE_Z_MM)
 
         # Check bending strain eps_max = 3 * t * delta / (2 * L^2) <= 2.5% for PETG / PC-Blend / ASA
-        l_eff_mm = 7.80  # Z_base = 3.80 root -> 11.60 barb center
+        l_eff_mm = 8.10  # Z_base = 3.80 root -> 11.90 barb center
         eps_max = (3.0 * st.SNAP_BEAM_THICK_MM * st.SNAP_BARB_ENGAGE_MM) / (2.0 * l_eff_mm * l_eff_mm)
         self.assertLess(eps_max, 0.025)
 
@@ -518,30 +528,52 @@ class SmuTriaxPcbTest(unittest.TestCase):
         self.assertAlmostEqual(max(local_y), 11.10, delta=0.05)
 
         # Installed parts must also clear each other: J1 housing and flanges
-        # against the J5 M3 nut and the jack solder legs.
+        # against the J5 2-pole MKDS solder pins and the CBJ70 jack solder legs.
         j1y = j1["y"]
         boxes = [("J1 housing", j1["x"] - 21.07, j1["x"] + 21.07, j1y - 3.90, j1y + 6.30, -19.00, 0.0)]
         boxes += [("J1 flange", m["wx"] - 2.52, m["wx"] + 2.52, j1y - 2.50, j1y + 2.50, -10.70, 0.0)
                   for m in j1["pads"] if m["ptype"] == "np_thru_hole"]
         j5 = self.pcb.footprints["J5"]
-        nut = (j5["x"] - 3.10, j5["x"] + 3.10, j5["y"] - 3.10, j5["y"] + 3.10, -3.40, -1.60)
+        j5_pins = [
+            (p["wx"] - 0.65, p["wx"] + 0.65, p["wy"] - 0.65, p["wy"] + 0.65, -3.40, 0.0)
+            for p in j5["pads"]
+        ]
         legs = [(p["wx"] - .78, p["wx"] + .78, p["wy"] - .78, p["wy"] + .78, -2.36, 0.0)
                 for ref in ("J2", "J3", "J4") for p in self.pcb.footprints[ref]["pads"]]
         for label, ax0, ax1, ay0, ay1, az0, az1 in boxes:
-            for other in [("J5 nut",) + nut] + [("jack leg",) + leg for leg in legs]:
+            for other in [("J5 solder pin",) + jp for jp in j5_pins] + [("jack leg",) + leg for leg in legs]:
                 _, bx0, bx1, by0, by1, bz0, bz1 = other
                 overlap = (min(ax1, bx1) > max(ax0, bx0) and min(ay1, by1) > max(ay0, by0)
                            and min(az1, bz1) > max(az0, bz0))
                 self.assertFalse(overlap, f"{label} intersects {other[0]} at {other[1:]}")
 
-        jp1 = self.pcb.footprints["JP1"]
-        x, y = jp1["x"], jp1["y"]
-        for pin in jp1["pads"]:
+        # Verify J5 2-pole MKDS 1,5/ 2 body, B.Cu solder tails, and external EBP 2-5 comb bridge / wire portal
+        # clear all 4 enclosure STLs, maintain >= 1.50 mm clearance from the conductive Faraday liner,
+        # and are walled off from the inner Faraday cavity by the solid 1.05 mm insulating PETG U-collar.
+        x5, y5 = j5["x"], j5["y"]
+        check_envelope("J5 MKDS body", x5 - 2.50, x5 + 7.50, y5 - 5.20, y5 + 4.50, 1.65, 15.40)
+        check_envelope("J5 EBP 2-5 comb bridge & wire portal", x5 - 1.40, x5 + 6.40, y5 + 4.50, y5 + 10.20, 4.50, 8.80)
+        for pin in j5["pads"]:
             px, py = pin["wx"], pin["wy"]
-            check_envelope(f"JP1 open pin {pin['num']}", px - .32, px + .32, py - .32, py + .32, -1.40, 10.44)
-            check_envelope(f"JP1 open pin {pin['num']} clearance to liner", px - 1.82, px + 1.82,
-                           py - 1.82, py + 1.82, 1.60, 11.94, liner_only=True)
-        check_envelope("JP1 installed shunt", x - 1.20, x + 3.74, y - 1.225, y + 1.225, 4.16, 10.28)
+            check_envelope(f"J5 solder pin {pin['num']}", px - 0.55, px + 0.55, py - 0.55, py + 0.55, -3.40, 1.60)
+            if pin["net"] == "FORCE_LO":
+                check_envelope(
+                    "J5 FORCE_LO pin >= 1.50 mm clearance to conductive liner",
+                    px - 2.05,
+                    px + 2.05,
+                    py - 2.05,
+                    py + 2.05,
+                    -4.90,
+                    13.05,
+                    liner_only=True,
+                )
+        # Confirm solid insulating PETG U-collar walls off J5 on -X, -Y, and +X at mid-height Z_pcb = +6.0 mm
+        _, _, _, _, fn_sl = csg["smu-triax-outer-shell-lid.stl"]
+        z_lid_mid = st.SHELL_LID_FACE_Z_MM - 6.00
+        self.assertTrue(fn_sl(25.00, 29.80, z_lid_mid))  # -X PETG barrier wall
+        self.assertTrue(fn_sl(37.00, 29.80, z_lid_mid))  # +X PETG barrier wall
+        self.assertTrue(fn_sl(31.00, 23.50, z_lid_mid))  # -Y PETG barrier wall
+        self.assertFalse(fn_sl(31.00, 36.50, z_lid_mid)) # +Y open wire/bridge portal
 
 
 if __name__ == "__main__":

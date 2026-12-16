@@ -1,7 +1,7 @@
 (version 1)
 
-# >= 1.50 mm (42 Vpk CAT I) isolation moat between CHASSIS_GND and all floating SMU terminals outside JP1_shunt
+# >= 1.50 mm (42 Vpk CAT I) isolation moat between CHASSIS_GND and all floating SMU terminals across 100% of the PCB
 (rule "floating_42vpk_chassis_isolation"
-	(condition "(A.NetName == 'FORCE_HI' || A.NetName == 'SENSE_HI' || A.NetName == 'GUARD' || A.NetName == 'FORCE_LO' || A.NetName == 'SENSE_LO') && B.NetName == 'CHASSIS_GND' && !(A.insideArea('JP1_shunt') && B.insideArea('JP1_shunt'))")
+	(condition "(A.NetName == 'FORCE_HI' || A.NetName == 'SENSE_HI' || A.NetName == 'GUARD' || A.NetName == 'FORCE_LO' || A.NetName == 'SENSE_LO') && B.NetName == 'CHASSIS_GND'")
 	(constraint clearance (min 1.50mm))
 )
