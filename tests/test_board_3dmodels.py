@@ -217,7 +217,7 @@ class Board3DModelsTests(unittest.TestCase):
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
             "LQFP-64_10x10mm_P0.5mm.wrl": (11.89, 11.89, 0.0, 1.52, 0.20),
             "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": (9.08, 8.30, -1.60, 3.26, 0.25),
-            "USB_A_Molex_105057_Vertical.wrl": (13.40, 6.04, -2.80, 10.50, 0.25),
+            "USB_A_Molex_105057_Vertical.wrl": (14.68, 7.25, -3.80, 10.50, 0.10),
             "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": (3.20, 2.50, 0.0, 0.78, 0.15),
             "SOT-23-5.wrl": (2.62, 2.90, 0.0, 1.16, 0.15),
             "PinHeader_1x05_P2.54mm_Vertical.wrl": (2.50, 12.66, -3.00, 8.84, 0.20),

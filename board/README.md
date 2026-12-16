@@ -857,8 +857,9 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   and no HV copper exists north of `Y = 75.0 mm`.
 - **West and East sectors — low-noise `STM32G431RBT6` controller, lid interlock, bring-up LEDs, digital control, power, and headers.**
   On-board `STM32G431RBT6` `U1` (`(27.0, 62.0)`), vertical THT USB Type-A receptacle `J18`
-  (`(5.0, 55.5)`) routed as a `90 Ω` (`w = 0.26 mm`, `s = 0.20 mm`, `< 0.01 mm` skew,
+  (`(5.0, 55.5)`, the fixture's upstream connection to the host) routed as a `90 Ω` (`w = 0.26 mm`, `s = 0.20 mm` where coupled, `< 0.01 mm` skew,
   `0` vias, `0` T-stubs) `F.Cu` differential microstrip pair over unbroken `In1.Cu` `GND`
+  (uncoupled, `~114 Ω` differential, only at the `J18` pad breakout and across `U8`'s `1.90 mm` signal-pad pitch, `X ≈ 10.3..17.8 mm` including the diverge/converge transitions, flat run `11.27..17.10 mm` `~36 ps`, analytic estimate)
   inline through `USBLC6-2SC6` `U8` (`(14.0, 64.5)`) into `U1` pins `45`/`46`, `25.000 MHz` crystal `Y1` (`(27.0, 35.0)`),
   `0.1"` `1×05` THT SWD header `J12` (`(10.0, 89.0)`), Faraday lid interlock header
   `J2` plus the framed 11-LED `STATUS LEDS (OFF=DARK)` webcam bring-up column

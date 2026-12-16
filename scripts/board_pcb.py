@@ -1291,6 +1291,15 @@ def fanout_mezzanine_and_gnd(
     #     Microstrip geometry over continuous unbroken In1.Cu GND (h = 0.200 mm FR-4 prepreg, er = 4.5, 1 oz 35 um F.Cu):
     #     w = 0.26 mm, edge-to-edge gap s = 0.20 mm (0.46 mm center pitch -> Z_diff = 90.0 ohm), 45-deg bends,
     #     length-matched to < 0.01 mm skew (L_DM = 20.342 mm, L_DP = 20.342 mm), 0 signal vias!
+    #     Coupled vs. uncoupled extent (measured by tests.test_board_pcb.UsbDifferentialPairTest): the pair is edge-coupled
+    #     at s = 0.20 mm only where the geometry allows (~44 % of the length: J18 -> U8 mid-run and U8 -> U1). It is NOT
+    #     coupled (a) at the J18 pad breakout (pads 2/3 are 2.0 mm apart) and (b) through U8, whose signal pads
+    #     1/3 (and 6/4) sit 1.90 mm apart (1.64 mm edge gap) with GND pin 2 and VUSB_RAW pin 5 (stub + via at x = 16.50)
+    #     between them, so the pair cannot converge between x = 11.27 and x = 17.10 mm. Evidence for the wide section:
+    #     uncoupled each trace is a 0.26 mm microstrip, Z0 ~ 57 ohm (IPC-2141, h = 0.200, er = 4.5, t = 35 um), so the
+    #     uncoupled differential impedance is ~ 2*Z0 = 114 ohm (rho ~ +0.12 vs 90 ohm). The 5.83 mm section is ~ 36 ps
+    #     long against a >= 4 ns full-speed (12 Mbps) edge, i.e. well under 1 % of the edge, so reflections are negligible.
+    #     This is an analytic estimate, not a field-solver result; confirm h/er against the fab's stackup before release.
     dm_pts = (
         (5.00, 58.00),
         (5.98, 58.00),

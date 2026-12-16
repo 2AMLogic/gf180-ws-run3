@@ -1505,6 +1505,35 @@ class UsbDifferentialPairTest(unittest.TestCase):
         self.assertLess(lengths["USB_DP"], 25.0)
         self.assertLess(abs(lengths["USB_DM"] - lengths["USB_DP"]), 0.05)
 
+    def test_usb_pair_spacing_is_checked_and_uncoupled_extent_is_bounded(self) -> None:
+        """Edge gap must be 0.20 mm where coupled; the documented wide sections stay at the pad breakouts only."""
+
+        def sample(net: str, step: float = 0.05) -> list[tuple[float, float]]:
+            pts: list[tuple[float, float]] = []
+            for sg in (g for g in self.pcb.segments if g["net"] == net):
+                n = max(1, int(math.hypot(sg["x2"] - sg["x1"], sg["y2"] - sg["y1"]) / step))
+                for k in range(n + 1):
+                    t = k / n
+                    pts.append((sg["x1"] + t * (sg["x2"] - sg["x1"]), sg["y1"] + t * (sg["y2"] - sg["y1"])))
+            return pts
+
+        dm, dp = sample("USB_DM"), sample("USB_DP")
+        coupled = 0
+        for x, y in dm:
+            gap = min(math.hypot(x - a, y - b) for a, b in dp) - 0.26
+            self.assertGreaterEqual(gap, 0.19, f"USB pair closer than 0.20 mm gap at ({x:.2f}, {y:.2f})")
+            if gap <= 0.25:
+                coupled += 1
+            elif gap > 0.30 and 10.0 <= x <= 18.0:
+                # Through U8: signal pads are 1.90 mm apart (edge gap 1.64 mm), documented in board_pcb.py C4
+                self.assertLessEqual(gap, 1.70, f"U8 wide section too wide at ({x:.2f}, {y:.2f})")
+        # Coupled fraction must not regress; wide copper outside J18 breakout (x < 7.3) and U8 (10.0..18.0 incl. transitions) is forbidden
+        self.assertGreater(coupled / len(dm), 0.40)
+        for x, y in dm:
+            gap = min(math.hypot(x - a, y - b) for a, b in dp) - 0.26
+            if gap > 0.30:
+                self.assertTrue(x < 7.3 or 10.0 <= x <= 18.0, f"unexplained uncoupled section at ({x:.2f}, {y:.2f})")
+
 
 if __name__ == "__main__":
     unittest.main()

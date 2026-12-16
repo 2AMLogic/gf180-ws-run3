@@ -687,7 +687,7 @@ def build_usb_c_hro_type_c_31_m_12() -> str:
 
 
 def build_usb_a_molex_105057_vertical() -> str:
-    """Molex 105057-0001 vertical THT USB 2.0 Type-A receptacle (13.10 x 5.72 x 10.50 mm, 3-tab shield)."""
+    """Molex 105057-0001 vertical THT USB 2.0 Type-A receptacle (14.68 x 7.25 x 10.50 mm over the guide lips, 3-tab shield)."""
     m = VrmlModelBuilder("USB_A_Molex_105057_Vertical")
     # Molded black LCP lower insulator base inside F.Fab (-3.05..+10.05 x -4.76..+0.96, Z = 0.05..2.80 mm)
     m.add_box(MAT_PLASTIC_BLK, -2.75, -4.46, 0.05, 9.75, 0.66, 2.80)
@@ -697,23 +697,26 @@ def build_usb_a_molex_105057_vertical() -> str:
     m.add_box(MAT_NICKEL, -3.05, -4.44, 0.05, -2.73, 0.64, 10.20)   # West (-x_fp) shell wall
     m.add_box(MAT_NICKEL, 9.73, -4.44, 0.05, 10.05, 0.64, 10.20)    # East (+x_fp) shell wall
     # Flared top guide lips around the vertical USB Type-A entry mouth (Z = 10.20..10.50 mm)
-    m.add_box(MAT_NICKEL, -3.20, -4.92, 10.20, 10.20, -4.44, 10.50)
-    m.add_box(MAT_NICKEL, -3.20, 0.64, 10.20, 10.20, 1.12, 10.50)
-    m.add_box(MAT_NICKEL, -3.20, -4.44, 10.20, -2.73, 0.64, 10.50)
-    m.add_box(MAT_NICKEL, 9.73, -4.44, 10.20, 10.20, 0.64, 10.50)
+    # Lip outer envelope from Molex SD-105057-001 sheet 1: 14.68 x 7.25 mm plan, centered on the shell
+    # (x = -3.84..10.84, y = -5.525..1.725), with the lip inner edge on the shell walls.
+    m.add_box(MAT_NICKEL, -3.84, -5.525, 10.20, 10.84, -4.44, 10.50)
+    m.add_box(MAT_NICKEL, -3.84, 0.64, 10.20, 10.84, 1.725, 10.50)
+    m.add_box(MAT_NICKEL, -3.84, -4.44, 10.20, -2.73, 0.64, 10.50)
+    m.add_box(MAT_NICKEL, 9.73, -4.44, 10.20, 10.84, 0.64, 10.50)
     # Upright black LCP contact tongue along the +y_fp (pins 1..4) wall with 4 gold leaf contacts facing -y_fp cavity
     m.add_box(MAT_PLASTIC_BLK, -1.25, -1.45, 2.80, 8.25, 0.55, 9.55)
     for px in (0.0, 2.5, 4.5, 7.0):
         m.add_box(MAT_GOLD, px - 0.35, -1.56, 3.20, px + 0.35, -1.45, 9.10)
         # 4 THT solder tails protruding 2.80 mm below PCB at y_fp = 0.0
         m.add_box(MAT_TIN, px - 0.30, -0.22, -2.80, px + 0.30, 0.22, 0.15)
+    # 3 THT shield retention tabs project 3.80 mm below the seating plane (Molex SD-105057-001), signal tails 2.80 mm
     # 3 beveled tripod THT shield retention tabs at (-3.07, -0.60), (3.50, -4.78), and (10.07, -0.60)
     for sx, sy, hx, hy in (
         (-3.07, -0.60, 0.25, 0.95),
         (3.50, -4.78, 0.95, 0.25),
         (10.07, -0.60, 0.25, 0.95),
     ):
-        m.add_box(MAT_TIN, sx - hx, sy - hy, -2.80, sx + hx, sy + hy, 0.25)
+        m.add_box(MAT_TIN, sx - hx, sy - hy, -3.80, sx + hx, sy + hy, 0.25)
     return m.to_wrl()
 
 
