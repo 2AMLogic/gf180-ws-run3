@@ -8,10 +8,10 @@ Python standard library only (no KiCad binary required in CI).
 
 from __future__ import annotations
 
+from collections import Counter
 import csv
 import importlib.util
 import math
-import re
 import struct
 import subprocess
 import sys
@@ -221,16 +221,6 @@ class BulkheadPcbTest(unittest.TestCase):
         cx = (bh.APERTURE_KEEPIN_X0_MM + bh.APERTURE_KEEPIN_X1_MM) / 2
         cy = (bh.APERTURE_KEEPIN_Y0_MM + bh.APERTURE_KEEPIN_Y1_MM) / 2
         half_w, half_h = 57.5, 15.0  # ~115 x 30 mm enclosure cutout
-        min_gap = 0.2
-        guard_half_w = 0.35 / 2.0
-        mask_lines = [
-            tuple(map(float, m.groups()))
-            for m in re.finditer(
-                r'\(gr_line \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\)'
-                r' \(stroke \(width 0\.55\) \(type solid\)\) \(layer "B\.Mask"\)',
-                self.pcb.text,
-            )
-        ]
 
         def seg_dist(px, py, x0, y0, x1, y1):
             vx, vy = x1 - x0, y1 - y0
@@ -241,35 +231,31 @@ class BulkheadPcbTest(unittest.TestCase):
         for k in range(5):
             j = self.pcb.footprints[f"J{1 + k}"]
             # Enclosure cutout: all four edges.
-            self.assertGreaterEqual(half_w - abs(j["x"] - cx) - rc, min_gap)
-            self.assertGreaterEqual(half_h - abs(j["y"] - cy) - rc, min_gap)
+            self.assertGreaterEqual(half_w - abs(j["x"] - cx) - rc, 0.73)
+            self.assertGreaterEqual(half_h - abs(j["y"] - cy) - rc, 0.73)
             # B.Cu gasket flange: all four edges (15.0 mm L/R, 14.0 mm T/B).
-            self.assertGreaterEqual(j["x"] - rc - 15.0, min_gap)
-            self.assertGreaterEqual((144.0 - 15.0) - (j["x"] + rc), min_gap)
-            self.assertGreaterEqual(j["y"] - rc - 14.0, min_gap)
-            self.assertGreaterEqual((57.0 - 14.0) - (j["y"] + rc), min_gap)
+            self.assertGreaterEqual(j["x"] - rc - 15.0, 0.23)
+            self.assertGreaterEqual((144.0 - 15.0) - (j["x"] + rc), 0.23)
+            self.assertGreaterEqual(j["y"] - rc - 14.0, 0.23)
+            self.assertGreaterEqual((57.0 - 14.0) - (j["y"] + rc), 0.23)
 
-            # Exposed GUARD copper on B.Cu must stay outside the nut corner circle.
-            g_net = f"GUARD_{bh.GUARDED_CHANNELS[k]}"
-            nearest = float("inf")
+            # Check the entire B.Cu guard geometry, including masked copper and
+            # neighbouring channels. A through-via can be exposed through any
+            # overlapping mask opening even when the via itself is tented.
+            nut = (j["x"], j["y"])
+            for v in self.pcb.vias:
+                if v["net"].startswith("GUARD_"):
+                    distance = math.dist(nut, (v["x"], v["y"])) - v["size"] / 2
+                    self.assertGreaterEqual(distance - rc, 0.100, (nut, v))
             for s in self.pcb.segments:
-                if s["net"] != g_net or s["layer"] != "B.Cu":
-                    continue
-                n = max(2, int(math.hypot(s["x2"] - s["x1"], s["y2"] - s["y1"]) / 0.02))
-                for i in range(n + 1):
-                    px = s["x1"] + (s["x2"] - s["x1"]) * i / n
-                    py = s["y1"] + (s["y2"] - s["y1"]) * i / n
-                    if not any(seg_dist(px, py, *ml) <= 0.275 for ml in mask_lines):
-                        continue  # covered by solder mask
-                    nearest = min(nearest, math.hypot(px - j["x"], py - j["y"]) - guard_half_w)
-            # Exposed SMA shell solder lands (full rectangle, not the pad centre).
-            for p in self.pcb.footprints[f"J{10 + k}"]["pads"]:
-                if p["num"] != "2":
-                    continue
-                dx = max(abs(j["x"] - p["wx"]) - p["w"] / 2.0, 0.0)
-                dy = max(abs(j["y"] - p["wy"]) - p["h"] / 2.0, 0.0)
-                nearest = min(nearest, math.hypot(dx, dy))
-            self.assertGreater(nearest, rc + 0.1, f"exposed GUARD copper within nut corner reach of J{1 + k}")
+                if s["net"].startswith("GUARD_") and s["layer"] == "B.Cu":
+                    distance = seg_dist(*nut, s["x1"], s["y1"], s["x2"], s["y2"]) - s["w"] / 2
+                    self.assertGreaterEqual(distance - rc, 0.100, (nut, s))
+            for p in self.pcb.pads:
+                if p["net"].startswith("GUARD_") and {"B.Cu", "*.Cu"}.intersection(p["layers"]):
+                    dx = max(abs(j["x"] - p["wx"]) - p["w"] / 2, 0.0)
+                    dy = max(abs(j["y"] - p["wy"]) - p["h"] / 2, 0.0)
+                    self.assertGreaterEqual(math.hypot(dx, dy) - rc, 0.100, (nut, p))
 
     def test_five_triax_outside_to_guarded_shell_sma_inside_channels_and_aperture_keepin(self):
         self.assertEqual(len(bh.GUARDED_CHANNELS), 5)
@@ -448,9 +434,26 @@ class BulkheadPcbTest(unittest.TestCase):
         self.assertGreater(ntri, 1000)
         xs, ys, zs = [], [], []
         vol6 = 0.0
+        edges = Counter()
+        witness_edges = set()
+        nuts = [self.pcb.footprints[f"J{k}"] for k in range(1, 6)]
         for i in range(ntri):
             vals = struct.unpack("<12fH", stl_bytes[84 + 50 * i : 84 + 50 * (i + 1)])
             _, _, _, x0, y0, z0, x1, y1, z1, x2, y2, z2, _ = vals
+            vertices = [(x0, y0, z0), (x1, y1, z1), (x2, y2, z2)]
+            for a, b in zip(vertices, vertices[1:] + vertices[:1]):
+                edges[a, b] += 1
+            if max(z0, z1, z2) > bh.PCB_THICKNESS_MM + 0.001:
+                # The projected bounding rectangle contains the entire triangle.
+                for nut in nuts:
+                    dx = max(min(x0, x1, x2) - nut["x"], nut["x"] - max(x0, x1, x2), 0)
+                    dy = max(min(y0, y1, y2) - nut["y"], nut["y"] - max(y0, y1, y2), 0)
+                    self.assertGreater(math.hypot(dx, dy), bh.NUT_ACROSS_CORNERS_MM / 2)
+                if math.isclose(max(z0, z1, z2), 2.8, abs_tol=1e-5):
+                    if x0 == x1 == x2:
+                        witness_edges.add(("x", x0))
+                    if y0 == y1 == y2:
+                        witness_edges.add(("y", y0))
             xs.extend([x0, x1, x2])
             ys.extend([y0, y1, y2])
             zs.extend([z0, z1, z2])
@@ -459,6 +462,9 @@ class BulkheadPcbTest(unittest.TestCase):
                 - y0 * (x1 * z2 - x2 * z1)
                 + z0 * (x1 * y2 - x2 * y1)
             )
+        self.assertTrue({("x", 17), ("x", 127), ("y", 16), ("y", 41)} <= witness_edges)
+        # Each exterior edge joins exactly two triangles of opposite winding.
+        self.assertTrue(all(n == 1 and edges[b, a] == 1 for (a, b), n in edges.items()))
         self.assertAlmostEqual(min(xs), 0.0, places=3)
         self.assertAlmostEqual(max(xs), bh.BULKHEAD_WIDTH_MM, places=3)
         self.assertAlmostEqual(min(ys), 0.0, places=3)

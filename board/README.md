@@ -466,19 +466,17 @@ keeps its factory stainless-steel plate):
   barrels, `B.Cu` connectors, and `B.Cu` guarded copper sit strictly inside a
   `110.0 × 25.0 mm` (`X = 17..127 mm`, `Y = 16..41 mm`) window centered inside
   the `~115 × 30 mm` enclosure cutout. The `5/8"` rear hex nuts
-  (`15.875 mm` across flats, `18.33 mm` across corners) are **not** inside that
-  window (`J1` is `0.54 mm` outside on the left, all five `0.34 mm` at the
-  bottom) but, with a nut corner (`9.17 mm` radius, any rotation) facing the
-  edge, clear the enclosure cutout by `≥ 0.73 mm` and the `B.Cu` gasket
-  flange by `≥ 0.23 mm` (nominal geometry). A rotated nut corner can reach
-  the `GUARD_CHk` top wall, so `B.Mask` is kept closed over it within
-  `±3.0 mm` of each connector, and the interior SMA shell pads sit
-  `≥ 9.3 mm` from every triax centre (`INSIDE_SMA_DX_MM = 10.5`), outside the
-  corner radius. These nut figures come from the repo's
-  `5/8"` dimension, not a caliper measurement of an installed nut. A deterministic
-  3D-printable mock gauge (`fab/bulkhead/bulkhead-fit-check.stl`) includes a
-  raised `110 × 25 mm` aperture witness lip and mock `B.Cu` SMA blocks for
-  physical fit-checking before PCB release.
+  (`15.875 mm` across flats, `18.33 mm` across corners) extend past the window
+  on the left at `J1` and toward `Y = 16 mm` on all five channels. With a flat
+  facing the corresponding edge, those protrusions are `0.538 mm` and
+  `0.338 mm`. With a corner facing it, they reach `1.765 mm` and `1.565 mm`.
+  In any orientation the nuts clear the nominal cutout by `≥ 0.73 mm` and
+  the gasket flange boundary by `≥ 0.23 mm`. All bottom-side `GUARD_CHk`
+  tracks, stitching annuli and SMA shell lands clear the swept corners by
+  `≥ 0.10 mm`, including copper beneath solder mask. These figures use the
+  specified nut dimensions. The printable gauge (`fab/bulkhead/bulkhead-fit-check.stl`)
+  retains raised witnesses on all four aperture edges, with relief for the
+  five nuts to seat flush beside the mock `B.Cu` SMA blocks.
 - **5 × Triax-Outside (`board:Triax_Bulkhead_BJ78`, `J1`–`J5` on `F.Cu`) →
   4-layer stitched L-shaped `GUARD_CHk` cylinder → Guarded-Shell SMT PTFE
   SMA-Inside (`J10`–`J14` on `B.Cu`).** Each exterior panel-mount 3-lug PTFE
@@ -782,9 +780,9 @@ release:
    RESOLVED & fit-checked via 3D-printed gauge.** `scripts/bulkhead_pcb.py` is
    sized to the calipered `144.0 × 57.0 mm` (`143.90 × 57.01 mm`) 12-hole
    modular blanking plate (`33.25 × 24.00 mm` pitch, `110.0 × 25.0 mm` interior
-   aperture keep-in) and physically verified against the enclosure slot and
-   factory plate using the 3D-printed `fab/bulkhead/bulkhead-fit-check.stl`
-   gauge; apply `10 × 1 mm` Ni/Cu fabric-over-foam EMI gasket tape (`Würth
+   aperture keep-in). The original gauge print verified the outline and screw
+   alignment against the enclosure slot and factory plate. The revised STL adds
+   rear-nut relief. Apply `10 × 1 mm` Ni/Cu fabric-over-foam EMI gasket tape (`Würth
    3021001`) along the `15 × 14 mm` `B.Cu` bare-ENIG flange at assembly.
 4. **Antifuse `VDDH_I`–`VDDH_III`, `VCLAMP`, `IREF` voltage levels and `VPP`
    polarity/max — pending antifuse block record.** Currently routed to `J11`

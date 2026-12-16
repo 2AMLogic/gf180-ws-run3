@@ -28,12 +28,11 @@ Electro-mechanical architecture (verified by calipering TOJOIN P/N 60.06.050.007
     aperture keep-in window (centered inside the ~115 x 30 mm enclosure cutout) so
     every BJ78 12.80 mm barrel, every B.Cu Guarded-Shell SMT PTFE SMA jack, every
     4-layer GUARD_CHk cylinder, and J40 sit inside it. The 5/8" rear hex nut
-    (15.875 mm across flats, 18.33 mm across corners) is NOT inside the window by
-    up to 0.54 mm (J1 left) / 0.34 mm (bottom) but clears the ~115 x 30 mm
-    cutout by >= 0.73 mm and the B.Cu gasket flange by >= 0.23 mm when a nut corner
-    (9.17 mm radius, any rotation) faces the edge. A rotated nut corner can reach
-    GUARD, so B.Mask stays closed over the GUARD top wall within +-3.0 mm of each
-    connector and the SMA shell pads sit >= 9.3 mm from every triax centre.
+    (15.875 mm across flats) projects beyond the window at J1's left edge and at
+    Y = 16 mm on all channels. The protrusions are 0.538 / 0.338 mm with a flat
+    facing the respective edge, or 1.765 / 1.565 mm with a corner facing it.
+    At any rotation the nuts clear the nominal cutout by >= 0.73 mm, the gasket
+    flange boundary by >= 0.23 mm, and all B.Cu GUARD copper by >= 0.10 mm.
   * 5 x Triax-Outside (``board:Triax_Bulkhead_BJ78`` on ``F.Cu``, J1-J5) -> 4-layer
     stitched L-shaped ``GUARD_CHk`` guard cylinder (``CHASSIS_GND`` carved back
     >= 1.75 mm on all 4 layers; ``F.Mask`` & ``B.Mask`` opened over the
@@ -90,8 +89,7 @@ APERTURE_KEEPIN_Y1_MM = 41.0
 # 5/8" rear hex nut on the BJ78 (B.Cu side), concentric with the bore.
 NUT_ACROSS_FLATS_MM = 15.875
 NUT_ACROSS_CORNERS_MM = round(NUT_ACROSS_FLATS_MM / math.cos(math.radians(30)), 4)  # 18.3308
-# B.Mask over the GUARD top wall is kept closed within +-this X span of each
-# connector so a nut corner pointed at +Y lands on mask, not bare GUARD copper.
+# Keep the existing B.Mask cover over the part of the top GUARD wall nearest the nut.
 NUT_MASK_CLOSED_HALF_SPAN_MM = 3.0
 
 HOLE_X_MARGIN_MM = 5.50
@@ -751,11 +749,11 @@ def generate() -> dict[str, str]:
 
         # Center signal feedthrough strictly inside the closed 4-layer GUARD_CHk cylinder:
         # F.Cu pad (xk, 37.10) -> through-via (xk, 35.20) [zero via-in-pad] ->
-        # B.Cu jog (xk+4.20, 35.20) -> (xk+5.80, 33.60) -> B.Cu SMA center pad (sx, 33.60)
+        # B.Cu jog (xk+5.80, 35.20) -> (xk+7.40, 33.60) -> B.Cu SMA center pad (sx, 33.60)
         c_top_y = round(ty + 13.5, 4)  # 37.10
         c_via_y = 35.20
-        c_jog_x1 = round(xk + 4.20, 4)
-        c_jog_x2 = round(xk + 5.80, 4)
+        c_jog_x1 = round(xk + 5.80, 4)
+        c_jog_x2 = round(xk + 7.40, 4)
         segments.append(Segment(xk, c_top_y, xk, c_via_y, 0.25, "F.Cu", c_net))
         vias.append(Via(xk, c_via_y, 0.60, 0.30, c_net))
         segments.append(Segment(xk, c_via_y, c_jog_x1, c_via_y, 0.25, "B.Cu", c_net))
@@ -785,7 +783,7 @@ def generate() -> dict[str, str]:
         g_step_x = round(xk + 6.40, 4)
         g_sma_wx = round(sx - 2.575, 4)
         g_right_x = round(sx + 2.575, 4)
-        g_left_top_y = 32.70
+        g_left_top_y = 33.30  # keep even the full 0.60 mm stitching lands clear of the rear nuts
         g_right_top_y = round(sy - 2.575, 4)  # 31.025
         g_bot_y = 39.30
         ring_pts = [
@@ -806,8 +804,7 @@ def generate() -> dict[str, str]:
                     mlyr = "F.Mask" if lyr == "F.Cu" else "B.Mask"
                     mask_runs = [(ax, bx)]
                     if lyr == "B.Cu" and idx_pt == 0:
-                        # Top wall: leave B.Mask closed where a rear-nut corner can land.
-                        # The closed span covers the wall's whole left end (xk - 2.8).
+                        # Retain mask coverage at the nut-facing end of the top wall.
                         c1 = round(xk + NUT_MASK_CLOSED_HALF_SPAN_MM, 4)
                         mask_runs = [(c1, bx)]
                     for idx_run, (rx0, rx1) in enumerate(mask_runs):
@@ -1127,10 +1124,10 @@ def build_fit_check_stl_bytes() -> bytes:
     Prints flat on the build plate (Z = 0 is the exterior F.Cu face, Z = 1.6 mm is the
     interior B.Cu face, zero overhangs / zero supports):
       * 144.0 x 57.0 x 1.6 mm base plate with all 12 x 3.4 mm M3 mounting holes,
-        5 x 13.0 mm slip-fit BJ78 triaxial cutouts, and 2 x 1.1 mm J40 pin holes.
+        5 x 13.0 mm slip-fit BJ78 triaxial cutouts, and 2 x 1.2 mm J40 pin holes.
       * Raised 1.2 mm-tall x 1.0 mm-wide interior aperture witness rim (Z = 1.6..2.8 mm)
-        along the 110.0 x 25.0 mm keep-in window (X = 17.0..127.0, Y = 16.0..41.0) to
-        verify positive drop-in clearance inside the TOJOIN MS4345-C sheet-metal cutout.
+        along the 110.0 x 25.0 mm keep-in window, relieved around the rear nuts.
+        Its four outer edges witness clearance inside the enclosure cutout.
       * 5 x 6.5 x 6.5 x 4.0 mm mock B.Cu Samtec SMA connector blocks (Z = 1.6..5.6 mm)
         to verify wrench/nut clearance next to real BJ78 5/8" rear mounting nuts.
     """
@@ -1146,120 +1143,96 @@ def build_fit_check_stl_bytes() -> bytes:
         tris.append((p0, p1, p2))
         tris.append((p0, p2, p3))
 
-    def add_box(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> None:
-        add_quad((x0, y0, z0), (x0, y1, z0), (x1, y1, z0), (x1, y0, z0))  # -Z
-        add_quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))  # +Z
-        add_quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1))  # -Y
-        add_quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1))  # +Y
-        add_quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1))  # -X
-        add_quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1))  # +X
+    triax_x = [round(TRIAX_X0_MM + k * TRIAX_PITCH_MM, 4) for k in range(len(GUARDED_CHANNELS))]
+    holes = [(x, y, 1.70) for _, x, y in MOUNT_HOLES_MM]
+    holes.extend((x, TRIAX_Y_MM, 6.50) for x in triax_x)
+    holes.extend((ILOCK_X_MM, y, 0.60) for y in (ILOCK_Y_MM, ILOCK_Y_MM + 2.54))
 
-    # Collect circular through-holes (cx, cy, radius_mm) in the 1.6 mm PCB base plate:
-    # +0.10 mm radial FDM tolerance so M3 screws (3.4 mm) and 1/2-28 BJ78 threads (13.0 mm) slip-fit cleanly.
-    holes: list[tuple[float, float, float]] = []
-    for _href, hx, hy in MOUNT_HOLES_MM:
-        holes.append((hx, hy, 1.70))
-    for k in range(len(GUARDED_CHANNELS)):
-        holes.append((round(TRIAX_X0_MM + k * TRIAX_PITCH_MM, 4), TRIAX_Y_MM, 6.50))
-    holes.append((ILOCK_X_MM, ILOCK_Y_MM, 0.60))
-    holes.append((ILOCK_X_MM, round(ILOCK_Y_MM + 2.54, 4), 0.60))
-
-    # Partition the 144.0 x 57.0 mm plate into non-overlapping Voronoi-clipped local cells around each hole
-    # by decomposing into vertical X strips and Y sub-cells containing at most 1 hole each!
-    # Simpler & 100% watertight manifold decomposition: each hole sits inside its own isolated square cell
-    # [cx - s, cx + s] x [cy - s, cy + s] where s > r, and the remaining rectilinear grid cells are solid boxes!
-    cell_boxes: list[tuple[float, float, float, float, float]] = []  # (x0, y0, x1, y1, hole_r)
-    for cx, cy, hr in holes:
-        s = round(hr + 0.55, 3) if hr < 2.0 else round(hr + 1.20, 3)
-        cell_boxes.append((round(cx - s, 4), round(cy - s, 4), round(cx + s, 4), round(cy + s, 4), hr))
-
-    # Verify zero overlap among hole square cells
-    for i in range(len(cell_boxes)):
-        ax0, ay0, ax1, ay1, _ = cell_boxes[i]
-        if ax0 <= 0.0 or ay0 <= 0.0 or ax1 >= BULKHEAD_WIDTH_MM or ay1 >= BULKHEAD_HEIGHT_MM:
-            raise BulkheadError(f"STL hole cell {i} crosses board edge")
-        for j in range(i + 1, len(cell_boxes)):
-            bx0, by0, bx1, by1, _ = cell_boxes[j]
-            if ax0 < bx1 - 1e-6 and ax1 > bx0 + 1e-6 and ay0 < by1 - 1e-6 and ay1 > by0 + 1e-6:
-                raise BulkheadError(f"STL hole cells {i} and {j} overlap")
-
-    xs = sorted({0.0, BULKHEAD_WIDTH_MM} | {b[0] for b in cell_boxes} | {b[2] for b in cell_boxes})
-    ys = sorted({0.0, BULKHEAD_HEIGHT_MM} | {b[1] for b in cell_boxes} | {b[3] for b in cell_boxes})
-
-    def add_holed_cell(x0: float, y0: float, x1: float, y1: float, cx: float, cy: float, r: float) -> None:
-        # Subdivide the square boundary into 32 perimeter vertices matched 1:1 with 32 circle vertices
-        n_side = 8
-        n_tot = 4 * n_side
-        outer_pts: list[tuple[float, float]] = []
-        # Counter-clockwise around [x0..x1] x [y0..y1] starting from +X axis angle 0 -> (x1, cy)
-        # Walk angle theta_i = 2*pi * i / n_tot and ray-cast from (cx, cy) to the rectangle [x0, x1] x [y0, y1]!
-        inner_pts: list[tuple[float, float]] = []
-        for i in range(n_tot):
-            ang = 2.0 * math.pi * i / n_tot
-            dx, dy = math.cos(ang), math.sin(ang)
-            inner_pts.append((cx + r * dx, cy + r * dy))
-            ts = []
-            if dx > 1e-9:
-                ts.append((x1 - cx) / dx)
-            elif dx < -1e-9:
-                ts.append((x0 - cx) / dx)
-            if dy > 1e-9:
-                ts.append((y1 - cy) / dy)
-            elif dy < -1e-9:
-                ts.append((y0 - cy) / dy)
-            t = min(ts)
-            outer_pts.append((cx + t * dx, cy + t * dy))
-
-        z0, z1 = 0.0, PCB_THICKNESS_MM
-        for i in range(n_tot):
-            j = (i + 1) % n_tot
-            ox0, oy0 = outer_pts[i]
-            ox1, oy1 = outer_pts[j]
-            ix0, iy0 = inner_pts[i]
-            ix1, iy1 = inner_pts[j]
-            # Top (+Z) annulus
-            add_quad((ix0, iy0, z1), (ox0, oy0, z1), (ox1, oy1, z1), (ix1, iy1, z1))
-            # Bottom (-Z) annulus
-            add_quad((ox0, oy0, z0), (ix0, iy0, z0), (ix1, iy1, z0), (ox1, oy1, z0))
-            # Inner hole cylinder wall (normal pointing inward toward hole center)
-            add_quad((ix1, iy1, z0), (ix0, iy0, z0), (ix0, iy0, z1), (ix1, iy1, z1))
-            # Outer cell boundary wall
-            add_quad((ox0, oy0, z0), (ox1, oy1, z0), (ox1, oy1, z1), (ox0, oy0, z1))
-
-    # Map each hole cell to the grid tiles it covers
-    covered = [[False] * (len(ys) - 1) for _ in range(len(xs) - 1)]
-    for (cx0, cy0, cx1, cy1, hr), (hcx, hcy, _) in zip(cell_boxes, holes):
-        add_holed_cell(cx0, cy0, cx1, cy1, hcx, hcy, hr)
-        for ix in range(len(xs) - 1):
-            if xs[ix] >= cx0 - 1e-6 and xs[ix + 1] <= cx1 + 1e-6:
-                for iy in range(len(ys) - 1):
-                    if ys[iy] >= cy0 - 1e-6 and ys[iy + 1] <= cy1 + 1e-6:
-                        covered[ix][iy] = True
-
-    for ix in range(len(xs) - 1):
-        for iy in range(len(ys) - 1):
-            if not covered[ix][iy]:
-                add_box(xs[ix], ys[iy], 0.0, xs[ix + 1], ys[iy + 1], PCB_THICKNESS_MM)
-
-    # Raised B.Cu features (Z >= 1.6 mm):
-    # 1. 110.0 x 25.0 mm interior aperture keep-in witness rim (1.0 mm wide, 1.2 mm tall -> Z = 1.6..2.8 mm)
-    rim_w = 1.0
-    z_base = PCB_THICKNESS_MM
-    z_rim = PCB_THICKNESS_MM + 1.2
+    # Leave a square seating area around each nut, with 0.5 mm print allowance
+    # beyond its swept corners. Keep witnesses on all four aperture edges.
+    relief = NUT_ACROSS_CORNERS_MM / 2 + 0.5
     ax0, ax1 = APERTURE_KEEPIN_X0_MM, APERTURE_KEEPIN_X1_MM
     ay0, ay1 = APERTURE_KEEPIN_Y0_MM, APERTURE_KEEPIN_Y1_MM
-    add_box(ax0, ay0, z_base, ax1, ay0 + rim_w, z_rim)              # North rim bar
-    add_box(ax0, ay1 - rim_w, z_base, ax1, ay1, z_rim)              # South rim bar
-    add_box(ax0, ay0 + rim_w, z_base, ax0 + rim_w, ay1 - rim_w, z_rim)  # West rim bar
-    add_box(ax1 - rim_w, ay0 + rim_w, z_base, ax1, ay1 - rim_w, z_rim)  # East rim bar
+    base = PCB_THICKNESS_MM
+    rim = base + 1.2
+    features = [
+        (ax0, ay1 - 1, ax1, ay1, rim),
+        (ax0, TRIAX_Y_MM + relief, ax0 + 1, ay1 - 1, rim),
+        (ax1 - 1, ay0, ax1, ay1 - 1, rim),
+    ]
+    for left, right in zip(triax_x, triax_x[1:]):
+        features.append((left + relief, ay0, right - relief, ay0 + 1, rim))
+    features.append((triax_x[-1] + relief, ay0, ax1 - 1, ay0 + 1, rim))
+    for x in triax_x:
+        sx, sy = x + INSIDE_SMA_DX_MM, INSIDE_SMA_Y_MM
+        features.append((sx - 3.25, sy - 3.25, sx + 3.25, sy + 3.25, base + 4.0))
 
-    # 2. 5 x mock B.Cu Samtec SMA connector blocks (6.5 x 6.5 x 4.0 mm -> Z = 1.6..5.6 mm)
-    sma_half = 3.25
-    z_sma = PCB_THICKNESS_MM + 4.0
-    for k in range(len(GUARDED_CHANNELS)):
-        sx = round(TRIAX_X0_MM + k * TRIAX_PITCH_MM + INSIDE_SMA_DX_MM, 4)
-        sy = INSIDE_SMA_Y_MM
-        add_box(sx - sma_half, sy - sma_half, z_base, sx + sma_half, sy + sma_half, z_sma)
+    # Mesh the base and the raised features as a single height field. Reserve
+    # a square around each bore for its polygonal annulus. Its outer edges use
+    # exactly the same grid vertices as the adjoining flat faces.
+    cells = [
+        (round(x - r - 0.1, 4), round(y - r - 0.1, 4), round(x + r + 0.1, 4), round(y + r + 0.1, 4))
+        for x, y, r in holes
+    ]
+    rects = cells + [feature[:4] for feature in features]
+    xs = sorted({0.0, BULKHEAD_WIDTH_MM} | {x for x0, _, x1, _ in rects for x in (x0, x1)})
+    ys = sorted({0.0, BULKHEAD_HEIGHT_MM} | {y for _, y0, _, y1 in rects for y in (y0, y1)})
+    heights = {(i, j): base for i in range(len(xs) - 1) for j in range(len(ys) - 1)}
+
+    def tiles(x0, y0, x1, y1):
+        if not (0 < x0 < x1 < BULKHEAD_WIDTH_MM and 0 < y0 < y1 < BULKHEAD_HEIGHT_MM):
+            raise BulkheadError(f"Invalid STL feature bounds: {(x0, y0, x1, y1)}")
+        for i in range(xs.index(x0), xs.index(x1)):
+            for j in range(ys.index(y0), ys.index(y1)):
+                yield i, j
+
+    bore_tiles = set()
+    for cell in cells:
+        for tile in tiles(*cell):
+            if tile in bore_tiles:
+                raise BulkheadError("Overlapping STL bore cells")
+            bore_tiles.add(tile)
+    for x0, y0, x1, y1, height in features:
+        for tile in tiles(x0, y0, x1, y1):
+            if tile in bore_tiles or heights[tile] != base:
+                raise BulkheadError("STL raised feature overlaps a bore or another feature")
+            heights[tile] = height
+
+    for (i, j), z in heights.items():
+        if (i, j) in bore_tiles:
+            continue
+        x0, x1, y0, y1 = xs[i], xs[i + 1], ys[j], ys[j + 1]
+        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        add_quad(*[(*pt, z) for pt in corners])
+        add_quad(*[(*pt, 0.0) for pt in reversed(corners)])
+        neighbors = [(i, j - 1), (i + 1, j), (i, j + 1), (i - 1, j)]
+        for a, b, neighbor in zip(corners, corners[1:] + corners[:1], neighbors):
+            lower = heights.get(neighbor, 0.0)
+            if lower < z:
+                add_quad((*a, lower), (*b, lower), (*b, z), (*a, z))
+
+    for (cx, cy, radius), (x0, y0, x1, y1) in zip(holes, cells):
+        # Walk counterclockwise from the bottom-left corner. Join each side's
+        # grid edges to the midpoint of the matching 90-degree bore arc.
+        x_edge = [x for x in xs if x0 <= x <= x1]
+        y_edge = [y for y in ys if y0 <= y <= y1]
+        sides = (
+            [(x, y0) for x in x_edge],
+            [(x1, y) for y in y_edge],
+            [(x, y1) for x in reversed(x_edge)],
+            [(x0, y) for y in reversed(y_edge)],
+        )
+        bore = regular_ngon(cx, cy, radius, sides=32)
+        for side, outer in enumerate(sides):
+            # Vertex 20 of the 32-gon is at 225 degrees, facing (x0, y0).
+            arc = [bore[(20 + 8 * side + step) % 32] for step in range(9)]
+            faces = [(a, b, arc[4]) for a, b in zip(outer, outer[1:])]
+            for step, (a, b) in enumerate(zip(arc, arc[1:])):
+                faces.append((outer[0] if step < 4 else outer[-1], b, a))
+                add_quad((*b, 0.0), (*a, 0.0), (*a, base), (*b, base))
+            for a, b, c in faces:
+                tris.append(((*a, base), (*b, base), (*c, base)))
+                tris.append(((*c, 0.0), (*b, 0.0), (*a, 0.0)))
 
     # Pack binary STL (80-byte header + uint32 triangle count + 50 bytes/triangle)
     header = b"TOJOIN MS4345-C (60.06.050.0075) 144x57mm Bulkhead Fit-Check Gauge".ljust(80, b"\x00")
