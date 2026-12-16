@@ -21,6 +21,9 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import audit_macro_spice_equivalence as amse  # noqa: E402
 
 SUMMARY_JSON_PATH = REPO_ROOT / "docs" / "data" / "silicon_assurance_summary.json"
+THIN_OXIDE_LVS_SUMMARY_JSON_PATH = (
+    REPO_ROOT / "docs" / "verification" / "thin_oxide_native_lvs_summary.json"
+)
 
 
 def _minimal_cryo_spice(*, break_sw26: bool = False, break_cal_short_511: bool = False) -> str:
@@ -328,6 +331,23 @@ class TestMacroSpiceEquivalence(unittest.TestCase):
         self.assertEqual(cryo["floating_gate_sw_tg_count"], 0)
         self.assertEqual(cryo["dead_active_codes"], [])
         self.assertTrue(cryo["cal_short_511_f1_f2_bridged"])
+
+    def test_silicon_assurance_summary_cryo_macro_lvs_keys_bind_to_golden_record(self) -> None:
+        golden = json.loads(THIN_OXIDE_LVS_SUMMARY_JSON_PATH.read_text(encoding="utf-8"))
+        certified = json.loads(SUMMARY_JSON_PATH.read_text(encoding="utf-8"))["certified_inputs"]
+
+        expected = {}
+        for run, golden_key in (("unmodified", "unmodified_foundry_lvs"), ("patched", "patched_unofficial_lvs")):
+            record = golden[golden_key]
+            prefix = f"slot_a_cryo_macro_{run}_lvs"
+            expected[f"{prefix}_circuits"] = record["circuit_pair_counts"]["total"]
+            expected[f"{prefix}_top_tree_devices"] = record["top_tree_device_counts"]["layout_total"]
+            expected[f"{prefix}_unique_primitives"] = record["extracted_primitive_count"]
+
+        present = {key for key in certified if key.startswith("slot_a_cryo_macro_")}
+        self.assertEqual(present, set(expected))
+        for key, value in expected.items():
+            self.assertEqual(certified[key], value, key)
 
     def test_live_staged_ip_audits_when_configured(self) -> None:
         a_ip = os.environ.get("WS3_A4_IP_DIR")

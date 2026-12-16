@@ -10,7 +10,7 @@
       "whole_die_lvs_devices": 534904
     },
     "slot_a_build_record": "20261214-175457-9ffe9e3-a5-signoff",
-    "slot_a_cryo_macro_patched_lvs_circuits": 475,
+    "slot_a_cryo_macro_patched_lvs_circuits": 488,
     "slot_a_cryo_macro_patched_lvs_top_tree_devices": 21962,
     "slot_a_cryo_macro_patched_lvs_unique_primitives": 8850,
     "slot_a_cryo_macro_unmodified_lvs_circuits": 475,
