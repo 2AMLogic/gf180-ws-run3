@@ -519,52 +519,53 @@ def test_serial_transport_frames_a_line_per_request():
     assert issubclass(TransportTimeout, TransportError)
 
 
-class _SlowSerial:
-    """A serial stand-in whose controller answers after ``delay`` s, within the port timeout."""
-
-    def __init__(self, delay, reply=b"OK READY 1\r\n"):
-        self.delay, self.reply = delay, reply
-        self.timeout = self.write_timeout = 5.0
-
-    def Serial(self, **kwargs):
-        self.timeout = self.write_timeout = kwargs["timeout"]
-        return self
-
-    def reset_input_buffer(self):
-        pass
-
-    def write(self, data):
-        pass
-
-    def readline(self):
-        import time
-
-        if self.delay is None or self.delay > self.timeout:
-            time.sleep(self.timeout)
-            return b""
-        time.sleep(self.delay)
-        return self.reply
-
-    def close(self):
-        pass
+@pytest.mark.parametrize(
+    "fragments",
+    [
+        [],
+        [(0.25, b"OK READY 1\r\n")],
+        [(0.025, b"OK READY ")],
+        [(0.025, b"OK READY 1")],
+        [(0.040 * i, bytes([byte])) for i, byte in enumerate(b"OK READY 1\r\n", 1)],
+    ],
+    ids=["silent", "late-high", "stalled-prefix", "missing-terminator", "slow-bytes"],
+)
+def test_wait_ready_times_out_on_an_incomplete_serial_reply(scripted_serial, fragments):
+    fake, clock = scripted_serial(lambda _: fragments)
+    with SerialTransport("p", timeout=5.0, serial=fake) as port:
+        board = Board(port, check_version=False)
+        assert board.wait_ready() is False
+        assert clock.now == pytest.approx(0.100)
+        assert fake.timeout == fake.write_timeout == port.timeout == 5.0
 
 
-@pytest.mark.parametrize("delay", [0.25, None])
-def test_wait_ready_enforces_its_deadline_through_the_serial_read(delay):
-    import time
-
-    fake = _SlowSerial(delay)
-    board = Board(SerialTransport("p", timeout=5.0, serial=fake), check_version=False)
-    start = time.monotonic()
-    assert board.wait_ready() is False
-    assert time.monotonic() - start < 0.2
-    assert fake.timeout == 5.0, "the port timeout is restored"
+def test_wait_ready_accepts_a_complete_fragmented_reply(scripted_serial):
+    fake, clock = scripted_serial(
+        lambda _: [(0.01, b"OK RE"), (0.03, b"ADY 1\r"), (0.08, b"\n")]
+    )
+    with SerialTransport("p", serial=fake) as port:
+        assert Board(port, check_version=False).wait_ready() is True
+        assert clock.now == pytest.approx(0.080)
 
 
-def test_wait_ready_accepts_a_prompt_high_reply_and_rejects_a_late_one_on_any_transport():
-    board = Board(SerialTransport("p", serial=_SlowSerial(0.0)), check_version=False)
-    assert board.wait_ready() is True
+def test_wait_ready_preserves_errors_for_complete_malformed_replies(scripted_serial):
+    fake, _ = scripted_serial(lambda _: [(0.025, b"OK READY \r\n")])
+    with SerialTransport("p", serial=fake) as port:
+        with pytest.raises(ProtocolViolation, match="malformed READY"):
+            Board(port, check_version=False).wait_ready()
+        assert fake.timeout == fake.write_timeout == 5.0
 
+
+@pytest.mark.parametrize("write_delay", [0.080, 0.120])
+def test_wait_ready_shares_the_serial_deadline_with_the_write(scripted_serial, write_delay):
+    fake, clock = scripted_serial(lambda _: [(0.04, b"OK READY 1\n")], write_delay=write_delay)
+    with SerialTransport("p", serial=fake) as port:
+        assert Board(port, check_version=False).wait_ready() is False
+        assert clock.now == pytest.approx(0.100)
+        assert fake.timeout == fake.write_timeout == 5.0
+
+
+def test_wait_ready_rejects_a_late_high_reply_on_a_transport_without_a_timeout():
     class Late(Recorder):
         def query(self, line):
             import time

@@ -37,6 +37,7 @@ from wsboard import (
     QuiescentCurrentError,
     SafetyInstrumentHooks,
     ScpiTspBenchAdapter,
+    SerialTransport,
     SimulatedCalCobBench,
     cli,
     parse_host_port,
@@ -319,6 +320,28 @@ def test_sources_stay_parked_until_relay_ready(monkeypatch, acquisition, settles
                 seq.safe_power_down(board)
         assert len(low_reads) >= 2
         bench.verify_guarded_smus_parked()
+
+
+def test_qualification_reports_a_truncated_ready_reply(scripted_serial):
+    bench = SimulatedCalCobBench(enforce_break_before_make=True)
+    with bench.create_firmware_transport() as firmware:
+        die = bench.cal_cob_die
+        assert die is not None
+
+        def reply(line):
+            if line == "READY?" and die.sel_addr == 511:
+                return [(0.025, b"OK READY ")]
+            return [(0.0, firmware.query(line).encode("ascii") + b"\r\n")]
+
+        fake, _ = scripted_serial(reply)
+        with SerialTransport("p", serial=fake) as port:
+            board = Board(port)
+            report = qualify_fixture(board=board, bench=bench, r9_cold_ohms=CAL_COB_R9_QUIESCENT_OHMS)
+            assert report.aborted and not report.passed
+            failure = next(c for c in report.checks if c.name == "guarded_relay_ready")
+            assert failure.status == "FAIL" and "ADDR=511" in failure.measured
+            assert not board.power_on()
+            bench.verify_guarded_smus_parked()
 
 
 @pytest.mark.parametrize("missing", [None, "SEL", "AUX", "AF", "EF"])

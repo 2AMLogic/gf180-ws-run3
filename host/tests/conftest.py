@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import subprocess
+from collections import deque
 from pathlib import Path
 
 import pytest
+from wsboard import client, transport
 from wsboard import (
     Board,
     DieInterfaceModel,
@@ -93,3 +95,75 @@ def aux_rtl_link(aux_spine_sim):
 @pytest.fixture
 def aux_rtl_board(aux_rtl_link):
     return Board(aux_rtl_link)
+
+
+@pytest.fixture
+def scripted_serial(monkeypatch):
+    """A serial port with scheduled reply fragments and a deterministic clock."""
+    class Clock:
+        now = 0.0
+
+        def monotonic(self):
+            return self.now
+
+        def sleep(self, seconds):
+            self.now += seconds
+
+    clock = Clock()
+    monkeypatch.setattr(client, "time", clock)
+    monkeypatch.setattr(transport, "time", clock)
+
+    class Port:
+        class SerialTimeoutException(OSError):
+            pass
+
+        def __init__(self, reply, write_delay):
+            self.reply = reply
+            self.write_delay = write_delay
+            self.pending = deque()
+
+        def Serial(self, *, timeout, write_timeout, **kwargs):
+            self.timeout = timeout
+            self.write_timeout = write_timeout
+            return self
+
+        def reset_input_buffer(self):
+            self.pending.clear()
+
+        def write(self, data):
+            if self.write_delay > self.write_timeout:
+                clock.sleep(self.write_timeout)
+                raise self.SerialTimeoutException("write timed out")
+            clock.sleep(self.write_delay)
+            line = data.decode("ascii").rstrip("\n")
+            self.pending.extend(
+                (clock.now + delay, byte)
+                for delay, fragment in self.reply(line)
+                for byte in fragment
+            )
+            return len(data)
+
+        def read(self, size):
+            assert size == 1
+            if self.pending and self.pending[0][0] <= clock.now + self.timeout:
+                arrival, byte = self.pending.popleft()
+                clock.now = max(clock.now, arrival)
+                return bytes([byte])
+            clock.sleep(self.timeout)
+            return b""
+
+        def readline(self):
+            reply = bytearray()
+            while (byte := self.read(1)):
+                reply.extend(byte)
+                if byte == b"\n":
+                    break
+            return bytes(reply)
+
+        def close(self):
+            pass
+
+    def create(reply, *, write_delay=0.0):
+        return Port(reply, write_delay), clock
+
+    return create

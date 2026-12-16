@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -71,25 +72,57 @@ class SerialTransport(Transport):
                 ) from error
             serial = pyserial
         self.port = port
+        self._deadline: float | None = None
+        self._serial_timeout_error = getattr(serial, "SerialTimeoutException", ())
         self._serial = serial.Serial(
             port=port, baudrate=baudrate, timeout=timeout, write_timeout=timeout
         )
 
     @contextmanager
     def bounded(self, seconds: float) -> Iterator[None]:
-        saved = self._serial.timeout, self._serial.write_timeout
-        seconds = max(seconds, 0.001)
-        self._serial.timeout = self._serial.write_timeout = seconds
+        saved_timeouts = self._serial.timeout, self._serial.write_timeout
+        saved_deadline = self._deadline
+        deadline = time.monotonic() + max(seconds, 0.0)
+        self._deadline = deadline if saved_deadline is None else min(deadline, saved_deadline)
         try:
             with super().bounded(seconds):
                 yield
         finally:
-            self._serial.timeout, self._serial.write_timeout = saved
+            self._deadline = saved_deadline
+            self._serial.timeout, self._serial.write_timeout = saved_timeouts
+
+    def _query_before(self, line: str, request: bytes, deadline: float) -> bytearray:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TransportTimeout(f"no time left to send {line!r} on {self.port}")
+        self._serial.write_timeout = remaining
+        try:
+            written = self._serial.write(request)
+        except self._serial_timeout_error as error:
+            raise TransportTimeout(f"timed out writing {line!r} on {self.port}") from error
+        if written != len(request):
+            raise TransportTimeout(f"timed out writing {line!r} on {self.port}")
+
+        # pySerial's readline() applies the port timeout anew to each byte.
+        raw = bytearray()
+        while (remaining := deadline - time.monotonic()) > 0:
+            self._serial.timeout = remaining
+            byte = self._serial.read(1)
+            if not byte:
+                break
+            raw.extend(byte)
+            if byte == b"\n" and time.monotonic() < deadline:
+                return raw
+        raise TransportTimeout(f"no complete reply to {line!r} on {self.port}")
 
     def query(self, line: str) -> str:
         self._serial.reset_input_buffer()
-        self._serial.write((line + "\n").encode("ascii"))
-        raw = self._serial.readline()
+        request = (line + "\n").encode("ascii")
+        if self._deadline is None:
+            self._serial.write(request)
+            raw = self._serial.readline()
+        else:
+            raw = self._query_before(line, request, self._deadline)
         if not raw:
             raise TransportTimeout(f"no reply to {line!r} on {self.port}")
         text = raw.decode("ascii", errors="replace").rstrip("\r\n")

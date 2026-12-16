@@ -263,11 +263,12 @@ class Board:
                         ready = self.ready()
             except TransportTimeout:
                 return False
-            if time.monotonic() > deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 return False
             if ready:
                 return True
-            time.sleep(0.001)
+            time.sleep(min(0.001, remaining))
         return False
 
     def ring_oscillator(self, gate_ms: int = 1000) -> RingOscillatorReading:
