@@ -67,7 +67,7 @@ from wsboard.safety import (
     CAL_COB_R19_SWD_NRST_OHMS,
     CAL_COB_V2_SLOT_ID,
 )
-from wsboard.sweeps import DutDescriptor, GuardedDutSweepRunner
+from wsboard.sweeps import DutDescriptor, GuardedDutSweepRunner, MuxNotReadyError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -251,7 +251,7 @@ def test_safety_instrument_hooks_and_quiescent_overcurrent_abort():
     healthy_bench = SimulatedCalCobBench()
     with healthy_bench.create_firmware_transport() as transport:
         board = Board(transport)
-        # cal_cob R9 draws ~1.03 mA; set tight 0.50 mA cap to trigger quiescent abort
+        # R9 alone draws 1 mA at 3.3 V, above this deliberately tight cap.
         tight_seq = ColdCobSafetySequencer(
             healthy_bench, max_quiescent_current_a=0.50e-3
         )
@@ -259,6 +259,128 @@ def test_safety_instrument_hooks_and_quiescent_overcurrent_abort():
             tight_seq.safe_power_up(board)
         assert healthy_bench.read_supply_rail("DVDD")[0] == 0.0
         assert healthy_bench.read_supply_rail("VDD")[0] == 0.0
+        assert not board.power_on()
+
+
+@pytest.mark.parametrize("acquisition", ["qualification", "list"])
+@pytest.mark.parametrize("settles", [True, False])
+def test_sources_stay_parked_until_relay_ready(monkeypatch, acquisition, settles):
+    bench = SimulatedCalCobBench(auto_settle_relays=False, enforce_break_before_make=True)
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        die = bench.cal_cob_die
+        assert die is not None
+        read_ready = board.ready
+        low_reads = []
+        enabled_addresses = set()
+        set_source = bench.set_guarded_smu
+
+        def poll_relays():
+            ready = read_ready()
+            if not ready:
+                low_reads.append(die.sel_addr)
+                if settles:
+                    die.advance_us(500)
+            return ready
+
+        def record_enable(channel, voltage_v, current_limit_a, enabled, **kwargs):
+            if enabled:
+                assert die.ready, f"enabled {channel} before ADDR={die.sel_addr} settled"
+                enabled_addresses.add(die.sel_addr)
+            return set_source(channel, voltage_v, current_limit_a, enabled, **kwargs)
+
+        monkeypatch.setattr(board, "ready", poll_relays)
+        monkeypatch.setattr(bench, "set_guarded_smu", record_enable)
+        if acquisition == "qualification":
+            report = qualify_fixture(board=board, bench=bench)
+            assert report.passed is settles
+            if settles:
+                assert {510, 511, 1, 2, 3, 256} <= enabled_addresses
+            else:
+                assert report.aborted
+                failure = next(c for c in report.checks if c.name == "guarded_relay_ready")
+                assert failure.status == "FAIL" and "511" in failure.measured and "READY" in failure.measured
+                assert enabled_addresses == {510}  # Only the permanent witnesses ran
+                assert not board.power_on()
+        else:
+            seq = ColdCobSafetySequencer(bench)
+            seq.safe_power_up(board)
+            try:
+                runner = GuardedDutSweepRunner(board, bench)
+                dut = DutDescriptor(name="1k Kelvin", mux_addr=1)
+                if settles:
+                    runner.sweep_1d(dut, [0.0, 0.25])
+                    assert enabled_addresses == {1}
+                else:
+                    with pytest.raises(MuxNotReadyError, match="READY"):
+                        runner.sweep_1d(dut, [0.0, 0.25])
+                    assert not enabled_addresses
+            finally:
+                seq.safe_power_down(board)
+        assert len(low_reads) >= 2
+        bench.verify_guarded_smus_parked()
+
+
+@pytest.mark.parametrize("missing", [None, "SEL", "AUX", "AF", "EF"])
+def test_qualification_exercises_each_wired_select_without_an_rf_responder(monkeypatch, missing):
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        die = bench.cal_cob_die
+        assert die is not None
+        selects = []
+        transfer = board.transfer
+
+        def record_transfer(select, data):
+            selects.append(select)
+            return transfer(select, data)
+
+        monkeypatch.setattr(board, "transfer", record_transfer)
+        if missing:
+            monkeypatch.delitem(die._SELECT_TO_IDX, missing)
+        report = qualify_fixture(board=board, bench=bench)
+        spi = next(c for c in report.checks if c.name == "spi_4cs_id_and_sha256_kat")
+        assert spi.status == ("FAIL" if missing else "PASS")
+        if not missing:
+            assert report.passed
+            assert set(selects) == {"SEL", "AUX", "AF", "EF"}
+
+
+def test_r9_cold_signature_and_powered_mcu_current_are_checked_separately():
+    for r9_ohms, expected in [(3299, "PASS"), (4700, "FAIL")]:
+        report = qualify_fixture(r9_cold_ohms=r9_ohms)
+        supply = next(c for c in report.checks if c.name == "dvdd_quiescent_r9_3k3")
+        assert supply.status == expected
+        assert f"{r9_ohms:.1f} ohm" in supply.measured
+        assert "I_INA228=5.00" in supply.measured
+
+    overloaded = SimulatedCalCobBench(mcu_run_current_a=0.025)
+    report = qualify_fixture(bench=overloaded, r9_cold_ohms=3300)
+    assert report.aborted and "exceeds 20.00 mA" in report.checks[0].detail
+    assert overloaded.effective_dvdd_v == 0.0
+
+
+def test_pump_open_overcurrent_aborts_before_program_sources(monkeypatch):
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        current = bench._compute_dvdd_current_a
+
+        def pump_current():
+            return current() if transport.hardware.pump_shorted else 0.025
+
+        monkeypatch.setattr(bench, "_compute_dvdd_current_a", pump_current)
+        report = qualify_fixture(board=board, bench=bench)
+        assert report.aborted and report.checks[-1].name == "dvdd_quiescent_r9_3k3"
+        assert not board.power_on() and bench.effective_dvdd_v == 0.0
+
+
+def test_live_qualification_requires_separate_cold_r9_evidence():
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        with pytest.raises(ValueError, match="r9-cold-ohms"):
+            qualify_fixture(board=board, bench=ScpiTspBenchAdapter(object(), object()))
         assert not board.power_on()
 
 
@@ -668,6 +790,8 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
         "qualify-fixture",
         "--smu-mode",
         "2636b",
+        "--r9-cold-ohms",
+        "3297",
         "--format",
         "json",
         "--output",
@@ -675,7 +799,9 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
     )
     assert code == 0
     assert scorecard_file.is_file()
-    assert json.loads(scorecard_file.read_text(encoding="utf-8"))["passed"] is True
+    saved = json.loads(scorecard_file.read_text(encoding="utf-8"))
+    assert saved["passed"] is True
+    assert any("3297.0 ohm (supplied)" in c["measured"] for c in saved["checks"])
 
     # Two-wire Kelvin error via CLI exits with code 1 while still printing the scorecard
     code, fail_md = _run_cli("qualify-fixture", "--two-wire-kelvin")

@@ -517,3 +517,59 @@ def test_serial_transport_frames_a_line_per_request():
         with pytest.raises(TransportError):
             port.query("PWR?")
     assert issubclass(TransportTimeout, TransportError)
+
+
+class _SlowSerial:
+    """A serial stand-in whose controller answers after ``delay`` s, within the port timeout."""
+
+    def __init__(self, delay, reply=b"OK READY 1\r\n"):
+        self.delay, self.reply = delay, reply
+        self.timeout = self.write_timeout = 5.0
+
+    def Serial(self, **kwargs):
+        self.timeout = self.write_timeout = kwargs["timeout"]
+        return self
+
+    def reset_input_buffer(self):
+        pass
+
+    def write(self, data):
+        pass
+
+    def readline(self):
+        import time
+
+        if self.delay is None or self.delay > self.timeout:
+            time.sleep(self.timeout)
+            return b""
+        time.sleep(self.delay)
+        return self.reply
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("delay", [0.25, None])
+def test_wait_ready_enforces_its_deadline_through_the_serial_read(delay):
+    import time
+
+    fake = _SlowSerial(delay)
+    board = Board(SerialTransport("p", timeout=5.0, serial=fake), check_version=False)
+    start = time.monotonic()
+    assert board.wait_ready() is False
+    assert time.monotonic() - start < 0.2
+    assert fake.timeout == 5.0, "the port timeout is restored"
+
+
+def test_wait_ready_accepts_a_prompt_high_reply_and_rejects_a_late_one_on_any_transport():
+    board = Board(SerialTransport("p", serial=_SlowSerial(0.0)), check_version=False)
+    assert board.wait_ready() is True
+
+    class Late(Recorder):
+        def query(self, line):
+            import time
+
+            time.sleep(0.12)
+            return "OK READY 1"
+
+    assert Board(Late(), check_version=False).wait_ready() is False

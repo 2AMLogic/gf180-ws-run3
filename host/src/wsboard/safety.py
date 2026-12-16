@@ -250,6 +250,10 @@ class BackPoweringError(SafetyError):
     """Raised when an IO or SMU action would back-power DVDD via diode_pd2nw_06v0."""
 
 
+class MuxNotReadyError(SafetyError):
+    """The selected mux did not assert READY before the settling deadline."""
+
+
 class QuiescentCurrentError(SafetyError):
     """Raised when post-ramp quiescent I_DD exceeds the configured safety limit."""
 
@@ -1410,7 +1414,6 @@ class CalCobCouponDieInterface(DieInterface):
         "AUX": 1,
         "AF": 2,
         "EF": 3,
-        "RF": 4,
     }
 
     def __init__(self, bench: SimulatedCalCobBench) -> None:
@@ -1744,6 +1747,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         enforce_break_before_make: bool = False,
         ready_stuck_low: bool = False,
         auto_settle_relays: bool = True,
+        mcu_run_current_a: float = 4.0e-3,
         sel_readback_corrupt: bool = False,
     ) -> None:
         self.rail_shunt_ohms: dict[str, float] = dict(rail_shunt_ohms or {})
@@ -1757,6 +1761,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self.enforce_break_before_make = enforce_break_before_make
         self.ready_stuck_low = ready_stuck_low
         self.auto_settle_relays = auto_settle_relays
+        self.mcu_run_current_a = mcu_run_current_a
         self.sel_readback_corrupt = sel_readback_corrupt
 
         self.supplies: dict[str, _ChannelSetting] = {
@@ -2058,7 +2063,9 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             )
         else:
             i_r8 = v_dvdd / (CAL_COB_R8_PUMP_PULLUP_OHMS + BOARD_R_PUMP_SERIES_OHMS)
-        return i_r9 + i_r8
+        # U1 shares DVDD with R9. Its modeled run current is not a calibration value.
+        i_mcu = self.mcu_run_current_a if self.cal_cob_die and v_dvdd >= DVDD_MIN_POWERED_V else 0.0
+        return i_r9 + i_r8 + i_mcu
 
     def sync_firmware_monitors(self) -> None:
         """Synchronize INA228 current, ADC dividers, and READY input on SimHardware."""

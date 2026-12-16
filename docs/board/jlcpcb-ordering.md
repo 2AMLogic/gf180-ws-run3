@@ -46,7 +46,7 @@ Running `python3 scripts/board_pcb.py --write --fab` and `python3 scripts/cal_co
 4. **Gold-Contact HV Program Relays (`K1–K3` = `TE / Schrack RY611005`):**
    - Order gold-clad **`TE RY611005`** (`5 V` coil, `1 Form C`, `RM3.2mm`) from DigiKey/Mouser (Bucket 3) for dry-switching low-current `VPP` / `PUMP_OUT` paths reliably.
 5. **Active `cal_cob` v2 Surrogate Metrology Mezzanine (`U1`, `U2/U3`, `J2`, `D1`, `Q1`, `R3`, `C4`, `K1–K18`):**
-   - `board/cal_cob.kicad_pcb` (`43.0 × 46.75 mm`, `53` BOM components) pairs **`STM32G031G8U6` (`C432211`, `UFQFN-28`)**, **`2 × TI ULN2003LVPWR` (`C2870605`, `TSSOP-16`, `0.65 mm` pitch)**, **`HX PZ2.54-1x5P TP-YQ` `0.1"` (`2.54 mm`) `1×05` vertical SMD SWD header (`C41417362`, `0.00 mm` `B.Cu` protrusion)**, **`KT-0603G` (`C72043`) `0603` SPI activity LED**, **`BSS138` reference NMOS (`C52895`)**, **`Panasonic ERA-3VRW1001V` `1.000 kΩ ±0.05%` `10 ppm/°C` (`C1863024`)**, and **`Yageo CC0603FRNPO9BN101` `100.0 pF ±1%` `C0G` (`C513648`)** on JLCPCB/LCSC with **`18 × 3.0 V`-coil `Standex-Meder CRF03-1A`** (`2.25 V` guaranteed pull-in on `3.3 V`, `>= 10 TΩ` coaxial-shielded reed relays; Bucket 3) rather than `5 V`-coil `CRF05-1A`.
+   - `board/cal_cob.kicad_pcb` (`43.0 × 46.75 mm`, `53` BOM components) pairs **`STM32G031G8U6` (`C432211`, `UFQFN-28`)**, **`2 × TI ULN2003LVPWR` (`C2870605`, `TSSOP-16`, `0.65 mm` pitch)**, **`HX PZ2.54-1x5P TP-YQ` `0.1"` (`2.54 mm`) `1×05` vertical SMD SWD header (`C41417362`, `0.00 mm` `B.Cu` protrusion)**, **`Everlight 19-217/GHC-YR1S2/3T` (`C72043`) `0603` SPI activity LED**, **`BSS138` reference NMOS (`C52895`)**, **`Panasonic ERA-3VRW1001V` `1.000 kΩ ±0.05%` `10 ppm/°C` (`C1863024`)**, and **`Yageo CC0603FRNPO9BN101` `100.0 pF ±1%` `C0G` (`C513648`)** on JLCPCB/LCSC with **`18 × 3.0 V`-coil `Standex-Meder CRF03-1A`** (`2.25 V` guaranteed pull-in on `3.3 V`, `>= 10 TΩ` coaxial-shielded reed relays; Bucket 3) rather than `5 V`-coil `CRF05-1A`.
 
 ---
 
@@ -64,7 +64,7 @@ Running `python3 scripts/board_pcb.py --write --fab` and `python3 scripts/cal_co
 | `board` *(5 V bag)* | `U10–U22` | `13` (`DNP` + `25` loose) | **`C7843`** | `TI SN74LVC1T45DBVR` (`SOT-23-6`, spare for `5 V` I/O) | Loose / Ext | `185,939` | `$0.04` |
 | `board` | `D1–D13, D22` | `14` (`28`) | **`C19224`** | `Nexperia PESD5V0S1BA,115` (`SOD-323`) | Ext | `43,902` | `$0.04` |
 | `board` | `D14–D16` / `D17–D19, D27, D28` | `3` / `5` (`6` / `10`) | **`C8678`** / **`C2128`** | `SS34` (`SMA`) / `1N4148WS` (`SOD-323`) | **Basic** | `1.7M` / `4.7M` | `$0.01` |
-| `board`, `cal_cob` | `D23–D25`, `cal D1` / `D26` | `4` / `1` | **`C72043`** / **`C2286`** | `KT-0603G` Green / `KT-0603R` Red `0603` SMD LEDs | **Basic** | `3.5M+` | `$0.01` |
+| `board`, `cal_cob` | `D23–D25`, `cal D1` / `D26` | `4` / `1` | **`C72043`** / **`C2286`** | `Everlight 19-217/GHC-YR1S2/3T` Green / `KT-0603R` Red `0603` SMD LEDs | **Basic** | `3.5M+` | `$0.01` |
 | `board` | `D20, D21` | `2` (`4`) | **`C134965`** | `Diodes Inc. SMAJ18A-13-F` (`SMA`) | Ext | `6,254` | `$0.12` |
 | `board` | `L1` | `1` (`2`) | **`C2044314`** | `Bourns SRN6045TA-220M` (`22 µH`) | Ext | `2,706` | `$0.20` |
 | `board` | `Q1` / `Q2–Q7` | `1` / `6` (`2` / `12`) | **`C15127`** / **`C8545`** | `AO3401A` (`SOT-23`) / `2N7002` (`SOT-23`) | **Basic** | `849k` / `5.2M` | `$0.02` |

@@ -48,6 +48,7 @@ from .safety import (
     BenchInstrumentSuite,
     GuardedSmuSample,
     HotSwitchError,
+    MuxNotReadyError,
     OxideOverstressError,
     SafetyError,
     ScpiTspBenchAdapter,
@@ -99,10 +100,6 @@ DOMAIN_MAX_VOLTAGE_V: Mapping[VoltageDomain, float] = {
 
 class MuxReadbackError(SafetyError):
     """Raised when ``CS_N_SEL`` readback does not match the committed mux word."""
-
-
-class MuxNotReadyError(SafetyError):
-    """Raised when die ``READY`` fails to assert high after ``CS_N_SEL`` latch."""
 
 
 @dataclass(frozen=True)
@@ -824,7 +821,7 @@ class GuardedDutSweepRunner:
                 raise MuxReadbackError(
                     f"CS_N_SEL readback mismatch: wrote {expected}, read back {committed}"
                 )
-        if meas_en and not self.board.ready():
+        if meas_en and not self.board.wait_ready():
             raise MuxNotReadyError(
                 f"Die READY remained 0 after latching CS_N_SEL addr={addr} (meas_en=1)"
             )

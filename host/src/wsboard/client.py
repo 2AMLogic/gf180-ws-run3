@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 
 from .blocks import AntifuseBlock, AuxBlock, Block, EfuseBlock, SelectRegisterBlock
@@ -22,7 +23,7 @@ from .protocol import (
     parse_reply,
     to_hex,
 )
-from .transport import Transport
+from .transport import Transport, TransportTimeout
 
 
 @dataclass(frozen=True)
@@ -244,6 +245,30 @@ class Board:
         if value not in ("0", "1"):
             raise ProtocolViolation(f"malformed READY reply {value!r}")
         return value == "1"
+
+    def wait_ready(self) -> bool:
+        """Poll READY for up to 100 ms after a mux commit (2.5 ms nominal relay settling).
+
+        Each request is bounded by the time left, and a reply that arrives after
+        the deadline counts as not ready, even if it says ``1``.
+        """
+        deadline = time.monotonic() + 0.100
+        bounded = getattr(self.transport, "bounded", None)
+        while (remaining := deadline - time.monotonic()) > 0:
+            try:
+                if bounded is None:
+                    ready = self.ready()
+                else:
+                    with bounded(remaining):
+                        ready = self.ready()
+            except TransportTimeout:
+                return False
+            if time.monotonic() > deadline:
+                return False
+            if ready:
+                return True
+            time.sleep(0.001)
+        return False
 
     def ring_oscillator(self, gate_ms: int = 1000) -> RingOscillatorReading:
         """Count ``RO_OUT`` rising edges for ``gate_ms`` and return the frequency."""

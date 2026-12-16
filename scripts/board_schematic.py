@@ -1583,7 +1583,7 @@ def build(rows, grounds):
         GROUND_NET,
         "STATUS_LED_A",
         "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)",
-        description="0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
 
     power.heading(
@@ -1625,7 +1625,7 @@ def build(rows, grounds):
         "LED_5V_K",
         "LED_5V_A",
         "5V_RAIL power bring-up LED (dark when LED_EN=0)",
-        description="0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
     power.resistor(
         "VDIE_DIE",
@@ -1638,7 +1638,7 @@ def build(rows, grounds):
         "LED_VDIE_K",
         "LED_VDIE_A",
         "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)",
-        description="0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)",
+        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
     )
 
     program.heading(
