@@ -35,6 +35,7 @@ from .safety import (
     CAL_COB_R6_VPP_OHMS,
     CAL_COB_R7_VPROG_OHMS,
     CAL_COB_R8_PUMP_PULLUP_OHMS,
+    CAL_COB_R9_QUIESCENT_OHMS,
     CAL_COB_REED_RON_OHMS,
     CAL_COB_V2_SLOT_ID,
     NOMINAL_DIE_SUPPLY_V,
@@ -42,6 +43,7 @@ from .safety import (
     ColdCheckReport,
     ColdCobSafetySequencer,
     ColdShortError,
+    MuxNotReadyError,
     SafetyError,
     SimulatedCalCobBench,
 )
@@ -147,14 +149,15 @@ class _DarkSelectionError(ProtocolViolation):
     """The calibration board did not confirm its open, dark measurement selection."""
 
 
-def _select_cal_cob_dut(board: Board, addr: int, *, meas_en: bool, ro_en: bool = False) -> bool:
+def _select_cal_cob_dut(board: Board, addr: int, *, meas_en: bool, ro_en: bool = False) -> None:
     """Commit ``CS_N_SEL`` on ``cal_cob`` v2 while all SMUs are parked and check ``READY``."""
     board.select_register.commit(addr=addr, meas_en=meas_en, ro_en=ro_en, ro_read=False)
     if meas_en:
         expected = Selection(addr=addr, meas_en=True, ro_en=ro_en, ro_read=False)
         if board.select_register.selection() != expected:
             raise _DarkSelectionError(f"calibration board did not confirm ADDR={addr} with MEAS_EN=1")
-    return bool(board.ready())
+        if not board.wait_ready():
+            raise MuxNotReadyError(f"READY remained 0 after selecting ADDR={addr}")
 
 
 def qualify_fixture(
@@ -164,6 +167,7 @@ def qualify_fixture(
     smu_mode: SmuMode = "2636b",
     kelvin_four_wire: bool = True,
     ro_gate_ms: int = 100,
+    r9_cold_ohms: float | None = None,
 ) -> QualificationReport:
     """Run the full Day-1 ``cal_cob.kicad_pcb`` v2 qualification suite.
 
@@ -171,6 +175,8 @@ def qualify_fixture(
     :class:`SimulatedCalCobBench` bound to :class:`FirmwareSimTransport`
     (backed by ``firmware/cal_cob/build/native/libcal_cob_fw.so``) so the entire
     hardware + C++17 firmware protocol qualification runs deterministically in CI.
+    For a physical coupon, supply its unmated, unpowered J2 pin 1-to-3
+    resistance in ``r9_cold_ohms`` (see the measurement procedure in host/README.md).
     """
     if smu_mode not in ("2636b", "2602b"):
         raise ValueError(f"smu_mode must be '2636b' or '2602b', got {smu_mode!r}")
@@ -191,6 +197,13 @@ def qualify_fixture(
         board = Board(owned_transport)
 
     assert board is not None and bench is not None
+    r9_source = "supplied"
+    if r9_cold_ohms is None:
+        if not isinstance(bench, SimulatedCalCobBench) or not isinstance(board.transport, FirmwareSimTransport):
+            raise ValueError("live qualification requires --r9-cold-ohms from the unpowered, unmated coupon")
+        r9_cold_ohms = CAL_COB_R9_QUIESCENT_OHMS
+        r9_source = "simulated"
+
     sequencer = ColdCobSafetySequencer(bench)
     checks: list[QualificationCheck] = []
     cold_report: ColdCheckReport | None = None
@@ -253,7 +266,6 @@ def qualify_fixture(
 
         # 2. Quiescent Supply Load R9 (3.300 kohm -> 1.000 mA @ 3.300 V) & PUMP_OUT K3 Relay + R8 (100 kohm)
         board.pump_short()
-        sup_short = board.supplies()
         mon_short = board.monitors()
         board.pump_measure()
         sup_open = board.supplies()
@@ -263,17 +275,32 @@ def qualify_fixture(
 
         i_open_ma = sup_open.current_nanoamps * 1e-6
         vdie_mv = sup_open.vdie_millivolts
-        q_ok = (3200 <= vdie_mv <= 3400) and (0.94 <= i_open_ma <= 1.06)
+        # The cold coupon isolates R9. Once powered, INA228 also sees the running MCU.
+        r9_ok = abs(r9_cold_ohms - CAL_COB_R9_QUIESCENT_OHMS) <= 0.06 * CAL_COB_R9_QUIESCENT_OHMS
+        min_load_ma = 0.94 * vdie_mv / CAL_COB_R9_QUIESCENT_OHMS
+        max_load_ma = sequencer.max_quiescent_current_a * 1e3
+        q_ok = r9_ok and 3200 <= vdie_mv <= 3400 and min_load_ma <= i_open_ma <= max_load_ma
         checks.append(
             QualificationCheck(
                 name="dvdd_quiescent_r9_3k3",
                 category="Supply & INA228",
                 status="PASS" if q_ok else "FAIL",
-                measured=f"VDIE={vdie_mv} mV, I_INA228={i_open_ma:.4f} mA, I_VDD={vdd_i_a * 1e3:.3f} mA",
-                expected="3300 +/- 100 mV, 1.0016 +/- 0.06 mA",
-                detail="R9 = 3.3 kohm 0.1% DVDD signature via INA228 + R13 = 10.0 kohm 0.1% VDD coil-rail signature",
+                measured=(
+                    f"Cold R9={r9_cold_ohms:.1f} ohm ({r9_source}), VDIE={vdie_mv} mV, "
+                    f"I_INA228={i_open_ma:.4f} mA, I_VDD={vdd_i_a * 1e3:.3f} mA"
+                ),
+                expected=(
+                    f"Cold R9={CAL_COB_R9_QUIESCENT_OHMS:.0f} ohm +/-6%, VDIE=3300 +/-100 mV, "
+                    f"total DVDD {min_load_ma:.2f} to {max_load_ma:.2f} mA"
+                ),
+                detail="R9 measured on the unpowered coupon. Powered DVDD includes R9, U1 and the pump divider.",
             )
         )
+
+        if abs(i_open_ma) > max_load_ma:
+            return QualificationReport(
+                passed=False, smu_mode=smu_mode, aborted=True, cold_check=cold_report, checks=tuple(checks)
+            )
 
         expected_pump_mv = round(
             NOMINAL_DIE_SUPPLY_V
@@ -365,38 +392,34 @@ def qualify_fixture(
             )
         )
 
-        # 5. Multi-CS SPI Surrogate Protocol (CS_N_AUX 'W'/0xC2 + FIPS 180-4 SHA-256 KAT, CS_N_AF 0xAF, CS_N_EF 0xEF, CS_N_RF 0x52, READY)
+        # 5. Exercise the four selects wired to U1, keeping the relay matrix open.
+        board.select_register.commit(addr=510)
+        sel = board.select_register.selection()
         witness_w = board.aux.read_register(0x22)
         slot_id = board.aux.read_register(0x23)
         af_id = board.antifuse.read_register(0x00)
         ef_id = board.efuse.read_register(0x00)
-        rf_rx = board.transfer("RF", bytes((0x00, 0x00)))
-        rf_id = rf_rx[1] if len(rf_rx) == 2 else 0
         board.antifuse.write_register(0x12, 0x5A)
         board.efuse.write_register(0x12, 0xA5)
-        board.transfer("RF", bytes((0x80 | 0x12, 0xC3)))
         af_rw = board.antifuse.read_register(0x12)
         ef_rw = board.efuse.read_register(0x12)
-        rf_rw_rx = board.transfer("RF", bytes((0x12, 0x00)))
-        rf_rw = rf_rw_rx[1] if len(rf_rw_rx) == 2 else 0
         board.aux.write_register(0x6F, 0x00)
         kat_lo = bytes(board.aux.read_register(0x70 + i) for i in range(16))
         board.aux.write_register(0x6F, 0x01)
         kat_hi = bytes(board.aux.read_register(0x70 + i) for i in range(16))
         kat_digest = kat_lo + kat_hi
         st = board.status()
-        rdy_idle = board.ready()
+        rdy_idle = board.wait_ready()
         spi_ok = (
-            witness_w == 0x57
+            sel == Selection(addr=510, meas_en=False, ro_en=False, ro_read=False)
+            and witness_w == 0x57
             and slot_id == CAL_COB_V2_SLOT_ID
             and af_id == 0xAF
             and ef_id == 0xEF
-            and rf_id == 0x52
             and af_rw == 0x5A
             and ef_rw == 0xA5
-            and rf_rw == 0xC3
             and kat_digest == SHA256_ABC_DIGEST
-            and all(st.selects_high.get(cs, False) for cs in st.selects_high)
+            and all(st.selects_high.get(cs, False) for cs in ("SEL", "AUX", "AF", "EF"))
             and rdy_idle
         )
         checks.append(
@@ -405,12 +428,12 @@ def qualify_fixture(
                 category="Digital Spine",
                 status="PASS" if spi_ok else "FAIL",
                 measured=(
-                    f"W=0x{witness_w:02X}, SLOT=0x{slot_id:02X}, AF=0x{af_id:02X}/0x{af_rw:02X}, "
-                    f"EF=0x{ef_id:02X}/0x{ef_rw:02X}, RF=0x{rf_id:02X}/0x{rf_rw:02X}, "
+                    f"SEL={sel.addr}, W=0x{witness_w:02X}, SLOT=0x{slot_id:02X}, AF=0x{af_id:02X}/0x{af_rw:02X}, "
+                    f"EF=0x{ef_id:02X}/0x{ef_rw:02X}, "
                     f"KAT={kat_digest[:4].hex()}..{kat_digest[-2:].hex()}, READY={int(rdy_idle)}"
                 ),
-                expected="W=0x57, SLOT=0xC2, AF=0xAF/0x5A, EF=0xEF/0xA5, RF=0x52/0xC3, SHA256('abc')=ba7816bf..15ad, READY=1",
-                detail="STM32G031G8U6 5-CS SPI isolation (CS_N_SEL/AUX/AF/EF/RF), 71-n corner pin parity, and FIPS 180-4 SHA-256 KAT",
+                expected="SEL=510 (all open), W=0x57, SLOT=0xC2, AF=0xAF/0x5A, EF=0xEF/0xA5, SHA256('abc')=ba7816bf..15ad, READY=1",
+                detail="STM32G031G8U6 4-CS SPI isolation (CS_N_SEL/AUX/AF/EF), 71-n corner pin parity, and FIPS 180-4 SHA-256 KAT",
             )
         )
 
@@ -455,8 +478,7 @@ def qualify_fixture(
         board.enter_dark_mode()
         # MEAS_EN holds D1 dark even after SPI traffic. The open selection
         # leaves all reed relays open for the permanent S4 and F4 witnesses.
-        if not _select_cal_cob_dut(board, 510, meas_en=True):
-            raise _DarkSelectionError("calibration board did not confirm ADDR=510 with MEAS_EN=1 and READY=1")
+        _select_cal_cob_dut(board, 510, meas_en=True)
 
         # 7. Permanent Unswitched Open-Circuit Guarded System Leakage Floor on S4 (< 20 fA on 2636B)
         sequencer.drive_guarded_smu("S4", 1.000, 1.0e-9, True, guard_enabled=True)
@@ -515,7 +537,7 @@ def qualify_fixture(
         )
 
         # 9. Switched ADDR=511 True 4-Wire Kelvin Short (K1..K4 CRF03-1A -> solid-copper KELVIN_STAR)
-        rdy_511 = _select_cal_cob_dut(board, 511, meas_en=True)
+        _select_cal_cob_dut(board, 511, meas_en=True)
         sequencer.drive_guarded_smu(
             "F1",
             0.0002,
@@ -537,8 +559,7 @@ def qualify_fixture(
         r511_4w = float("inf") if abs(s511_4w.current_a) < 1e-9 else s511_4w.sensed_v / s511_4w.current_a
         r511_exp_2w = 2.0 * CAL_COB_REED_RON_OHMS + CAL_COB_KELVIN_STAR_OHMS
         short_511_ok = (
-            rdy_511
-            and (0.010 <= r511_2w <= 0.250)
+            (0.010 <= r511_2w <= 0.250)
             and ((0.0 <= r511_4w <= 0.005) if kelvin_four_wire else (0.010 <= r511_4w <= 0.250))
         )
         checks.append(
@@ -546,14 +567,14 @@ def qualify_fixture(
                 name="switched_kelvin_short_addr511",
                 category="Guarded Kelvin",
                 status="PASS" if short_511_ok else "FAIL",
-                measured=f"R_4w={r511_4w * 1e3:.2f} mohm (2-wire={r511_2w * 1e3:.1f} mohm), READY={int(rdy_511)}",
+                measured=f"R_4w={r511_4w * 1e3:.2f} mohm (2-wire={r511_2w * 1e3:.1f} mohm), READY=1",
                 expected=f"R_4w <= 5.0 mohm, 2-wire ~{r511_exp_2w * 1e3:.1f} mohm, READY=1",
                 detail="ADDR=511 K1..K4 CRF03-1A coaxial reed 4-wire Kelvin short standard across F1/S1/S2/F2",
             )
         )
 
         # 10. Switched ADDR=1 True 4-Wire Kelvin Bridge: F1 -> K7 -> R2(22R) -> S1/R3(1.000k 0.05%) -> S2/R4(22R) -> K10 -> F2
-        rdy_1 = _select_cal_cob_dut(board, 1, meas_en=True)
+        _select_cal_cob_dut(board, 1, meas_en=True)
         v_kelvin = 0.500
         sequencer.drive_guarded_smu(
             "F1",
@@ -590,8 +611,7 @@ def qualify_fixture(
             + 2.0 * CAL_COB_REED_RON_OHMS
         )
         kelvin_ok = (
-            rdy_1
-            and (995.0 <= r_meas <= 1005.0)
+            (995.0 <= r_meas <= 1005.0)
             and (r_2w_exp * 0.98 <= r_2w <= r_2w_exp * 1.02)
         )
         checks.append(
@@ -599,7 +619,7 @@ def qualify_fixture(
                 name="kelvin_4wire_r2_r3_r4",
                 category="Guarded Kelvin",
                 status="PASS" if kelvin_ok else "FAIL",
-                measured=f"R_meas={r_meas:.2f} ohm (2-wire={r_2w:.2f} ohm), READY={int(rdy_1)}",
+                measured=f"R_meas={r_meas:.2f} ohm (2-wire={r_2w:.2f} ohm), READY=1",
                 expected="1000.00 +/- 5.00 ohm (canceling 44.07 ohm force-lead + reed Ron)",
                 detail=(
                     "ADDR=1 K7..K10 4-wire remote Kelvin sense on S1-S2 canceled R2+R4+2*Ron=44.07 ohm error"
@@ -610,37 +630,37 @@ def qualify_fixture(
         )
 
         # 11. Switched ADDR=3 Programmed-Antifuse Signature R5 = 1 Gohm on F1/S1 -> GND (1.00 nA @ 1.00 V)
-        rdy_3 = _select_cal_cob_dut(board, 3, meas_en=True)
+        _select_cal_cob_dut(board, 3, meas_en=True)
         sequencer.drive_guarded_smu("F1", 1.000, 100.0e-9, True, guard_enabled=True)
         s_r5 = bench.measure_guarded_smu("F1")
         sequencer.drive_guarded_smu("F1", 0.0, 100.0e-9, False)
         i_r5_na = s_r5.current_a * 1e9
-        r5_ok = rdy_3 and (0.92 <= i_r5_na <= 1.08)
+        r5_ok = 0.92 <= i_r5_na <= 1.08
         checks.append(
             QualificationCheck(
                 name="antifuse_1g_r5_addr3",
                 category="Guarded nA",
                 status="PASS" if r5_ok else "FAIL",
-                measured=f"{i_r5_na:.4f} nA @ 1.000 V, READY={int(rdy_3)}",
+                measured=f"{i_r5_na:.4f} nA @ 1.000 V, READY=1",
                 expected="1.000 +/- 0.080 nA (1.00 Gohm), READY=1",
                 detail="ADDR=3 K1/K2/K12 Ohmite HVC0805 1.00 Gohm 1% high-Z standard on F1/S1",
             )
         )
 
         # 12. Switched ADDR=2 Sub-pA / pA Standard R1 = 100 Gohm on F1/S1 -> GND at 1.000 V (10.00 pA)
-        rdy_2 = _select_cal_cob_dut(board, 2, meas_en=True)
+        _select_cal_cob_dut(board, 2, meas_en=True)
         sequencer.drive_guarded_smu("F1", 1.000, 10.0e-9, True, guard_enabled=True)
         s_f1_1v = bench.measure_guarded_smu("F1")
         sequencer.drive_guarded_smu("F1", 0.0, 10.0e-9, False)
         i_f1_pa = s_f1_1v.current_a * 1e12
         tol_pa = 1.0 if smu_mode == "2636b" else 3.5
-        f1_1v_ok = rdy_2 and ((10.0 - tol_pa) <= i_f1_pa <= (10.0 + tol_pa))
+        f1_1v_ok = 10.0 - tol_pa <= i_f1_pa <= 10.0 + tol_pa
         checks.append(
             QualificationCheck(
                 name="high_z_100g_r1_10pa_at_1v",
                 category="Guarded pA",
                 status="PASS" if f1_1v_ok else "FAIL",
-                measured=f"{i_f1_pa:.3f} pA @ 1.000 V, READY={int(rdy_2)}",
+                measured=f"{i_f1_pa:.3f} pA @ 1.000 V, READY=1",
                 expected=f"10.00 +/- {tol_pa:.2f} pA (100 Gohm), READY=1",
                 detail="ADDR=2 K1/K2/K11 Ohmite HVC1206 100 Gohm precision standard on F1/S1 at 1.000 V",
             )
@@ -652,7 +672,7 @@ def qualify_fixture(
             s_f1_10mv = bench.measure_guarded_smu("F1")
             sequencer.drive_guarded_smu("F1", 0.0, 1.0e-9, False)
             i_f1_fa = s_f1_10mv.current_a * 1e15
-            f1_10mv_ok = rdy_2 and (80.0 <= i_f1_fa <= 120.0)
+            f1_10mv_ok = 80.0 <= i_f1_fa <= 120.0
             checks.append(
                 QualificationCheck(
                     name="femtoamp_100g_r1_100fa_at_10mv",
@@ -676,7 +696,7 @@ def qualify_fixture(
             )
 
         # 14. Switched ADDR=256 Discrete Reference NMOS Q1 (BSS138: D=F1/S1, G=F2/S2, S=F3/S3)
-        rdy_256 = _select_cal_cob_dut(board, 256, meas_en=True)
+        _select_cal_cob_dut(board, 256, meas_en=True)
         sequencer.drive_guarded_smu("F3", 0.000, 5.0e-3, True, guard_enabled=True)
         sequencer.drive_guarded_smu("F2", 0.000, 100.0e-6, True, guard_enabled=True)
         sequencer.drive_guarded_smu("F1", 1.000, 5.0e-3, True, guard_enabled=True, return_channel="F3")
@@ -689,13 +709,13 @@ def qualify_fixture(
 
         id_off_pa = abs(s_q1_off.current_a) * 1e12
         id_on_ma = s_q1_on.current_a * 1e3
-        q1_ok = rdy_256 and (id_off_pa < 50.0) and (0.50 <= id_on_ma <= 4.90)
+        q1_ok = (id_off_pa < 50.0) and (0.50 <= id_on_ma <= 4.90)
         checks.append(
             QualificationCheck(
                 name="reference_nmos_q1_addr256",
                 category="Guarded MOSFET",
                 status="PASS" if q1_ok else "FAIL",
-                measured=f"I_off={id_off_pa:.3f} pA (Vg=0V), I_on={id_on_ma:.3f} mA (Vg=2.5V), READY={int(rdy_256)}",
+                measured=f"I_off={id_off_pa:.3f} pA (Vg=0V), I_on={id_on_ma:.3f} mA (Vg=2.5V), READY=1",
                 expected="I_off < 50 pA, 0.50 <= I_on <= 4.90 mA @ Vds=1.0 V, READY=1",
                 detail="ADDR=256 K1/K2/K5/K6/K15..K18 BSS138 reference 3-terminal Kelvin NMOS check",
             )
@@ -703,6 +723,18 @@ def qualify_fixture(
 
         # Return coaxial reed-relay matrix to all-open (ADDR=510, MEAS_EN=0) before power-down
         _select_cal_cob_dut(board, 510, meas_en=False, ro_en=False)
+    except MuxNotReadyError as err:
+        aborted = True
+        checks.append(
+            QualificationCheck(
+                name="guarded_relay_ready",
+                category="Guarded acquisition",
+                status="FAIL",
+                measured=str(err),
+                expected="READY=1 before enabling a guarded source",
+                detail="Relay settling timed out with guarded outputs parked",
+            )
+        )
     except _DarkSelectionError as err:
         aborted = True
         checks.append(

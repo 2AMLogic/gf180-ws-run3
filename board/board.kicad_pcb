@@ -7676,7 +7676,7 @@
 		(path "/657204d4-aec3-5403-ae10-af2691c6c637/beb23968-0bef-59a3-8627-b57e9e8b6253")
 		(sheetname "controller")
 		(sheetfile "controller.kicad_sch")
-		(property "Description" "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7866,7 +7866,7 @@
 		(path "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/93f2dc91-12f3-5930-b33c-5c0627e9106d")
 		(sheetname "power")
 		(sheetfile "power.kicad_sch")
-		(property "Description" "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -8056,7 +8056,7 @@
 		(path "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/77915a02-b449-560c-99a6-a3d8cd114b0f")
 		(sheetname "power")
 		(sheetfile "power.kicad_sch")
-		(property "Description" "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)

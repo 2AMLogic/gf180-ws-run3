@@ -279,7 +279,7 @@ of the records are proposals or simulations and may change.
 | Pre-regulator `U2` | `LMR16006YQ5`, 5 V, SOT-23-6, 22 µH | "a switcher in front when the input is above 5 V"; 4 V to 40 V input (65 V transient) covers 6–12 V (`JP2` + `D14` `SS34`). Non-synchronous: `D15`, `SS34` is its catch diode on `SW` |
 | USB input diode `D16` | `SS34`, SMA | USB power into the 5 V rail with its cathode on the rail; see "Die supply" |
 | Die supply `U3` | `LT3045`, DFN-10 | low-noise linear, 500 mA; 3.3 V with a 33 kΩ SET resistor, 5 V with 50 kΩ, by link `JP3`; `ILIM` tied to ground, `PGFB` on a 270 kΩ / 30 kΩ divider (300 mV threshold, about 91 % of 3.3 V), 4.7 µF on `SET` |
-| Bring-up LEDs `D23`–`D26` | `0603` green (`KT-0603G`, `C72043`) & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | `D23` (`STATUS_LED`), `D24` (`5V_RAIL` via `Q6`), `D25` (`VDIE_DIE` upstream of `R41` via `Q7`), `D26` (`RED` `HV_ARMED` diode-ORed via `D27`/`D28` to `VPP_COIL`/`VPROG_COIL`); 100% dark (`0 µA`) during closed-box `< 20 fA` sweeps |
+| Bring-up LEDs `D23`–`D26` | `0603` green (`Everlight 19-217/GHC-YR1S2/3T`, `C72043`) & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | `D23` (`STATUS_LED`), `D24` (`5V_RAIL` via `Q6`), `D25` (`VDIE_DIE` upstream of `R41` via `Q7`), `D26` (`RED` `HV_ARMED` diode-ORed via `D27`/`D28` to `VPP_COIL`/`VPROG_COIL`); 100% dark (`0 µA`) during closed-box `< 20 fA` sweeps |
 | Enable switch `Q1`, `Q2` | `AO3401A` P-FET and `2N7002` | after the source select, so the controller still sequences a bench source; gate pull-up holds it off unpowered |
 | Current monitor `U4` | `INA228`, VSSOP-10, shunt 0.082 Ω | 20-bit: in the ±40.96 mV range one LSB is 78 nV, so 0.95 µA per LSB and ±499 mA full scale, against the 1 µA target and the 500 mA provisional rating. Address 0x40 |
 | Monitor buffers `U5` | `TLV9062`, SOIC-8 | unity-gain followers for the two high-impedance dividers; pA input bias |
@@ -960,8 +960,8 @@ end-to-end before silicon arrives:
     `SLOT_ID`, `0x20`/`0x21` `SEL` readback, `0x00`–`0x08` gated `freq_counter`,
     `0x30` programmable `CLK / 2^N` `RO_OUT` divider, and `0x6F`/`0x70`–`0x7F`
     live FIPS 180-4 `SHA-256("abc")` KAT), plus `CS_N_AF` (`0x00 = 0xAF`) and
-    `CS_N_EF` (`0x00 = 0xEF`) non-destructive shadow banks (with `CS_N_RF` also
-    modeled in `libcal_cob_fw.so` for offline 5-CS simulation).
+    `CS_N_EF` (`0x00 = 0xEF`) non-destructive shadow banks. The RF select ends at J1 pin 67.
+    Qualification exercises SEL, AUX, AF and EF.
   - `make -C firmware native` builds `firmware/cal_cob/build/native/libcal_cob_fw.so`,
     which `wsboard.safety.CalCobCouponDieInterface` loads directly via `ctypes`.
 - **Coaxial-guarded `10 TΩ` reed-relay metrology bay (`K1`–`K18` `CRF03-1A`,

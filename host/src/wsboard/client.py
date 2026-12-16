@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 
 from .blocks import AntifuseBlock, AuxBlock, Block, EfuseBlock, SelectRegisterBlock
@@ -244,6 +245,15 @@ class Board:
         if value not in ("0", "1"):
             raise ProtocolViolation(f"malformed READY reply {value!r}")
         return value == "1"
+
+    def wait_ready(self) -> bool:
+        """Poll READY for up to 100 ms after a mux commit (2.5 ms nominal relay settling)."""
+        deadline = time.monotonic() + 0.100
+        while time.monotonic() < deadline:
+            if self.ready():
+                return True
+            time.sleep(0.001)
+        return False
 
     def ring_oscillator(self, gate_ms: int = 1000) -> RingOscillatorReading:
         """Count ``RO_OUT`` rising edges for ``gate_ms`` and return the frequency."""

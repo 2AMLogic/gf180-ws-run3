@@ -725,7 +725,7 @@
 			(ref "D23")
 			(value "GREEN")
 			(footprint "LED_SMD:LED_0603_1608Metric")
-			(description "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)")
+			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			(fields
 				(field
 					(name "Function") "Controller bring-up status LED (0603 green, driven LOW/dark during closed-box fA sweeps)")
@@ -737,7 +737,7 @@
 					(name "Datasheet")
 				)
 				(field
-					(name "Description") "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)")
+					(name "Description") "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			)
 			(libsource
 				(lib "board")
@@ -10368,7 +10368,7 @@
 			(ref "D24")
 			(value "GREEN")
 			(footprint "LED_SMD:LED_0603_1608Metric")
-			(description "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)")
+			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			(fields
 				(field
 					(name "Function") "5V_RAIL power bring-up LED (dark when LED_EN=0)")
@@ -10380,7 +10380,7 @@
 					(name "Datasheet")
 				)
 				(field
-					(name "Description") "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)")
+					(name "Description") "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			)
 			(libsource
 				(lib "board")
@@ -10434,7 +10434,7 @@
 			(ref "D25")
 			(value "GREEN")
 			(footprint "LED_SMD:LED_0603_1608Metric")
-			(description "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)")
+			(description "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			(fields
 				(field
 					(name "Function") "Switched die-supply bring-up LED upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)")
@@ -10446,7 +10446,7 @@
 					(name "Datasheet")
 				)
 				(field
-					(name "Description") "0603 green SMD LED (Hubei KENTO KT-0603G, LCSC C72043)")
+					(name "Description") "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)")
 			)
 			(libsource
 				(lib "board")
