@@ -811,14 +811,14 @@ class GuardedDutSweepRunner:
         audit.append(f"{phase}: all guarded SMUs parked (0.000 V, OUTPUT_OFF) and verified")
 
     def _commit_and_verify_mux(
-        self, addr: int, *, meas_en: bool, audit: list[str]
+        self, addr: int, *, meas_en: bool, audit: list[str], slot: SlotTag
     ) -> None:
         self._park_and_verify_guarded_smus(audit, f"pre_mux_commit(addr={addr},meas_en={int(meas_en)})")
         self.board.select_register.commit(
             addr=addr, meas_en=meas_en, ro_en=False, ro_read=False
         )
         expected = Selection(addr=addr, meas_en=meas_en, ro_en=False, ro_read=False)
-        if self.verify_mux_readback:
+        if self.verify_mux_readback or slot == "cal_cob":
             committed = self.board.select_register.selection()
             if committed != expected:
                 raise MuxReadbackError(
@@ -843,6 +843,7 @@ class GuardedDutSweepRunner:
         """Execute break-before-make mux latch + quiet-substrate digital freeze + try/finally SMU park."""
         # Park SMUs BEFORE any SPI / clock actions
         self._park_and_verify_guarded_smus(audit, "entry_break_before_make")
+        self.board.enter_dark_mode()
 
         initial_clk = self.board.clock()
         if not initial_clk.on:
@@ -856,7 +857,7 @@ class GuardedDutSweepRunner:
         clk_was_stopped = False
 
         try:
-            self._commit_and_verify_mux(mux_addr, meas_en=True, audit=audit)
+            self._commit_and_verify_mux(mux_addr, meas_en=True, audit=audit, slot=slot)
 
             if use_quiet:
                 for reg_addr, label in (

@@ -47,6 +47,7 @@ Ref,Val,Package,PosX,PosY,Rot,Side
 "J6","Bench_6-12V","TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",226.000000,-72.000000,-90.000000,top
 "J7","Bench_die_supply","TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",226.000000,-90.000000,-90.000000,top
 "J11","Antifuse_header","PinHeader_2x18_P2.54mm_Vertical",176.000000,-125.000000,0.000000,top
+"J18","Lid_coil_cutoff","PinHeader_1x02_P2.54mm_Vertical",96.000000,-153.000000,0.000000,top
 "J20","TRIAX_F1","Triax_Trompeter_CBJ70",123.400000,-16.500000,0.000000,top
 "J21","TRIAX_F2","Triax_Trompeter_CBJ70",136.800000,-16.500000,0.000000,top
 "J22","TRIAX_F3","Triax_Trompeter_CBJ70",163.600000,-16.500000,0.000000,top

@@ -374,7 +374,7 @@ class StackupAndPlacementTest(unittest.TestCase):
         x1, y1 = _xy(edge_rects[0], "end")
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
-    def test_all_181_schematic_and_8_mechanical_footprints_placed_inside_board(self):
+    def test_all_schematic_and_mechanical_footprints_placed_inside_board(self):
         mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
         sch_fp_refs = {
             ref
@@ -385,7 +385,7 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 189)
+        self.assertEqual(len(self.pcb.footprints), 190)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -1138,7 +1138,7 @@ class FabricationOutputsTest(unittest.TestCase):
             bom_rows = list(csv.DictReader(f))
         self.assertGreater(len(bom_rows), 40)
         bom_refs_text = ",".join(row["Refs"] for row in bom_rows)
-        for must_have in ("J1", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
+        for must_have in ("J1", "J18", "U1", "J20", "J28", "J30", "J32", "J35", "J36"):
             self.assertRegex(bom_refs_text, rf"\b{must_have}\b")
         for dnp_ref in ("J8", *(f"U{n}" for n in range(10, 23))):
             self.assertNotRegex(bom_refs_text, rf"\b{dnp_ref}\b")
@@ -1149,11 +1149,12 @@ class FabricationOutputsTest(unittest.TestCase):
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
         pos_refs = {row["Ref"] for row in pos_rows}
-        # 181 schematic footprints - 14 DNP (J8 + U10-U22) - 12 TP_Pad test points + 4 global SMT fiducials (FID1-FID4) = 159
-        self.assertEqual(len(pos_refs), 159)
+        # 182 schematic footprints - 14 DNP - 12 test points + 4 fiducials
+        self.assertEqual(len(pos_refs), 160)
         for must_have in (
             "J1",
             "J2",
+            "J18",
             "U1",
             "J20",
             "J28",

@@ -70,6 +70,7 @@ VPP_PROTECTED = "VPP_PROT"
 DIE_SUPPLY_IO = "DVDD"
 DIE_SUPPLY_CORE = "VDD"
 RAIL_NET = "5V_RAIL"
+HV_COIL_SUPPLY = "HV_COIL_5V"
 USB_NET = "VUSB"
 
 ANTIFUSE_HEADER_NETS = (
@@ -1307,7 +1308,7 @@ def build(rows, grounds):
                 "11": common,
                 "12": GROUND_NET,
                 "14": f"{net}_SRC" if die_side else f"{net}_R",
-                "A1": "5V_RAIL",
+                "A1": HV_COIL_SUPPLY,
                 "A2": f"{net}_COIL",
             },
             description="1 Form C (SPDT) relay: common 11, normally closed 12, normally open 14",
@@ -1330,7 +1331,7 @@ def build(rows, grounds):
         program.diode(
             "board:D_Schottky",
             "1N4148",
-            "5V_RAIL",
+            HV_COIL_SUPPLY,
             f"{net}_COIL",
             f"{net} relay coil flyback diode",
         )
@@ -1646,7 +1647,7 @@ def build(rows, grounds):
         "whenever both HV relays are disarmed."
     )
     program.resistor(
-        RAIL_NET,
+        HV_COIL_SUPPLY,
         "HV_LED_A",
         R_LED,
         "Current-limiting resistor for hardware HV-armed warning LED",
@@ -1671,6 +1672,14 @@ def build(rows, grounds):
         "VPROG_COIL",
         "HV_LED_K",
         "HV-armed LED steering diode to K2 VPROG_COIL",
+    )
+    program.connector(
+        "board:Conn_01x02",
+        "J18",
+        "Lid_coil_cutoff",
+        FP["hdr_1x2"],
+        [RAIL_NET, HV_COIL_SUPPLY],
+        function="External lid interlock dry contact in series with both program relay coils; open removes coil power",
     )
 
     sheets = [controller, control, headers, power, program, bus, monitor]

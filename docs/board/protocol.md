@@ -105,10 +105,13 @@ What the commands do:
   controller rounds it to the nearest frequency it can make, 150 MHz divided by
   an integer, and reports that value in kHz, here and in `CLK?` and `STATUS?`.
   Setting it while the clock runs restarts the clock at the new frequency.
-- **`XFER`** holds one select low, waits four clock cycles, shifts the frame on
-  the serial bus (SPI mode 0, MSB first), waits four clock cycles and releases
-  the select, which then stays high for at least four more clock cycles before
-  the next frame. `SPI_SCLK` is the slower of 1 MHz and CLK/8. A write frame
+- **`XFER`** leaves all selects high for 16 µs before asserting one select.
+  It waits at least four CLK cycles and 16 µs before shifting the frame on
+  the serial bus (SPI mode 0, MSB first), then waits at least four CLK cycles
+  before and after releasing the select. `SPI_SCLK` is the slower of 1 MHz
+  and CLK/8. The master
+  leaves a 16 µs gap between bytes with CS held low so the calibration
+  mezzanine can load its read reply. A write frame
   to `SEL` (command byte `0x80` or `0x81`) clears `sel_zero`, since it may have
   moved the select register.
 - **`RO?`** counts rising edges on `RO_OUT` for the gate time, with the
@@ -135,14 +138,13 @@ What the commands do:
 - **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
   `LID_CLOSED_N` on Teensy pin `26` with `10 kΩ` pull-up `R68`, `100 Ω` series
   `R67` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
-  shorted to `GND` or `OK LID OPEN` when open. The lid is an interlock for the
-  high-voltage relays, enforced in the controller firmware: `HV ARM` answers
-  `ERR 5 NOT READY` while the lid is open, and the controller's main loop opens
-  both relays within one pass when it sees the lid open while armed. The main
-  loop runs with or without a host connected. A reading of open also covers a
-  broken or unplugged switch lead, since `R68` pulls the input high. The check is
-  in firmware, so it does not protect against a hung controller; an instrument
-  that needs its own lid protection must keep it on that instrument.
+  shorted to `GND` or `OK LID OPEN` when open. `HV ARM` answers
+  `ERR 5 NOT READY` while the sense contact is open. A main-loop poll that
+  observes the contact open clears both controller enables. The separate
+  `J18` contact removes relay coil power even if the controller is busy or
+  halted. `HV?` and `STATUS?` report commanded enables. See the
+  [enclosure wiring](../../board/README.md#enclosure-lid-interlock-wiring)
+  for the independent instrument circuit and bench checks.
 - **`LED ON`** and **`LED OFF`** drive both `STATUS_LED` (`D23`, Teensy pin `28`)
   and `LED_EN` (`Q6`/`Q7` low-side dark-mode switches for `D24` `5V_RAIL` and
   `D25` `VDIE_DIE`, Teensy pin `27`) high for open-lid bench bring-up or low
@@ -150,10 +152,13 @@ What the commands do:
   `PWR DOWN` and a USB link drop always force `LED OFF`, and nothing turns the
   LEDs back on except `LED ON`, so a power-up after any of them starts dark.
   `STATUS?` reports the state as `leds=on|off`, and the lid as `lid=closed|open`.
-  The host's guarded-measurement qualification sends `LED OFF` before its first
-  guarded sample. The calibration board has no relay-active LED. Its one LED
-  (`D1`, SPI activity) is driven by the calibration controller and is dark whenever
-  `MEAS_EN` is set.
+  Earlier protocol-v1 controllers omit these two fields. The host exposes each
+  missing field as `None` and checks lid capability before requesting an HV arm.
+  Guarded qualification, open and short calibration, and list sweeps command
+  and confirm `LED OFF` and require both HV paths disarmed so the hardware
+  warning LED is dark. The calibration board's single SPI activity LED `D1`
+  stays dark while `MEAS_EN` is set. Qualification selects open address 510
+  with `MEAS_EN=1` for the unswitched S4 and F4 witnesses.
 
 ## Error replies
 

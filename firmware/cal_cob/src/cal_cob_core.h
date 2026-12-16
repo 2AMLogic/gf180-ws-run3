@@ -68,6 +68,8 @@ public:
     // Execute one 2-byte {RW|ADDR[6:0], DATA} SPI frame on the given chip-select.
     // Non-2-byte frames return zeros without mutating state (matching SerialBusBlock).
     void spi_transfer(Select sel, const uint8_t* mosi, uint8_t* miso, size_t len);
+    // Look up the second reply byte before the master clocks it out.
+    uint8_t spi_reply(Select sel, uint8_t command) const;
 
     // Live hardware output pin states driven by U1 (STM32G031G8U6).
     bool ready() const { return ready_; }

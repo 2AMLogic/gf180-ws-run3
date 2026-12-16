@@ -19,6 +19,7 @@
 "J6","Bench_6-12V","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal","1","","C474881","",""
 "J7","Bench_die_supply","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal","1","","C474881","",""
 "J11","Antifuse_header","Connector_PinHeader_2.54mm:PinHeader_2x18_P2.54mm_Vertical","1","","C25503139","",""
+"J18","Lid_coil_cutoff","Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical","1","","C32713261","",""
 "J20","TRIAX_F1","board:Triax_Trompeter_CBJ70","1","","","https://www.belfuse.com/product/part-details?partn=CBJ70","3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
 "J21","TRIAX_F2","board:Triax_Trompeter_CBJ70","1","","","https://www.belfuse.com/product/part-details?partn=CBJ70","3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
 "J22","TRIAX_F3","board:Triax_Trompeter_CBJ70","1","","","https://www.belfuse.com/product/part-details?partn=CBJ70","3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"

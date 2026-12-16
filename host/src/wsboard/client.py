@@ -8,6 +8,7 @@ from .blocks import AntifuseBlock, AuxBlock, Block, EfuseBlock, SelectRegisterBl
 from .hooks import InstrumentHooks
 from .protocol import (
     HV_PATHS,
+    NotReady,
     PROTO_VERSION,
     SELECTS,
     ProtocolVersionError,
@@ -42,8 +43,8 @@ class BoardStatus:
     hv_armed: dict[str, bool]
     pump_measuring: bool
     sel_zero: bool
-    lid_closed: bool
-    leds_on: bool
+    lid_closed: bool | None = None
+    leds_on: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -174,8 +175,8 @@ class Board:
             },
             pump_measuring=_flag(pairs, "pump", "measuring", "shorted"),
             sel_zero=_flag(pairs, "sel_zero", "1", "0"),
-            lid_closed=_flag(pairs, "lid", "closed", "open"),
-            leds_on=_flag(pairs, "leds", "on", "off"),
+            lid_closed=_flag(pairs, "lid", "closed", "open") if "lid" in pairs else None,
+            leds_on=_flag(pairs, "leds", "on", "off") if "leds" in pairs else None,
         )
 
     def safe(self) -> None:
@@ -284,8 +285,10 @@ class Board:
         return _int(_after_verb(self.query("TEMP?"), "TEMP"), "temperature")
 
     def hv_arm(self, path: str) -> None:
-        """Arm one program path's source enable (``VPP`` or ``VPROG``). The die supply must be on."""
+        """Arm one program path with the die supply on and the enclosure closed."""
         path = self._path(path)
+        if not self.lid_closed():
+            raise NotReady(NotReady.code, "NOT READY")
         self.hooks.before_hv_arm(self, path)
         reply = _after_verb(self.query("HV", "ARM", path), "HV")
         if reply != f"{path} ARMED":
@@ -339,11 +342,20 @@ class Board:
         return value == "CLOSED"
 
     def set_leds(self, enabled: bool) -> None:
-        """Enable bring-up debug LEDs or force 100% dark mode (``enabled=False``) for fA sweeps."""
+        """Set the motherboard's three software-controlled bring-up LEDs."""
         word = "ON" if enabled else "OFF"
         reply = _after_verb(self.query("LED", word), "LED")
         if reply != word:
             raise ProtocolViolation(f"malformed LED reply {reply!r}")
+
+    def enter_dark_mode(self) -> None:
+        """Require LED control and confirm the motherboard LEDs are off before acquisition."""
+        self.set_leds(False)
+        status = self.status()
+        if status.leds_on is not False:
+            raise ProtocolViolation("the board did not enter dark mode before acquisition")
+        if any(status.hv_armed.values()):
+            raise ProtocolViolation("disarm both program paths before acquisition; the HV warning LED is active")
 
     def leds_enabled(self) -> bool:
         value = _after_verb(self.query("LED?"), "LED")

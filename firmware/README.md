@@ -68,3 +68,17 @@ check.
   sensor (LM75B, 0x48) through its temperature register (`0x00`), both as their
   data sheets describe them. No board has been built yet; check both against
   the first one.
+
+## Calibration mezzanine STM32 firmware
+
+Build the calibration-board firmware with the Arm GNU toolchain and Newlib
+using `make -C firmware/cal_cob stm32`. Program
+`firmware/cal_cob/build/stm32g031/cal_cob.elf` through the calibration board's
+`J2` SWD connector. Use the matching Teensy firmware, which supplies the
+chip-select timing and inter-byte pause for the slave.
+
+With the fixture in bring-up mode, send an AUX register read and check PB8 for
+a roughly 20 ms active-low pulse after chip select releases. Commit a selection
+with `MEAS_EN=1` and repeat the read. PB8 should stay high while the selected
+relay is energized. `make -C firmware/cal_cob native` exercises the same target
+frame and timer logic through simulated peripheral inputs.

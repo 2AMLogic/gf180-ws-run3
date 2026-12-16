@@ -17,6 +17,7 @@ import json
 from dataclasses import dataclass
 from typing import Literal
 
+from .blocks import Selection
 from .client import Board
 from .firmware_sim import FirmwareSimTransport
 from .protocol import ProtocolViolation
@@ -142,9 +143,17 @@ class QualificationReport:
         return "\n".join(lines)
 
 
+class _DarkSelectionError(ProtocolViolation):
+    """The calibration board did not confirm its open, dark measurement selection."""
+
+
 def _select_cal_cob_dut(board: Board, addr: int, *, meas_en: bool, ro_en: bool = False) -> bool:
     """Commit ``CS_N_SEL`` on ``cal_cob`` v2 while all SMUs are parked and check ``READY``."""
     board.select_register.commit(addr=addr, meas_en=meas_en, ro_en=ro_en, ro_read=False)
+    if meas_en:
+        expected = Selection(addr=addr, meas_en=True, ro_en=ro_en, ro_read=False)
+        if board.select_register.selection() != expected:
+            raise _DarkSelectionError(f"calibration board did not confirm ADDR={addr} with MEAS_EN=1")
     return bool(board.ready())
 
 
@@ -443,10 +452,11 @@ def qualify_fixture(
             )
         )
 
-        # Every guarded measurement below runs dark: LED_EN and STATUS_LED low before the first sample.
-        board.set_leds(False)
-        if board.leds_enabled():
-            raise ProtocolViolation("the board did not enter dark mode before the guarded measurements")
+        board.enter_dark_mode()
+        # MEAS_EN holds D1 dark even after SPI traffic. The open selection
+        # leaves all reed relays open for the permanent S4 and F4 witnesses.
+        if not _select_cal_cob_dut(board, 510, meas_en=True):
+            raise _DarkSelectionError("calibration board did not confirm ADDR=510 with MEAS_EN=1 and READY=1")
 
         # 7. Permanent Unswitched Open-Circuit Guarded System Leakage Floor on S4 (< 20 fA on 2636B)
         sequencer.drive_guarded_smu("S4", 1.000, 1.0e-9, True, guard_enabled=True)
@@ -693,6 +703,18 @@ def qualify_fixture(
 
         # Return coaxial reed-relay matrix to all-open (ADDR=510, MEAS_EN=0) before power-down
         _select_cal_cob_dut(board, 510, meas_en=False, ro_en=False)
+    except _DarkSelectionError as err:
+        aborted = True
+        checks.append(
+            QualificationCheck(
+                name="guarded_dark_mode",
+                category="Guarded acquisition",
+                status="FAIL",
+                measured=str(err),
+                expected="Requested calibration selection with MEAS_EN=1",
+                detail="Guarded samples skipped because the calibration-board LED inhibit was unverified",
+            )
+        )
     finally:
         sequencer.safe_power_down(board)
         if owned_transport is not None:

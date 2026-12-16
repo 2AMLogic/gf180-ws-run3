@@ -270,24 +270,27 @@ void Core::spi_transfer(Select sel, const uint8_t* mosi, uint8_t* miso, size_t l
         return;
     }
 
-    uint8_t rd = 0;
+    if (miso != nullptr) {
+        miso[1] = spi_reply(sel, cmd);
+    }
+}
+
+uint8_t Core::spi_reply(Select sel, uint8_t command) const {
+    if ((command & kRegWriteMask) != 0u) {
+        return 0u;
+    }
+    const uint8_t addr = command & kRegAddrMask;
     switch (sel) {
         case Select::kSel:
-            rd = read_sel(addr);
-            break;
+            return read_sel(addr);
         case Select::kAux:
-            rd = read_aux(addr);
-            break;
+            return read_aux(addr);
         case Select::kAf:
         case Select::kEf:
         case Select::kRf:
-            rd = read_shadow_bank(sel, addr);
-            break;
+            return read_shadow_bank(sel, addr);
     }
-    if (miso != nullptr) {
-        miso[0] = 0x00u;
-        miso[1] = rd;
-    }
+    return 0u;
 }
 
 uint8_t Core::read_sel(uint8_t addr) const {
