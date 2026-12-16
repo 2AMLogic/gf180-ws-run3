@@ -1,5 +1,8 @@
 # Test board for the chip-on-board assemblies: requirements and architecture
 
+> [!NOTE]
+> **Initial Requirements Baseline (`2026-12-06`) vs. As-Built v2 Fixture:** This document records the initial `2026-12-06` architecture baseline (updated selectively where triaxial connector decisions changed). For the final as-built v2 schematic, 27-line Teensy 4.1 pinout (`CS_N_RF`, `J2` Faraday lid interlock `LID_CLOSED_N`, and dark-mode bring-up LEDs `D23`–`D26`), simplified headers/jumpers (`JP1`–`JP5`, `TP1`–`TP12`, `J8` DNP, unrouted `J1` spares), 3-layer buried `In1.Cu` coaxial guard tunnels, bare-metal `BJ78` bulkhead plate, `smu_triax` adapter, and `cal_cob` v2 `0.1"` SWD mezzanine, see **[`board/README.md`](../../board/README.md)**, **[`docs/board/jlcpcb-ordering.md`](jlcpcb-ordering.md)**, and **[`docs/board/protocol.md`](protocol.md)**.
+
 Status: requirements and architecture, 2026-12-06. Nothing is drawn here. The
 pin map (#10), the schematic and layout (#11) and the firmware and host library
 (#12) take their inputs from this document. No change to the die is in scope.
