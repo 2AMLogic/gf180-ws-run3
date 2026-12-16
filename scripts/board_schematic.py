@@ -1667,7 +1667,7 @@ def build(rows, grounds):
 
     controller.heading(
         "J18: Vertical THT USB 2.0 Type-A upstream connection to the host (the fixture is the USB device; mates directly to the TOJOIN MS4345-C 79PS interior USB-A EMI feedthrough "
-        "without side-wall cable bend radius; Full-Speed 12 Mbps, no 480 Mbps HS microframe burst noise) routed as a 90-ohm "
+        "without side-wall cable bend radius; Full-Speed 12 Mbps, no 480 Mbps HS microframe burst noise) routed as a "
         "zero-via F.Cu differential pair over solid In1.Cu GND inline through flow-through USBLC6-2SC6 ESD array (U8), with "
         "JP_USB VBUS isolation jumper so host USB 5 V ripple can be completely disconnected during bench-powered <20 fA runs."
     )

@@ -1284,12 +1284,12 @@ def fanout_mezzanine_and_gnd(
                 vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
                 anchors[(ref, pad.num)] = (vx, vy)
 
-    # C4. Controlled-impedance 90-ohm differential F.Cu zero-via flow-through routing for USB_DM / USB_DP:
+    # C4. Zero-via F.Cu differential flow-through routing for USB_DM / USB_DP:
     #     J18 (Molex 105057-0001 vertical USB-A at (5.0, 55.5, 270.0), Pad 2 DM=(5.0, 58.0), Pad 3 DP=(5.0, 60.0))
     #     -> inline flow-through U8 (USBLC6-2SC6 at (14.0, 64.5, 0.0): DM 1->6 at y=63.55, DP 3->4 at y=65.45, 0 stubs)
     #     -> U1 (STM32G431RBT6 at (27.0, 62.0, 180.0): Pad 45 PA11/USB_DM=(21.325, 64.25), Pad 46 PA12/USB_DP=(21.325, 64.75)).
     #     Microstrip geometry over continuous unbroken In1.Cu GND (h = 0.200 mm FR-4 prepreg, er = 4.5, 1 oz 35 um F.Cu):
-    #     w = 0.26 mm, edge-to-edge gap s = 0.20 mm (0.46 mm center pitch -> Z_diff = 90.0 ohm), 45-deg bends,
+    #     w = 0.26 mm, edge-to-edge gap s = 0.20 mm (0.46 mm center pitch, nominal 90-ohm differential target), 45-deg bends,
     #     length-matched to < 0.01 mm skew (L_DM = 20.342 mm, L_DP = 20.342 mm), 0 signal vias!
     #     Coupled vs. uncoupled extent (measured by tests.test_board_pcb.UsbDifferentialPairTest): the pair is edge-coupled
     #     at s = 0.20 mm only where the geometry allows (~44 % of the length: J18 -> U8 mid-run and U8 -> U1). It is NOT
@@ -1298,8 +1298,8 @@ def fanout_mezzanine_and_gnd(
     #     between them, so the pair cannot converge between x = 11.27 and x = 17.10 mm. Evidence for the wide section:
     #     uncoupled each trace is a 0.26 mm microstrip, Z0 ~ 57 ohm (IPC-2141, h = 0.200, er = 4.5, t = 35 um), so the
     #     uncoupled differential impedance is ~ 2*Z0 = 114 ohm (rho ~ +0.12 vs 90 ohm). The 5.83 mm section is ~ 36 ps
-    #     long against a >= 4 ns full-speed (12 Mbps) edge, i.e. well under 1 % of the edge, so reflections are negligible.
-    #     This is an analytic estimate, not a field-solver result; confirm h/er against the fab's stackup before release.
+    #     long against a >= 4 ns full-speed (12 Mbps) edge. These are analytic estimates.
+    #     Confirm the actual dielectric, copper and solder mask parameters with the fab before release.
     dm_pts = (
         (5.00, 58.00),
         (5.98, 58.00),
@@ -1338,7 +1338,7 @@ def fanout_mezzanine_and_gnd(
         for idx_pt in range(len(pts_usb) - 1):
             x1_u, y1_u = pts_usb[idx_pt]
             x2_u, y2_u = pts_usb[idx_pt + 1]
-            # Taper from w=0.26 mm (90-ohm trunk) to w=0.24 mm for the final 0.675 mm entry into 0.50 mm LQFP-64 pads
+            # Taper from w=0.26 mm (coupled trunk) to w=0.24 mm for the final 0.675 mm entry into 0.50 mm LQFP-64 pads
             w_u = 0.24 if idx_pt >= len(pts_usb) - 2 else 0.26
             segments.append(Segment(x1_u, y1_u, x2_u, y2_u, w_u, "F.Cu", net_usb))
 
@@ -1739,7 +1739,7 @@ class GridRouter:
         is_hv = seg.net in HV_ALL_NETS
         is_usb_diff = seg.net in ("USB_DM", "USB_DP")
         # Enforce >=0.60 mm (3x prepreg height h=0.20 mm) lateral copper space and >=0.50 mm via anti-pad keepout
-        # around the 90-ohm USB_DM/USB_DP pair so In1.Cu GND remains 100% solid and unbroken underneath!
+        # around the USB_DM/USB_DP pair so In1.Cu GND remains 100% solid and unbroken underneath!
         clr = 0.60 if (is_hv or is_usb_diff) else 0.235
         v_clr = 0.50 if is_usb_diff else (0.60 if is_hv else 0.235)
         std_r = seg.width / 2 + clr + 0.125

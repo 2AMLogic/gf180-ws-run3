@@ -6785,7 +6785,7 @@
 		)
 		(uuid "c061bf1c-4625-5e7c-8fcc-67ff65581ef9")
 	)
-	(text "microframe burst noise) routed as a 90-ohm zero-via F.Cu differential pair over"
+	(text "microframe burst noise) routed as a zero-via F.Cu differential pair over solid"
 		(exclude_from_sim no)
 		(at 271.78 85.09 0)
 		(effects
@@ -6796,7 +6796,7 @@
 		)
 		(uuid "227c9fb7-8c15-5fa3-a512-f604c3062f68")
 	)
-	(text "solid In1.Cu GND inline through flow-through USBLC6-2SC6 ESD array (U8), with JP_USB"
+	(text "In1.Cu GND inline through flow-through USBLC6-2SC6 ESD array (U8), with JP_USB VBUS"
 		(exclude_from_sim no)
 		(at 271.78 86.36 0)
 		(effects
@@ -6807,7 +6807,7 @@
 		)
 		(uuid "65bdc120-7e1d-5628-b02a-508aa79e3f5a")
 	)
-	(text "VBUS isolation jumper so host USB 5 V ripple can be completely disconnected during"
+	(text "isolation jumper so host USB 5 V ripple can be completely disconnected during"
 		(exclude_from_sim no)
 		(at 271.78 87.63 0)
 		(effects

@@ -236,10 +236,10 @@ passes 195 assertions:
   output and a capacitor from `SET` to ground.
 - Vertical USB Type-A `VBUS` (`VUSB_RAW` on `J18`, `Molex 105057-0001`) passes
   through `JP_USB` (`VUSB` isolation jumper) into `5V_RAIL` through one Schottky
-  diode (`D16`) with its cathode on the rail, `USB_DM`/`USB_DP` route as a
-  controlled-impedance `90 Ω` zero-via `F.Cu` differential microstrip pair over
-  unbroken `In1.Cu` `GND` inline through flow-through `USBLC6-2SC6` (`U8`), `25.000 MHz`
-  crystal `Y1` sits on `PF0`/`PF1`, and `J12` provides a `0.1"` (`2.54 mm`) `1×05`
+  diode (`D16`) with its cathode on the rail. `USB_DM`/`USB_DP` form a zero-via
+  `F.Cu` differential microstrip pair over unbroken `In1.Cu` `GND`, routed inline
+  through `USBLC6-2SC6` (`U8`). The coupled sections target nominal `90 Ω`.
+  The `25.000 MHz` crystal `Y1` sits on `PF0`/`PF1`, and `J12` provides a `0.1"` (`2.54 mm`) `1×05`
   through-hole SWD header matching `cal_cob` `J2`.
 - Every net joins at least two pins: no label that connects to nothing.
 
@@ -281,7 +281,7 @@ left unused so every LED and switch sits on a full `±20 mA` CMOS GPIO.
 | | `CLK_LED` | `PC11` (pin `53`) | live die-clock-active yellow LED `D25` (`CLK`) |
 | | `SPI_LED` | `PC12` (pin `54`) | `50 ms`-stretched SPI frame yellow LED `D26` (`SPI`, guaranteed visible at `30 fps`, quenched immediately on `LED OFF`) |
 | | `FAULT_LED` | `PD2` (pin `55`) | sticky safety/power-good/interlock fault red LED `D27` (`FLT`, cleared on `SAFE`/`PWR DOWN` and quenched on `LED OFF`) |
-| Dedicated MCU support | `XTAL_IN`/`OUT`, `USB_DM`/`DP`, `MCU_SWDIO`/`SWCLK`/`NRST`/`BOOT0` | `PF0`/`PF1` (`5, 6`), `PA11`/`PA12` (`45, 46`), `PA13`/`PA14`/`PG10`/`PB8` (`49, 50, 7, 61`) | `25.000 MHz` crystal `Y1`, vertical THT USB Type-A `J18` + inline `U8` (`90 Ω` `0`-via `F.Cu`), `0.1"` `1×05` THT SWD `J12`, `JP_BOOT` USB-DFU |
+| Dedicated MCU support | `XTAL_IN`/`OUT`, `USB_DM`/`DP`, `MCU_SWDIO`/`SWCLK`/`NRST`/`BOOT0` | `PF0`/`PF1` (`5, 6`), `PA11`/`PA12` (`45, 46`), `PA13`/`PA14`/`PG10`/`PB8` (`49, 50, 7, 61`) | `25.000 MHz` crystal `Y1`, vertical THT USB Type-A `J18` + inline `U8` (`0`-via `F.Cu`, nominal `90 Ω` where coupled), `0.1"` `1×05` THT SWD `J12`, `JP_BOOT` USB-DFU |
 
 All controller I/Os operate at `3.3 V`; the `SN74LVC1T45` level-translator footprints (`U10`–`U22`) remain in series with `0 Ω` bridges for `5 V` die-I/O compatibility.
 
@@ -857,10 +857,18 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   and no HV copper exists north of `Y = 75.0 mm`.
 - **West and East sectors — low-noise `STM32G431RBT6` controller, lid interlock, bring-up LEDs, digital control, power, and headers.**
   On-board `STM32G431RBT6` `U1` (`(27.0, 62.0)`), vertical THT USB Type-A receptacle `J18`
-  (`(5.0, 55.5)`, the fixture's upstream connection to the host) routed as a `90 Ω` (`w = 0.26 mm`, `s = 0.20 mm` where coupled, `< 0.01 mm` skew,
-  `0` vias, `0` T-stubs) `F.Cu` differential microstrip pair over unbroken `In1.Cu` `GND`
-  (uncoupled, `~114 Ω` differential, only at the `J18` pad breakout and across `U8`'s `1.90 mm` signal-pad pitch, `X ≈ 10.3..17.8 mm` including the diverge/converge transitions, flat run `11.27..17.10 mm` `~36 ps`, analytic estimate)
-  inline through `USBLC6-2SC6` `U8` (`(14.0, 64.5)`) into `U1` pins `45`/`46`, `25.000 MHz` crystal `Y1` (`(27.0, 35.0)`),
+  (`(5.0, 55.5)`, the fixture's upstream connection to the host), and a
+  zero-via `F.Cu` differential pair over unbroken `In1.Cu` `GND`, routed from
+  `J18` through `USBLC6-2SC6` `U8` (`(14.0, 64.5)`) into `U1` pins `45`/`46`
+  with `< 0.01 mm` skew and no T-stubs. The coupled sections target nominal
+  `90 Ω` with `0.26 mm` traces and `0.20 mm` edge gap, assuming `0.200 mm`
+  prepreg, `εr = 4.5`, and `35 µm` finished outer copper. The pair widens at the
+  `J18` pad breakout and across `U8` (`X ≈ 10.3..17.8 mm` including the spacing
+  transitions). At `U8` the `1.64 mm` edge gap extends over `5.83 mm`
+  (`X = 11.27..17.10 mm`), with uncoupled differential impedance estimated at
+  `~114 Ω` and propagation delay at `~36 ps`. Confirm the actual stackup
+  before ordering using the [JLCPCB guide](../docs/board/jlcpcb-ordering.md#motherboard-usb-impedance).
+  The sector also contains the `25.000 MHz` crystal `Y1` (`(27.0, 35.0)`),
   `0.1"` `1×05` THT SWD header `J12` (`(10.0, 89.0)`), Faraday lid interlock header
   `J2` plus the framed 11-LED `STATUS LEDS (OFF=DARK)` webcam bring-up column
   `D28`–`D30`, `D23`–`D26`, `D35`, `D31`, `D33`, `D27` (`X = 12.0 mm, Y = 128.0..158.0 mm`,
@@ -963,13 +971,11 @@ release:
   with `build/board.net`: `0` unrouted nets, `0` shorted/merged nets, and `0`
   added or lost nets across all 234 electrical components (`220` fitted + `14`
   DNP; `242` total PCB footprints) and 215 nets.
-- **Note on `--schematic-parity` and `J1` pin `MP`.** Running `kicad-cli pcb drc
-  --schematic-parity` matches every component, value, BOM/DNP attribute, and net
-  across the schematic and PCB, reporting only the single expected schematic-only
-  pin note on `J1`: `[net_conflict] No pad found for pin MP (GND) in schematic`.
-  As documented under "The mezzanine" above, wafer.space's upstream symbol
-  defines a grounded `MP` pin that the physical HCTL `70DS` receptacle footprint
-  does not have.
+- **Expected `--schematic-parity` findings.** KiCad reports the eight
+  board-only footprints (`FID1`–`FID4` and `H1`–`H4`) and the `J1`
+  `net_conflict` for pin `MP`. As documented under "The mezzanine" above,
+  wafer.space's upstream symbol defines a grounded `MP` pin absent from the
+  physical HCTL `70DS` receptacle footprint.
 
 ## Surrogate Silicon Metrology Mezzanine (`cal_cob.kicad_pcb`, `43.0 × 46.75 mm`)
 

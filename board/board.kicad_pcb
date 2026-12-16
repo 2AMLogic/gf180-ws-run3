@@ -18599,7 +18599,7 @@
 		(path "/657204d4-aec3-5403-ae10-af2691c6c637/048f6171-3f2e-58bd-a21b-419638d00a6e")
 		(sheetname "controller")
 		(sheetfile "controller.kicad_sch")
-		(property "Function" "Vertical THT USB 2.0 Type-A host receptacle (mates TOJOIN 79PS USB-A EMI feedthrough)"
+		(property "Function" "Vertical THT USB 2.0 Type-A receptacle, fixture upstream connection to the host (mates TOJOIN 79PS USB-A EMI feedthrough)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -18726,7 +18726,7 @@
 			(uuid "824f879d-d525-4384-b590-07f5879ec8ee")
 		)
 		(fp_line
-			(start -4.52 1.46)
+			(start -4.52 2.23)
 			(end -4.52 -6.23)
 			(stroke
 				(width 0.05)
@@ -18737,7 +18737,7 @@
 		)
 		(fp_line
 			(start 11.52 -6.23)
-			(end 11.52 1.46)
+			(end 11.52 2.23)
 			(stroke
 				(width 0.05)
 				(type solid)
@@ -18746,8 +18746,8 @@
 			(uuid "79b29d86-1c94-4d7c-9075-7fc75af29b36")
 		)
 		(fp_line
-			(start 11.52 1.46)
-			(end -4.52 1.46)
+			(start 11.52 2.23)
+			(end -4.52 2.23)
 			(stroke
 				(width 0.05)
 				(type solid)
