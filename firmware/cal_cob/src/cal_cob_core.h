@@ -76,6 +76,7 @@ public:
     uint16_t active_relay_mask() const { return active_relay_mask_; }
     uint16_t target_relay_mask() const { return target_relay_mask_; }
     RelayPhase relay_phase() const { return relay_phase_; }
+    uint8_t ro_divisor() const;  // Input edges per RO_OUT period, or zero when disabled.
     uint32_t ro_out_hz() const;
 
     // SPI activity LED D1 (PB8 -> LED_ACT, cathode side: PB8 LOW lights it, HIGH is dark with

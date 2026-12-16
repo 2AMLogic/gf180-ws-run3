@@ -46,6 +46,7 @@ public:
                 selected_ = -2;
             }
         }
+        hw_.set_ro_divisor(core_.ro_divisor());
         hw_.apply_outputs(core_.active_relay_mask(), core_.ready() && !reset_held_,
                           core_.led_act_pin_level());
     }
