@@ -716,26 +716,20 @@ def build_triax_bulkhead_bj78(name: str = "Triax_Bulkhead_BJ78") -> str:
     return m.to_wrl()
 
 
-def build_phoenix_1825378_straight() -> str:
-    """8-pin 5.08 mm THT header mated on B.Cu (-Z) into Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08)."""
-    m = VrmlModelBuilder("Phoenix_IC_2.5_8-STF-5.08_Straight (Keithley 2600B Rear SMU Plug)")
-    # 1. 8-pin 5.08 mm black header insulator on B.Cu (-Z = -4.14..-1.60 mm) + gold THT posts (Z = -11.5..+1.4 mm)
-    m.add_chamfered_box(MAT_PLASTIC_BLK, 0.0, 0.0, -4.14, 40.64, 3.80, -1.60, chamfer_xy=0.35, bevel_top=0.10)
-    for i in range(8):
-        px = -17.78 + i * 5.08
-        m.add_box(MAT_GOLD, px - 0.50, -0.50, -11.50, px + 0.50, 0.50, 1.40)
-    # 2. Mated Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08) housing on -Z (50.76 x 15.00 x 19.00 mm, Z = -23.14..-4.14 mm)
-    m.add_chamfered_box(MAT_PLASTIC_BLK, 0.0, -1.50, -23.14, 41.20, 15.00, -4.14, chamfer_xy=0.45, bevel_top=0.15)
-    # Left & right captive screw flange ears (spanning X = -25.38..+25.38 mm, captive screws at X = +/-22.86 mm)
-    for sign in (-1.0, 1.0):
-        ex = sign * 22.86
-        m.add_chamfered_box(MAT_PLASTIC_BLK, ex, -1.50, -20.50, 5.04, 11.20, -4.14, chamfer_xy=0.35, bevel_top=0.10)
-        m.add_cylinder_z(MAT_NICKEL, ex, 0.0, -24.80, -3.60, 1.45, segments=16)
-        m.add_cylinder_z(MAT_NICKEL, ex, 0.0, -4.14, -2.90, 2.20, segments=18)
-    # 8 recessed male pin shrouds facing SMU (-Z) + 8 slotted clamp screw heads on top face
-    for i in range(8):
-        px = -17.78 + i * 5.08
-        m.add_cylinder_z(MAT_NICKEL, px, -8.85, -10.50, -8.98, 1.55, segments=16)
+def build_phoenix_1825750() -> str:
+    """Clearance model of the vertical 1825750 and the mated 1825378 plug."""
+    m = VrmlModelBuilder("Phoenix_ICV_2.5_8-GF-5.08_1825750 (mated with 1825378)")
+    # Model +Z points out of the mounting face. KiCad flips it for the B.Cu footprint.
+    # Phoenix dimensioned drawing, p. 3: 19 mm receptacle, 29.9 mm mated stack.
+    m.add_box(MAT_PHOENIX_GRN, -21.07, -3.90, 0.00, 21.07, 6.30, 19.00)
+    m.add_box(MAT_PHOENIX_GRN, -21.07, -3.90, 19.00, 21.07, 11.10, 29.90)
+    for x in (-22.86, 22.86):
+        m.add_box(MAT_PHOENIX_GRN, x - 2.52, -2.50, 0.00, x + 2.52, 2.50, 10.70)
+        m.add_cylinder_z(MAT_NICKEL, x, 0.00, 10.70, 19.00, 1.45, segments=16)
+    for pin in range(8):
+        x = (pin - 3.5) * 5.08
+        for y in (-2.54, 2.54):
+            m.add_box(MAT_TIN, x - 0.60, y - 0.25, -3.60, x + 0.60, y + 0.25, 0.00)
     return m.to_wrl()
 
 
@@ -1012,7 +1006,7 @@ def generate_all_models() -> dict[str, str]:
         "Triax_Trompeter_CBJ70.wrl": build_triax_trompeter_cbj70("Triax_Trompeter_CBJ70"),
         "Triax_Bulkhead_BJ78.wrl": build_triax_bulkhead_bj78("Triax_Bulkhead_BJ78"),
         "Triax_PTFE.wrl": build_triax_trompeter_cbj70("Triax_PTFE"),
-        "Phoenix_IC_2.5_8-STF-5.08_Straight.wrl": build_phoenix_1825378_straight(),
+        "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": build_phoenix_1825750(),
         "Lug_Chassis_M3_4mm.wrl": build_lug_chassis_m3(),
         # Wafer.space 70-pin 0.40 mm mezzanine connectors
         "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(),

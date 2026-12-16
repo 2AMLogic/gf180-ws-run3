@@ -211,7 +211,7 @@ class Board3DModelsTests(unittest.TestCase):
             "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": (6.75, 6.75, 0.0, 9.65, 0.45),
             "Triax_Trompeter_CBJ70.wrl": (12.70, 12.70, -3.96, 21.44, 0.45),
             "Triax_Bulkhead_BJ78.wrl": (18.54, 18.54, -19.69, 13.08, 0.45),
-            "Phoenix_IC_2.5_8-STF-5.08_Straight.wrl": (50.76, 16.90, -24.80, 1.40, 0.60),
+            "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": (50.76, 15.0, -3.60, 29.90, 0.10),
             "Lug_Chassis_M3_4mm.wrl": (6.20, 8.00, -3.80, 3.00, 0.45),
             "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": (15.60, 3.76, 0.0, 2.88, 0.15),
             "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": (15.00, 3.36, 0.0, 2.15, 0.15),

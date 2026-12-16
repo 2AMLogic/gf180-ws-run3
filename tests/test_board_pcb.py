@@ -786,13 +786,22 @@ class GuardedBusLayoutTest(unittest.TestCase):
         # Tracks and vias inside the polygon are restricted by the router exclusively to GUARDED_SET | SHIELD_NETS:
 
         allowed_nets = bp.GUARDED_SET | bp.SHIELD_NETS
+        shell_straps = set()
+        for fp in self.pcb.footprints.values():
+            if fp["fp_id"] != "board:Triax_Trompeter_CBJ70":
+                continue
+            north_y, south_y = round(fp["y"] - 3.81, 4), round(fp["y"] + 3.81, 4)
+            for x in (round(fp["x"] - 3.81, 4), round(fp["x"] + 3.81, 4)):
+                shell_straps.update(((x, 9.60, north_y), (x, north_y, south_y)))
         # Check no foreign track midpoints or vias enter GUARD_KEEPOUT_POLY (except local CBJ70 Pad 3 outer-shield
         # GND straps at Y <= 20.5 mm exiting straight North to the Y = 9.60 mm GND vias outside the keepout).
         for s in self.pcb.segments:
             if s["net"] in allowed_nets:
                 continue
-            if s["net"] == "GND" and max(s["y1"], s["y2"]) <= 20.5:
-                continue
+            if s["net"] == "GND" and s["layer"] == "F.Cu" and s["x1"] == s["x2"]:
+                ymin, ymax = sorted((s["y1"], s["y2"]))
+                if (s["x1"], ymin, ymax) in shell_straps:
+                    continue
             mx = (s["x1"] + s["x2"]) / 2
             my = (s["y1"] + s["y2"]) / 2
             self.assertFalse(

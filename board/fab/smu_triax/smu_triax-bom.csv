@@ -1,5 +1,5 @@
 "Refs","Value","Footprint","Qty","DNP","Datasheet","Description"
-"J1","Phoenix_1825378_SMU_8P","board:Phoenix_IC_2.5_8-STF-5.08_Straight","1","","https://www.phoenixcontact.com/en-us/products/printed-circuit-board-connector-ic-25-8-stf-508-1825378","8-pin 5.08mm straight THT pin header + Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08) Keithley 2600B rear SMU plug"
+"J1","Phoenix_1825750","board:Phoenix_ICV_2.5_8-GF-5.08_1825750","1","","https://www.datasheetarchive.com/datasheet/1825750/Phoenix-Contact?term=1825750&version=1","Phoenix Contact 1825750 vertical 8-position THT receptacle, bottom entry, mates with 1825378"
 "J2-J4","Triax_Trompeter_CBJ70","board:Triax_Trompeter_CBJ70","3","","https://www.belfuse.com/product/part-details?partn=CBJ70","3-lug TRB vertical THT Virgin-PTFE PCB triaxial jack (Trompeter CBJ70 or Virgin-PTFE cost-down equivalent; SENSE LO, HI, SENSE HI)"
 "J5","LO_BANANA_LUG_M3","board:Lug_Chassis_M3_4mm","1","","","M3 stainless screw + ring lug + 4mm safety banana lead (CA-186-1 equivalent) to SMU Low-Noise Chassis Ground"
 "JP1","LO_TO_SHELL_STRAP","Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical","1","","","2-pin 2.54mm header + jumper shunt (shunted = 2600-TRIAX mode outer shield tied to LO; open = isolated 42 Vpk CHASSIS_GND)"

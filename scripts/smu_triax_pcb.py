@@ -16,16 +16,15 @@ enclosure STLs:
     clamshell with 4 flush cantilever snap latches + squeeze-release keeper
     windows, 0.25 mm slip-fit clearance around the Faraday liner, stepped
     CBJ70 12.70 mm shoulder-capture bores with 3-lug bayonet pass-through
-    keyways, and chamfered Phoenix 1825378 alignment funnel + captive-screw
-    access tunnels).
+    keyways and a rear opening for the straight Phoenix connector).
 
 Electro-mechanical architecture (verified against Keithley 2600S-901-01 Figure 1-2,
 PA-905 Table 2, and PA-916 2600-TRIAX Connector Pathway Specification):
   * 58.0 x 28.5 x 1.6 mm 4-layer ENIG through-hole-only PCB (0 SMT components —
     bare-PCB fab + hand-soldered THT assembly only; 180-deg symmetric fit for
     both Channel A and 180-deg-inverted Channel B on Keithley 2601B/2602B/2611B/2612B).
-  * J1 (``board:Phoenix_IC_2.5_8-STF-5.08_Straight``): 8-pin 5.08 mm THT header
-    clamping on B.Cu (-Z) directly into Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08):
+  * J1: Phoenix Contact 1825750 (ICV 2,5/ 8-GF-5,08), a vertical THT receptacle
+    on B.Cu (-Z) for the inverted Phoenix Contact 1825378 plug:
       - Pin 1 = FORCE_LO  -> J2 (SENSE LO) Pad 2 inner shield + J5 M3 LO lug + JP1 Pin 1
       - Pin 2 = SENSE_LO  -> J2 (SENSE LO) Pad 1 center (F.Cu only, 0 vias, inside 4-layer FORCE_LO guard ring)
       - Pin 3 = GUARD     -> 4-layer stitched GUARD manifold feeding J3 (HI) & J4 (SENSE HI) Pad 2
@@ -77,19 +76,33 @@ MAX_FLOATING_VPK = 42.0
 CHASSIS_ISOLATION_MIN_MM = 1.50
 
 PHOENIX_X_MM = 29.00
-PHOENIX_Y_MM = 18.20
+PHOENIX_Y_MM = 19.05
 PHOENIX_PITCH_MM = 5.08
-PHOENIX_FLANGE_SPAN_MM = 45.72  # Captive SMU screw centers at X = 29.00 +/- 22.86 = 6.14 & 51.86 mm
+PHOENIX_FLANGE_SPAN_MM = 45.72  # Mounting holes at X = 29.00 +/- 22.86 = 6.14 & 51.86 mm
+J1_FOOTPRINT = "board:Phoenix_ICV_2.5_8-GF-5.08_1825750"
+J1_VALUE = "Phoenix_1825750"
+J1_DATASHEET = "https://www.datasheetarchive.com/datasheet/1825750/Phoenix-Contact?term=1825750&version=1"
+J1_DESCRIPTION = "Phoenix Contact 1825750 vertical 8-position THT receptacle, bottom entry, mates with 1825378"
+J1_NETS = {
+    "1": "FORCE_LO",
+    "2": "SENSE_LO",
+    "3": "GUARD",
+    "4": "FORCE_HI",
+    "5": "GUARD",
+    "6": "GUARD",
+    "7": "GUARD",
+    "8": "SENSE_HI",
+}
 
 TRIAX_Y_MM = 8.40
 TRIAX_SENSE_LO_X_MM = 15.00
 TRIAX_HI_X_MM = 29.00
 TRIAX_SENSE_HI_X_MM = 43.00
 
-LO_LUG_X_MM = 12.00
-LO_LUG_Y_MM = 24.50
+LO_LUG_X_MM = 5.20
+LO_LUG_Y_MM = 14.35
 JP_LO_X_MM = 40.60
-JP_LO_Y_MM = 24.30  # rot=90 -> Pin 1 at (40.60, 24.30), Pin 2 at (43.14, 24.30)
+JP_LO_Y_MM = 26.50
 
 CORNER_MOUNT_HOLES_MM: tuple[tuple[str, float, float], ...] = (
     ("H1", 4.20, 4.20),
@@ -108,8 +121,12 @@ LINER_PCB_GAP_MM = 0.20           # Internal PCB-to-liner slip allowance
 SHELL_LINER_CLEARANCE_MM = 0.25   # Slip-fit air gap between conductive inner liner and outer shell
 SHELL_WALL_Y_MM = 2.60            # Thicker structural PETG / PC-Blend / ASA top & bottom walls
 SHELL_WALL_X_MM = 3.60            # Thicker left & right end walls housing 4 flush cantilever snap latches
-SHELL_WALL_MM = SHELL_WALL_Y_MM   # Nominal structural wall thickness
-SHELL_FRONT_FACE_MM = 2.40        # Rigid front faceplate clamping 270 deg of CBJ70 12.70 mm shoulder
+SHELL_FRONT_FACE_MM = 2.40        # Rigid front faceplate around the CBJ70 barrels
+# Z in the assembled PCB frame, with B.Cu at zero and F.Cu at +1.60 mm.
+LINER_BASE_FLOOR_Z_MM = -5.45
+LINER_LID_FACE_Z_MM = 13.05        # Inside surface at +12.30 mm clears JP1 and the CBJ70 shoulders.
+SHELL_BASE_FLOOR_Z_MM = -9.25
+SHELL_LID_FACE_Z_MM = 15.70        # Inside surface at +13.30 mm leaves 0.25 mm above the liner.
 SNAP_BEAM_THICK_MM = 1.35         # Cantilever snap-beam stem thickness (eps_max ~= 2.3% in PETG/PC-Blend)
 SNAP_BARB_ENGAGE_MM = 0.70        # Positive undercut snap engagement per latch (4 latches total)
 SNAP_WIDTH_MM = 5.60              # Width of each cantilever snap latch
@@ -230,13 +247,14 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         rblk_new = re.sub(
             r'(\(property\s+"Reference"\s+)"[^"]*"', f'\\1"{part.ref}"', rblk, count=1
         )
+        silk_layer = '(layer "B.SilkS")' if part.side == "B.Cu" else '(layer "F.SilkS")'
         if "(hide yes)" not in rblk_new:
-            rblk_new = rblk_new.replace('(layer "F.SilkS")', '(layer "F.SilkS")\n\t\t(hide yes)', 1)
+            rblk_new = rblk_new.replace(silk_layer, f'{silk_layer}\n\t\t(hide yes)', 1)
         ruid = uid(f"fp:{part.ref}:ref")
         if "(uuid " in rblk_new:
             rblk_new = re.sub(r'\(uuid\s+"[^"]+"\)', f'(uuid "{ruid}")', rblk_new, count=1)
         else:
-            rblk_new = rblk_new.replace('(layer "F.SilkS")', f'(layer "F.SilkS")\n\t\t(uuid "{ruid}")', 1)
+            rblk_new = rblk_new.replace(silk_layer, f'{silk_layer}\n\t\t(uuid "{ruid}")', 1)
         raw = raw[: rm.start()] + rblk_new + raw[rm.start() + len(rblk) :]
 
     vm = re.search(r'\(property\s+"Value"', raw)
@@ -253,7 +271,7 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         if "(uuid " in vblk_new:
             vblk_new = re.sub(r'\(uuid\s+"[^"]+"\)', f'(uuid "{vuid}")', vblk_new, count=1)
         else:
-            vblk_new = vblk_new[:-1] + f'\n\t\t(uuid "{vuid}")\n\t)'
+            vblk_new = vblk_new[:-1].rstrip() + f'\n\t\t(uuid "{vuid}")\n\t)'
         raw = raw[: vm.start()] + vblk_new + raw[vm.start() + len(vblk) :]
 
     if part.datasheet and '"Datasheet"' in raw:
@@ -329,7 +347,7 @@ def generate() -> dict[str, str]:
     vias: list[Via] = []
     graphics: list[str] = []
 
-    # 1. 4 x Plated M3 Faraday-Liner & Housing Clamping Holes (H1-H4; flange screwdriver NPTH holes live inside J1)
+    # 1. Four plated M3 Faraday-liner and housing clamping holes.
     for href, hx, hy in CORNER_MOUNT_HOLES_MM:
         parts.append(
             PlacedPart(
@@ -345,28 +363,19 @@ def generate() -> dict[str, str]:
             )
         )
 
-    # 2. J1: 8-pin 5.08 mm THT header clamping on B.Cu (-Z) into Phoenix Contact 1825378 (Keithley 2600B rear plug)
+    # 2. J1: vertical receptacle on B.Cu, with two solder tails per contact.
     parts.append(
         PlacedPart(
             ref="J1",
-            value="Phoenix_1825378_SMU_8P",
-            fp_id="board:Phoenix_IC_2.5_8-STF-5.08_Straight",
+            value=J1_VALUE,
+            fp_id=J1_FOOTPRINT,
             x=PHOENIX_X_MM,
             y=PHOENIX_Y_MM,
             rot=0.0,
-            side="F.Cu",
-            pad_nets={
-                "1": "FORCE_LO",
-                "2": "SENSE_LO",
-                "3": "GUARD",
-                "4": "FORCE_HI",
-                "5": "GUARD",
-                "6": "GUARD",
-                "7": "GUARD",
-                "8": "SENSE_HI",
-            },
-            datasheet="https://www.phoenixcontact.com/en-us/products/printed-circuit-board-connector-ic-25-8-stf-508-1825378",
-            description="8-pin 5.08mm THT header mated on B.Cu into Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08) Keithley 2600B rear SMU plug",
+            side="B.Cu",
+            pad_nets=J1_NETS,
+            datasheet=J1_DATASHEET,
+            description=J1_DESCRIPTION,
         )
     )
 
@@ -413,7 +422,7 @@ def generate() -> dict[str, str]:
             fp_id="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
             x=JP_LO_X_MM,
             y=JP_LO_Y_MM,
-            rot=90.0,  # Pin 1 at (38.60, 23.25) = FORCE_LO, Pin 2 at (41.14, 23.25) = CHASSIS_GND
+            rot=90.0,  # Pin 1 = FORCE_LO, pin 2 (2.54 mm to the right) = CHASSIS_GND
             side="F.Cu",
             pad_nets={"1": "FORCE_LO", "2": "CHASSIS_GND"},
             description="2-pin 2.54mm strap: shunted (default) ties outer triax shield to FORCE_LO (2600-TRIAX mode); open isolates CHASSIS_GND up to 42 Vpk",
@@ -421,14 +430,21 @@ def generate() -> dict[str, str]:
         )
     )
 
-    # J1 pin X coordinates: 11.22, 16.30, 21.38, 26.46, 31.54, 36.62, 41.70, 46.78 at Y = 18.20
+    # Tie both tails of each contact across the existing routing centerline.
     j1_x = {pin: round(PHOENIX_X_MM + (pin - 4.5) * PHOENIX_PITCH_MM, 4) for pin in range(1, 9)}
+    half_row_pitch = PHOENIX_PITCH_MM / 2
+    j1_top = round(PHOENIX_Y_MM - half_row_pitch, 4)
+    j1_bottom = round(PHOENIX_Y_MM + half_row_pitch, 4)
+    for pin, net in J1_NETS.items():
+        x = j1_x[int(pin)]
+        for y in (j1_top, j1_bottom):
+            segments.append(Segment(x, PHOENIX_Y_MM, x, y, 0.25, "F.Cu", net))
 
     # 5. Guarded Center Signal Routes on F.Cu ONLY (0 vias, minimum leakage/capacitance)
     fcu_sig_paths = (
-        ("SENSE_LO", [(j1_x[2], PHOENIX_Y_MM), (TRIAX_SENSE_LO_X_MM, 16.90), (TRIAX_SENSE_LO_X_MM, TRIAX_Y_MM)], 0.25),
-        ("FORCE_HI", [(j1_x[4], PHOENIX_Y_MM), (TRIAX_HI_X_MM, 15.66), (TRIAX_HI_X_MM, TRIAX_Y_MM)], 0.30),
-        ("SENSE_HI", [(j1_x[8], PHOENIX_Y_MM), (TRIAX_SENSE_HI_X_MM, 14.42), (TRIAX_SENSE_HI_X_MM, TRIAX_Y_MM)], 0.25),
+        ("SENSE_LO", [(j1_x[2], j1_top), (TRIAX_SENSE_LO_X_MM, 14.80), (TRIAX_SENSE_LO_X_MM, TRIAX_Y_MM)], 0.25),
+        ("FORCE_HI", [(j1_x[4], j1_top), (TRIAX_HI_X_MM, 14.65), (TRIAX_HI_X_MM, TRIAX_Y_MM)], 0.30),
+        ("SENSE_HI", [(j1_x[8], j1_top), (TRIAX_SENSE_HI_X_MM, 15.80), (TRIAX_SENSE_HI_X_MM, TRIAX_Y_MM)], 0.25),
     )
     for snet, pts, sw in fcu_sig_paths:
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
@@ -460,14 +476,12 @@ def generate() -> dict[str, str]:
     j4_w, j4_e = add_cbj70_guard_octagon(TRIAX_SENSE_HI_X_MM, TRIAX_Y_MM, "GUARD")
 
     guard_chains = [
-        # West wall of FORCE_HI from J3 west throat (28.22, 10.50) straight past J3 SW Pad 3 (25.19, 12.21) to Y=15.00
-        [j3_w, (28.22, 15.00), (j1_x[3], 16.60), (j1_x[3], PHOENIX_Y_MM), (23.20, 20.00), (29.80, 20.00), (j1_x[5], PHOENIX_Y_MM)],
-        # East wall of FORCE_HI from J3 east throat (29.78, 10.50) straight past J3 SE Pad 3 (32.81, 12.21) to Y=15.60
+        [j3_w, (28.22, 13.85), (26.35, 15.20), (24.70, 15.55),
+         (j1_x[3], PHOENIX_Y_MM), (23.20, 23.35), (29.80, 23.35), (j1_x[5], PHOENIX_Y_MM)],
         [j3_e, (29.78, 15.60), (j1_x[5], PHOENIX_Y_MM), (j1_x[6], PHOENIX_Y_MM), (j1_x[7], PHOENIX_Y_MM)],
-        # West wall of SENSE_HI from J4 west throat (42.22, 10.50) straight past J4 SW Pad 3 (39.19, 12.21) to Y=15.20
         [j4_w, (42.22, 15.20), (j1_x[7], PHOENIX_Y_MM)],
-        # East & South wrap around SENSE_HI (J1 Pin 8 at 46.78, 18.20), >= 1.62 mm clear of J4 SE Pad 3 (46.81, 12.21)
-        [j4_e, (43.78, 14.60), (48.45, 16.90), (48.45, 19.85), (47.20, 20.00), (43.20, 20.00), (j1_x[7], PHOENIX_Y_MM)],
+        [j4_e, (43.78, 15.14), (48.55, 15.14), (48.55, 22.30),
+         (47.25, 23.35), (43.20, 23.35), (j1_x[7], PHOENIX_Y_MM)],
     ]
     for lyr in ALL_CU_LAYERS:
         for chain in guard_chains:
@@ -475,15 +489,14 @@ def generate() -> dict[str, str]:
                 segments.append(Segment(ax, ay, bx, by, 0.20, lyr, "GUARD"))
 
     guard_vias = [
-        (28.00, 15.10),
+        (24.70, 15.55),
         (29.95, 15.80),
-        (26.50, 20.00),
-        (34.08, 18.20),
-        (39.16, 18.20),
+        (26.50, 23.35),
+        (34.08, PHOENIX_Y_MM),
+        (39.16, PHOENIX_Y_MM),
         (42.10, 15.40),
-        (44.20, 14.80),
-        (48.45, 16.90),
-        (45.20, 20.00),
+        (48.55, 17.10),
+        (45.20, 23.35),
     ]
     for vx, vy in guard_vias:
         vias.append(Via(vx, vy, 0.60, 0.30, "GUARD"))
@@ -491,18 +504,22 @@ def generate() -> dict[str, str]:
     # 7. 4-Layer Stitched FORCE_LO Guard Ring Surrounding SENSE_LO (J2) + Tie to J5 Lug & JP1 Pin 1
     j2_w, j2_e = add_cbj70_guard_octagon(TRIAX_SENSE_LO_X_MM, TRIAX_Y_MM, "FORCE_LO")
     flo_chains = [
-        # West wall from J2 west throat (14.22, 10.50) straight past J2 SW Pad 3 (11.19, 12.21) to Y=15.00 -> J1 Pin 1 -> J5
-        [j2_w, (14.22, 15.00), (j1_x[1], 16.40), (j1_x[1], PHOENIX_Y_MM), (j1_x[1], 20.40), (LO_LUG_X_MM, LO_LUG_Y_MM)],
-        # East & South wall around SENSE_LO (J1 Pin 2 at 16.30, 18.20), >= 1.62 mm clear of J2 SE Pad 3 (18.81, 12.21)
-        [j2_e, (15.78, 15.50), (18.10, 17.45), (18.10, 20.00), (LO_LUG_X_MM, LO_LUG_Y_MM)],
+        [j2_w, (14.22, 15.00), (j1_x[1], 16.40), (j1_x[1], PHOENIX_Y_MM),
+         (j1_x[1], j1_bottom), (j1_x[1], 23.35)],
+        [j2_e, (15.78, 14.45), (18.10, 16.15), (18.10, 22.10),
+         (16.85, 23.35), (j1_x[1], 23.35)],
+        [(LO_LUG_X_MM, LO_LUG_Y_MM), (8.72, 17.50), (j1_x[1], PHOENIX_Y_MM)],
     ]
     for lyr in ALL_CU_LAYERS:
         for chain in flo_chains:
             for (ax, ay), (bx, by) in zip(chain, chain[1:]):
                 segments.append(Segment(ax, ay, bx, by, 0.20, lyr, "FORCE_LO"))
     for lyr in ("In2.Cu", "B.Cu"):
-        segments.append(Segment(LO_LUG_X_MM, LO_LUG_Y_MM, JP_LO_X_MM, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"))
-    for vx, vy in ((14.10, 15.10), (16.10, 15.75), (18.10, 18.60)):
+        segments.extend([
+            Segment(j1_x[1], 23.35, 13.40, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"),
+            Segment(13.40, JP_LO_Y_MM, JP_LO_X_MM, JP_LO_Y_MM, 0.50, lyr, "FORCE_LO"),
+        ])
+    for vx, vy in ((14.22, 15.00), (18.10, 18.60), (16.85, 23.35)):
         vias.append(Via(vx, vy, 0.60, 0.30, "FORCE_LO"))
 
     # 8. 4-Layer Stitched CHASSIS_GND Faraday Shield Frame (H1-H4 + all 12 CBJ70 Pad 3 legs + JP1 Pin 2)
@@ -516,11 +533,10 @@ def generate() -> dict[str, str]:
         # North perimeter Faraday bar connecting H1 (4.20, 4.20) -> H2 (53.80, 4.20) at Y = 1.40 mm
         [(4.20, 4.20), (4.20, 1.40), (53.80, 1.40), (53.80, 4.20)],
         # West edge Faraday bar H1 -> H3 avoiding left flange drill (6.14, 18.20, R=1.60) via X = 1.40 mm
-        [(4.20, 4.20), (1.40, 4.20), (1.40, 24.30), (4.20, 24.30)],
+        [(4.20, 4.20), (0.60, 4.20), (0.60, 24.30), (4.20, 24.30)],
         # East edge Faraday bar H2 -> H4 avoiding right flange drill (51.86, 18.20, R=1.60) via X = 56.60 mm
         [(53.80, 4.20), (56.60, 4.20), (56.60, 24.30), (53.80, 24.30)],
-        # South-East tie from H4 (53.80, 24.30) via Y = 26.80 to JP1 Pin 2 (43.14, 24.30) staying >= 1.90 mm clear of GUARD (Y <= 20.0)
-        [(53.80, 24.30), (50.00, 26.80), (jp_p2_x, 26.80), (jp_p2_x, JP_LO_Y_MM)],
+        [(53.80, 24.30), (50.00, 27.10), (jp_p2_x, 27.10), (jp_p2_x, JP_LO_Y_MM)],
     ]
     for tx in triax_xs:
         xw, xw_out = round(tx - 3.81, 4), round(tx - 4.35, 4)
@@ -537,13 +553,13 @@ def generate() -> dict[str, str]:
     for vx in (11.19, 18.81, 22.00, 25.19, 32.81, 36.00, 39.19, 46.81):
         vias.append(Via(vx, 1.40, 0.65, 0.32, "CHASSIS_GND"))
     for vy in (8.40, 13.00):
-        vias.append(Via(1.40, vy, 0.65, 0.32, "CHASSIS_GND"))
+        vias.append(Via(0.60, vy, 0.60, 0.32, "CHASSIS_GND"))
         vias.append(Via(56.60, vy, 0.65, 0.32, "CHASSIS_GND"))
 
     # Bare-ENIG F.Mask openings over guarded center traces (clipped strictly to Y >= 15.35 to clear CBJ70 F.SilkS arcs at Y <= 14.85)
     y_mask_min = 15.35
-    for idx_s, s in enumerate(segments):
-        if s.layer == "F.Cu" and s.net in ("FORCE_HI", "SENSE_HI", "SENSE_LO"):
+    for idx_s, s in enumerate(segments[len(J1_NETS) * 2:], start=len(J1_NETS) * 2):
+        if s.layer == "F.Cu" and s.net in ("FORCE_HI", "SENSE_LO"):
             ax, ay, bx, by = s.x1, s.y1, s.x2, s.y2
             if ay > by:
                 ax, ay, bx, by = bx, by, ax, ay
@@ -564,25 +580,25 @@ def generate() -> dict[str, str]:
         [
             f'\t(gr_rect (start 0 0) (end {fmt(SMU_ADAPTER_WIDTH_MM)} {fmt(SMU_ADAPTER_HEIGHT_MM)}) '
             f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
-            f'\t(gr_text "SENSE LO" (at 18.6 21.3 0) (layer "F.SilkS") '
+            f'\t(gr_text "SENSE LO" (at 17.6 24.5 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:slo")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
             f'\t(gr_text "HI" (at {fmt(TRIAX_HI_X_MM)} 21.3 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:hi")}") (effects (font (size 0.85 0.85) (thickness 0.15))))',
-            f'\t(gr_text "SENSE HI" (at {fmt(TRIAX_SENSE_HI_X_MM)} 21.3 0) (layer "F.SilkS") '
+            f'\t(gr_text "SENSE HI" (at 47.5 24.0 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:shi")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "LO LUG" (at 18.8 24.5 0) (layer "F.SilkS") '
+            f'\t(gr_text "LO LUG" (at 5.8 9.2 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:lo")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
             f'\t(gr_text "SHD=LO" (at 35.2 24.3 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:lbl:jp")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "MAX FLOATING LO-CHASSIS: 42Vpk" (at 29.0 27.1 0) (layer "F.SilkS") '
+            f'\t(gr_text "MAX FLOATING LO-CHASSIS: 42Vpk" (at 24.8 27.1 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:warn:F")}") (effects (font (size 0.8 0.8) (thickness 0.14))))',
-            f'\t(gr_text "2600B SMU -> TRIAX (MAX 42Vpk LO-CHASSIS)" (at 29.0 15.0 0) (layer "B.SilkS") '
+            f'\t(gr_text "2600B SMU -> TRIAX (MAX 42Vpk LO-CHASSIS)" (at 29.0 24.5 0) (layer "B.SilkS") '
             f'(uuid "{uid("gr:warn:B")}") (effects (font (size 0.8 0.8) (thickness 0.14)) (justify mirror)))',
         ]
     )
 
     # Rule area around JP1 2.54 mm jumper pins so custom 1.50 mm 42 Vpk moat checks 100% of the board outside JP1's 2.54 mm pitch
-    rx0, ry0, rx1, ry1 = 39.20, 22.80, 44.50, 25.80
+    rx0, ry0, rx1, ry1 = 39.20, JP_LO_Y_MM - 1.50, 44.50, JP_LO_Y_MM + 1.50
     rule_pts = f"(xy {fmt(rx0)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry0)}) (xy {fmt(rx1)} {fmt(ry1)}) (xy {fmt(rx0)} {fmt(ry1)})"
     zones_sexp = (
         f"\t(zone\n"
@@ -722,12 +738,12 @@ def build_bom_rows() -> list[dict[str, str]]:
     return [
         {
             "Refs": "J1",
-            "Value": "Phoenix_1825378_SMU_8P",
-            "Footprint": "board:Phoenix_IC_2.5_8-STF-5.08_Straight",
+            "Value": J1_VALUE,
+            "Footprint": J1_FOOTPRINT,
             "Qty": "1",
             "DNP": "",
-            "Datasheet": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-connector-ic-25-8-stf-508-1825378",
-            "Description": "8-pin 5.08mm straight THT pin header + Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08) Keithley 2600B rear SMU plug",
+            "Datasheet": J1_DATASHEET,
+            "Description": J1_DESCRIPTION,
         },
         {
             "Refs": "J2-J4",
@@ -881,25 +897,24 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
           - Outer XY: [-0.95, 58.95] x [-0.95, 29.45] (59.90 x 30.40 mm)
           - Inner XY cavity around PCB: [-0.20, 58.20] x [-0.20, 28.70]
           - Base cup covers B.Cu side (Z_pcb = -5.45..+0.80 mm; Z_print = 0..6.25 mm).
-          - Front lid covers F.Cu side (Z_pcb = +1.60..+7.55 mm; Z_print = 0..5.95 mm).
+          - Front lid covers F.Cu side (Z_pcb = +1.60..+13.05 mm), with a closed roof above JP1.
       * Thicker Snap-Fit Outer Structural Housing (2.60 mm Y-wall / 3.60 mm X-wall / 2.40 mm faceplate,
         sized for PETG, Prusament PC Blend, ASA, or Tough PLA):
           - Inner XY pocket around Faraday liner: [-1.20, 59.20] x [-1.20, 29.70] (0.25 mm slip-fit clearance)
           - Outer XY envelope:                    [-4.80, 62.80] x [-3.80, 32.30] (67.60 x 36.10 mm flush brick)
-          - Base (`Z_pcb = -9.25..+4.15 mm`, `Z_print = 0..13.40 mm`) features a 45-deg chamfered Phoenix
-            1825378 alignment funnel (`Z_print = 0..2.25 mm`), solid 1.55 mm rear floor (`Z_print = 2.25..3.80 mm`),
+          - Base (`Z_pcb = -9.25..+4.15 mm`, `Z_print = 0..13.40 mm`) features a through-opening
+            for the 1825750 receptacle and mounting flanges,
             and 4 upward cantilever snap beams (`L_eff = 7.80 mm`, `t = 1.35 mm`, `b = 5.60 mm`, `0.70 mm` undercut
             engagement -> `eps_max ~= 2.33%` bending strain during snap-in, `0.00%` locked strain, `1.00 mm`
             inward deflection gap clearing the inner conductive liner).
-          - Lid (`Z_pcb = +13.04..-5.31 mm`, `Z_print = 0..18.35 mm`) features a 2.40 mm front faceplate clamping
-            270 deg of CBJ70's D12.70 mm 90-deg shoulder (with 3 radial bayonet-lug keyways), 4 corner clamping
+          - Lid (`Z_pcb = +15.70..-5.31 mm`) features a 2.40 mm front faceplate above the CBJ70 shoulders
+            (with 3 radial bayonet-lug keyways), 4 corner clamping
             pillars pressing the Faraday liner onto bare-ENIG CHASSIS_GND, and a full-depth outer shroud with
-            4 internal latch guide channels + through-wall keeper/squeeze-release windows (`Z_print = 9.35..11.75 mm`).
+            4 internal latch guide channels + through-wall keeper/squeeze-release windows.
     """
     w, h = SMU_ADAPTER_WIDTH_MM, SMU_ADAPTER_HEIGHT_MM
     triax_xs = (TRIAX_SENSE_LO_X_MM, TRIAX_HI_X_MM, TRIAX_SENSE_HI_X_MM)
     m3_centers = [(hx, hy) for _, hx, hy in CORNER_MOUNT_HOLES_MM]
-    flange_centers = [(hx, hy) for _, hx, hy in FLANGE_ACCESS_HOLES_MM]
 
     def in_m3_hole(x: float, y: float, r: float = 1.70) -> bool:
         return any((x - hx) ** 2 + (y - hy) ** 2 <= r * r for hx, hy in m3_centers)
@@ -907,25 +922,18 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
     def in_m3_boss(x: float, y: float, r: float = 3.35) -> bool:
         return any((x - hx) ** 2 + (y - hy) ** 2 <= r * r for hx, hy in m3_centers)
 
-    def in_flange_driver(x: float, y: float, r: float = 2.05) -> bool:
-        return any((x - hx) ** 2 + (y - hy) ** 2 <= r * r for hx, hy in flange_centers)
+    lo_window_half_x = 3.10
 
     def in_lo_window(x: float, y: float) -> bool:
-        return abs(x - LO_LUG_X_MM) <= 3.60 and abs(y - LO_LUG_Y_MM) <= 3.60
+        return abs(x - LO_LUG_X_MM) <= lo_window_half_x and abs(y - LO_LUG_Y_MM) <= 3.60
 
-    def in_phoenix_throat(x: float, y: float) -> bool:
-        # Clears 8-pin 5.08 mm header insulator (40.64 x 4.0 mm) on B.Cu
-        return abs(x - PHOENIX_X_MM) <= 20.80 and abs(y - PHOENIX_Y_MM) <= 2.40
+    # ICV housing and flange, with 0.45 mm or more clearance per edge. The wide
+    # 1825378 plug overmold is outside the enclosure beyond the receptacle.
+    phoenix_opening = ((21.55, -4.35, 6.75), (25.85, -2.95, 2.95))
 
-    def in_phoenix_funnel(x: float, y: float, z_base: float) -> bool:
-        # Self-centering support-free stepped chamfer cradling the 50.80 x 10.50 mm Phoenix 1825378 plug
-        if z_base <= 0.75:
-            return abs(x - PHOENIX_X_MM) <= 25.90 and abs(y - PHOENIX_Y_MM) <= 6.00
-        if z_base <= 1.50:
-            return abs(x - PHOENIX_X_MM) <= 24.20 and abs(y - PHOENIX_Y_MM) <= 4.80
-        if z_base <= 2.25:
-            return abs(x - PHOENIX_X_MM) <= 22.50 and abs(y - PHOENIX_Y_MM) <= 3.60
-        return in_phoenix_throat(x, y)
+    def in_phoenix_opening(x: float, y: float) -> bool:
+        dx, dy = abs(x - PHOENIX_X_MM), y - PHOENIX_Y_MM
+        return any(dx <= half_width and y0 <= dy <= y1 for half_width, y0, y1 in phoenix_opening)
 
     def in_cbj70_bore(x: float, y: float, rad: float, with_lug_keyways: bool = False) -> bool:
         for tx in triax_xs:
@@ -933,7 +941,7 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
             r2 = dx * dx + dy * dy
             if r2 <= rad * rad:
                 return True
-            if with_lug_keyways and r2 <= 6.25 * 6.25:
+            if with_lug_keyways and r2 <= 6.70 * 6.70:
                 # KiCad +Y_pcb is down, whereas CBJ70 VRML lugs are at world angles 90 (+Y_world = -Y_pcb),
                 # 210, and 330 deg -> footprint-local angles -90, +30, +150 deg:
                 for ang_deg in (-90.0, 30.0, 150.0):
@@ -941,7 +949,7 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
                     ux, uy = math.cos(ar), math.sin(ar)
                     along = dx * ux + dy * uy
                     perp = abs(-dx * uy + dy * ux)
-                    if along >= rad - 0.5 and perp <= 1.15:
+                    if along >= rad - 0.5 and perp <= 1.50:
                         return True
         return False
 
@@ -980,31 +988,31 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
     def in_snap_window_y(y: float) -> bool:
         return any(abs(y - cy) <= half_win_y for cy in SNAP_CENTERS_Y_MM)
 
+    phoenix_x_planes = [PHOENIX_X_MM + sign * half_width
+                        for half_width, _, _ in phoenix_opening for sign in (-1, 1)]
+    phoenix_y_planes = [PHOENIX_Y_MM + edge for _, y0, y1 in phoenix_opening for edge in (y0, y1)]
+    lo_window_x_planes = [LO_LUG_X_MM - lo_window_half_x, LO_LUG_X_MM + lo_window_half_x]
     liner_xs = _uniform_with_anchors(
         lox0,
         lox1,
         0.85,
-        [lix0, 0.0, PHOENIX_X_MM - 20.80, PHOENIX_X_MM + 20.80, w, lix1],
+        [lix0, 0.0, w, lix1] + phoenix_x_planes + lo_window_x_planes,
     )
     liner_ys = _uniform_with_anchors(
         loy0,
         loy1,
         0.85,
-        [liy0, 0.0, PHOENIX_Y_MM - 2.40, PHOENIX_Y_MM + 2.40, h, liy1],
+        [liy0, 0.0, h, liy1] + phoenix_y_planes,
     )
 
     x_snap_anchors = []
     for d in (dx_stem0, dx_stem1, dx_keep0, dx_barb1, dx_barb2):
         x_snap_anchors.extend([round(mid_x - d, 4), round(mid_x + d, 4)])
-    x_funnel_anchors = []
-    for d in (20.80, 22.50, 24.20, 25.90):
-        x_funnel_anchors.extend([round(PHOENIX_X_MM - d, 4), round(PHOENIX_X_MM + d, 4)])
-
     shell_xs = _uniform_with_anchors(
         sox0,
         sox1,
         0.95,
-        [six0, lox0, 0.0, w, lox1, six1] + x_snap_anchors + x_funnel_anchors,
+        [six0, lox0, 0.0, w, lox1, six1] + x_snap_anchors + phoenix_x_planes + lo_window_x_planes,
     )
 
     y_snap_anchors = []
@@ -1017,15 +1025,11 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
                 round(cy + half_win_y, 4),
             ]
         )
-    y_funnel_anchors = []
-    for d in (2.40, 3.60, 4.80, 6.00):
-        y_funnel_anchors.extend([round(PHOENIX_Y_MM - d, 4), round(PHOENIX_Y_MM + d, 4)])
-
     shell_ys = _uniform_with_anchors(
         soy0,
         soy1,
         0.95,
-        [siy0, loy0, 0.0, h, loy1, siy1] + y_snap_anchors + y_funnel_anchors,
+        [siy0, loy0, 0.0, h, loy1, siy1] + y_snap_anchors + phoenix_y_planes,
     )
 
     # 1. Inner Faraday Liner Base (prints flat on Z = 0..6.25 mm; Z = 5.45 mm contacts PCB B.Cu)
@@ -1034,7 +1038,7 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
     def solid_liner_base(x: float, y: float, z: float) -> bool:
         if not (lox0 <= x <= lox1 and loy0 <= y <= loy1 and 0.0 <= z <= 6.25):
             return False
-        if in_m3_hole(x, y) or in_flange_driver(x, y) or in_phoenix_throat(x, y):
+        if in_m3_hole(x, y) or in_phoenix_opening(x, y):
             return False
         if z <= LINER_WALL_MM:
             return True
@@ -1045,13 +1049,14 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
             return True
         return False
 
-    # 2. Inner Faraday Liner Lid (prints upside-down flat on Z = 0..5.95 mm; Z = 5.95 mm contacts PCB F.Cu)
-    ll_zs = [0.0, LINER_WALL_MM, 5.95]
+    # 2. Inner Faraday Liner Lid (prints upside down, with the bosses stopping at F.Cu)
+    liner_lid_depth = round(LINER_LID_FACE_Z_MM - PCB_THICKNESS_MM, 4)
+    ll_zs = [0.0, LINER_WALL_MM, liner_lid_depth]
 
     def solid_liner_lid(x: float, y: float, z: float) -> bool:
-        if not (lox0 <= x <= lox1 and loy0 <= y <= loy1 and 0.0 <= z <= 5.95):
+        if not (lox0 <= x <= lox1 and loy0 <= y <= loy1 and 0.0 <= z <= liner_lid_depth):
             return False
-        if in_m3_hole(x, y) or in_flange_driver(x, y) or in_lo_window(x, y) or in_cbj70_bore(x, y, 6.65):
+        if in_m3_hole(x, y) or in_lo_window(x, y) or in_cbj70_bore(x, y, 6.65):
             return False
         if z <= LINER_WALL_MM:
             return True
@@ -1061,13 +1066,13 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
         return False
 
     # 3. Snap-Fit Heavy-Wall Outer Shell Base (prints flat on Z_base = 0..13.40 mm; Z_pcb = -9.25 + Z_base)
-    sb_zs = [0.0, 0.75, 1.50, 2.25, 3.80, 10.60, 11.00, 12.20, 12.80, 13.40]
+    sb_zs = [0.0, 3.80, 10.60, 11.00, 12.20, 12.80, 13.40]
 
     def solid_shell_base(x: float, y: float, z: float) -> bool:
         if not (sox0 <= x <= sox1 and soy0 <= y <= soy1 and 0.0 <= z <= 13.40):
             return False
         if z <= 3.80:
-            if in_m3_hole(x, y) or in_flange_driver(x, y) or in_phoenix_funnel(x, y, z):
+            if in_m3_hole(x, y) or in_phoenix_opening(x, y):
                 return False
             return True
         # Above Z_base = 3.80 mm: 4 upward cantilever snap latches on -X and +X
@@ -1088,33 +1093,35 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
         # Tip pilot nose (Z_base = 12.80..13.40)
         return dx_stem0 <= dx <= dx_stem1
 
-    # 4. Snap-Fit Heavy-Wall Outer Shell Lid (prints upside-down flat on Z_lid = 0..18.35 mm; Z_pcb = 13.04 - Z_lid)
-    sl_zs = [0.0, SHELL_FRONT_FACE_MM, 5.49, 8.60, 9.35, 11.75, 18.35]
+    # 4. Outer Shell Lid. Keep the keeper window at the same height relative to the PCB and latch.
+    lid_pillar_depth, guide_start, keeper_top, keeper_bottom, shell_lid_depth = (
+        round(SHELL_LID_FACE_Z_MM - z, 4) for z in (LINER_LID_FACE_Z_MM, 4.44, 3.69, 1.29, -5.31)
+    )
+    sl_zs = [0.0, SHELL_FRONT_FACE_MM, lid_pillar_depth, guide_start, keeper_top, keeper_bottom, shell_lid_depth]
 
     def solid_shell_lid(x: float, y: float, z: float) -> bool:
-        if not (sox0 <= x <= sox1 and soy0 <= y <= soy1 and 0.0 <= z <= 18.35):
+        if not (sox0 <= x <= sox1 and soy0 <= y <= soy1 and 0.0 <= z <= shell_lid_depth):
             return False
-        if in_m3_hole(x, y) or in_flange_driver(x, y) or in_lo_window(x, y):
+        if in_m3_hole(x, y) or in_lo_window(x, y):
             return False
         if z <= SHELL_FRONT_FACE_MM:
-            # Rigid 2.40 mm front faceplate clamping 270 deg of CBJ70's D12.70 mm flat shoulder
-            return not in_cbj70_bore(x, y, 5.10, with_lug_keyways=True)
-        if z <= 5.49:
+            return not in_cbj70_bore(x, y, 5.60, with_lug_keyways=True)
+        if z <= lid_pillar_depth:
             # Internal cavity above Faraday liner lid + 4 corner clamping pillars pressing liner onto F.Cu
             if six0 <= x <= six1 and siy0 <= y <= siy1:
                 return in_m3_boss(x, y, 3.60)
             return True
-        # Z_lid = 5.49..18.35 mm: full-depth outer structural shroud telescoping over liner lid + PCB + liner base
+        # Full-depth outer structural shroud telescoping over liner lid + PCB + liner base.
         if six0 <= x <= six1 and siy0 <= y <= siy1:
             return False
         # Carve 4 internal latch guide channels + through-wall keeper/release windows in -X/+X walls
-        if z >= 8.60 and in_snap_window_y(y):
+        if z >= guide_start and in_snap_window_y(y):
             dx = abs(x - mid_x)
             if dx <= dx_keep0:
                 # Internal guide channel clearing snap beam stem & insertion travel
                 return False
-            if 9.35 <= z <= 11.75:
-                # Through-wall snap-keeper & finger squeeze-release window (6.40 mm bridge at Z_lid = 11.75 mm)
+            if keeper_top <= z <= keeper_bottom:
+                # Through-wall snap-keeper & finger squeeze-release window.
                 return False
         return True
 
