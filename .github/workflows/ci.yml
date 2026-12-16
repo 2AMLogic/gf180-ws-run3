@@ -123,6 +123,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install PlatformIO
-        run: python3 -m pip install platformio
+        run: python3 -m pip install platformio==6.2.0
       - name: Build for the STM32G431RBT6 controller
         run: make -C firmware stm32
