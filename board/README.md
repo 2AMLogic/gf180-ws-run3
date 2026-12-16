@@ -21,11 +21,11 @@ or the library files under `lib/`, and regenerate.
 
 ![3-Board Guarded Kelvin Test Fixture](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/fixture-overview.png)
 
-| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Faraday Triaxial Bulkhead (`220 × 90 mm`) | 3. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
+| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Faraday Triaxial Bulkhead (`144 × 57 mm`, `2×/box`) | 3. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
 | :---: | :---: | :---: |
 | [![Motherboard Top Render (F.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) | [![Bulkhead Exterior Render (BJ78 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) | [![Calibration COB Top Render (F.Cu Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) |
 | [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
-| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`JLC BOM`](fab/cal_cob/cal_cob-jlcpcb-bom.csv) · [`JLC CPL`](fab/cal_cob/cal_cob-jlcpcb-cpl.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
+| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) · [`Fit STL`](fab/bulkhead/bulkhead-fit-check.stl) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`JLC BOM`](fab/cal_cob/cal_cob-jlcpcb-bom.csv) · [`JLC CPL`](fab/cal_cob/cal_cob-jlcpcb-cpl.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
 
 ## Contents
 
@@ -33,7 +33,7 @@ or the library files under `lib/`, and regenerate.
 |---|---|
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
-| `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` Modular Faraday Bulkhead PCB (`220 × 90 mm` parameterized) transitioning 9 exterior `BJ78` 3-lug PTFE triaxials to 9 interior Guarded-Shell SMT PTFE Gold SMAs + 7 coax SMA pass-throughs + lid interlock |
+| `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) Universal 5-Channel Modular Faraday Bulkhead PCB (`144.0 × 57.0 mm`, 12-hole M3 flange; `2` identical boards/box in Left/Right vertical slots = `10` guarded channels + lid interlock, while the box's built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines and USB/DC power) |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
@@ -57,7 +57,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-jlcpcb-bom.csv`, `fab/board-jlcpcb-cpl.csv` | Turnkey JLCPCB SMT PCBA upload BOM (`33` unique `(Footprint, LCSC)` lines) and 1:1 matched CPL (`98` top-side SMT placements with JLCPCB rotation offsets) |
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
-| `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`9 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, and IPC-D-356 netlist for `bulkhead.kicad_pcb` |
+| `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`5 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, IPC-D-356 netlist, and 3D-printable mock fit-check gauge (`bulkhead-fit-check.stl`) for `bulkhead.kicad_pcb` |
 | `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 51 SMD parts on top), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`27` Bucket-1 LCSC SMT parts), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
 The schematic netlist has 186 electrical components (`173` fitted plus the `13`
@@ -448,31 +448,57 @@ SMA, no ESD device, no test point, no header, and no controller pin. The nine
 driven shields meet at `J13`, a 9-way terminal block, to be strapped together
 at the bench or left apart for instruments at different guard potentials.
 
-On the **Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`, parameterized at
-`220.0 × 90.0 mm` via `BULKHEAD_WIDTH_MM`, `BULKHEAD_HEIGHT_MM`,
-`GASKET_BORDER_MM = 8.0`, and `MOUNT_HOLES_MM` at the top of
-`scripts/bulkhead_pcb.py`):
+On the **Universal 5-Channel Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`,
+calipered to the TOJOIN `MS4345-C` `P/N: 60.06.050.0075` modular blanking plate at
+`144.0 × 57.0 mm` — measured `143.90 × 57.01 mm` — via `BULKHEAD_WIDTH_MM`,
+`BULKHEAD_HEIGHT_MM`, `MOUNT_HOLES_MM`, and `APERTURE_KEEPIN_*` at the top of
+`scripts/bulkhead_pcb.py`; **2 identical boards from one 5-piece JLCPCB order**
+mount in the enclosure's Left Vertical `BANK F` (`F1`–`F4`, `GUARD`) and Right
+Vertical `BANK S` (`S1`–`S4`, `AUX` spare) slots while the bottom-center slot
+keeps its factory stainless-steel plate):
 
-- **Perimeter Faraday gasket seal (`CHASSIS_GND`).** An `8.0 mm`-wide bare-ENIG
-  perimeter ring (`F.Mask` and `B.Mask` open on both Outside and Inside faces),
-  stitched every `2.5 mm` by a `CHASSIS_GND` Faraday via fence and 8 plated M3
-  mounting holes (`H1`–`H8`), clamps directly against the TOJOIN `MS4345-C`
-  conductive RF gasket.
-- **9 × Triax-Outside (`board:Triax_Bulkhead_BJ78`, `J1`–`J9` on `F.Cu`) →
-  4-layer stitched `GUARD_<net>` cylinder → Guarded-Shell SMT PTFE SMA-Inside
-  (`J10`–`J18` on `B.Cu`).** Each exterior panel-mount 3-lug PTFE triaxial
-  feedthrough (`Trompeter BJ78` / `BJ77` / `Pomona 5218` / `Keithley 7078-TBC`,
-  `12.80 mm` / `0.505"` cutout) bonds its outer shell lockwasher to
-  `CHASSIS_GND` while landing `CENTER_<net>` and `GUARD_<net>` on isolated
-  bare-ENIG pads wrapped in a 4-layer stitched `GUARD_<net>` copper cylinder
-  (`CHASSIS_GND` carved back `≥ 2.0 mm` on all 4 layers, `F.Mask`/`B.Mask`
-  open) that feeds the interior `B.Cu` Guarded-Shell SMT PTFE SMA jack.
-- **7 × Back-to-back 50 Ω coax SMA pass-throughs (`J20`–`J26` Outside ↔
-  `J30`–`J36` Inside)** for `CLK`, `RO_OUT`, `VPP`, `VPROG`, `PUMP_OUT`, `IREF`,
-  and `VCLAMP` (`≥ 0.80 mm` HV antipad clearance, shells on `CHASSIS_GND`), plus
-  a **2-pin `0.1"` safety lid-interlock feedthrough (`J40`)** for the Keithley
-  `2636B`/`2602B` enclosure switch and 4 asymmetric corner SMT optical fiducials
-  (`FID1`–`FID4`).
+- **12-hole perimeter Faraday gasket seal (`CHASSIS_GND`) & `110 × 25 mm`
+  aperture keep-in.** A `9.5 mm` Outside (`F.Mask`) and `15.0 × 14.0 mm` Inside
+  (`B.Mask`) bare-ENIG perimeter flange, stitched every `2.5 mm` by a dual-row
+  `CHASSIS_GND` Faraday via fence and 12 plated M3 mounting holes (`H1`–`H12`:
+  `5 × 3` at `33.25 × 24.00 mm` pitch, `48.00 mm` short-axis span), clamps
+  directly against the TOJOIN `MS4345-C` bare-steel flange. All through-wall
+  barrels, `B.Cu` connectors, and `B.Cu` guarded copper sit strictly inside a
+  `110.0 × 25.0 mm` (`X = 17..127 mm`, `Y = 16..41 mm`) window centered inside
+  the `~115 × 30 mm` enclosure cutout. The `5/8"` rear hex nuts
+  (`15.875 mm` across flats, `18.33 mm` across corners) extend past the window
+  on the left at `J1` and toward `Y = 16 mm` on all five channels. With a flat
+  facing the corresponding edge, those protrusions are `0.538 mm` and
+  `0.338 mm`. With a corner facing it, they reach `1.765 mm` and `1.565 mm`.
+  In any orientation the nuts clear the nominal cutout by `≥ 0.73 mm` and
+  the gasket flange boundary by `≥ 0.23 mm`. All bottom-side `GUARD_CHk`
+  tracks, stitching annuli and SMA shell lands clear the swept corners by
+  `≥ 0.10 mm`, including copper beneath solder mask. These figures use the
+  specified nut dimensions. The printable gauge (`fab/bulkhead/bulkhead-fit-check.stl`)
+  retains raised witnesses on all four aperture edges, with relief for the
+  five nuts to seat flush beside the mock `B.Cu` SMA blocks.
+- **5 × Triax-Outside (`board:Triax_Bulkhead_BJ78`, `J1`–`J5` on `F.Cu`) →
+  4-layer stitched L-shaped `GUARD_CHk` cylinder → Guarded-Shell SMT PTFE
+  SMA-Inside (`J10`–`J14` on `B.Cu`).** Each exterior panel-mount 3-lug PTFE
+  triaxial feedthrough (`Trompeter BJ78` / `BJ77` / `Pomona 5218` / `Keithley
+  7078-TBC`, `12.80 mm` / `0.505"` cutout) bonds its outer shell lockwasher to
+  `CHASSIS_GND` while landing `CENTER_CHk` and `GUARD_CHk` on isolated bare-ENIG
+  pads wrapped in a 4-layer stitched `GUARD_CHk` copper cylinder (`CHASSIS_GND`
+  carved back `≥ 1.75 mm` on all 4 layers, `F.Mask`/`B.Mask` open) that feeds
+  the diagonally nested interior `B.Cu` Guarded-Shell SMT PTFE SMA jack. On a
+  `Keithley 2602B` (8-pin rear Phoenix terminals), mount **`2 × Keithley
+  2600-TRIAX`** rear-panel triaxial adapters (`Ch A` + `Ch B`) to connect standard
+  `7078-TRX` 3-lug triaxial cables straight to `J1`–`J5` with full driven inner
+  guarding.
+- **Built-in enclosure `50 Ω` coax (`CH1`–`CH8`) & filtered USB/DC (`79PS`), plus
+  lid interlock (`J40`).** All seven `50 Ω` coaxial channels (`CLK`, `RO_OUT`,
+  `VPP`, `VPROG`, `PUMP_OUT`, `IREF`, `VCLAMP`) route through the `MS4345-C`'s
+  pre-installed **`CH1`–`CH7` rear bulkhead SMAs** (`CH8` spare), and Teensy 4.1
+  USB + `6–12 V` DC power route through the built-in **`79PS-RJ45*2+USB*2+DC*2-01`**
+  filter module. Each modular bulkhead PCB also carries a **2-pin `0.1"` safety
+  lid-interlock feedthrough (`J40`)** for the Keithley `2636B`/`2602B` `DIGITAL
+  I/O` Pin 24 enclosure switch (`7709-308A` DB-25 plug) and 4 asymmetric corner
+  SMT optical fiducials (`FID1`–`FID4`).
 
 ### Antifuse bias and rail pads: pending antifuse block record
 
@@ -750,12 +776,14 @@ release:
    `3.0 mm`) — pending COB plug check.** Verify pin-1 orientation and mating
    height (`HC-PBB40C-70DS-0.4V-2.0-02` vs `-3.0-02`) against the wafer.space
    COB plug assembly before ordering PCBs and BOM parts.
-3. **TOJOIN `MS4345-C` rear baffle opening dimensions — pending enclosure
-   caliper check.** `scripts/bulkhead_pcb.py` defaults to `220.0 × 90.0 mm` with
-   an `8.0 mm` Faraday gasket ring (`BULKHEAD_WIDTH_MM`, `BULKHEAD_HEIGHT_MM`,
-   `GASKET_BORDER_MM`, `MOUNT_HOLES_MM`); once the physical TOJOIN `MS4345-C`
-   rear filter plate is calipered, update those constants and rerun
-   `python3 scripts/bulkhead_pcb.py --write --fab`.
+3. **TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) rear baffle dimensions —
+   RESOLVED & fit-checked via 3D-printed gauge.** `scripts/bulkhead_pcb.py` is
+   sized to the calipered `144.0 × 57.0 mm` (`143.90 × 57.01 mm`) 12-hole
+   modular blanking plate (`33.25 × 24.00 mm` pitch, `110.0 × 25.0 mm` interior
+   aperture keep-in). The original gauge print verified the outline and screw
+   alignment against the enclosure slot and factory plate. The revised STL adds
+   rear-nut relief. Apply `10 × 1 mm` Ni/Cu fabric-over-foam EMI gasket tape (`Würth
+   3021001`) along the `15 × 14 mm` `B.Cu` bare-ENIG flange at assembly.
 4. **Antifuse `VDDH_I`–`VDDH_III`, `VCLAMP`, `IREF` voltage levels and `VPP`
    polarity/max — pending antifuse block record.** Currently routed to `J11`
    with standard `0.20 mm` clearances; if any of `VDDH_I`–`VDDH_III` exceeds

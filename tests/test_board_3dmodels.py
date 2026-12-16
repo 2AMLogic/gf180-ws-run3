@@ -122,7 +122,7 @@ class Board3DModelsTests(unittest.TestCase):
     def test_all_three_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
         pcb_expectations = (
             ("board.kicad_pcb", 150),
-            ("bulkhead.kicad_pcb", 33),
+            ("bulkhead.kicad_pcb", 11),
             ("cal_cob.kicad_pcb", 49),
         )
         for pcb_name, min_modeled in pcb_expectations:
