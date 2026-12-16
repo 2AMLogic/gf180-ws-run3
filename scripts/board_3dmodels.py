@@ -3,10 +3,11 @@
 """Deterministic pure-Python VRML 2.0 (.wrl) 3D component model library generator.
 
 Generates ``board/lib/3dmodels/*.wrl`` for every populated and DNP component
-footprint across ``board/board.kicad_pcb``, ``board/bulkhead.kicad_pcb``, and
-``board/cal_cob.kicad_pcb`` (plus all vendored header footprints in
-``board/lib/kicad/``), using only the Python standard library so every checkout
-renders 100% of components identically without external CAD packages.
+footprint across ``board/board.kicad_pcb``, ``board/bulkhead.kicad_pcb``,
+``board/cal_cob.kicad_pcb``, and ``board/smu_triax.kicad_pcb`` (plus all
+vendored header footprints in ``board/lib/kicad/``), using only the Python
+standard library so every checkout renders 100% of components identically
+without external CAD packages.
 
 KiCad VRML coordinate convention:
   * Footprint-local coordinates ``(x_fp, y_fp)`` in ``.kicad_mod`` have ``+x_fp``
@@ -652,40 +653,101 @@ def build_sma_vertical(name: str, *, is_smt: bool) -> str:
     return m.to_wrl()
 
 
-def build_triax_bulkhead_bj78(name: str = "Triax_Bulkhead_BJ78") -> str:
-    """Cinch/Trompeter BJ78 3-lug PTFE triaxial bulkhead feedthrough (F.Cu = Exterior, B.Cu = Interior)."""
-    m = VrmlModelBuilder(name)
-    # 1. Exterior (+Z, F.Cu side): 16.0 mm mounting flange + grounding washer tabs onto Pad 3
-    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.0, 1.80, 8.00, segments=6)  # Hex bulkhead flange
-    for px, py in ((-7.90, 0.0), (7.90, 0.0), (0.0, -7.90)):
-        m.add_cylinder_z(MAT_TIN, px, py, 0.0, 0.35, 1.05, segments=14)
-    # 1/2-28 threaded bulkhead shoulder (D = 12.6 mm, Z = 1.8..5.2 mm)
-    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, 1.80, 5.20, 4.15, 6.30, segments=28)
-    # Smooth 3-bayonet nickel outer triaxial barrel (OD = 9.65 mm, Z = 5.2..20.5 mm)
-    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, 5.20, 20.50, 3.95, 4.83, segments=32)
-    # 3 radial bayonet lugs at 120 deg intervals (90, 210, 330 deg) at Z = 16.0 mm
+def _add_trb_female_barrel_z(
+    m: VrmlModelBuilder,
+    z_base: float,
+    z_tip: float,
+    z_lugs: float,
+) -> None:
+    """Add a concentric 3-lug TRB female bayonet receptacle barrel between ``z_base`` and ``z_tip``."""
+    za, zb = min(z_base, z_tip), max(z_base, z_tip)
+    inset = 0.45 if z_tip > z_base else -0.45
+    z_ptfe = z_tip - inset * 1.3
+    z_guard = z_tip - inset * 0.8
+    z_center = z_tip - inset * 1.0
+    # Smooth 3-bayonet nickel outer triaxial barrel (OD = 9.65 mm = 0.380 in)
+    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, za, zb, 3.95, 4.825, segments=32)
+    # 3 radial bayonet lugs at 120 deg intervals (90, 210, 330 deg)
     for ang in (90.0, 210.0, 330.0):
-        m.add_cylinder_radial_xy(MAT_NICKEL, 0.0, 0.0, 16.00, ang, 4.65, 5.95, 0.78, segments=14)
-    # Outer Virgin-PTFE dielectric sleeve (between outer chassis shell and driven guard tube)
-    m.add_tube_z(MAT_PTFE, 0.0, 0.0, 5.20, 19.80, 2.75, 3.94, segments=28)
+        m.add_cylinder_radial_xy(MAT_NICKEL, 0.0, 0.0, z_lugs, ang, 4.65, 5.95, 0.78, segments=14)
+    # Outer Virgin-PTFE dielectric sleeve (between outer shell and driven guard tube)
+    m.add_tube_z(MAT_PTFE, 0.0, 0.0, min(z_base, z_ptfe), max(z_base, z_ptfe), 2.75, 3.94, segments=28)
     # Driven-Guard inner tubular gold contact (D_out = 5.48 mm, D_in = 4.30 mm)
-    m.add_tube_z(MAT_GOLD, 0.0, 0.0, 5.20, 20.10, 2.15, 2.74, segments=28)
+    m.add_tube_z(MAT_GOLD, 0.0, 0.0, min(z_base, z_guard), max(z_base, z_guard), 2.15, 2.74, segments=28)
     # Inner Virgin-PTFE dielectric cylinder (between driven guard and center signal socket)
-    m.add_tube_z(MAT_PTFE, 0.0, 0.0, 5.20, 19.60, 0.88, 2.14, segments=24)
+    m.add_tube_z(MAT_PTFE, 0.0, 0.0, min(z_base, z_ptfe), max(z_base, z_ptfe), 0.88, 2.14, segments=24)
     # Center signal gold female receptacle contact
-    m.add_tube_z(MAT_GOLD, 0.0, 0.0, 5.20, 19.90, 0.45, 0.87, segments=20)
+    m.add_tube_z(MAT_GOLD, 0.0, 0.0, min(z_base, z_center), max(z_base, z_center), 0.45, 0.87, segments=20)
 
-    # 2. Through-cutout barrel (Z = -1.6..0.0) & Interior (-Z, B.Cu side) hex clamp nut + rear PTFE boss
-    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -1.80, 0.05, 6.20, segments=28)
-    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -4.20, -1.60, 8.20, segments=6)  # Rear hex panel nut
-    m.add_cylinder_z(MAT_PTFE, 0.0, 0.0, -6.80, -4.20, 4.20, segments=24)
-    m.add_cylinder_z(MAT_GOLD, 0.0, 0.0, -8.20, -6.80, 2.40, segments=20)
-    m.add_cylinder_z(MAT_GOLD, 0.0, 0.0, -9.40, -6.80, 0.75, segments=16)
 
-    # 3. Formed gold/silver solder launch tabs landing on F.Cu Pad 1 (0, +13.5) and Pads 2 (+/-2.8, +13.5)
-    m.add_box(MAT_GOLD, -0.55, 7.60, 0.0, 0.55, 13.90, 0.45)
-    for gx in (-2.80, 2.80):
-        m.add_box(MAT_GOLD, gx - 0.55, 7.30, 0.0, gx + 0.55, 13.90, 0.35)
+def build_triax_trompeter_cbj70(name: str = "Triax_Trompeter_CBJ70") -> str:
+    """Cinch/Trompeter CBJ70 3-lug TRB vertical through-hole PCB triaxial jack."""
+    m = VrmlModelBuilder(name)
+    # 1. Four 0.33 mm (0.013 in) solder-rinse standoff bosses + 12.70 mm (0.500 in) cylindrical lower body
+    for sx in (-3.81, 3.81):
+        for sy in (-3.81, 3.81):
+            m.add_cylinder_z(MAT_NICKEL, sx, sy, 0.0, 0.33, 1.15, segments=16)
+            # Outer shield THT mounting legs (Pad 3, D = 1.60 mm, L = 3.96 mm below board)
+            m.add_cylinder_z(MAT_NICKEL, sx, sy, -3.96, 0.33, 0.78, segments=16)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.33, 10.64, 6.35, segments=32)
+    # Bottom Virgin-PTFE insulator disc recessed in base + gold Center (Pad 1) & Driven-Guard (Pad 2) THT pins
+    m.add_cylinder_z(MAT_PTFE, 0.0, 0.0, 0.25, 0.35, 3.30, segments=24)
+    m.add_cylinder_z(MAT_GOLD, 0.0, 0.0, -3.96, 0.35, 0.72, segments=18)
+    m.add_cylinder_z(MAT_GOLD, 0.0, -2.54, -3.96, 0.35, 0.72, segments=18)
+    # 2. Upper 9.65 mm (0.380 in) 3-lug TRB female bayonet barrel above flat 90-deg enclosure stop shoulder (Z=10.64..21.44)
+    _add_trb_female_barrel_z(m, 10.64, 21.44, 17.00)
+    return m.to_wrl()
+
+
+def build_triax_bulkhead_bj78(name: str = "Triax_Bulkhead_BJ78") -> str:
+    """Cinch/Trompeter BJ78 passive female-to-female 3-lug PTFE triaxial bulkhead feed-thru (32.77 mm OAL)."""
+    m = VrmlModelBuilder(name)
+    # 1. Exterior (+Z, F.Cu side): 18.54 mm (0.730 in) circular bulkhead flange + 3-lug TRB barrel (Z = 0..13.08 mm)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.0, 2.30, 9.27, segments=32)
+    _add_trb_female_barrel_z(m, 2.30, 13.08, 8.70)
+
+    # 2. Through-cutout 1/2-28 UNEF threaded barrel (Z = -6.20..0.05) + B.Cu lockwasher & 9/16" (14.27 mm AF) hex nut
+    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, -6.20, 0.05, 4.00, 6.20, segments=28)
+    m.add_tube_z(MAT_NICKEL, 0.0, 0.0, -2.20, -1.60, 6.25, 7.95, segments=28)  # Internal-tooth lockwasher on B.Cu
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -5.40, -2.20, 8.24, segments=6)  # 9/16" rear hex panel nut (16.48 mm AC)
+
+    # 3. Interior (-Z, B.Cu side): symmetric 3-lug TRB female bayonet barrel (Z = -5.40..-19.69 mm; 32.77 mm total OAL)
+    _add_trb_female_barrel_z(m, -5.40, -19.69, -15.30)
+    return m.to_wrl()
+
+
+def build_phoenix_1825378_straight() -> str:
+    """8-pin 5.08 mm THT header mated on B.Cu (-Z) into Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08)."""
+    m = VrmlModelBuilder("Phoenix_IC_2.5_8-STF-5.08_Straight (Keithley 2600B Rear SMU Plug)")
+    # 1. 8-pin 5.08 mm black header insulator on B.Cu (-Z = -4.14..-1.60 mm) + gold THT posts (Z = -11.5..+1.4 mm)
+    m.add_chamfered_box(MAT_PLASTIC_BLK, 0.0, 0.0, -4.14, 40.64, 3.80, -1.60, chamfer_xy=0.35, bevel_top=0.10)
+    for i in range(8):
+        px = -17.78 + i * 5.08
+        m.add_box(MAT_GOLD, px - 0.50, -0.50, -11.50, px + 0.50, 0.50, 1.40)
+    # 2. Mated Phoenix Contact 1825378 (IC 2,5/ 8-STF-5,08) housing on -Z (50.76 x 15.00 x 19.00 mm, Z = -23.14..-4.14 mm)
+    m.add_chamfered_box(MAT_PLASTIC_BLK, 0.0, -1.50, -23.14, 41.20, 15.00, -4.14, chamfer_xy=0.45, bevel_top=0.15)
+    # Left & right captive screw flange ears (spanning X = -25.38..+25.38 mm, captive screws at X = +/-22.86 mm)
+    for sign in (-1.0, 1.0):
+        ex = sign * 22.86
+        m.add_chamfered_box(MAT_PLASTIC_BLK, ex, -1.50, -20.50, 5.04, 11.20, -4.14, chamfer_xy=0.35, bevel_top=0.10)
+        m.add_cylinder_z(MAT_NICKEL, ex, 0.0, -24.80, -3.60, 1.45, segments=16)
+        m.add_cylinder_z(MAT_NICKEL, ex, 0.0, -4.14, -2.90, 2.20, segments=18)
+    # 8 recessed male pin shrouds facing SMU (-Z) + 8 slotted clamp screw heads on top face
+    for i in range(8):
+        px = -17.78 + i * 5.08
+        m.add_cylinder_z(MAT_NICKEL, px, -8.85, -10.50, -8.98, 1.55, segments=16)
+    return m.to_wrl()
+
+
+def build_lug_chassis_m3() -> str:
+    """Plated M3 screw-lug terminal for Keithley CA-186-1 4 mm safety banana LO-to-Chassis ground lead."""
+    m = VrmlModelBuilder("Lug_Chassis_M3_4mm")
+    # Crimped gold/brass M3 ring lug on F.Cu + star washer + M3 pan-head machine screw & B.Cu hex nut
+    m.add_tube_z(MAT_GOLD, 0.0, 0.0, 0.0, 0.80, 1.65, 2.80, segments=24)
+    m.add_box(MAT_GOLD, -1.40, 2.20, 0.0, 1.40, 5.20, 0.80)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, 0.80, 3.00, 2.75, segments=20)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -3.80, 0.80, 1.45, segments=16)
+    m.add_cylinder_z(MAT_NICKEL, 0.0, 0.0, -3.40, -1.60, 3.10, segments=6)
     return m.to_wrl()
 
 
@@ -944,11 +1006,14 @@ def generate_all_models() -> dict[str, str]:
         # Relays
         "Relay_Reed_Coaxial_CRF03-1A.wrl": build_relay_crf03_1a(),
         "Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl": build_relay_schrack_ryii(),
-        # Coaxial SMAs & Triaxial Bulkhead Feedthroughs
+        # Coaxial SMAs, PCB Triax Jacks (CBJ70), Bulkhead Feedthroughs (BJ78), & Keithley 2600B Rear Plug
         "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": build_sma_vertical("SMA_Samtec_SMA-J-P-H-ST-SM1", is_smt=True),
         "SMA_Amphenol_132134_Vertical.wrl": build_sma_vertical("SMA_Amphenol_132134_Vertical", is_smt=False),
+        "Triax_Trompeter_CBJ70.wrl": build_triax_trompeter_cbj70("Triax_Trompeter_CBJ70"),
         "Triax_Bulkhead_BJ78.wrl": build_triax_bulkhead_bj78("Triax_Bulkhead_BJ78"),
-        "Triax_PTFE.wrl": build_triax_bulkhead_bj78("Triax_PTFE"),
+        "Triax_PTFE.wrl": build_triax_trompeter_cbj70("Triax_PTFE"),
+        "Phoenix_IC_2.5_8-STF-5.08_Straight.wrl": build_phoenix_1825378_straight(),
+        "Lug_Chassis_M3_4mm.wrl": build_lug_chassis_m3(),
         # Wafer.space 70-pin 0.40 mm mezzanine connectors
         "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(),
         "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": build_mezzanine_70dp_plug(),

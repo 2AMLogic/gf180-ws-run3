@@ -179,7 +179,7 @@ class GuardedBusTest(unittest.TestCase):
     def setUp(self):
         self.report, self.netlist = run_check()
 
-    def test_each_bus_line_is_only_mezzanine_and_one_guarded_ptfe_sma(self):
+    def test_each_bus_line_is_only_mezzanine_and_one_cbj70_triaxial_jack(self):
         for net in check.GUARDED_BUS:
             nodes = self.netlist.pins(net)
             self.assertEqual(len(nodes), 2, net)
@@ -187,18 +187,19 @@ class GuardedBusTest(unittest.TestCase):
             self.assertEqual(len(connector), 1, net)
             self.assertEqual(
                 self.netlist.components[connector[0]].footprint,
-                check.GUARDED_SMA_FOOTPRINT,
+                check.TRIAX_FOOTPRINT,
             )
             self.assertEqual(
                 [(ref, pin) for ref, pin in nodes if ref == connector[0]],
                 [(connector[0], "1")],
             )
-            # Shell pin 2 MUST be driven guard SHIELD_<net>, NEVER GND!
+            # Inner guard pin 2 MUST be driven guard SHIELD_<net>, NEVER GND; outer shell pin 3 on GND!
             self.assertEqual(
                 self.netlist.net_of(connector[0], "2"),
                 f"{check.SHIELD_PREFIX}{net}",
             )
             self.assertNotEqual(self.netlist.net_of(connector[0], "2"), "GND")
+            self.assertEqual(self.netlist.net_of(connector[0], "3"), "GND")
 
     def test_no_esd_test_point_header_or_controller_on_the_bus(self):
         forbidden = ("D_TVS", "TestPoint", "Teensy_4.1", "SN74LVC1T45", "Jumper_2_Open")
@@ -240,7 +241,7 @@ class GuardedBusTest(unittest.TestCase):
             self.assertEqual(
                 nodes[0][0] if nodes[0][0] != ref else nodes[1][0], blocks[0]
             )
-            self.assertIsNone(self.netlist.net_of(ref, "3"))
+            self.assertEqual(self.netlist.net_of(ref, "3"), "GND")
 
 
 class ProgramPathTest(unittest.TestCase):

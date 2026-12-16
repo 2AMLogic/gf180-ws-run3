@@ -21,11 +21,11 @@ or the library files under `lib/`, and regenerate.
 
 ![3-Board Guarded Kelvin Test Fixture](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/fixture-overview.png)
 
-| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Faraday Triaxial Bulkhead (`144 × 57 mm`, `2×/box`) | 3. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
+| 1. Main Test Motherboard (`240 × 180 mm`) | 2. Passive Faraday Triaxial Bulkhead (`144 × 57 mm`, `2×/box`) | 3. Surrogate Metrology Mezzanine (`43 × 46.75 mm`) |
 | :---: | :---: | :---: |
 | [![Motherboard Top Render (F.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) | [![Bulkhead Exterior Render (BJ78 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) | [![Calibration COB Top Render (F.Cu Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) |
-| [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
-| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (Guarded PTFE SMAs)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) · [`Fit STL`](fab/bulkhead/bulkhead-fit-check.stl) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`JLC BOM`](fab/cal_cob/cal_cob-jlcpcb-bom.csv) · [`JLC CPL`](fab/cal_cob/cal_cob-jlcpcb-cpl.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
+| [![Motherboard Bottom Render (B.Cu)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png) | [![Bulkhead Interior Render (BJ78 3-Lug Passthrough)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png) | [![Calibration COB Bottom Render (B.Cu 70DP Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png) |
+| [Top Render (`F.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-top.png) · [Bottom Render (`B.Cu`)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/test-pcb-bottom.png)<br/>[`board.kicad_pcb`](board.kicad_pcb) · [`fab/`](fab/) · [`BOM`](fab/board-bom.csv) · [`JLC BOM`](fab/board-jlcpcb-bom.csv) · [`JLC CPL`](fab/board-jlcpcb-cpl.csv) · [`PCB PDF`](fab/board-pcb.pdf) · [`Sch PDF`](build/board-sch.pdf) | [Exterior (`BJ78` 3-Lug Triax)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-outside.png) · [Interior (`BJ78` 3-Lug Passthrough)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/bulkhead-inside.png)<br/>[`bulkhead.kicad_pcb`](bulkhead.kicad_pcb) · [`fab/bulkhead/`](fab/bulkhead/) · [`BOM`](fab/bulkhead/bulkhead-bom.csv) · [`PCB PDF`](fab/bulkhead/bulkhead-pcb.pdf) · [`Fit STL`](fab/bulkhead/bulkhead-fit-check.stl) | [Top Render (`F.Cu` Guarded Standards)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-top.png) · [Bottom Render (`B.Cu` `70DP` Plug)](https://github.com/2AMLogic/gf180-ws-run3/releases/download/layout-latest/cal-cob-bottom.png)<br/>[`cal_cob.kicad_pcb`](cal_cob.kicad_pcb) · [`fab/cal_cob/`](fab/cal_cob/) · [`BOM`](fab/cal_cob/cal_cob-bom.csv) · [`JLC BOM`](fab/cal_cob/cal_cob-jlcpcb-bom.csv) · [`JLC CPL`](fab/cal_cob/cal_cob-jlcpcb-cpl.csv) · [`PCB PDF`](fab/cal_cob/cal_cob-pcb.pdf) |
 
 ## Contents
 
@@ -33,20 +33,21 @@ or the library files under `lib/`, and regenerate.
 |---|---|
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus top clearance) |
-| `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) Universal 5-Channel Modular Faraday Bulkhead PCB (`144.0 × 57.0 mm`, 12-hole M3 flange; `2` identical boards/box in Left/Right vertical slots = `10` guarded channels + lid interlock, while the box's built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines and USB/DC power) |
+| `bulkhead.kicad_pcb`, `bulkhead.kicad_dru`, `bulkhead.kicad_pro` | Generated 4-layer ENIG TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) Passive 5-Channel Modular Faraday Bulkhead PCB (`144.0 × 57.0 mm`, 12-hole M3 flange; `5 × BJ78` female-to-female 3-lug TRB passthroughs with official `D3` `Ø12.83 mm` `+5.54 mm` flat anti-rotation cutouts + `J40` lid interlock, `0` SMT components, `2` identical boards/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines and USB/DC power) |
+| `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `58.0 × 28.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `IC 2,5/ 8-STF-5,08` header on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` on `F.Cu` + `J5` `M3` `LO` chassis lug + `JP1` `FORCE_LO`/`CHASSIS_GND` strap, `>= 1.50 mm` `42 Vpk` isolation moat, `0` SMT parts) |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `43.0 × 46.75 mm` Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `B.Cu` `70DP` mezzanine plug (`pin 71 − n`), `STM32G031G8U6` 4-CS SPI surrogate, `2 × ULN2003LVPWR` drivers, and `18 × CRF03-1A` 10 TΩ coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards |
 | `controller.kicad_sch` | Teensy 4.1 in its socket, the host UART link, the unused controller lines |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers, test points, and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` |
 | `power.kicad_sch` | Board input, die supply, enable switch, current monitor, supply links |
 | `program.kicad_sch` | The three high-voltage program paths, parallel 50 Ω SMA jacks, and monitors |
-| `guarded_bus.kicad_sch` | The nine guarded-shell SMT PTFE Gold SMA jacks (`J20`–`J28`, shell = `SHIELD_<net>`) and the shield strap block (`J13`) |
+| `guarded_bus.kicad_sch` | The nine 3-lug TRB vertical THT PCB triaxial jacks (`J20`–`J28`, `board:Triax_Trompeter_CBJ70`: `Pad 1 = <net>`, `Pad 2 = SHIELD_<net>`, `Pad 3 = GND`) and the shield strap block (`J13`) |
 | `monitor.kicad_sch` | The I²C monitor bus and the temperature-sensor position |
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, the Teensy 4.1, the triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
 | `lib/Connector_Mezzanine.pretty/` | The `70DS` 70-pad receptacle footprint (`y = ±1.54 mm`) and `70DP` 74-pad COB plug footprint (`y = ±1.355 mm` + 4 `MP` hold-down anchor tabs, matching `docs/board/upstream/netlist.ipc` `U101`) |
-| `lib/board.pretty/` | The Teensy 4.1 socket and `Triax_Bulkhead_BJ78` 3-lug triaxial bulkhead footprints |
-| `lib/kicad/` | Vendored copies of the KiCad 10.0.8 + Samtec SMT PTFE SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
-| `lib/3dmodels/` | Self-contained deterministic VRML 2.0 (`.wrl`) 3D component model library (`50` models generated by `scripts/board_3dmodels.py --write`) giving 100% 3D render coverage across all three PCBs via `${KIPRJMOD}/lib/3dmodels/*.wrl` |
+| `lib/board.pretty/` | Project footprints: `Teensy_4_1_Socket`, `Triax_Trompeter_CBJ70` (3-lug TRB vertical THT PCB jack), `Triax_Bulkhead_BJ78` (`D3`-cutout passive 3-lug TRB bulkhead passthrough), `Phoenix_IC_2.5_8-STF-5.08_Straight` (8-pin `5.08 mm` Keithley 2600B rear header + captive-screw NPTH pass-throughs), and `Lug_Chassis_M3_4mm` |
+| `lib/kicad/` | Vendored copies of the KiCad 10.0.8 + coaxial SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
+| `lib/3dmodels/` | Self-contained deterministic VRML 2.0 (`.wrl`) 3D component model library (`53` models generated by `scripts/board_3dmodels.py --write`) giving 100% 3D render coverage across all four PCBs via `${KIPRJMOD}/lib/3dmodels/*.wrl` |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
 | `build/board-sch.pdf` | The schematic as PDF |
@@ -57,7 +58,8 @@ or the library files under `lib/`, and regenerate.
 | `fab/board-jlcpcb-bom.csv`, `fab/board-jlcpcb-cpl.csv` | Turnkey JLCPCB SMT PCBA upload BOM (`33` unique `(Footprint, LCSC)` lines) and 1:1 matched CPL (`98` top-side SMT placements with JLCPCB rotation offsets) |
 | `fab/board-pcb.pdf` | Multi-page PCB layer plot as PDF |
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
-| `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills (`5 × 12.800 mm` `BJ78` cutouts), BOM, CPL, PDF, IPC-D-356 netlist, and 3D-printable mock fit-check gauge (`bulkhead-fit-check.stl`) for `bulkhead.kicad_pcb` |
+| `fab/bulkhead/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob` (with `5 × D3` `Ø12.83 mm`, `+5.54 mm` flat `BJ78` `Edge.Cuts` anti-rotation cutouts), PTH/NPTH drills, BOM, CPL, PDF, IPC-D-356 netlist, and 3D-printable mock fit-check gauge (`bulkhead-fit-check.stl`) for `bulkhead.kicad_pcb` |
+| `fab/smu_triax/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL, PDF, IPC-D-356 netlist, and 4 watertight 2-part nested 3D-printable Faraday enclosure STLs (`smu-triax-inner-liner-{base,lid}.stl` + `smu-triax-outer-shell-{base,lid}.stl`) for `smu_triax.kicad_pcb` |
 | `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`J1` on bottom, 51 SMD parts on top), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`27` Bucket-1 LCSC SMT parts), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
 The schematic netlist has 186 electrical components (`173` fitted plus the `13`
@@ -142,6 +144,8 @@ python3 scripts/board_pcb.py --write --fab          # also run kicad-cli DRC and
 python3 scripts/board_pcb.py                        # fail if the committed PCB or DRU file is stale
 python3 scripts/bulkhead_pcb.py --write --fab       # rewrite board/bulkhead.kicad_{pcb,dru,pro} and board/fab/bulkhead/*
 python3 scripts/bulkhead_pcb.py                     # fail if the committed bulkhead PCB files are stale
+python3 scripts/smu_triax_pcb.py --write --fab      # rewrite board/smu_triax.kicad_{pcb,dru,pro} and board/fab/smu_triax/*
+python3 scripts/smu_triax_pcb.py                    # fail if the committed SMU triax adapter PCB files are stale
 python3 scripts/cal_cob_pcb.py --write --fab        # rewrite board/cal_cob.kicad_{pcb,dru,pro} and board/fab/cal_cob/*
 python3 scripts/cal_cob_pcb.py                      # fail if the committed calibration COB files are stale
 python3 -m unittest discover -s tests -p "test_*.py" -v
@@ -189,10 +193,10 @@ passes 162 assertions:
 - The mezzanine carries the `70DS` footprint, in the netlist and on the project
   library symbol.
 - `F1`–`F4`, `S1`–`S4` and `GUARD` have exactly two pins each: the mezzanine
-  pin and Center Pad 1 of one guarded-shell vertical SMT Virgin-PTFE Gold SMA
-  jack (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, whose outer shell Pad 2
-  is strictly on `SHIELD_<net>`, never `GND`; never a grounded bench SMA jack,
-  header, ESD diode or test point).
+  pin and Center Pad 1 of one 3-lug TRB vertical THT Virgin-PTFE triaxial PCB
+  jack (`board:Conn_Triax`, `board:Triax_Trompeter_CBJ70`, whose inner guard lug
+  Pad 2 is strictly on `SHIELD_<net>` and outer bayonet shell Pad 3 is strictly
+  on `GND`; never a 2-conductor bench SMA jack, header, ESD diode or test point).
 - Each program path passes through a changeover relay whose normally-closed
   contact is ground, with its coil off when the controller is unpowered;
   `VPP` and `PUMP_OUT` carry a TVS diode and each has a series resistor at the
@@ -431,74 +435,137 @@ die-driven:         Teensy pad ── CTRL_X ── A ┃ B ── X ── mezz
   the translators fitted this path is gone. If it matters at a bench, pull the
   jumpers.
 
-### Guarded low-current bus and Faraday dark-box bulkhead
+### Guarded low-current bus, passive `BJ78` Faraday bulkhead, and `2600B` rear triax adapter
 
-Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks, `J20`–`J28`
-(`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`, zero through-holes), one per
-line (`F1`–`F4`, `S1`–`S4`, `GUARD`): Pin 1 (center SMT pad) on the guarded
-line, and Pin 2 (all four outer gull-wing SMT shell legs) **strictly on that
-line's isolated `SHIELD_<net>` driven guard ring (never `GND`)**. The test
-board operates inside a grounded Faraday dark box (TOJOIN `MS4345-C`), where
-the enclosure itself provides the outer `CHASSIS_GND` Faraday shield; short
-interior PTFE coaxial jumpers connect `J20`–`J28` to the matching 4-layer ENIG
-**Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`, generated by
-`scripts/bulkhead_pcb.py --write [--fab]`). Between the mezzanine pin and
-`J20`–`J28` there is nothing else on any of the nine nets: no grounded bench
-SMA, no ESD device, no test point, no header, and no controller pin. The nine
-driven shields meet at `J13`, a 9-way terminal block, to be strapped together
-at the bench or left apart for instruments at different guard potentials.
+Nine 3-lug TRB vertical through-hole Virgin-PTFE triaxial PCB jacks, `J20`–`J28`
+(`board:Triax_Trompeter_CBJ70`, `Cinch / Trompeter CBJ70` or pin-compatible 3-lug
+TRB equivalent), one per line (`F1`–`F4`, `S1`–`S4`, `GUARD`): Pad 1 (center THT
+pin at `(0, 0)`) on the guarded signal line, Pad 2 (inner guard THT lug at
+`(0, −2.54 mm)` north) **strictly on that line's isolated `SHIELD_<net>` 4-layer
+driven guard ring (never `GND`)**, and Pad 3 (four outer bayonet-shell legs on a
+`7.62 × 7.62 mm` square) tied via north perimeter straps to `In1.Cu` `GND`
+strictly outside `GUARD_KEEPOUT_POLY`. Short `0.3 m` 3-lug TRB male-to-male
+low-noise triaxial cables (`TRX-316` / `7078-TRX`) connect `J20`–`J28` inside
+the grounded Faraday dark box (TOJOIN `MS4345-C`) directly to the passive
+female-to-female `BJ78` bulkhead feedthroughs on `bulkhead.kicad_pcb`,
+preserving continuous 3-conductor triaxial shielding (`center + driven inner
+guard + outer ground shell`) end-to-end with zero PCB dielectric transitions on
+the bulkhead. Between the mezzanine pin and `J20`–`J28` there is nothing else on
+any of the nine nets: no grounded bench SMA, no ESD device, no test point, no
+header, and no controller pin. The nine driven shields meet at `J13`, a 9-way
+terminal block, to be strapped together at the bench or left apart for
+instruments at different guard potentials.
 
-On the **Universal 5-Channel Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`,
-calipered to the TOJOIN `MS4345-C` `P/N: 60.06.050.0075` modular blanking plate at
+On the **Passive 5-Channel Modular Faraday Bulkhead PCB** (`bulkhead.kicad_pcb`,
+generated by `scripts/bulkhead_pcb.py --write [--fab]` and calipered to the
+TOJOIN `MS4345-C` `P/N: 60.06.050.0075` modular blanking plate at
 `144.0 × 57.0 mm` — measured `143.90 × 57.01 mm` — via `BULKHEAD_WIDTH_MM`,
 `BULKHEAD_HEIGHT_MM`, `MOUNT_HOLES_MM`, and `APERTURE_KEEPIN_*` at the top of
-`scripts/bulkhead_pcb.py`; **2 identical boards from one 5-piece JLCPCB order**
-mount in the enclosure's Left Vertical `BANK F` (`F1`–`F4`, `GUARD`) and Right
-Vertical `BANK S` (`S1`–`S4`, `AUX` spare) slots while the bottom-center slot
-keeps its factory stainless-steel plate):
+`scripts/bulkhead_pcb.py`; **2 identical bare-PCB boards from one 5-piece JLCPCB
+order** mount in the enclosure's Left Vertical `BANK F` (`F1`–`F4`, `GUARD`) and
+Right Vertical `BANK S` (`S1`–`S4`, `AUX` spare) slots with zero SMT assembly):
 
 - **12-hole perimeter Faraday gasket seal (`CHASSIS_GND`) & `110 × 25 mm`
   aperture keep-in.** A `9.5 mm` Outside (`F.Mask`) and `15.0 × 14.0 mm` Inside
   (`B.Mask`) bare-ENIG perimeter flange, stitched every `2.5 mm` by a dual-row
   `CHASSIS_GND` Faraday via fence and 12 plated M3 mounting holes (`H1`–`H12`:
   `5 × 3` at `33.25 × 24.00 mm` pitch, `48.00 mm` short-axis span), clamps
-  directly against the TOJOIN `MS4345-C` bare-steel flange. All through-wall
-  barrels, `B.Cu` connectors, and `B.Cu` guarded copper sit strictly inside a
-  `110.0 × 25.0 mm` (`X = 17..127 mm`, `Y = 16..41 mm`) window centered inside
-  the `~115 × 30 mm` enclosure cutout. The `5/8"` rear hex nuts
-  (`15.875 mm` across flats, `18.33 mm` across corners) extend past the window
-  on the left at `J1` and toward `Y = 16 mm` on all five channels. With a flat
-  facing the corresponding edge, those protrusions are `0.538 mm` and
-  `0.338 mm`. With a corner facing it, they reach `1.765 mm` and `1.565 mm`.
-  In any orientation the nuts clear the nominal cutout by `≥ 0.73 mm` and
-  the gasket flange boundary by `≥ 0.23 mm`. All bottom-side `GUARD_CHk`
-  tracks, stitching annuli and SMA shell lands clear the swept corners by
-  `≥ 0.10 mm`, including copper beneath solder mask. These figures use the
-  specified nut dimensions. The printable gauge (`fab/bulkhead/bulkhead-fit-check.stl`)
-  retains raised witnesses on all four aperture edges, with relief for the
-  five nuts to seat flush beside the mock `B.Cu` SMA blocks.
-- **5 × Triax-Outside (`board:Triax_Bulkhead_BJ78`, `J1`–`J5` on `F.Cu`) →
-  4-layer stitched L-shaped `GUARD_CHk` cylinder → Guarded-Shell SMT PTFE
-  SMA-Inside (`J10`–`J14` on `B.Cu`).** Each exterior panel-mount 3-lug PTFE
-  triaxial feedthrough (`Trompeter BJ78` / `BJ77` / `Pomona 5218` / `Keithley
-  7078-TBC`, `12.80 mm` / `0.505"` cutout) bonds its outer shell lockwasher to
-  `CHASSIS_GND` while landing `CENTER_CHk` and `GUARD_CHk` on isolated bare-ENIG
-  pads wrapped in a 4-layer stitched `GUARD_CHk` copper cylinder (`CHASSIS_GND`
-  carved back `≥ 1.75 mm` on all 4 layers, `F.Mask`/`B.Mask` open) that feeds
-  the diagonally nested interior `B.Cu` Guarded-Shell SMT PTFE SMA jack. On a
-  `Keithley 2602B` (8-pin rear Phoenix terminals), mount **`2 × Keithley
-  2600-TRIAX`** rear-panel triaxial adapters (`Ch A` + `Ch B`) to connect standard
-  `7078-TRX` 3-lug triaxial cables straight to `J1`–`J5` with full driven inner
-  guarding.
+  directly against the TOJOIN `MS4345-C` bare-steel flange over solid 4-layer
+  `CHASSIS_GND` copper planes across the entire `144 × 57 mm` baffle. All five
+  through-wall `BJ78` barrels (`Y = 28.50 mm`, `X = 26.5, 47.0, 67.5, 88.0,
+  108.5 mm` at `20.50 mm` pitch) and the lid-interlock header `J40` (`(123.0,
+  27.23)`) sit strictly centered inside the `110.0 × 25.0 mm` (`X = 17..127 mm`,
+  `Y = 16..41 mm`) window inside the `~115 × 30 mm` enclosure cutout, giving
+  even `3.33 mm` north/south clearance for `5/8"` (`15.875 mm` across flats,
+  `18.33 mm` across corners) rear mounting hex nuts. The printable gauge
+  (`fab/bulkhead/bulkhead-fit-check.stl`) includes the official `D3` D-flat
+  bores and rear hex-nut witness reliefs around the `110 × 25 mm` aperture.
+- **5 × Passive Female-to-Female 3-Lug Triaxial Feedthroughs
+  (`board:Triax_Bulkhead_BJ78`, `J1`–`J5`).** Each `Cinch / Trompeter BJ78` (or
+  pin-compatible Virgin-PTFE 3-lug TRB female-to-female bulkhead passthrough,
+  `32.77 mm` OAL) mounts through an official Trompeter **`D3` anti-rotation
+  D-hole cutout** on `Edge.Cuts` (`Ø12.83 mm` / `0.505"` bore with a `+5.54 mm` /
+  `0.474"` chord flat on `+X`) surrounded on both `F.Cu`/`F.Mask` and
+  `B.Cu`/`B.Mask` by `360°` bare-ENIG `CHASSIS_GND` lockwasher contact rings (`R =
+  6.60..9.60 mm`) stitched with 8 perimeter `CHASSIS_GND` vias per bore. Neither
+  center signal nor driven inner guard touches the bulkhead PCB FR-4 dielectric;
+  exterior `1.0 m` 3-lug TRB SMU cables mate directly on the outside (`+Z`) and
+  interior `0.3 m` 3-lug TRB cables mate directly on the inside (`−Z`) to
+  motherboard `J20`–`J28`.
 - **Built-in enclosure `50 Ω` coax (`CH1`–`CH8`) & filtered USB/DC (`79PS`), plus
   lid interlock (`J40`).** All seven `50 Ω` coaxial channels (`CLK`, `RO_OUT`,
   `VPP`, `VPROG`, `PUMP_OUT`, `IREF`, `VCLAMP`) route through the `MS4345-C`'s
   pre-installed **`CH1`–`CH7` rear bulkhead SMAs** (`CH8` spare), and Teensy 4.1
   USB + `6–12 V` DC power route through the built-in **`79PS-RJ45*2+USB*2+DC*2-01`**
   filter module. Each modular bulkhead PCB also carries a **2-pin `0.1"` safety
-  lid-interlock feedthrough (`J40`)** for the Keithley `2636B`/`2602B` `DIGITAL
-  I/O` Pin 24 enclosure switch (`7709-308A` DB-25 plug) and 4 asymmetric corner
-  SMT optical fiducials (`FID1`–`FID4`).
+  lid-interlock feedthrough (`J40`)** isolated inside a `>= 0.60 mm` 4-layer
+  moat for the Keithley `2636B`/`2602B` `DIGITAL I/O` Pin 24 enclosure switch
+  (`7709-308A` DB-25 plug) and 4 asymmetric corner SMT optical fiducials
+  (`FID1`–`FID4`).
+
+#### Keithley 2600/2600B Rear SMU-to-3-Lug-Triax Adapter PCB & Nested Faraday Enclosure (`smu_triax.kicad_pcb`, `58.0 × 28.5 mm`)
+
+For `Keithley 2601B / 2602B / 2611B / 2612B` SourceMeters that expose 8-pin
+`5.08 mm`-pitch rear screw-flange headers rather than native rear 3-lug triaxial
+jacks, `scripts/smu_triax_pcb.py --write --fab` deterministically generates a
+**4-layer `1.6 mm` ENIG through-hole-only (`0` SMT parts) rear triaxial adapter
+PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
+`2600S-901-01` Figure 1-2, `PA-905` Table 2, and `PA-916`):
+
+- **180°-symmetric inline straight-out rear profile (fits both Channel A and
+  180°-inverted Channel B).** Standing behind a `2602B`, Channel A sits top-right
+  (`1=FORCE_LO, 2=SENSE_LO, 3=GUARD, 4=FORCE_HI, 5=GUARD, 6=GUARD, 7=GUARD,
+  8=SENSE_HI` left-to-right), whereas Channel B sits top-left **rotated `180°`
+  upside-down** (`8=SENSE_HI ... 1=FORCE_LO` left-to-right) `~21 mm` directly
+  above the `DIGITAL I/O` DB-25 connector. Mounting `J1`
+  (`board:Phoenix_IC_2.5_8-STF-5.08_Straight`, `8`-pin `5.08 mm` straight male
+  THT pins extending `−Z` from `B.Cu` into the SMU's factory `Phoenix Contact
+  1825378` `IC 2,5/ 8-STF-5,08` screw-flange plug, with `2 × Ø3.2 mm` NPTH
+  captive-screw screwdriver pass-through tunnels at `±22.86 mm` = `45.72 mm`
+  span) opposite `3 × CBJ70` 3-lug TRB jacks extending `+Z` from `F.Cu` (`J2 =
+  SENSE LO`, `J3 = HI`, `J4 = SENSE HI` at `15.24 mm` pitch) lets the `58.0 ×
+  28.5 mm` pancake assembly plug straight out on both Channel A and inverted
+  Channel B without overhanging `DIGITAL I/O` or the AC line module.
+- **4-layer concentric `GUARD` shielding & `>= 1.50 mm` `42 Vpk` CAT I
+  `CHASSIS_GND` moat.** `FORCE_HI` (`J1-4 -> J3-1`) and `SENSE_HI` (`J1-8 ->
+  J4-1`) are enclosed on all four copper layers by low-impedance `GUARD` (`J1-3,
+  5, 6, 7 -> J3-2, J4-2`) with `F.Mask`/`B.Mask` solder-mask openings around the
+  high-impedance pins. `SENSE_LO` (`J1-2 -> J2-1`) is guarded by `FORCE_LO`
+  (`J1-1 -> J2-2` + `J5` `M3` ring-terminal `LO` chassis-link lug for a `4 mm`
+  safety-banana lead to the SMU rear Low-Noise Chassis Ground jack). A 2-pin
+  `2.54 mm` header `JP1` (`Pin 1 = FORCE_LO`, `Pin 2 = CHASSIS_GND`) is shunted
+  by default to bond all three outer bayonet shells (`J2-3, J3-3, J4-3`) to
+  `FORCE_LO` (standard `2600-TRIAX` 2-wire/4-wire mode), or opened to float the
+  SMU up to `42 Vpk` inside an earth-referenced `CHASSIS_GND` Faraday shield
+  across a `>= 1.50 mm` 4-layer copper clearance moat.
+- **Watertight 2-part nested snap-fit 3D-printable Faraday enclosure
+  (`board/fab/smu_triax/`).** `--fab` emits four binary 2-manifold STLs forming
+  a nested conductive-liner + tool-free snap-fit insulating-armor clamshell that
+  clamps across the PCB's bare-ENIG perimeter `CHASSIS_GND` ring (with `H1`–`H4`
+  `M3` corner bores retained as optional secondary fasteners):
+  1. **Thin conductive inner Faraday sleeve (`0.75 mm` wall, `~12 g` / pair):**
+     `smu-triax-inner-liner-base.stl` + `smu-triax-inner-liner-lid.stl` — sized
+     for **Multi3D Electrifi** copper-polyester conductive filament (`~3–5 Ω`
+     coupon resistance; print at `140–155 °C` nozzle, `15 mm/s`, unheated bed with
+     blue painter's tape, `0.4 mm` nozzle, `M302 S125` cold-extrusion override)
+     or **Proto-pasta Conductive PLA** (optionally coated on the interior with
+     MG Chemicals `841AR` acrylic nickel conductive lacquer).
+  2. **Heavy-wall snap-fit structural outer housing (`2.60 mm` top/bottom walls,
+     `3.60 mm` latch end walls, `2.40 mm` front faceplate, `0.25 mm` slip-fit
+     clearance):** `smu-triax-outer-shell-base.stl` +
+     `smu-triax-outer-shell-lid.stl` — sized for tougher higher-elongation
+     filaments (**PETG**, **Prusament PC Blend**, **ASA**, or **Tough PLA**),
+     integrating **4 flush cantilever snap latches** (`2` per `-X`/`+X` end wall:
+     `L_eff = 7.80 mm`, `t = 1.35 mm`, `0.70 mm` undercut engagement -> `~2.3%`
+     peak insertion strain, `0.0%` resting locked strain, and `1.00 mm` inward
+     squeeze-release travel clearing the inner conductive liner) locking into
+     through-wall keeper/release windows. Includes a `45°`-chamfered `Phoenix
+     1825378` rear alignment funnel, `2 × Ø4.1 mm` captive-screw driver tunnels,
+     `J5` `LO` ground-wire access window, and `3 × Ø10.20 mm` `CBJ70` barrel
+     collars incorporating **3 radial bayonet-lug pass-through keyways** (`−90°,
+     +30°, +150°` in PCB coordinates) so the lid slides smoothly over `CBJ70`'s
+     `Ø11.90 mm` bayonet pins and clamps positively onto `270°` of `CBJ70`'s
+     `Ø12.70 mm` flat 90° metal shoulder (`Z = 10.64 mm`).
 
 ### Antifuse bias and rail pads: pending antifuse block record
 
@@ -627,16 +694,21 @@ bare pads with no clamp on the die.
   checked against its data sheet.
 - `lib/board.pretty`: the Teensy 4.1 socket is drawn from the board's
   dimensions, 2 × 24 pads at 0.1" (plus interior `VUSB` pad 49), rows 0.6"
-  apart; the triaxial is the placeholder described above.
+  apart; `Triax_Trompeter_CBJ70`, `Triax_Bulkhead_BJ78`,
+  `Phoenix_IC_2.5_8-STF-5.08_Straight`, and `Lug_Chassis_M3_4mm` follow official
+  Cinch/Trompeter `CBJ70`/`BJ78` (`D3` cutout) and Keithley `2600S-901-01` /
+  Phoenix `1825378` mechanical dimensions.
 - `lib/3dmodels/*.wrl`: deterministic multi-material VRML 2.0 3D models for
   every populated and DNP component footprint across `board.kicad_pcb`,
-  `bulkhead.kicad_pcb`, and `cal_cob.kicad_pcb` (including the socketed Teensy
-  4.1 daughterboard, `70DS`/`70DP` mezzanine connectors, `BJ78` 3-lug triaxial
-  bulkhead feedthroughs, `Samtec` SMT & `Amphenol` THT Virgin-PTFE Gold SMAs,
-  `CRF03-1A` coaxial reed relays, `RY611005` SPDT relays, `Phoenix MKDS`
-  terminal blocks, shunted `2.54 mm` jumpers, and leaded/leadless ICs and
-  passives), generated by `python3 scripts/board_3dmodels.py --write` (and
-  verified in CI via `python3 scripts/board_3dmodels.py --check`).
+  `bulkhead.kicad_pcb`, `smu_triax.kicad_pcb`, and `cal_cob.kicad_pcb`
+  (including the socketed Teensy 4.1 daughterboard, `70DS`/`70DP` mezzanine
+  connectors, `CBJ70` 3-lug TRB vertical THT PCB jacks, `BJ78` passive
+  female-to-female 3-lug triaxial bulkhead passthroughs, `Phoenix 1825378` rear
+  SMU header, `Amphenol` THT Virgin-PTFE Gold SMAs, `CRF03-1A` coaxial reed
+  relays, `RY611005` SPDT relays, `Phoenix MKDS` terminal blocks, shunted
+  `2.54 mm` jumpers, and leaded/leadless ICs and passives), generated by
+  `python3 scripts/board_3dmodels.py --write` (and verified in CI via
+  `python3 scripts/board_3dmodels.py --check`).
 
 ## PCB layout, stack-up, DRC and fabrication outputs
 
@@ -676,24 +748,26 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   program pins 11 (`VPP`), 19 (`VPROG`), and 20 (`PUMP_OUT`) sit on the south
   pad row (`Y = 75.54 mm`).
 - **North edge — guarded low-current bus (`J20`–`J28` + `J13`).** The nine
-  guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks `J20`–`J28`
-  (`Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1`) occupy the north board edge
-  at `Y = 16.0 mm`, `X = 110.2..215.0 mm` (`13.1 mm` pitch, labeled on `F.SilkS`
-  `J20-J28: GUARDED-SHELL PTFE SMA (SHELL = DRIVEN GUARD, NOT GND — USE INSIDE
-  FARADAY BOX)`), with the 9-way shield strap block `J13` immediately west at
-  `(94.0, 14.0)`. Each of the nine low-current nets (`S1`, `F1`, `F2`, `S2`,
-  `F3`, `S3`, `F4`, `S4`, `GUARD`) routes exclusively on `F.Cu` with **zero
-  vias and zero through-holes** as an orthogonal river fan-out from its `J1` pad
-  straight north to Center Pad 1 of its SMT PTFE SMA jack. Every line is
-  enclosed on **all four copper layers** (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`) by
-  a continuous parallel-offset `SHIELD_<net>` guard ring tied directly to all
-  four outer SMT shell pads (Pad 2) of `J20`–`J28`, stitched vertically with
-  `SHIELD_<net>` vias, and carried along the north perimeter to its pin on
-  `J13`. `GUARD_KEEPOUT_POLY` keeps the `In1.Cu` `GND` plane and all
-  non-guarded / non-shield copper out of the guarded corridor on every layer,
-  reducing capacitive loading and eliminating leakage paths to `GND` or
+  3-lug TRB vertical THT Virgin-PTFE triaxial PCB jacks `J20`–`J28`
+  (`board:Triax_Trompeter_CBJ70`) occupy the north board edge at `Y = 16.5 mm`,
+  `X = 110.0..217.2 mm` (`13.4 mm` pitch, labeled on `F.SilkS`
+  `J20-J28: 3-LUG TRB TRIAX (CBJ70: CENTER=SIG, INNER=DRIVEN GUARD, OUTER=GND)`),
+  with the 9-way shield strap block `J13` immediately west at `(94.0, 14.0)`.
+  Each of the nine low-current nets (`S1`, `F1`, `F2`, `S2`, `F3`, `S3`, `F4`,
+  `S4`, `GUARD`) routes exclusively on `F.Cu` with **zero routing vias** as an
+  orthogonal river fan-out from its `J1` pad straight north to Center Pad 1 of
+  its `CBJ70` triaxial jack. Every line is enclosed on **all four copper layers**
+  (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`) by a continuous parallel-offset
+  `SHIELD_<net>` guard ring + concentric octagon around Pad 1 tied directly to
+  inner guard Pad 2 (`(0, −2.54 mm)`), stitched vertically with `SHIELD_<net>`
+  vias, and carried along the north perimeter to its pin on `J13`, while the four
+  outer bayonet-shell legs (Pad 3 on `7.62 × 7.62 mm`) tie via north perimeter
+  straps to `Y = 9.60 mm` `GND` vias inside `In1.Cu` `GND` outside
+  `GUARD_KEEPOUT_POLY`. `GUARD_KEEPOUT_POLY` keeps the `In1.Cu` `GND` plane and
+  all non-guarded / non-shield copper out of the guarded corridor on every
+  layer, reducing capacitive loading and eliminating leakage paths to `GND` or
   digital/supply copper. Per-net `F.Mask` and `B.Mask` exposure strokes remove
-  solder mask over the guarded corridor (`Y = 13.0..67.5 mm`, `X ≥ 107.0 mm`) so
+  solder mask over the guarded corridor (`Y = 20.8..67.5 mm`, `X ≥ 107.0 mm`) so
   surface conduction occurs across clean ENIG-plated guard rings rather than
   solder-mask polymer.
 - **South edge (opposite edge, `> 145 mm` away) — high-voltage program paths.**

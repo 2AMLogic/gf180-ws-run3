@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-08T04:04:31")
+		(date "2026-12-15T20:35:39")
 		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
@@ -12836,28 +12836,28 @@
 		)
 		(comp
 			(ref "J20")
-			(value "SMA_GUARD_F1")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_F1")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA F1 (shell on SHIELD_F1, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack F1 (Pin 1=F1, Pin 2=SHIELD_F1 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA F1 (shell on SHIELD_F1, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack F1 (Pin 1=F1, Pin 2=SHIELD_F1 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -12866,14 +12866,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -12890,34 +12882,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J21")
-			(value "SMA_GUARD_F2")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_F2")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA F2 (shell on SHIELD_F2, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack F2 (Pin 1=F2, Pin 2=SHIELD_F2 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA F2 (shell on SHIELD_F2, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack F2 (Pin 1=F2, Pin 2=SHIELD_F2 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -12926,14 +12921,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -12950,34 +12937,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J22")
-			(value "SMA_GUARD_F3")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_F3")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA F3 (shell on SHIELD_F3, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack F3 (Pin 1=F3, Pin 2=SHIELD_F3 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA F3 (shell on SHIELD_F3, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack F3 (Pin 1=F3, Pin 2=SHIELD_F3 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -12986,14 +12976,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13010,34 +12992,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J23")
-			(value "SMA_GUARD_F4")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_F4")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA F4 (shell on SHIELD_F4, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack F4 (Pin 1=F4, Pin 2=SHIELD_F4 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA F4 (shell on SHIELD_F4, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack F4 (Pin 1=F4, Pin 2=SHIELD_F4 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -13046,14 +13031,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13070,34 +13047,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J24")
-			(value "SMA_GUARD_S1")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_S1")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA S1 (shell on SHIELD_S1, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack S1 (Pin 1=S1, Pin 2=SHIELD_S1 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA S1 (shell on SHIELD_S1, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack S1 (Pin 1=S1, Pin 2=SHIELD_S1 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -13106,14 +13086,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13130,34 +13102,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J25")
-			(value "SMA_GUARD_S2")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_S2")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA S2 (shell on SHIELD_S2, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack S2 (Pin 1=S2, Pin 2=SHIELD_S2 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA S2 (shell on SHIELD_S2, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack S2 (Pin 1=S2, Pin 2=SHIELD_S2 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -13166,14 +13141,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13190,34 +13157,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J26")
-			(value "SMA_GUARD_S3")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_S3")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA S3 (shell on SHIELD_S3, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack S3 (Pin 1=S3, Pin 2=SHIELD_S3 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA S3 (shell on SHIELD_S3, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack S3 (Pin 1=S3, Pin 2=SHIELD_S3 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -13226,14 +13196,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13250,34 +13212,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J27")
-			(value "SMA_GUARD_S4")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_S4")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA S4 (shell on SHIELD_S4, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack S4 (Pin 1=S4, Pin 2=SHIELD_S4 driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA S4 (shell on SHIELD_S4, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack S4 (Pin 1=S4, Pin 2=SHIELD_S4 driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -13286,14 +13251,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13310,34 +13267,37 @@
 						(pin
 							(num "2")
 						)
+						(pin
+							(num "3")
+						)
 					)
 				)
 			)
 		)
 		(comp
 			(ref "J28")
-			(value "SMA_GUARD_GUARD")
-			(footprint "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
-			(datasheet "https://suddendocs.samtec.com/catalog_english/sma.pdf")
-			(description "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+			(value "TRIAX_GUARD")
+			(footprint "board:Triax_Trompeter_CBJ70")
+			(datasheet "https://www.belfuse.com/product/part-details?partn=CBJ70")
+			(description "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			(fields
 				(field
-					(name "Function") "Guarded-shell SMT PTFE SMA GUARD (shell on SHIELD_GUARD, never GND; mates to Faraday triaxial bulkhead)")
+					(name "Function") "3-lug TRB triaxial jack GUARD (Pin 1=GUARD, Pin 2=SHIELD_GUARD driven guard, Pin 3=GND outer shield)")
 				(field
-					(name "Footprint") "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1")
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
 				(field
-					(name "Datasheet") "https://suddendocs.samtec.com/catalog_english/sma.pdf")
+					(name "Datasheet") "https://www.belfuse.com/product/part-details?partn=CBJ70")
 				(field
-					(name "Description") "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box")
+					(name "Description") "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND")
 			)
 			(libsource
 				(lib "board")
-				(part "Conn_Coaxial")
-				(description "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)")
+				(part "Conn_Triax")
+				(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
 			)
 			(property
 				(name "Function")
-				(value "Guarded-shell SMT PTFE SMA GUARD (shell on SHIELD_GUARD, never GND; mates to Faraday triaxial bulkhead)")
+				(value "3-lug TRB triaxial jack GUARD (Pin 1=GUARD, Pin 2=SHIELD_GUARD driven guard, Pin 3=GND outer shield)")
 			)
 			(property
 				(name "Sheetname")
@@ -13346,14 +13306,6 @@
 			(property
 				(name "Sheetfile")
 				(value "guarded_bus.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*")
 			)
 			(sheetpath
 				(names "/guarded_bus/")
@@ -13369,6 +13321,9 @@
 						)
 						(pin
 							(num "2")
+						)
+						(pin
+							(num "3")
 						)
 					)
 				)
@@ -14479,6 +14434,41 @@
 				(pin
 					(num "2")
 					(name "Ext")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "board")
+			(part "Conn_Triax")
+			(description "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "Triaxial_PTFE")
+				(field
+					(name "Footprint") "board:Triax_Trompeter_CBJ70")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "Centre")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "Guard")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "Shell")
 					(type "passive")
 				)
 			)
@@ -17141,7 +17131,7 @@
 			(node
 				(ref "J20")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -17158,7 +17148,7 @@
 			(node
 				(ref "J21")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -17175,7 +17165,7 @@
 			(node
 				(ref "J22")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -17192,7 +17182,7 @@
 			(node
 				(ref "J23")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -17677,6 +17667,60 @@
 				(ref "J2")
 				(pin "3")
 				(pinfunction "Pin_3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J20")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J21")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J22")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J23")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J24")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J25")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J26")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J27")
+				(pin "3")
+				(pinfunction "Shell_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "J28")
+				(pin "3")
+				(pinfunction "Shell_3")
 				(pintype "passive")
 			)
 			(node
@@ -18226,7 +18270,7 @@
 			(node
 				(ref "J28")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -18705,7 +18749,7 @@
 			(node
 				(ref "J24")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -18722,7 +18766,7 @@
 			(node
 				(ref "J25")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -18739,7 +18783,7 @@
 			(node
 				(ref "J26")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -18756,7 +18800,7 @@
 			(node
 				(ref "J27")
 				(pin "1")
-				(pinfunction "In_1")
+				(pinfunction "Centre_1")
 				(pintype "passive")
 			)
 		)
@@ -18829,7 +18873,7 @@
 			(node
 				(ref "J20")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18846,7 +18890,7 @@
 			(node
 				(ref "J21")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18863,7 +18907,7 @@
 			(node
 				(ref "J22")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18880,7 +18924,7 @@
 			(node
 				(ref "J23")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18897,7 +18941,7 @@
 			(node
 				(ref "J28")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18914,7 +18958,7 @@
 			(node
 				(ref "J24")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18931,7 +18975,7 @@
 			(node
 				(ref "J25")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18948,7 +18992,7 @@
 			(node
 				(ref "J26")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)
@@ -18965,7 +19009,7 @@
 			(node
 				(ref "J27")
 				(pin "2")
-				(pinfunction "Ext_2")
+				(pinfunction "Guard_2")
 				(pintype "passive")
 			)
 		)

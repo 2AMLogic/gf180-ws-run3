@@ -174,11 +174,11 @@ FP = {
     "sma": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
     "guarded_sma": "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1",
     "teensy": "board:Teensy_4.1_Socket",
-    "triax": "board:Triax_PTFE",
+    "triax": "board:Triax_Trompeter_CBJ70",
 }
 
 # Verified live LCSC catalog map (2026-12-08) for JLCPCB SMT PCBA and LCSC cart ordering.
-# Bucket 3 specialty/post-clean parts (Teensy 4.1 U1, Samtec guarded PTFE SMAs J20-J28,
+# Bucket 3 specialty/post-clean parts (Teensy 4.1 U1, Trompeter CBJ70 3-lug TRB triaxial jacks J20-J28,
 # gold-contact relays K1-K3, 9-pin shield strap J13, and 400 kOhm 0.1% R51) intentionally
 # carry no LCSC SKU so turnkey SMT BOM/CPL exports never substitute unverified parts.
 LCSC_BY_VALUE_FP = {
@@ -1493,20 +1493,20 @@ def build(rows, grounds):
     )
 
     bus.heading(
-        "Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks (J20-J28), one per line, used inside the "
-        "grounded Faraday dark box with the matching BJ78 3-lug triaxial bulkhead PCB. Pin 1 (center) is on the "
-        "guarded signal net; Pin 2 (4 outer SMT shell legs) is STRICTLY on SHIELD_<net> (driven guard, NEVER GND)."
+        "Nine 3-lug TRB vertical THT Virgin-PTFE triaxial jacks (J20-J28, Trompeter CBJ70), one per line, mating via "
+        "0.3 m 3-lug TRB cables to the passive BJ78 Faraday bulkhead. Pin 1 (Centre) is on the guarded signal net; "
+        "Pin 2 (Guard) is STRICTLY on SHIELD_<net> (driven guard, NEVER GND); Pin 3 (Shell) is on outer shield GND."
     )
     for index, net in enumerate(GUARDED_BUS):
         bus.symbol(
-            "board:Conn_Coaxial",
+            "board:Conn_Triax",
             f"J{20 + index}",
-            f"SMA_GUARD_{net}",
-            FP["guarded_sma"],
-            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}"},
-            datasheet="https://suddendocs.samtec.com/catalog_english/sma.pdf",
-            description="Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box",
-            function=f"Guarded-shell SMT PTFE SMA {net} (shell on {BUS_SHIELD_PREFIX}{net}, never GND; mates to Faraday triaxial bulkhead)",
+            f"TRIAX_{net}",
+            FP["triax"],
+            {"1": net, "2": f"{BUS_SHIELD_PREFIX}{net}", "3": GROUND_NET},
+            datasheet="https://www.belfuse.com/product/part-details?partn=CBJ70",
+            description="3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND",
+            function=f"3-lug TRB triaxial jack {net} (Pin 1={net}, Pin 2={BUS_SHIELD_PREFIX}{net} driven guard, Pin 3=GND outer shield)",
         )
     bus.heading(
         "J13: the nine driven guard shields stay separate and meet here, to be strapped together at the bench."

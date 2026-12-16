@@ -373,10 +373,9 @@
 			)
 			(embedded_fonts no)
 		)
-	(symbol "board:Conn_Coaxial"
+	(symbol "board:Conn_Triax"
 			(pin_names
 				(offset 1.016)
-				(hide yes)
 			)
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -384,7 +383,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at 0.254 3.048 0)
+				(at 0 5.08 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -393,8 +392,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_Coaxial"
-				(at 2.921 0 90)
+			(property "Value" "Triaxial_PTFE"
+				(at 0 -5.08 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -403,7 +402,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "board:Triax_Trompeter_CBJ70"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -425,7 +424,7 @@
 					)
 				)
 			)
-			(property "Description" "coaxial connector (BNC, SMA, SMB, SMC, Cinch/RCA, LEMO, ...)"
+			(property "Description" "Triaxial connector, PTFE insulation: centre conductor, guard (inner shield) and shell (outer)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -436,65 +435,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "BNC SMA SMB SMC LEMO coaxial connector CINCH RCA MCX MMCX U.FL UMRF"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "*BNC* *SMA* *SMB* *SMC* *Cinch* *LEMO* *UMRF* *MCX* *U.FL*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "Conn_Coaxial_0_1"
-				(polyline
-					(pts
-						(xy -2.54 0) (xy -0.508 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(arc
-					(start 1.778 0)
-					(mid 0.222 -1.8079)
-					(end -1.778 -0.508)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(arc
-					(start -1.778 0.508)
-					(mid 0.2221 1.8084)
-					(end 1.778 0)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
+			(symbol "Conn_Triax_0_1"
 				(circle
 					(center 0 0)
 					(radius 0.508)
@@ -506,24 +447,12 @@
 						(type none)
 					)
 				)
-				(polyline
-					(pts
-						(xy 0 -2.54) (xy 0 -1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
 			)
-			(symbol "Conn_Coaxial_1_1"
+			(symbol "Conn_Triax_1_1"
 				(pin passive line
-					(at -5.08 0 0)
+					(at -5.08 2.54 0)
 					(length 2.54)
-					(name "In"
+					(name "Centre"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -539,9 +468,9 @@
 					)
 				)
 				(pin passive line
-					(at 0 -5.08 90)
+					(at -5.08 0 0)
 					(length 2.54)
-					(name "Ext"
+					(name "Guard"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -556,11 +485,29 @@
 						)
 					)
 				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 2.54)
+					(name "Shell"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
 			)
 			(embedded_fonts no)
 		)
 	)
-	(text "Nine guarded-shell vertical SMT Virgin-PTFE Gold SMA jacks (J20-J28), one per line,"
+	(text "Nine 3-lug TRB vertical THT Virgin-PTFE triaxial jacks (J20-J28, Trompeter CBJ70),"
 		(exclude_from_sim no)
 		(at 27.94 30.48 0)
 		(effects
@@ -571,7 +518,7 @@
 		)
 		(uuid "cd09dbd6-5426-5de3-8549-fc9f96bebb4e")
 	)
-	(text "used inside the grounded Faraday dark box with the matching BJ78 3-lug triaxial"
+	(text "one per line, mating via 0.3 m 3-lug TRB cables to the passive BJ78 Faraday"
 		(exclude_from_sim no)
 		(at 27.94 31.75 0)
 		(effects
@@ -582,7 +529,7 @@
 		)
 		(uuid "294853b7-72e7-59d8-98ec-3874ae2ff0a9")
 	)
-	(text "bulkhead PCB. Pin 1 (center) is on the guarded signal net; Pin 2 (4 outer SMT shell"
+	(text "bulkhead. Pin 1 (Centre) is on the guarded signal net; Pin 2 (Guard) is STRICTLY on"
 		(exclude_from_sim no)
 		(at 27.94 33.02 0)
 		(effects
@@ -593,7 +540,7 @@
 		)
 		(uuid "58f98a93-fb08-56da-a1f8-b4d11abfb3cb")
 	)
-	(text "legs) is STRICTLY on SHIELD_<net> (driven guard, NEVER GND)."
+	(text "SHIELD_<net> (driven guard, NEVER GND); Pin 3 (Shell) is on outer shield GND."
 		(exclude_from_sim no)
 		(at 27.94 35.56 0)
 		(effects
@@ -637,7 +584,7 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 36.83) (xy 139.7 39.37)
+			(xy 134.62 34.29) (xy 132.08 34.29)
 		)
 		(stroke
 			(width 0)
@@ -645,19 +592,9 @@
 		)
 		(uuid "989babc5-8f35-595e-8040-f1f1016f8e1a")
 	)
-	(wire
-		(pts
-			(xy 139.7 39.37) (xy 134.62 39.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1c10fd75-49cb-53bd-aff3-4445dd76a168")
-	)
 	(global_label "SHIELD_F1"
 		(shape bidirectional)
-		(at 134.62 39.37 180)
+		(at 132.08 34.29 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -665,7 +602,38 @@
 			)
 			(justify left)
 		)
-		(uuid "82b75308-9165-54f6-83f4-a6d24316d8d0")
+		(uuid "8283e054-4fce-5403-a738-a953330759a0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 134.62 36.83) (xy 132.08 36.83)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e62b7123-5942-5d5e-8480-5817719a01bc")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 132.08 36.83 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "474cf586-bec6-531c-b1df-7bb95e555f93")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -677,8 +645,8 @@
 		)
 	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 139.7 31.75 0)
+		(lib_id "board:Conn_Triax")
+		(at 139.7 34.29 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -687,16 +655,6 @@
 		(fields_autoplaced yes)
 		(uuid "748b5500-2040-560a-a2e8-09942b776cae")
 		(property "Reference" "J20"
-			(at 142.24 29.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "SMA_GUARD_F1"
 			(at 142.24 31.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -706,29 +664,17 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
+		)		(property "Value" "TRIAX_F1"
 			(at 142.24 34.29 0)
 			(show_name no)
 			(do_not_autoplace no)
-			(hide yes)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(justify left)
 			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 142.24 35.56 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
 			(at 142.24 36.83 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -739,8 +685,30 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA F1 (shell on SHIELD_F1, never GND; mates to Faraday triaxial bulkhead)"
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
 			(at 142.24 38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 142.24 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack F1 (Pin 1=F1, Pin 2=SHIELD_F1 driven guard, Pin 3=GND outer shield)"
+			(at 142.24 40.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -755,6 +723,9 @@
 		)
 		(pin "2"
 			(uuid "1bd2cb98-1c43-5b1f-b9cc-6932906f9147")
+		)
+		(pin "3"
+			(uuid "2479cab4-f473-5458-abb4-6920bd511bce")
 		)
 		(instances
 			(project "board"
@@ -773,7 +744,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "08d8fb57-7efb-5488-aa1e-e35ca65919e6")
+		(uuid "847d3f07-268b-59ae-b191-2f9335df0c01")
 	)
 	(global_label "F2"
 		(shape bidirectional)
@@ -785,7 +756,7 @@
 			)
 			(justify left)
 		)
-		(uuid "554d069a-014d-5976-9341-f9f84c7edf3a")
+		(uuid "d40a40f2-c0e8-5c09-a435-f5497cb36e5a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -798,17 +769,7 @@
 	)
 	(wire
 		(pts
-			(xy 213.36 36.83) (xy 213.36 39.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "de5bb419-0c81-5c98-95d5-470a9c932e4e")
-	)
-	(wire
-		(pts
-			(xy 213.36 39.37) (xy 208.28 39.37)
+			(xy 208.28 34.29) (xy 205.74 34.29)
 		)
 		(stroke
 			(width 0)
@@ -818,7 +779,7 @@
 	)
 	(global_label "SHIELD_F2"
 		(shape bidirectional)
-		(at 208.28 39.37 180)
+		(at 205.74 34.29 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -837,9 +798,40 @@
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 208.28 36.83) (xy 205.74 36.83)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cd7046f6-5521-56ec-aa43-3f58e778cb03")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 205.74 36.83 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "23fa6595-24e7-5a1d-b4be-07070bf95836")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 213.36 31.75 0)
+		(lib_id "board:Conn_Triax")
+		(at 213.36 34.29 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -848,16 +840,6 @@
 		(fields_autoplaced yes)
 		(uuid "eb4429d4-75b3-5348-9a3a-7b876c9400b7")
 		(property "Reference" "J21"
-			(at 215.9 29.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "SMA_GUARD_F2"
 			(at 215.9 31.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -867,29 +849,17 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
+		)		(property "Value" "TRIAX_F2"
 			(at 215.9 34.29 0)
 			(show_name no)
 			(do_not_autoplace no)
-			(hide yes)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(justify left)
 			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 215.9 35.56 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
 			(at 215.9 36.83 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -900,8 +870,30 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA F2 (shell on SHIELD_F2, never GND; mates to Faraday triaxial bulkhead)"
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
 			(at 215.9 38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 215.9 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack F2 (Pin 1=F2, Pin 2=SHIELD_F2 driven guard, Pin 3=GND outer shield)"
+			(at 215.9 40.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -916,6 +908,9 @@
 		)
 		(pin "2"
 			(uuid "f8eb7a56-6802-588b-b5ff-bd105fa8555d")
+		)
+		(pin "3"
+			(uuid "69aebbe3-72bf-5225-bd4e-903d38235bb5")
 		)
 		(instances
 			(project "board"
@@ -934,7 +929,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "baf5d3e5-9950-5bdb-a74f-bc19cc70cb21")
+		(uuid "87ecfcd7-0fb6-53db-98c2-9a12bfb42715")
 	)
 	(global_label "F3"
 		(shape bidirectional)
@@ -946,7 +941,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6e3753a2-78ff-56f2-9484-336b5fa3030f")
+		(uuid "376ac553-3013-551c-baf6-4bf27987482f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -959,27 +954,17 @@
 	)
 	(wire
 		(pts
-			(xy 287.02 36.83) (xy 287.02 39.37)
+			(xy 281.94 34.29) (xy 279.4 34.29)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "87ecfcd7-0fb6-53db-98c2-9a12bfb42715")
-	)
-	(wire
-		(pts
-			(xy 287.02 39.37) (xy 281.94 39.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b47d58cc-feee-5432-802a-c365c3e6f94d")
+		(uuid "bc832160-d100-503f-b053-845c9a2d3ce6")
 	)
 	(global_label "SHIELD_F3"
 		(shape bidirectional)
-		(at 281.94 39.37 180)
+		(at 279.4 34.29 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -987,7 +972,7 @@
 			)
 			(justify left)
 		)
-		(uuid "d69d3004-9540-56b8-ab0c-37f07c58426b")
+		(uuid "2ba6038b-2b91-5410-b9c7-d54ffbc8c064")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -998,98 +983,9 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 287.02 31.75 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "e84980e6-6e89-5303-9486-ade42e655bb5")
-		(property "Reference" "J22"
-			(at 289.56 29.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "SMA_GUARD_F3"
-			(at 289.56 31.75 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
-			(at 289.56 34.29 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 289.56 35.56 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
-			(at 289.56 36.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA F3 (shell on SHIELD_F3, never GND; mates to Faraday triaxial bulkhead)"
-			(at 289.56 38.1 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "f6511a4e-0c87-51d6-bec9-5084169a57ce")
-		)
-		(pin "2"
-			(uuid "2ebf4331-7f86-5cc7-8f52-e463db956189")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
-					(reference "J22")
-					(unit 1)
-				)
-			)
-		)
-	)
 	(wire
 		(pts
-			(xy 60.96 41.91) (xy 58.42 41.91)
+			(xy 281.94 36.83) (xy 279.4 36.83)
 		)
 		(stroke
 			(width 0)
@@ -1097,9 +993,9 @@
 		)
 		(uuid "b96ecab8-234b-5ca2-b1ac-f38c857235e2")
 	)
-	(global_label "F4"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 58.42 41.91 180)
+		(at 279.4 36.83 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1118,19 +1014,101 @@
 			)
 		)
 	)
-	(wire
-		(pts
-			(xy 66.04 46.99) (xy 66.04 49.53)
+	(symbol
+		(lib_id "board:Conn_Triax")
+		(at 287.02 34.29 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "e84980e6-6e89-5303-9486-ade42e655bb5")
+		(property "Reference" "J22"
+			(at 289.56 31.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "TRIAX_F3"
+			(at 289.56 34.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
+			(at 289.56 36.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+			(at 289.56 38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 289.56 39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack F3 (Pin 1=F3, Pin 2=SHIELD_F3 driven guard, Pin 3=GND outer shield)"
+			(at 289.56 40.64 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "f6511a4e-0c87-51d6-bec9-5084169a57ce")
 		)
-		(stroke
-			(width 0)
-			(type default)
+		(pin "2"
+			(uuid "2ebf4331-7f86-5cc7-8f52-e463db956189")
 		)
-		(uuid "c4689500-df64-57cf-8d16-a7190a7e2574")
+		(pin "3"
+			(uuid "fb13e4af-0573-52d5-9091-251247818d45")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
+					(reference "J22")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(wire
 		(pts
-			(xy 66.04 49.53) (xy 60.96 49.53)
+			(xy 60.96 41.91) (xy 58.42 41.91)
 		)
 		(stroke
 			(width 0)
@@ -1138,9 +1116,9 @@
 		)
 		(uuid "20061123-08a1-5ed3-af65-b75fc219f652")
 	)
-	(global_label "SHIELD_F4"
+	(global_label "F4"
 		(shape bidirectional)
-		(at 60.96 49.53 180)
+		(at 58.42 41.91 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1159,9 +1137,71 @@
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 60.96 44.45) (xy 58.42 44.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "43786065-8a9b-5d4e-9858-a56ce5fcd793")
+	)
+	(global_label "SHIELD_F4"
+		(shape bidirectional)
+		(at 58.42 44.45 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "11a300c0-b365-5e29-aae1-1ad01a0baa1e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 60.96 46.99) (xy 58.42 46.99)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe05dbf1-d97e-5196-ba5b-2369971bdafc")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 58.42 46.99 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "07e53054-6f9c-5ea7-ba5b-c3ec6ab0806c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 66.04 41.91 0)
+		(lib_id "board:Conn_Triax")
+		(at 66.04 44.45 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1170,16 +1210,6 @@
 		(fields_autoplaced yes)
 		(uuid "ebfcc66a-ff06-5fd3-97bf-a83ae6e79ca0")
 		(property "Reference" "J23"
-			(at 68.58 39.37 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "SMA_GUARD_F4"
 			(at 68.58 41.91 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1189,29 +1219,17 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
+		)		(property "Value" "TRIAX_F4"
 			(at 68.58 44.45 0)
 			(show_name no)
 			(do_not_autoplace no)
-			(hide yes)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(justify left)
 			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 68.58 45.72 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
 			(at 68.58 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1222,8 +1240,30 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA F4 (shell on SHIELD_F4, never GND; mates to Faraday triaxial bulkhead)"
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
 			(at 68.58 48.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 68.58 49.53 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack F4 (Pin 1=F4, Pin 2=SHIELD_F4 driven guard, Pin 3=GND outer shield)"
+			(at 68.58 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1239,6 +1279,9 @@
 		(pin "2"
 			(uuid "60949ab3-0122-5744-bd24-dc393ba7c072")
 		)
+		(pin "3"
+			(uuid "7bd28662-4402-555b-9f99-ec8b7edb633b")
+		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
@@ -1250,17 +1293,17 @@
 	)
 	(wire
 		(pts
-			(xy 134.62 48.26) (xy 132.08 48.26)
+			(xy 134.62 45.72) (xy 132.08 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6264db94-60bc-5067-bbf2-bd9b6a039e0a")
+		(uuid "2160e420-c6e6-5d98-9c4e-3ccbc99c5505")
 	)
 	(global_label "S1"
 		(shape bidirectional)
-		(at 132.08 48.26 180)
+		(at 132.08 45.72 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1268,7 +1311,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6fc8c2b5-f83a-52c2-8178-dbf05bc9d75b")
+		(uuid "950637e2-acab-57a8-84dc-155f9b307642")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1281,137 +1324,7 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 53.34) (xy 139.7 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b88cb473-a51d-50cb-b2d3-106ff0cd8874")
-	)
-	(wire
-		(pts
-			(xy 139.7 55.88) (xy 134.62 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "55114756-5a7c-5a81-a63d-ff0eeae262ba")
-	)
-	(global_label "SHIELD_S1"
-		(shape bidirectional)
-		(at 134.62 55.88 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "cbef899f-2a28-5936-bd7b-3f9f960af754")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 139.7 48.26 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "5c6ae068-f452-510c-9100-5e6c8cb3d79c")
-		(property "Reference" "J24"
-			(at 142.24 45.72 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "SMA_GUARD_S1"
-			(at 142.24 48.26 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
-			(at 142.24 50.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 142.24 52.07 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
-			(at 142.24 53.34 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA S1 (shell on SHIELD_S1, never GND; mates to Faraday triaxial bulkhead)"
-			(at 142.24 54.61 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "956fdb2c-e06f-56e3-a475-999b345ecdf6")
-		)
-		(pin "2"
-			(uuid "a3992ac6-8b86-5be4-9760-8037075d7d76")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
-					(reference "J24")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 208.28 48.26) (xy 205.74 48.26)
+			(xy 134.62 48.26) (xy 132.08 48.26)
 		)
 		(stroke
 			(width 0)
@@ -1419,9 +1332,9 @@
 		)
 		(uuid "4f199610-1e50-504b-90d9-7dd34768a557")
 	)
-	(global_label "S2"
+	(global_label "SHIELD_S1"
 		(shape bidirectional)
-		(at 205.74 48.26 180)
+		(at 132.08 48.26 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1442,7 +1355,7 @@
 	)
 	(wire
 		(pts
-			(xy 213.36 53.34) (xy 213.36 55.88)
+			(xy 134.62 50.8) (xy 132.08 50.8)
 		)
 		(stroke
 			(width 0)
@@ -1450,19 +1363,9 @@
 		)
 		(uuid "ccd509ed-4150-5817-9c1a-edfe28143dbd")
 	)
-	(wire
-		(pts
-			(xy 213.36 55.88) (xy 208.28 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bf830a71-066e-51fc-b980-c8218905ce59")
-	)
-	(global_label "SHIELD_S2"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 208.28 55.88 180)
+		(at 132.08 50.8 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1470,7 +1373,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b117f6a3-afd5-5d08-9e72-6bdb222565bf")
+		(uuid "6f6ca23e-dffa-5a4e-814f-92d763e7bff5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1482,17 +1385,17 @@
 		)
 	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 213.36 48.26 0)
+		(lib_id "board:Conn_Triax")
+		(at 139.7 48.26 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "ac724c61-26e0-526a-8a65-f322ac6989e3")
-		(property "Reference" "J25"
-			(at 215.9 45.72 0)
+		(uuid "5c6ae068-f452-510c-9100-5e6c8cb3d79c")
+		(property "Reference" "J24"
+			(at 142.24 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1501,8 +1404,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "SMA_GUARD_S2"
-			(at 215.9 48.26 0)
+		)		(property "Value" "TRIAX_S1"
+			(at 142.24 48.26 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1511,19 +1414,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
-			(at 215.9 50.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 215.9 52.07 0)
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
+			(at 142.24 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1533,8 +1425,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
-			(at 215.9 53.34 0)
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+			(at 142.24 52.07 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1544,8 +1436,19 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA S2 (shell on SHIELD_S2, never GND; mates to Faraday triaxial bulkhead)"
-			(at 215.9 54.61 0)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 142.24 53.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack S1 (Pin 1=S1, Pin 2=SHIELD_S1 driven guard, Pin 3=GND outer shield)"
+			(at 142.24 54.61 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1556,15 +1459,18 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "80438d21-d8be-5432-a02d-a08a0bac667d")
+			(uuid "956fdb2c-e06f-56e3-a475-999b345ecdf6")
 		)
 		(pin "2"
-			(uuid "4187a36f-2947-5e0f-a43f-587b2d4f1c3f")
+			(uuid "a3992ac6-8b86-5be4-9760-8037075d7d76")
+		)
+		(pin "3"
+			(uuid "cbfd3e08-0eaa-5a56-8b63-fed53c694258")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
-					(reference "J25")
+					(reference "J24")
 					(unit 1)
 				)
 			)
@@ -1572,17 +1478,17 @@
 	)
 	(wire
 		(pts
-			(xy 281.94 48.26) (xy 279.4 48.26)
+			(xy 208.28 45.72) (xy 205.74 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d2e09a34-959a-533b-b8f8-29af37fe232b")
+		(uuid "a98e3692-6299-50c8-9480-5037aad9ddef")
 	)
-	(global_label "S3"
+	(global_label "S2"
 		(shape bidirectional)
-		(at 279.4 48.26 180)
+		(at 205.74 45.72 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1590,7 +1496,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8d87fd49-bf46-5de5-9e99-b40364fee926")
+		(uuid "ed922e10-470b-5d15-8b57-5faa120a841b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1603,17 +1509,38 @@
 	)
 	(wire
 		(pts
-			(xy 287.02 53.34) (xy 287.02 55.88)
+			(xy 208.28 48.26) (xy 205.74 48.26)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9b35b541-ca09-5324-94af-f2ee82524228")
+		(uuid "58ade6f7-b9d0-5c6a-b058-cfac186c2095")
+	)
+	(global_label "SHIELD_S2"
+		(shape bidirectional)
+		(at 205.74 48.26 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "4b528389-0523-5f25-98cc-d93b7850e30e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 	)
 	(wire
 		(pts
-			(xy 287.02 55.88) (xy 281.94 55.88)
+			(xy 208.28 50.8) (xy 205.74 50.8)
 		)
 		(stroke
 			(width 0)
@@ -1621,9 +1548,9 @@
 		)
 		(uuid "b7299f99-dc8f-51ff-8b0b-005b73139f7b")
 	)
-	(global_label "SHIELD_S3"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 281.94 55.88 180)
+		(at 205.74 50.8 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1643,17 +1570,17 @@
 		)
 	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 287.02 48.26 0)
+		(lib_id "board:Conn_Triax")
+		(at 213.36 48.26 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "96067919-fbb8-50c0-a7d6-cf30618ae0a8")
-		(property "Reference" "J26"
-			(at 289.56 45.72 0)
+		(uuid "ac724c61-26e0-526a-8a65-f322ac6989e3")
+		(property "Reference" "J25"
+			(at 215.9 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1662,8 +1589,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "SMA_GUARD_S3"
-			(at 289.56 48.26 0)
+		)		(property "Value" "TRIAX_S2"
+			(at 215.9 48.26 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1672,19 +1599,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
-			(at 289.56 50.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 289.56 52.07 0)
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
+			(at 215.9 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1694,8 +1610,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
-			(at 289.56 53.34 0)
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+			(at 215.9 52.07 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1705,8 +1621,19 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA S3 (shell on SHIELD_S3, never GND; mates to Faraday triaxial bulkhead)"
-			(at 289.56 54.61 0)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 215.9 53.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack S2 (Pin 1=S2, Pin 2=SHIELD_S2 driven guard, Pin 3=GND outer shield)"
+			(at 215.9 54.61 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1717,15 +1644,18 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "1ab072b1-4f1e-562b-8b7d-fdb8926ae13d")
+			(uuid "80438d21-d8be-5432-a02d-a08a0bac667d")
 		)
 		(pin "2"
-			(uuid "7aa55447-7db9-5da5-9995-cd81de833af8")
+			(uuid "4187a36f-2947-5e0f-a43f-587b2d4f1c3f")
+		)
+		(pin "3"
+			(uuid "e8ca0019-1122-56c6-ad3e-f824cac1c328")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
-					(reference "J26")
+					(reference "J25")
 					(unit 1)
 				)
 			)
@@ -1733,7 +1663,7 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 57.15) (xy 58.42 57.15)
+			(xy 281.94 45.72) (xy 279.4 45.72)
 		)
 		(stroke
 			(width 0)
@@ -1741,9 +1671,9 @@
 		)
 		(uuid "45008ccb-7227-5109-8d67-9824a4d45119")
 	)
-	(global_label "S4"
+	(global_label "S3"
 		(shape bidirectional)
-		(at 58.42 57.15 180)
+		(at 279.4 45.72 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1764,7 +1694,7 @@
 	)
 	(wire
 		(pts
-			(xy 66.04 62.23) (xy 66.04 64.77)
+			(xy 281.94 48.26) (xy 279.4 48.26)
 		)
 		(stroke
 			(width 0)
@@ -1772,19 +1702,9 @@
 		)
 		(uuid "7da71a4d-1c1d-5c2e-859d-0c14dc25eb64")
 	)
-	(wire
-		(pts
-			(xy 66.04 64.77) (xy 60.96 64.77)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3e11e45e-dcf2-5e2f-9f19-be7ba42252fb")
-	)
-	(global_label "SHIELD_S4"
+	(global_label "SHIELD_S3"
 		(shape bidirectional)
-		(at 60.96 64.77 180)
+		(at 279.4 48.26 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1792,7 +1712,38 @@
 			)
 			(justify left)
 		)
-		(uuid "90ca1701-709d-5b9b-a55c-3b10f789a106")
+		(uuid "59237ebf-d116-5350-b329-72ec9b4fa0d1")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 281.94 50.8) (xy 279.4 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d88cff4a-e3d6-5b06-bd44-cdace8e57615")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 279.4 50.8 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "79566bb4-13bc-512a-ba6a-9c5f200c1b38")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1804,17 +1755,17 @@
 		)
 	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 66.04 57.15 0)
+		(lib_id "board:Conn_Triax")
+		(at 287.02 48.26 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "880d0fa1-183b-5e69-a6cb-0a743e9a46a6")
-		(property "Reference" "J27"
-			(at 68.58 54.61 0)
+		(uuid "96067919-fbb8-50c0-a7d6-cf30618ae0a8")
+		(property "Reference" "J26"
+			(at 289.56 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1823,8 +1774,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "SMA_GUARD_S4"
-			(at 68.58 57.15 0)
+		)		(property "Value" "TRIAX_S3"
+			(at 289.56 48.26 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1833,19 +1784,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
-			(at 68.58 59.69 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 68.58 60.96 0)
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
+			(at 289.56 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1855,8 +1795,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
-			(at 68.58 62.23 0)
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+			(at 289.56 52.07 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1866,8 +1806,19 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA S4 (shell on SHIELD_S4, never GND; mates to Faraday triaxial bulkhead)"
-			(at 68.58 63.5 0)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 289.56 53.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack S3 (Pin 1=S3, Pin 2=SHIELD_S3 driven guard, Pin 3=GND outer shield)"
+			(at 289.56 54.61 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -1878,15 +1829,18 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "eecf87d0-50fe-5ffb-ab3a-2d151d518c8d")
+			(uuid "1ab072b1-4f1e-562b-8b7d-fdb8926ae13d")
 		)
 		(pin "2"
-			(uuid "cb1b395b-fa6f-5cec-8ce7-49b80727fdf6")
+			(uuid "7aa55447-7db9-5da5-9995-cd81de833af8")
+		)
+		(pin "3"
+			(uuid "3c862071-ef50-55d3-9f23-648b3bbf72e1")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
-					(reference "J27")
+					(reference "J26")
 					(unit 1)
 				)
 			)
@@ -1894,17 +1848,17 @@
 	)
 	(wire
 		(pts
-			(xy 134.62 63.5) (xy 132.08 63.5)
+			(xy 60.96 54.61) (xy 58.42 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3e61e588-9c85-5d5d-a3a3-279f48b1fe68")
+		(uuid "44a9e856-f0b9-518e-9c65-c83053033bea")
 	)
-	(global_label "GUARD"
+	(global_label "S4"
 		(shape bidirectional)
-		(at 132.08 63.5 180)
+		(at 58.42 54.61 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1912,7 +1866,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c2e8a6cc-185d-5c5c-b401-cd25e6e8745d")
+		(uuid "934501ef-9291-5989-88f6-a1302c5e0b8e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -1925,17 +1879,7 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 68.58) (xy 139.7 71.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e30881f8-e19e-5cd7-b919-df073ca7b2fe")
-	)
-	(wire
-		(pts
-			(xy 139.7 71.12) (xy 134.62 71.12)
+			(xy 60.96 57.15) (xy 58.42 57.15)
 		)
 		(stroke
 			(width 0)
@@ -1943,9 +1887,9 @@
 		)
 		(uuid "aaf662ee-aa89-5114-b0a8-bc4785eeec41")
 	)
-	(global_label "SHIELD_GUARD"
+	(global_label "SHIELD_S4"
 		(shape bidirectional)
-		(at 134.62 71.12 180)
+		(at 58.42 57.15 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1964,18 +1908,49 @@
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 60.96 59.69) (xy 58.42 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "308c6023-cdf0-5251-8e63-eabbac0c4428")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 58.42 59.69 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "497d9dce-55fb-5672-91b8-869fbdeafd95")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
 	(symbol
-		(lib_id "board:Conn_Coaxial")
-		(at 139.7 63.5 0)
+		(lib_id "board:Conn_Triax")
+		(at 66.04 57.15 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "f4b6e1f4-e922-5960-b1ee-a9e44a9219db")
-		(property "Reference" "J28"
-			(at 142.24 60.96 0)
+		(uuid "880d0fa1-183b-5e69-a6cb-0a743e9a46a6")
+		(property "Reference" "J27"
+			(at 68.58 54.61 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1984,8 +1959,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "SMA_GUARD_GUARD"
-			(at 142.24 63.5 0)
+		)		(property "Value" "TRIAX_S4"
+			(at 68.58 57.15 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1994,19 +1969,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
-			(at 142.24 66.04 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://suddendocs.samtec.com/catalog_english/sma.pdf"
-			(at 142.24 67.31 0)
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
+			(at 68.58 59.69 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2016,8 +1980,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "Vertical SMT Virgin-PTFE Gold SMA jack (Samtec SMA-J-P-H-ST-SM1); shell driven by SHIELD_<net> inside Faraday box"
-			(at 142.24 68.58 0)
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+			(at 68.58 60.96 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2027,8 +1991,19 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Guarded-shell SMT PTFE SMA GUARD (shell on SHIELD_GUARD, never GND; mates to Faraday triaxial bulkhead)"
-			(at 142.24 69.85 0)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 68.58 62.23 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack S4 (Pin 1=S4, Pin 2=SHIELD_S4 driven guard, Pin 3=GND outer shield)"
+			(at 68.58 63.5 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2039,45 +2014,26 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "43d2bf05-92af-52e4-b5ca-10f4ecfc5e19")
+			(uuid "eecf87d0-50fe-5ffb-ab3a-2d151d518c8d")
 		)
 		(pin "2"
-			(uuid "27bd3c69-97f7-5323-9a58-6f2b95769829")
+			(uuid "cb1b395b-fa6f-5cec-8ce7-49b80727fdf6")
+		)
+		(pin "3"
+			(uuid "6fc0014b-f3b7-5659-b4e5-7306cf4b06ad")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
-					(reference "J28")
+					(reference "J27")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(text "J13: the nine driven guard shields stay separate and meet here, to be strapped"
-		(exclude_from_sim no)
-		(at 175.26 62.23 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "fe459a76-934a-5152-905f-7ff5c2e2cf53")
-	)
-	(text "together at the bench."
-		(exclude_from_sim no)
-		(at 175.26 63.5 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "918dea4d-e43d-5254-9b6b-255f2a8e09a5")
-	)
 	(wire
 		(pts
-			(xy 281.94 63.5) (xy 279.4 63.5)
+			(xy 134.62 58.42) (xy 132.08 58.42)
 		)
 		(stroke
 			(width 0)
@@ -2085,9 +2041,9 @@
 		)
 		(uuid "96bd0590-c368-5d15-9fc9-77d77832a4c9")
 	)
-	(global_label "SHIELD_F1"
+	(global_label "GUARD"
 		(shape bidirectional)
-		(at 279.4 63.5 180)
+		(at 132.08 58.42 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2108,7 +2064,7 @@
 	)
 	(wire
 		(pts
-			(xy 281.94 66.04) (xy 279.4 66.04)
+			(xy 134.62 60.96) (xy 132.08 60.96)
 		)
 		(stroke
 			(width 0)
@@ -2116,9 +2072,9 @@
 		)
 		(uuid "455c94c1-48a9-58a6-b8fa-c167576f70a6")
 	)
-	(global_label "SHIELD_F2"
+	(global_label "SHIELD_GUARD"
 		(shape bidirectional)
-		(at 279.4 66.04 180)
+		(at 132.08 60.96 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2139,7 +2095,7 @@
 	)
 	(wire
 		(pts
-			(xy 281.94 68.58) (xy 279.4 68.58)
+			(xy 134.62 63.5) (xy 132.08 63.5)
 		)
 		(stroke
 			(width 0)
@@ -2147,9 +2103,9 @@
 		)
 		(uuid "f57e67c9-c36f-5409-b215-e5c66ce39250")
 	)
-	(global_label "SHIELD_F3"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 279.4 68.58 180)
+		(at 132.08 63.5 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2168,6 +2124,275 @@
 			)
 		)
 	)
+	(symbol
+		(lib_id "board:Conn_Triax")
+		(at 139.7 60.96 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "f4b6e1f4-e922-5960-b1ee-a9e44a9219db")
+		(property "Reference" "J28"
+			(at 142.24 58.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "TRIAX_GUARD"
+			(at 142.24 60.96 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "board:Triax_Trompeter_CBJ70"
+			(at 142.24 63.5 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" "https://www.belfuse.com/product/part-details?partn=CBJ70"
+			(at 142.24 64.77 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "3-lug TRB vertical through-hole Virgin-PTFE triaxial jack (Trompeter CBJ70); Centre=signal, Guard=SHIELD_<net>, Shell=GND"
+			(at 142.24 66.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "3-lug TRB triaxial jack GUARD (Pin 1=GUARD, Pin 2=SHIELD_GUARD driven guard, Pin 3=GND outer shield)"
+			(at 142.24 67.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "43d2bf05-92af-52e4-b5ca-10f4ecfc5e19")
+		)
+		(pin "2"
+			(uuid "27bd3c69-97f7-5323-9a58-6f2b95769829")
+		)
+		(pin "3"
+			(uuid "423936af-c13c-587a-8d8f-f98fe6d8873a")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/c041c629-8c20-534c-91e5-671911856759"
+					(reference "J28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "J13: the nine driven guard shields stay separate and meet here, to be strapped"
+		(exclude_from_sim no)
+		(at 175.26 57.15 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "5556d9b2-f290-5272-90f7-74a3e02032a4")
+	)
+	(text "together at the bench."
+		(exclude_from_sim no)
+		(at 175.26 58.42 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "29f2ba54-f94b-5de9-ae4e-f67f768debef")
+	)
+	(wire
+		(pts
+			(xy 281.94 58.42) (xy 279.4 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "011dcca4-d6f1-5fa9-99e2-e8c8052e4e36")
+	)
+	(global_label "SHIELD_F1"
+		(shape bidirectional)
+		(at 279.4 58.42 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e18b5e7b-4c78-537b-b167-92b3bee7f2de")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 281.94 60.96) (xy 279.4 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bccf8f11-0341-50bc-85c4-9a3f0c2d6732")
+	)
+	(global_label "SHIELD_F2"
+		(shape bidirectional)
+		(at 279.4 60.96 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bc32e3f4-bfc9-58f2-aaeb-d456fd45911a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 281.94 63.5) (xy 279.4 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1c75459a-5562-5cbb-ac42-a17305f07111")
+	)
+	(global_label "SHIELD_F3"
+		(shape bidirectional)
+		(at 279.4 63.5 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "4aaefd6a-6ce0-5a58-b1f0-671502590c05")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 281.94 66.04) (xy 279.4 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "abaa241b-2f37-5130-b8ad-78f21c0cba3a")
+	)
+	(global_label "SHIELD_F4"
+		(shape bidirectional)
+		(at 279.4 66.04 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "00e38e74-680e-5540-89a7-984cd07ff2a8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 281.94 68.58) (xy 279.4 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d7f3afef-b82c-5a41-b14d-732b26c217df")
+	)
+	(global_label "SHIELD_S1"
+		(shape bidirectional)
+		(at 279.4 68.58 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2e384b2c-34c9-5dde-9ff5-dd64c02cf84c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
 	(wire
 		(pts
 			(xy 281.94 71.12) (xy 279.4 71.12)
@@ -2176,9 +2401,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ffc5708f-2da4-55ac-b69d-8a3365bed4e6")
+		(uuid "5ebc6b86-d079-5ed4-83c4-a71a66c6ad61")
 	)
-	(global_label "SHIELD_F4"
+	(global_label "SHIELD_S2"
 		(shape bidirectional)
 		(at 279.4 71.12 180)
 		(fields_autoplaced yes)
@@ -2188,7 +2413,7 @@
 			)
 			(justify left)
 		)
-		(uuid "801e0454-dfb9-5e6c-aaa7-f6544ec432db")
+		(uuid "9711b7ac-c036-5835-bb13-a41cc9e03888")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2207,9 +2432,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7c353a6f-c6e7-500d-af37-c5887478f650")
+		(uuid "108f75b9-a679-5fad-a86b-072d8e4e08aa")
 	)
-	(global_label "SHIELD_S1"
+	(global_label "SHIELD_S3"
 		(shape bidirectional)
 		(at 279.4 73.66 180)
 		(fields_autoplaced yes)
@@ -2219,7 +2444,7 @@
 			)
 			(justify left)
 		)
-		(uuid "150da6ab-9fe2-5c4d-8ac6-eb24aad4610c")
+		(uuid "6455abb2-bf49-5835-a21f-31a5367bc987")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2238,9 +2463,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "2b80f76e-386c-53eb-979b-98a5e8a61dbb")
+		(uuid "38eb4d95-fd23-5cc4-945f-73b36fafcef0")
 	)
-	(global_label "SHIELD_S2"
+	(global_label "SHIELD_S4"
 		(shape bidirectional)
 		(at 279.4 76.2 180)
 		(fields_autoplaced yes)
@@ -2250,7 +2475,7 @@
 			)
 			(justify left)
 		)
-		(uuid "77e70fde-fda3-524d-94c4-43696ebb2be9")
+		(uuid "ff9abbe8-3efe-5860-ab15-a8b1e031ea76")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2269,9 +2494,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "35e40bc9-18fa-56a2-bd70-412a1b9f8ac1")
+		(uuid "0f831184-1e37-5b5f-b36b-dd36fd6cfc03")
 	)
-	(global_label "SHIELD_S3"
+	(global_label "SHIELD_GUARD"
 		(shape bidirectional)
 		(at 279.4 78.74 180)
 		(fields_autoplaced yes)
@@ -2281,69 +2506,7 @@
 			)
 			(justify left)
 		)
-		(uuid "0b5558ae-b593-5c86-a98b-40b1cff828dc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 281.94 81.28) (xy 279.4 81.28)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "30cb2ace-b573-52a4-9cf3-4865260cd807")
-	)
-	(global_label "SHIELD_S4"
-		(shape bidirectional)
-		(at 279.4 81.28 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "398e6a03-1882-520a-9a37-b19c5adc76bd")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 281.94 83.82) (xy 279.4 83.82)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f6517bec-954c-560e-bc88-f90743768cc1")
-	)
-	(global_label "SHIELD_GUARD"
-		(shape bidirectional)
-		(at 279.4 83.82 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "65e1da5c-454a-504c-abac-f30f35e7752a")
+		(uuid "f256c1c7-cbcd-5656-af9d-fc4de9a62ea1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -2356,7 +2519,7 @@
 	)
 	(symbol
 		(lib_id "board:Conn_01x09")
-		(at 287.02 73.66 0)
+		(at 287.02 68.58 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2365,7 +2528,7 @@
 		(fields_autoplaced yes)
 		(uuid "49257a22-6e52-51d9-b427-e3ab95aa6272")
 		(property "Reference" "J13"
-			(at 289.56 71.12 0)
+			(at 289.56 66.04 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2375,7 +2538,7 @@
 				(justify left)
 			)
 		)		(property "Value" "Shield_strap_block"
-			(at 289.56 73.66 0)
+			(at 289.56 68.58 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2385,7 +2548,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-9_1x09_P5.00mm_Horizontal"
-			(at 289.56 76.2 0)
+			(at 289.56 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2396,7 +2559,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 289.56 77.47 0)
+			(at 289.56 72.39 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2407,7 +2570,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 289.56 78.74 0)
+			(at 289.56 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2418,7 +2581,7 @@
 				(justify left)
 			)
 		)		(property "Function" "The nine driven guard shields (SHIELD_F1..SHIELD_GUARD), to be strapped together at the bench"
-			(at 289.56 80.01 0)
+			(at 289.56 74.93 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)

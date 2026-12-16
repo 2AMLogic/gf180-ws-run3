@@ -12116,7 +12116,7 @@
 				)
 			)
 		)
-		(property "Footprint" "board:Triax_PTFE"
+		(property "Footprint" "board:Triax_Trompeter_CBJ70"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)

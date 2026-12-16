@@ -684,36 +684,40 @@ class GuardedBusLayoutTest(unittest.TestCase):
     def setUpClass(cls):
         cls.pcb = get_pcb()
 
-    def test_nine_guarded_shell_smt_ptfe_smas_are_on_dedicated_north_edge(self):
+    def test_nine_cbj70_triaxial_jacks_are_on_dedicated_north_edge(self):
         guarded_fps = [
             fp
             for fp in self.pcb.footprints.values()
-            if fp["fp_id"] == "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
+            if fp["fp_id"] == "board:Triax_Trompeter_CBJ70"
         ]
         self.assertEqual(len(guarded_fps), 9)
         xs = sorted(fp["x"] for fp in guarded_fps)
-        self.assertAlmostEqual(xs[0], 110.2, places=3)
-        self.assertAlmostEqual(xs[-1], 215.0, places=3)
+        self.assertAlmostEqual(xs[0], 110.0, places=3)
+        self.assertAlmostEqual(xs[-1], 217.2, places=3)
         seen_guarded = set()
         for fp in guarded_fps:
-            self.assertEqual(fp["y"], 16.0, fp["ref"])
+            self.assertEqual(fp["y"], 16.5, fp["ref"])
             p1 = [p for p in fp["pads"] if p["num"] == "1"]
             p2 = [p for p in fp["pads"] if p["num"] == "2"]
+            p3 = [p for p in fp["pads"] if p["num"] == "3"]
             self.assertEqual(len(p1), 1)
-            self.assertEqual(len(p2), 4)
+            self.assertEqual(len(p2), 1)
+            self.assertEqual(len(p3), 4)
             gnet = p1[0]["net"]
             self.assertIn(gnet, bp.GUARDED_SET)
             seen_guarded.add(gnet)
-            self.assertEqual(p1[0]["drill"], 0.0, "guarded SMA center pad must be pure SMT")
-            for shell_pad in p2:
-                self.assertEqual(shell_pad["net"], f"SHIELD_{gnet}")
-                self.assertNotEqual(shell_pad["net"], "GND")
-                self.assertEqual(shell_pad["drill"], 0.0)
+            self.assertAlmostEqual(p1[0]["drill"], 1.60, places=2)
+            self.assertEqual(p2[0]["net"], f"SHIELD_{gnet}")
+            self.assertNotEqual(p2[0]["net"], "GND")
+            self.assertAlmostEqual(p2[0]["drill"], 1.65, places=2)
+            for shell_pad in p3:
+                self.assertEqual(shell_pad["net"], "GND")
+                self.assertAlmostEqual(shell_pad["drill"], 1.80, places=2)
         self.assertEqual(seen_guarded, bp.GUARDED_SET)
         j13 = self.pcb.footprints["J13"]
         self.assertLessEqual(j13["y"], 20.0)
 
-        # Verify mandatory F.SilkS warning callout on North guarded bank
+        # Verify mandatory F.SilkS callout on North guarded CBJ70 triaxial bank
         silk_texts = [
             t[1]
             for t in find_all(self.pcb.tree, "gr_text")
@@ -721,11 +725,11 @@ class GuardedBusLayoutTest(unittest.TestCase):
         ]
         self.assertTrue(
             any(
-                "J20-J28: GUARDED-SHELL PTFE SMA" in txt
-                and "SHELL = DRIVEN GUARD, NOT GND" in txt
+                "J20-J28: CBJ70 3-LUG PTFE TRIAX" in txt
+                and "INNER=DRIVEN GUARD -> J13, OUTER=GND" in txt
                 for txt in silk_texts
             ),
-            f"missing guarded-shell SMA warning on F.SilkS: {silk_texts}",
+            f"missing CBJ70 triaxial callout on F.SilkS: {silk_texts}",
         )
 
     def test_guarded_signals_route_only_on_f_cu_with_zero_vias(self):
@@ -782,9 +786,12 @@ class GuardedBusLayoutTest(unittest.TestCase):
         # Tracks and vias inside the polygon are restricted by the router exclusively to GUARDED_SET | SHIELD_NETS:
 
         allowed_nets = bp.GUARDED_SET | bp.SHIELD_NETS
-        # Check no foreign track midpoints or vias enter GUARD_KEEPOUT_POLY
+        # Check no foreign track midpoints or vias enter GUARD_KEEPOUT_POLY (except local CBJ70 Pad 3 outer-shield
+        # GND straps at Y <= 20.5 mm exiting straight North to the Y = 9.60 mm GND vias outside the keepout).
         for s in self.pcb.segments:
             if s["net"] in allowed_nets:
+                continue
+            if s["net"] == "GND" and max(s["y1"], s["y2"]) <= 20.5:
                 continue
             mx = (s["x1"] + s["x2"]) / 2
             my = (s["y1"] + s["y2"]) / 2
@@ -802,12 +809,12 @@ class GuardedBusLayoutTest(unittest.TestCase):
         # Check In1.Cu GND filled_polygon vertices never enter the interior of GUARD_KEEPOUT_POLY
         for gx, gy in self.pcb.gnd_fill_poly:
             self.assertFalse(
-                121.0 < gx < 217.5 and 12.2 < gy < 65.0,
+                121.0 < gx < 220.5 and 12.2 < gy < 65.0,
                 f"In1.Cu GND plane vertex ({gx}, {gy}) entered guarded corridor",
             )
             self.assertFalse(
-                107.5 < gx < 217.5 and 12.2 < gy < 38.5,
-                f"In1.Cu GND plane vertex ({gx}, {gy}) entered NW guarded SMA corridor",
+                105.2 < gx < 220.5 and 12.2 < gy < 38.5,
+                f"In1.Cu GND plane vertex ({gx}, {gy}) entered NW guarded triaxial corridor",
             )
 
 
@@ -822,7 +829,7 @@ class HighVoltageLayoutTest(unittest.TestCase):
         north_guarded_y = max(
             fp["y"]
             for fp in self.pcb.footprints.values()
-            if fp["fp_id"] == "Connector_Coaxial:SMA_Samtec_SMA-J-P-H-ST-SM1"
+            if fp["fp_id"] == "board:Triax_Trompeter_CBJ70"
         )
         for ref in ("J3", "J4", "J5", "J32", "J33", "J34"):
             fp = self.pcb.footprints[ref]

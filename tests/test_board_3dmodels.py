@@ -119,11 +119,12 @@ class Board3DModelsTests(unittest.TestCase):
             self.assertTrue(resolved.is_file(), f"missing 3D model file {resolved}")
             self.assertGreater(resolved.stat().st_size, 400)
 
-    def test_all_three_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
+    def test_all_four_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
         pcb_expectations = (
             ("board.kicad_pcb", 150),
-            ("bulkhead.kicad_pcb", 11),
+            ("bulkhead.kicad_pcb", 6),
             ("cal_cob.kicad_pcb", 49),
+            ("smu_triax.kicad_pcb", 6),
         )
         for pcb_name, min_modeled in pcb_expectations:
             pcb_path = BOARD_DIR / pcb_name
@@ -188,7 +189,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 50)
+        self.assertEqual(len(wrl_files), 53)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -208,7 +209,10 @@ class Board3DModelsTests(unittest.TestCase):
             "QFN-28_4x4mm_P0.5mm.wrl": (4.12, 4.12, 0.0, 0.62, 0.15),
             "Relay_Reed_Coaxial_CRF03-1A.wrl": (7.55, 3.44, 0.0, 3.44, 0.40),
             "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": (6.75, 6.75, 0.0, 9.65, 0.45),
-            "Triax_Bulkhead_BJ78.wrl": (17.90, 22.85, -9.40, 20.50, 0.80),
+            "Triax_Trompeter_CBJ70.wrl": (12.70, 12.70, -3.96, 21.44, 0.45),
+            "Triax_Bulkhead_BJ78.wrl": (18.54, 18.54, -19.69, 13.08, 0.45),
+            "Phoenix_IC_2.5_8-STF-5.08_Straight.wrl": (50.76, 16.90, -24.80, 1.40, 0.60),
+            "Lug_Chassis_M3_4mm.wrl": (6.20, 8.00, -3.80, 3.00, 0.45),
             "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": (15.60, 3.76, 0.0, 2.88, 0.15),
             "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": (15.00, 3.36, 0.0, 2.15, 0.15),
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
