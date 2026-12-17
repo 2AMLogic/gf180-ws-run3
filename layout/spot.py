@@ -29,8 +29,10 @@ refuse a precheck record whose pad mask check did not pass.
 
 The tarball is ``git archive`` of the stage's committed inputs at HEAD
 (``BUILD_PATHS`` for a build; ``layout/`` plus ``layout/vendor/precheck`` and
-the GDS under test under ``layout/precheck/in/`` for a precheck). Scratch never
-enters git: it all lives under ``layout/_work/``.
+the GDS under test under ``layout/precheck/in/`` for a precheck), less the
+committed record trees (``RECORD_EXCLUDES``): no job reads an earlier record,
+so the tarball does not grow with the evidence. Scratch never enters git: it
+all lives under ``layout/_work/``.
 
 A group may be submitted from one checkout and collected and recorded from
 another: the submit record ``record`` reads is then rebuilt from the collected
@@ -155,6 +157,11 @@ IS_DIE_STAGES = tuple(stage for stage, spec in STAGES.items() if spec["die"] == 
 DIE_STAGES = tuple(stage for stage, spec in STAGES.items() if spec["die"])
 ARCHIVE_PATHS = ("layout",)
 CLEAN_PATHS = ("layout",)
+RECORD_EXCLUDES = tuple(
+    f":(exclude){spec['records'].relative_to(REPO_ROOT).as_posix()}"
+    for spec in STAGES.values()
+    if spec.get("records") is not None
+)
 
 
 class DriverError(RuntimeError):
@@ -238,12 +245,13 @@ def upstream(key: str, pins: dict) -> tuple[Path, str]:
 def stage_tarball(
     commit: str, vendors: dict, extra: dict, dest: Path, paths: tuple[str, ...] = ARCHIVE_PATHS
 ) -> str:
-    """HEAD's ``paths`` plus ``vendors`` (prefix -> (clone, sha)) and ``extra``
-    (archive name -> path), gzipped to ``dest``; returns its sha256."""
+    """HEAD's ``paths`` less ``RECORD_EXCLUDES``, plus ``vendors`` (prefix ->
+    (clone, sha)) and ``extra`` (archive name -> path), gzipped to ``dest``;
+    returns its sha256."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         bare = Path(tmp) / "source.tar"
-        git("archive", "--format=tar", "-o", str(bare), commit, *paths)
+        git("archive", "--format=tar", "-o", str(bare), commit, *paths, *RECORD_EXCLUDES)
         if vendors or extra:
             with tarfile.open(bare, "a") as tar:
                 for prefix, (clone, sha) in vendors.items():
