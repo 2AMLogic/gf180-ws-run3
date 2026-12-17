@@ -847,6 +847,100 @@ class CobGateTest(unittest.TestCase):
         self.assertFalse(die.exists())
 
 
+class CobValidatorTest(unittest.TestCase):
+    """Die promotion and version recording share one COB precheck validator:
+    each hands it its own bundle and its own reading of the pad-mask step's
+    log, and keeps that reading of the bytes."""
+
+    STEP_DIR = "04-klayout-checkpadmask"
+    FAILING = b"Error: Pad mask does not match!\n"
+
+    def setUp(self):
+        import tempfile
+
+        from layout import spot_record
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.records = Path(self._tmp.name)
+        self.bundle = self.records / "20261217-000000-abcdef1-die-cob"
+        self.log = self.bundle / "flow" / self.STEP_DIR / spot_record.PAD_MASK_LOG
+        self.log.parent.mkdir(parents=True)
+        self.success = f"{spot_record.PAD_MASK_SUCCESS}\n".encode()
+        self.unbacked = [f"{spot_record.PAD_MASK_LOG} does not report a matching pad mask"]
+        self.record = {
+            "record_id": self.bundle.name,
+            "options": {"cob": True},
+            "pad_mask": {"status": "pass", "step_dir": self.STEP_DIR},
+        }
+
+    def promoted_problems(self, log):
+        """What die promotion says of this record once its step log holds
+        ``log``, or nothing when ``log`` is ``None``."""
+        from unittest import mock
+
+        from layout import spot, spot_record
+
+        if log is None:
+            self.log.unlink(missing_ok=True)
+        else:
+            self.log.write_bytes(log)
+        with mock.patch.dict(spot.STAGES["precheck"], {"records": self.records}):
+            return spot_record.cob_problems(self.record)
+
+    def test_die_promotion_takes_the_pass_from_the_step_log(self):
+        self.assertEqual(self.promoted_problems(self.success), [])
+        self.assertEqual(self.promoted_problems(None), self.unbacked)
+        self.assertEqual(self.promoted_problems(self.FAILING), self.unbacked)
+
+    def test_is_die_reports_failed_cob_checks_even_without_a_record_id(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from unittest import mock
+
+        from layout import spot
+
+        record = {"status": "pass", "options": {"cob": False}, "pad_mask": {"status": "skip"}}
+        (self.bundle / records.RECORD_JSON).write_text(json.dumps(record))
+        with (
+            mock.patch.dict(spot.STAGES["precheck"], {"records": self.records}),
+            redirect_stderr(StringIO()) as errors,
+        ):
+            result = spot.main(["precheck", "is-die", self.bundle.name])
+        self.assertEqual(result, 1)
+        self.assertIn("it did not run in COB mode (options.cob is not true)", errors.getvalue())
+        self.assertIn("its pad mask check did not pass (status 'skip')", errors.getvalue())
+
+    def test_die_promotion_refuses_a_log_that_is_not_text(self):
+        """A NUL byte or an undecodable one before the success line leaves the
+        log no evidence of a pass."""
+        self.assertEqual(self.promoted_problems(b"\x00" + self.success), self.unbacked)
+        self.assertEqual(self.promoted_problems(b"\xff" + self.success), self.unbacked)
+
+    def test_the_shared_validator_takes_its_bundle_and_log_reader_from_the_caller(self):
+        from layout import spot_record
+
+        def lenient(log):
+            return log.read_text(encoding="utf-8", errors="replace")
+
+        def unread(log):
+            return ""
+
+        def problems(read_log):
+            return spot_record.cob_bundle_problems(self.record, self.bundle, read_log)
+
+        self.log.write_bytes(self.success)
+        self.assertEqual(problems(lenient), [])
+        self.assertEqual(problems(unread), self.unbacked)
+        self.log.write_bytes(b"\x00" + self.success)
+        self.assertEqual(problems(lenient), [])
+        self.assertEqual(problems(unread), self.unbacked)
+        self.log.write_bytes(self.FAILING)
+        self.assertEqual(problems(lenient), self.unbacked)
+        self.log.unlink()
+        self.assertEqual(problems(lenient), self.unbacked)
+
+
 class DieGateTest(unittest.TestCase):
     """``layout/die.json`` only ever names a precheck-clean GDS."""
 
