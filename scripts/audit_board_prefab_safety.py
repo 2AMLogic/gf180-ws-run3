@@ -444,15 +444,16 @@ def audit_cob_3d_mating_and_clearance(
     under_cal_cob: list[dict[str, Any]] = []
     min_ws_clearance_mm = mated_stack_mm - ws_cob_bcu_cap_height_mm
     min_cc_clearance_mm = mated_stack_mm - max_cal_cob_downward_h_mm
+    min_stack_cc_clearance_mm = (mated_stack_mm - 0.15) - max_cal_cob_downward_h_mm
     nominal_cc_clearance_mm = mated_stack_mm - max_cal_cob_nominal_h_mm
-    if min_cc_clearance_mm < 0.50:
+    if min_stack_cc_clearance_mm < 0.50:
         findings.append(
             AuditFinding(
                 "6.1",
                 "CAL_COB_FCU_PART_EXCEEDS_STACK",
                 "ERROR",
                 f"Upside-down cal_cob tallest F.Cu component ({max_cal_cob_downward_h_mm:.2f} mm) leaves "
-                f"{min_cc_clearance_mm:.2f} mm < 0.50 mm at {mated_stack_mm:.2f} mm nominal connector height",
+                f"{min_stack_cc_clearance_mm:.2f} mm < 0.50 mm at {(mated_stack_mm - 0.15):.2f} mm minimum connector stack height",
             )
         )
 
@@ -567,6 +568,7 @@ def audit_cob_3d_mating_and_clearance(
         "under_cal_cob_components": under_cal_cob,
         "nominal_cal_cob_z_clearance_mm": round(nominal_cc_clearance_mm, 3),
         "min_cal_cob_z_clearance_mm": round(min_cc_clearance_mm, 3),
+        "min_stack_cal_cob_z_clearance_mm": round(min_stack_cc_clearance_mm, 3),
         "cal_cob_70dp_row_span_mm": round(cc_row_span_mm, 3),
         "cal_cob_70dp_mp_pad_count": len(cc_mp_pads),
     }
@@ -1223,9 +1225,8 @@ def format_markdown_report(report: PrefabAuditReport) -> str:
         f"- **6.1 3D COB Mating & Z-Clearance** — `{m['mating_pin_formula']}` across all `70` pins / "
         f"`{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches). At nominal connector height, "
         f"wafer.space COB clearance is `{m['min_ws_cob_z_clearance_mm']} mm`. "
-        f"cal_cob clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` with nominal relay height and "
-        f"`{m['min_cal_cob_z_clearance_mm']} mm` with maximum relay height. "
-        "Installed clearance also depends on connector and assembly tolerances.",
+        f"Upside-down cal_cob downward F.Cu clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` nominal "
+        f"(`{m['min_stack_cal_cob_z_clearance_mm']} mm` at `-0.15 mm` min connector stack; K1-K18 & J2 sit on upward-facing B.Cu).",
         f"- **6.2 Teensy Hi-Z & Cold-COB Back-Powering**: `DIE_EN <= {h['hiz_die_en_mv']} mV`, `Q1 |V_SG| <= {h['hiz_q1_vsg_mv']} mV`, `K1-K3` NC-shorted to `GND`; active firmware cold-COB back-powering = `{h['firmware_boot_cold_nodal']['backpower_current_ua']} uA` (`DVDD = {h['firmware_boot_cold_nodal']['dvdd_backpowered_v']} V`)",
         f"- **6.3 Netlist Polarity & JLCPCB CPL**: `{c['electrical_polarities_verified']}` polarized active/diode circuits verified in `board.net`; `{c['board_cpl_polarized_parts_verified']}` polarized SMT parts audited in `board-jlcpcb-cpl.csv`",
         "",

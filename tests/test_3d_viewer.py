@@ -144,16 +144,33 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertAlmostEqual(wz, bz, places=6)
         self.assertAlmostEqual(wy - by, 0.0040, places=6)
 
-        # Check the nominal non-BGA relay envelope and its gap above motherboard F.Cu.
+        # Verify Bucket-3 relays K1..K18 sit on upward-facing B.Cu (+0.0064 m = +6.40 mm) pointing +Y into open air,
+        # while every downward-facing F.Cu part (other than J1 itself) clears board F.Cu by >= 0.0028 m (2.80 mm)!
         for k_idx in range(1, 19):
             k_node = next(
                 n for n in nodes if n["name"] == f"comp_K{k_idx}" and n.get("extras", {}).get("board") == "cal_cob"
             )
+            self.assertEqual(k_node["extras"]["side"], "B.Cu")
             k_mesh = gltf["meshes"][k_node["mesh"]]
             max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in k_mesh["primitives"])
             self.assertAlmostEqual(max_local_y, 0.0036, places=6)
-            min_world_y = ty - (k_node["translation"][1] + max_local_y)
-            self.assertAlmostEqual(min_world_y - by, 0.0004, places=6)
+            base_world_y = ty - k_node["translation"][1]
+            self.assertAlmostEqual(base_world_y, 0.0064, places=6)
+
+        for comp_node in nodes:
+            ex = comp_node.get("extras", {})
+            if ex.get("board") != "cal_cob" or ex.get("kind") != "component" or ex.get("ref") == "J1":
+                continue
+            if ex.get("side") != "F.Cu":
+                continue
+            c_mesh = gltf["meshes"][comp_node["mesh"]]
+            max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in c_mesh["primitives"])
+            min_world_y = ty - (comp_node["translation"][1] + max_local_y)
+            self.assertGreaterEqual(
+                min_world_y - by,
+                0.0028 - 1e-6,
+                f"Downward-facing {ex.get('ref')} has insufficient Z gap {(min_world_y - by) * 1000.0:.2f} mm",
+            )
 
         # Verify cal_cob J2 THT SWD header sits on upward-facing B.Cu (+0.0064 m = +6.40 mm)
         cal_j2 = next(

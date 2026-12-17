@@ -49,7 +49,7 @@ Checked against the sources above.
   settles the count. The board is built for 74 either way, because the
   connector is fixed.
 - **Mezzanine connector.** 70 pins at 0.4 mm pitch: LCSC `C19089236` (or `C55084521`) on the COB,
-  mating `4.0 mm` receptacle `C19089322` (`HC-PBB40C-70DS-0.4V-4.0-02`; second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`; `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land pattern) on the board so both wafer.space COBs and the single-sided upside-down `cal_cob` (`3.60 mm` nominal `CRF03-1A` relays on `F.Cu` facing downward) can share the motherboard receptacle. The current `cal_cob` stack has `0.40 mm` nominal relay clearance and falls below the `0.50 mm` prefab audit requirement. See the [ordering guide](jlcpcb-ordering.md#3-key-component-verifications-from-live-lcsc-catalog-audit). 56 signal pins, one per signal pad, and
+  mating `4.0 mm` receptacle `C19089322` (`HC-PBB40C-70DS-0.4V-4.0-02`; second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`; `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land pattern) on the board so both wafer.space COBs and the single-sided upside-down `cal_cob` (`28/28` `Top` JLCPCB PCBA rows, `+2.80 mm` nominal / `+2.65 mm` min-stack downward `F.Cu` clearance with post-clean `CRF03-1A` relays on upward-facing `B.Cu`) share the motherboard receptacle cleanly. See the [ordering guide](jlcpcb-ordering.md#3-key-component-verifications-from-live-lcsc-catalog-audit). 56 signal pins, one per signal pad, and
   14 power pins: 4 `VDD_IO`, 2 `VDD_CORE`, 2 `PWR_AUX` and 6 `GND`. The ten
   ground pads share the six `GND` pins. No signal pad shares a pin, and each
   supply pad keeps its own.

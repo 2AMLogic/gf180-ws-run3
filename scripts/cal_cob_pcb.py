@@ -1209,7 +1209,7 @@ def generate() -> dict[str, str]:
                 x=7.85,
                 y=ky,
                 rot=0.0,
-                side="F.Cu",
+                side="B.Cu",
                 pad_nets={
                     "1": sw1,
                     "2": sw2,
@@ -1236,7 +1236,7 @@ def generate() -> dict[str, str]:
                 x=kx,
                 y=40.30,
                 rot=90.0,
-                side="F.Cu",
+                side="B.Cu",
                 pad_nets={
                     "1": sw1,
                     "2": sw2,
@@ -1270,7 +1270,7 @@ def generate() -> dict[str, str]:
                 x=22.15,
                 y=ky,
                 rot=180.0,
-                side="F.Cu",
+                side="B.Cu",
                 pad_nets={
                     "1": sw1,
                     "2": sw2,
@@ -1586,7 +1586,7 @@ def generate() -> dict[str, str]:
                 ref="C7",
                 value="100n",
                 fp_id="Capacitor_SMD:C_0603_1608Metric",
-                x=28.05,
+                x=28.60,
                 y=13.80,
                 rot=180.0,
                 side="F.Cu",
@@ -1818,13 +1818,15 @@ def generate() -> dict[str, str]:
     for gvx, gvy in guard_via_coords:
         vias.append(Via(gvx, gvy, 0.45, 0.25, "GUARD"))
 
-    # Bare-ENIG F.Mask & B.Mask guard-ring openings (notched clear of R1/R5/C5 and relay F.SilkS body outlines)
+    # Bare-ENIG F.Mask & B.Mask guard-ring openings (notched clear of R1/R5/C5 on F.Cu and relay B.SilkS outlines on B.Cu)
     f_mask_spans = [
+        (7.85, 3.20, 7.85, 40.30),
+        (22.15, 3.20, 22.15, 40.30),
+        (7.85, 40.30, 17.25, 40.30),
         (9.30, 3.20, 10.30, 3.20),
         (12.95, 3.20, 13.59, 3.20),   # bare-ENIG guard under R1 (100G) body!
         (15.12, 3.20, 15.66, 3.20),   # bare-ENIG guard under R5 (1G) body!
         (16.92, 3.20, 17.32, 3.20),   # bare-ENIG guard under C5 (F4 10pF) body!
-        (10.45, 40.30, 11.80, 40.30),
     ]
     for mi, (ax, ay, bx, by) in enumerate(f_mask_spans):
         graphics.append(
@@ -1832,10 +1834,10 @@ def generate() -> dict[str, str]:
             f'(stroke (width 0.16) (type solid)) (layer "F.Mask") (uuid "{uid(f"gr:gmask:F:{mi}")}"))'
         )
     b_mask_spans = [
-        (7.85, 3.20, 22.15, 3.20),
-        (7.85, 3.20, 7.85, 40.30),
-        (7.85, 40.30, 17.25, 40.30),
-        (22.15, 3.20, 22.15, 40.30),
+        (11.80, 3.20, 18.20, 3.20),
+        (11.80, 40.30, 12.60, 40.30),
+        (16.70, 40.30, 17.25, 40.30),
+        (22.15, 24.00, 22.15, 26.80),
     ]
     for mi, (ax, ay, bx, by) in enumerate(b_mask_spans):
         graphics.append(
@@ -1884,6 +1886,15 @@ def generate() -> dict[str, str]:
             for ix_b in range(vx0, vx1 + 1):
                 for iy_b in range(vy0, vy1 + 1):
                     router.via_forbid[ix_b][iy_b].add(owner)
+            # Also block same-net vias from overlapping B.Cu SMD pad copper (strict zero VIPPO!)
+            vp_m = 0.25
+            px0 = max(0, int(math.floor((wx - w_half - vp_m) / router.STEP)))
+            px1 = min(router.nx - 1, int(math.ceil((wx + w_half + vp_m) / router.STEP)))
+            py0 = max(0, int(math.floor((wy - h_half - vp_m) / router.STEP)))
+            py1 = min(router.ny - 1, int(math.ceil((wy + h_half + vp_m) / router.STEP)))
+            for ix_p in range(px0, px1 + 1):
+                for iy_p in range(py0, py1 + 1):
+                    router.via_forbid[ix_p][iy_p].add("__BCU_SMD_NO_VIPPO__")
 
     # Register GUARD ring segments and vias on router
     for s in segments:
@@ -1899,9 +1910,108 @@ def generate() -> dict[str, str]:
     # Map net -> list of (layer_idx, x, y) router terminals (with clean outward dogbone escape on fine-pitch ICs)
     net_terminals: dict[str, list[tuple[int, float, float]]] = collections.defaultdict(list)
 
+    # Connect shared B.Cu relay coil & VDD buses directly on B.Cu on opposite sides of coil pads (zero crossings!):
+    # 1) West relays K1..K9 VDD (pad 5, wx=4.55) step EAST to x = 5.75 -> VDD via (5.75, 42.00);
+    #    South relay K10 VDD (pad 5, wx=15.35) steps SOUTH-EAST into VDD via (16.00, 45.50) (zero crossing of COIL_DRV4!)
+    west_k_vdd = sorted(
+        [pd for pd in all_pads if str(pd["ref"]) in {f"K{i}" for i in range(1, 10)} and pd["net"] == "VDD"],
+        key=lambda d: float(d["wy"]),
+    )
+    for pd_v in west_k_vdd:
+        wx_v, wy_v = float(pd_v["wx"]), float(pd_v["wy"])
+        segments.append(Segment(wx_v, wy_v, 5.75, wy_v, 0.20, "B.Cu", "VDD"))
+        router.mark_via_forbid_seg(wx_v, wy_v, 5.75, wy_v, "VDD", 0.46)
+    segments.append(Segment(5.75, float(west_k_vdd[0]["wy"]), 5.75, 42.00, 0.20, "B.Cu", "VDD"))
+    router.mark_via_forbid_seg(5.75, float(west_k_vdd[0]["wy"]), 5.75, 42.00, "VDD", 0.46)
+    vias.append(Via(5.75, 42.00, 0.45, 0.25, "VDD"))
+    router.mark_via(5.75, 42.00, "VDD", 0.46)
+    net_terminals["VDD"].append((0, 5.75, 42.00))
+    k10_vdd_pd = next(pd for pd in all_pads if pd["ref"] == "K10" and pd["net"] == "VDD")
+    k10_vx, k10_vy = float(k10_vdd_pd["wx"]), float(k10_vdd_pd["wy"])
+    segments.append(Segment(k10_vx, k10_vy, k10_vx, 45.50, 0.20, "B.Cu", "VDD"))
+    segments.append(Segment(k10_vx, 45.50, 16.00, 45.50, 0.20, "B.Cu", "VDD"))
+    router.mark_via_forbid_seg(k10_vx, k10_vy, k10_vx, 45.50, "VDD", 0.46)
+    router.mark_via_forbid_seg(k10_vx, 45.50, 16.00, 45.50, "VDD", 0.46)
+
+    # 2) East relays K11..K18 VDD (pad 5, wx=25.45) steps WEST to x = 23.75 -> single VDD via at (23.75, 39.25)
+    east_k_vdd = sorted(
+        [pd for pd in all_pads if str(pd["ref"]) in {f"K{i}" for i in range(11, 19)} and pd["net"] == "VDD"],
+        key=lambda d: float(d["wy"]),
+    )
+    for pd_v in east_k_vdd:
+        wx_v, wy_v = float(pd_v["wx"]), float(pd_v["wy"])
+        segments.append(Segment(wx_v, wy_v, 23.75, wy_v, 0.20, "B.Cu", "VDD"))
+        router.mark_via_forbid_seg(wx_v, wy_v, 23.75, wy_v, "VDD", 0.46)
+    segments.append(Segment(23.75, float(east_k_vdd[0]["wy"]), 23.75, 39.25, 0.20, "B.Cu", "VDD"))
+    router.mark_via_forbid_seg(23.75, float(east_k_vdd[0]["wy"]), 23.75, 39.25, "VDD", 0.46)
+    vias.append(Via(23.75, 39.25, 0.45, 0.25, "VDD"))
+    router.mark_via(23.75, 39.25, "VDD", 0.46)
+
+    # 3) Shared B.Cu COIL_DRV1..4 (West/South stepping WEST to x = 3.00) & COIL_DRV9 (East K15..K18 stepping EAST to x = 26.75)
+    for cnet, crefs, bx_rail, via_xy in (
+        ("COIL_DRV1", ("K1", "K2"), 3.00, (3.00, 4.25)),
+        ("COIL_DRV2", ("K3", "K4"), 3.00, (3.00, 12.50)),
+        ("COIL_DRV3", ("K5", "K6"), 3.00, (3.00, 20.75)),
+        ("COIL_DRV4", ("K7", "K8", "K9"), 3.00, (3.00, 29.00)),
+        ("COIL_DRV9", ("K15", "K16", "K17", "K18"), 26.50, (26.50, 22.25)),
+    ):
+        cpads = sorted(
+            [pd for pd in all_pads if str(pd["ref"]) in crefs and pd["net"] == cnet],
+            key=lambda d: float(d["wy"]),
+        )
+        for pd_c in cpads:
+            wx_c, wy_c = float(pd_c["wx"]), float(pd_c["wy"])
+            segments.append(Segment(wx_c, wy_c, bx_rail, wy_c, 0.16, "B.Cu", cnet))
+            router.mark_via_forbid_seg(wx_c, wy_c, bx_rail, wy_c, cnet, 0.46)
+        y_lo = min(via_xy[1], float(cpads[0]["wy"]))
+        y_hi = max(via_xy[1], float(cpads[-1]["wy"]))
+        segments.append(Segment(bx_rail, y_lo, bx_rail, y_hi, 0.16, "B.Cu", cnet))
+        router.mark_via_forbid_seg(bx_rail, y_lo, bx_rail, y_hi, cnet, 0.46)
+        if cnet == "COIL_DRV4":
+            k10_c = next(pd for pd in all_pads if pd["ref"] == "K10" and pd["net"] == "COIL_DRV4")
+            kx_c, ky_c = float(k10_c["wx"]), float(k10_c["wy"])
+            segments.append(Segment(bx_rail, y_hi, bx_rail, 46.75, 0.16, "B.Cu", cnet))
+            segments.append(Segment(bx_rail, 46.75, kx_c, 46.75, 0.16, "B.Cu", cnet))
+            segments.append(Segment(kx_c, 46.75, kx_c, ky_c, 0.16, "B.Cu", cnet))
+            router.mark_via_forbid_seg(bx_rail, y_hi, bx_rail, 46.75, cnet, 0.46)
+            router.mark_via_forbid_seg(bx_rail, 46.75, kx_c, 46.75, cnet, 0.46)
+            router.mark_via_forbid_seg(kx_c, 46.75, kx_c, ky_c, cnet, 0.46)
+        vias.append(Via(via_xy[0], via_xy[1], 0.45, 0.25, cnet))
+        router.mark_via(via_xy[0], via_xy[1], cnet, 0.46)
+        net_terminals[cnet].append((0, via_xy[0], via_xy[1]))
+
     for pd in all_pads:
         net = str(pd["net"])
         if not net or net in ("GND", "GUARD", "S4", "VPP") or pd["ref"] == "J1":
+            continue
+        if pd["layer"] == "B.Cu" and str(pd["ref"]).startswith("K") and not pd.get("is_tht"):
+            if net in ("VDD", "COIL_DRV1", "COIL_DRV2", "COIL_DRV3", "COIL_DRV4", "COIL_DRV9"):
+                continue
+            wx, wy = float(pd["wx"]), float(pd["wy"])
+            ref = str(pd["ref"])
+            if ref == "K10":
+                vx, vy = (13.25, 35.75) if wx < 14.25 else (16.25, 37.00)
+            elif wx < 14.00:
+                # West relay switch pads (wx = 11.15): top K1 pad steps WEST to x = 10.00 (clear of R1); others step EAST to 12.25
+                vx, vy = (10.00 if wy < 5.0 else 12.25), round(wy * 4.0) / 4.0
+            elif wx < 22.15:
+                # East relay switch pads (wx = 18.85): top K11 pad steps EAST to x = 20.00 (clear of C5); others step WEST to 17.75
+                vx, vy = (20.00 if wy < 4.5 else 17.75), round(wy * 4.0) / 4.0
+            else:
+                # K11..K14 single-relay coil pads (COIL_DRV5..8, wx = 25.45, y = 6.05..18.20) step EAST to x = 26.50
+                vx = 26.50
+                vy = 6.75 if wy < 7.0 else round(wy * 4.0) / 4.0
+            if abs(vx - wx) > 1e-4 and abs(vy - wy) > 1e-4:
+                segments.append(Segment(wx, wy, vx, wy, 0.16, "B.Cu", net))
+                segments.append(Segment(vx, wy, vx, vy, 0.16, "B.Cu", net))
+                router.mark_via_forbid_seg(wx, wy, vx, wy, net, 0.46)
+                router.mark_via_forbid_seg(vx, wy, vx, vy, net, 0.46)
+            else:
+                segments.append(Segment(wx, wy, vx, vy, 0.16, "B.Cu", net))
+                router.mark_via_forbid_seg(wx, wy, vx, vy, net, 0.46)
+            vias.append(Via(vx, vy, 0.45, 0.25, net))
+            router.mark_via(vx, vy, net, 0.46)
+            net_terminals[net].append((0, vx, vy))
             continue
         if pd["layer"] == "F.Cu" or pd.get("is_tht"):
             wx, wy = float(pd["wx"]), float(pd["wy"])
@@ -1989,7 +2099,7 @@ def generate() -> dict[str, str]:
                     net_terminals[net].append((1, ex, ty))
                 continue
             elif ref == "R19" and pd["num"] == "1":
-                vx_r19, vy_r19 = 26.50, 14.75
+                vx_r19, vy_r19 = 26.50, 15.50
                 segments.append(Segment(wx, wy, vx_r19, wy, 0.16, "F.Cu", "DVDD"))
                 segments.append(Segment(vx_r19, wy, vx_r19, vy_r19, 0.16, "F.Cu", "DVDD"))
                 router.mark_seg(0, wx, wy, vx_r19, wy, "DVDD", 0.24, via_radius=0.38)
@@ -2054,7 +2164,7 @@ def generate() -> dict[str, str]:
         ("R1", "1"): (-1.25, 0.0),
         ("C8", "2"): (0.0, 0.80),
         ("C9", "2"): (0.0, -0.85),
-        ("C7", "2"): (-0.85, 0.0),
+        ("C7", "2"): (0.0, -0.85),
         ("C6", "2"): (0.0, -0.85),
         ("C2", "2"): (0.0, -0.85),
         ("R13", "2"): (0.0, -0.85),
@@ -2216,26 +2326,7 @@ def generate() -> dict[str, str]:
     router.mark_via(27.50, 1.00, "VDD", 0.46)
     vias.append(Via(16.00, 45.50, 0.45, 0.25, "VDD"))
     router.mark_via(16.00, 45.50, "VDD", 0.46)
-    k16_vdd = next(pd for pd in all_pads if pd["ref"] == "K16" and pd["net"] == "VDD")
-    k16_x, k16_y = float(k16_vdd["wx"]), float(k16_vdd["wy"])
-    segments.append(Segment(k16_x, k16_y, 24.50, k16_y, 0.20, "F.Cu", "VDD"))
-    router.mark_seg(0, k16_x, k16_y, 24.50, k16_y, "VDD", 0.32)
-    vias.append(Via(24.50, k16_y, 0.45, 0.25, "VDD"))
-    router.mark_via(24.50, k16_y, "VDD", 0.46)
-    k17_vdd = next(pd for pd in all_pads if pd["ref"] == "K17" and pd["net"] == "VDD")
-    k17_x, k17_y = float(k17_vdd["wx"]), float(k17_vdd["wy"])
-    segments.append(Segment(k17_x, k17_y, 24.25, k17_y, 0.18, "F.Cu", "VDD"))
-    segments.append(Segment(24.25, k17_y, 24.25, 35.25, 0.18, "F.Cu", "VDD"))
-    router.mark_seg(0, k17_x, k17_y, 24.25, k17_y, "VDD", 0.32, via_radius=0.36)
-    vias.append(Via(24.25, 35.25, 0.45, 0.25, "VDD"))
-    router.mark_via(24.25, 35.25, "VDD", 0.46)
-    k18_vdd = next(pd for pd in all_pads if pd["ref"] == "K18" and pd["net"] == "VDD")
-    k18_x, k18_y = float(k18_vdd["wx"]), float(k18_vdd["wy"])
-    segments.append(Segment(k18_x, k18_y, 24.25, k18_y, 0.18, "F.Cu", "VDD"))
-    segments.append(Segment(24.25, k18_y, 24.25, 39.25, 0.18, "F.Cu", "VDD"))
-    router.mark_seg(0, k18_x, k18_y, 24.25, k18_y, "VDD", 0.32, via_radius=0.36)
-    vias.append(Via(24.25, 39.25, 0.45, 0.25, "VDD"))
-    router.mark_via(24.25, 39.25, "VDD", 0.46)
+    k18_vy = 39.25
 
     # Pre-reserve every terminal's landing zone on BOTH layers so earlier nets never moat an unrouted via/pad!
     for r_net, r_terms in net_terminals.items():
@@ -2289,15 +2380,15 @@ def generate() -> dict[str, str]:
             fast_order = {
                 "CLK": 0,
                 "READY": 1,
-                "SPI_SCLK": 2,
-                "SPI_MOSI": 3,
-                "CS_N_SEL": 4,
-                "CS_N_AUX": 5,
-                "SPI_MISO": 6,
-                "CS_N_EF": 7,
-                "CS_N_AF": 8,
+                "RO_OUT": 2,
+                "SPI_SCLK": 3,
+                "SPI_MOSI": 4,
+                "CS_N_SEL": 5,
+                "CS_N_AUX": 6,
+                "SPI_MISO": 7,
+                "CS_N_EF": 8,
+                "CS_N_AF": 9,
                 "RST_N": 14,
-                "RO_OUT": 15,
             }
             return (2, 10 + fast_order[nname], nname)
         if nname.startswith("COIL_DRV"):
@@ -2366,7 +2457,7 @@ def generate() -> dict[str, str]:
             router.route_net("DVDD", dvdd_north, width=w, segments=segments, vias=vias)
             n_v1 = len(vias)
             router.route_net("DVDD", dvdd_south, width=w, segments=segments, vias=vias)
-            dvdd_inner_all_vias = [(26.50, 14.75), (28.25, 19.00)] + [(v_d.x, v_d.y) for v_d in vias[n_v0:n_v1] if v_d.net == "DVDD"]
+            dvdd_inner_all_vias = [(29.75, 15.50), (28.25, 19.00)] + [(v_d.x, v_d.y) for v_d in vias[n_v0:n_v1] if v_d.net == "DVDD"]
             dvdd_j1_all_vias = list(j1_dvdd_pts)
             dvdd_main_all_vias = [(37.00, 29.50)] + [(v_d.x, v_d.y) for v_d in vias[n_v1:] if v_d.net == "DVDD"]
             continue
@@ -2414,7 +2505,7 @@ def generate() -> dict[str, str]:
     # Prune any pre-placed dogbone fanout via where the router routed purely on F.Cu (connected on <2 layers)
     keep_pwr_vias = (
         (40.75, 48.75),
-        (26.50, 14.75),
+        (26.50, 15.50),
         (28.25, 19.00),
         (37.00, 29.50),
         (23.75, 45.50),
@@ -2424,10 +2515,9 @@ def generate() -> dict[str, str]:
         (41.25, 14.125),
         (37.00, 28.50),
         (27.50, 1.00),
+        (5.75, 42.00),
         (16.00, 45.50),
-        (24.50, k16_y),
-        (24.25, 35.25),
-        (24.25, 39.25),
+        (23.75, k18_vy),
         (27.50, 45.50),
         (23.00, 51.50),
     )
@@ -2595,29 +2685,27 @@ def generate() -> dict[str, str]:
                 )
             )
 
+    dvdd_live_main = [pt for pt in dvdd_main_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
+    dvdd_live_j1 = [pt for pt in dvdd_j1_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
+    dvdd_tree = list(dvdd_live_main)
+    for d_node in list(dvdd_live_j1) + [(28.25, 19.00), (26.50, 15.50), (40.75, 48.75)]:
+        if any(abs(d_node[0] - v.x) < 1e-3 and abs(d_node[1] - v.y) < 1e-3 for v in vias):
+            _route_bcu_bridge("DVDD", [d_node], dvdd_tree)
+            dvdd_tree.append(d_node)
+
     vdd_bcu_nodes = [
         (41.25, 14.125),
         (37.00, 28.50),
         (27.50, 1.00),
-        (16.00, 45.50),
-        (24.50, k16_y),
-        (24.25, 35.25),
-        (24.25, 39.25),
+        (23.75, k18_vy),
         (27.50, 45.50),
         (23.00, 51.50),
+        (16.00, 45.50),
     ]
     vdd_tree = [vdd_bcu_nodes[0]]
     for v_goal in vdd_bcu_nodes[1:]:
         _route_bcu_bridge("VDD", [v_goal], vdd_tree)
         vdd_tree.append(v_goal)
-
-    dvdd_live_main = [pt for pt in dvdd_main_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
-    dvdd_live_j1 = [pt for pt in dvdd_j1_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
-    dvdd_tree = list(dvdd_live_main)
-    for d_node in list(dvdd_live_j1) + [(28.25, 19.00), (26.50, 14.75), (40.75, 48.75)]:
-        if any(abs(d_node[0] - v.x) < 1e-3 and abs(d_node[1] - v.y) < 1e-3 for v in vias):
-            _route_bcu_bridge("DVDD", [d_node], dvdd_tree)
-            dvdd_tree.append(d_node)
 
     # Final via-prune pass after stub removal and B.Cu power bridging so zero [via_dangling] warnings remain
     final_vias: list[Via] = []

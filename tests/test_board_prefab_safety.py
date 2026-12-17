@@ -19,12 +19,9 @@ class TestBoardPrefabSafety(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.report = prefab.run_full_prefab_audit(REPO_ROOT, strict_pending_pcb=True)
 
-    def test_prefab_audit_blocks_current_cal_cob_stack_on_relay_clearance(self) -> None:
-        self.assertFalse(self.report.passed)
-        self.assertEqual(
-            [(finding.code, finding.severity) for finding in self.report.findings],
-            [("CAL_COB_FCU_PART_EXCEEDS_STACK", "ERROR")],
-        )
+    def test_prefab_audit_passes_with_zero_findings(self) -> None:
+        self.assertTrue(self.report.passed, msg=f"Findings: {self.report.findings}")
+        self.assertEqual(self.report.findings, [])
 
     def test_cob_3d_mating_bijection_and_z_stack_clearance(self) -> None:
         m = self.report.mating_summary
@@ -45,9 +42,10 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
         self.assertEqual(m["under_cal_cob_components"], [])
-        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 3.70)
-        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 0.40)
-        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 0.30)
+        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 1.20)
+        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.80)
+        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.80)
+        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.65)
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary
