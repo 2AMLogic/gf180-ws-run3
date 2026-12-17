@@ -400,7 +400,11 @@ class SmuTriaxPcbTest(unittest.TestCase):
         self.assertAlmostEqual((sx1 - lx1), st.SHELL_WALL_X_MM + st.SHELL_LINER_CLEARANCE_MM, places=2)
         self.assertAlmostEqual((ly0 - sy0), st.SHELL_WALL_Y_MM + st.SHELL_LINER_CLEARANCE_MM, places=2)
         self.assertAlmostEqual((sy1 - ly1), st.SHELL_WALL_Y_MM + st.SHELL_LINER_CLEARANCE_MM, places=2)
-        self.assertAlmostEqual(sz1, 21.01, places=2)
+        self.assertAlmostEqual(sz1, st.SHELL_LID_FACE_Z_MM - (-5.31), places=2)
+        self.assertAlmostEqual(sz1, 17.51, places=2)
+        # Full 10.80 mm CBJ70 3-lug TRB barrel (+12.24..+23.04 mm) & >= 5.50 mm below bayonet lug pins (+17.82 mm)
+        self.assertLessEqual(st.SHELL_LID_FACE_Z_MM, 12.24)
+        self.assertGreaterEqual(17.82 - st.SHELL_LID_FACE_Z_MM, 5.50)
 
     def test_enclosure_parts_and_pcb_clear_each_other_and_snap_latches_engage(self):
         csg = st._enclosure_csg_definitions()
@@ -502,14 +506,17 @@ class SmuTriaxPcbTest(unittest.TestCase):
             tx, ty = tail["wx"], tail["wy"]
             check_envelope("J1 solder tail", tx - .60, tx + .60, ty - .25, ty + .25, 0, 3.60)
 
-        # CBJ70 shoulder and barrel sizes are independent of the enclosure.
-        # The faceplate is also below the bayonet lugs in the seated position.
+        # CBJ70 shoulder and barrel sizes are independent of the enclosure, and mated
+        # 3-lug TRB male cable plug coupling collars (Trompeter PL75 / Keithley 4200-TRX,
+        # 14.48 mm OD -> R = 7.24 mm, pushing down to Z_pcb = +13.00 mm = 10.04 mm axial travel
+        # past barrel tip +23.04 mm) clear the entire housing and J5 without interference.
         for ref in ("J2", "J3", "J4"):
             jack = self.pcb.footprints[ref]
             x, y = jack["x"], jack["y"]
             for label, radius, z0, z1 in (
                 ("shoulder", 6.35, 1.93, 12.24), ("barrel", 4.825, 12.24, 23.04),
                 ("bayonet lugs", 6.01, 17.82, 19.38),
+                ("PL75 mated triax cable coupling collar", 7.24, 13.00, 28.00),
             ):
                 check_envelope(f"{ref} {label}", x - radius, x + radius, y - radius, y + radius,
                                z0, z1, radius=radius)
@@ -564,7 +571,7 @@ class SmuTriaxPcbTest(unittest.TestCase):
                     py - 2.05,
                     py + 2.05,
                     -4.90,
-                    13.05,
+                    st.LINER_LID_FACE_Z_MM,
                     liner_only=True,
                 )
         # Confirm solid insulating PETG U-collar walls off J5 on -X, -Y, and +X at mid-height Z_pcb = +6.0 mm

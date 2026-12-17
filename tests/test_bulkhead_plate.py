@@ -122,14 +122,14 @@ class BulkheadPlateTest(unittest.TestCase):
         for _etype, props in entities:
             self.assertEqual(props[8], "0")
 
-        # Verify 12 M3 mounting circles (Ø3.20 mm -> R = 1.60 mm)
+        # Verify 12 M3 mounting circles (Ø3.40 mm ISO 273 Medium -> R = 1.70 mm)
         circles = [
             (round(float(p[10]), 3), round(float(p[20]), 3), round(float(p[40]), 3))
             for etype, p in entities
             if etype == "CIRCLE"
         ]
         expected_circles = [
-            (round(hx, 3), round(hy, 3), 1.60) for _, hx, hy in bp.MOUNT_HOLES_MM
+            (round(hx, 3), round(hy, 3), 1.70) for _, hx, hy in bp.MOUNT_HOLES_MM
         ]
         self.assertEqual(sorted(circles), sorted(expected_circles))
 
@@ -164,7 +164,7 @@ class BulkheadPlateTest(unittest.TestCase):
             a0, a1 = math.radians(float(arc_p[50])), math.radians(float(arc_p[51]))
             self.assertAlmostEqual(cx, exp_x, places=5)
             self.assertAlmostEqual(cy, exp_y, places=5)
-            self.assertAlmostEqual(rad, 6.415, places=5)
+            self.assertAlmostEqual(rad, 6.425, places=5)
 
             # Flange & rear nut strictly clear the 110.0 x 25.0 mm MS4345-C interior aperture keep-in
             for check_r in (r_flange, r_nut_official, r_nut_oversized):
@@ -187,10 +187,32 @@ class BulkheadPlateTest(unittest.TestCase):
         root = ET.fromstring(svg_text)
         self.assertTrue(root.tag.endswith("svg"))
         self.assertIn("DO NOT ANODIZE", svg_text)
-        self.assertIn("144.00 mm", svg_text)
-        self.assertIn("57.00 mm", svg_text)
+        self.assertIn("144.00 ±0.20 mm", svg_text)
+        self.assertIn("57.00 ±0.20 mm", svg_text)
+        self.assertIn("Ø3.40 +0.10/-0.05 THRU | POS Ø0.15(M) | A | B | C", svg_text)
+        self.assertIn("Ø12.85 +0.13/-0.05 THRU, 5.54 +0.10/-0.03 FLAT (+X) | POS Ø0.20(M) | A | B | C", svg_text)
         paths = [el for el in root.iter() if el.tag.endswith("path")]
         self.assertEqual(len(paths), 5)
+
+        # Verify ASME Y14.5 GD&T fit math & etched label clearance off all M3 holes / screw heads / BJ78 flanges:
+        # 1) M3 fixed-fastener MMC allowance: Ø3.35 MMC - Ø3.00 M3 = 0.35 mm >= 0.15 mm plate POS + 0.20 mm enclosure float
+        m3_mmc = bp.MOUNT_HOLE_DIA_MM - bp.MOUNT_HOLE_TOL_MINUS_MM
+        m3_lmc = bp.MOUNT_HOLE_DIA_MM + bp.MOUNT_HOLE_TOL_PLUS_MM
+        self.assertGreaterEqual(m3_mmc - 3.00 - bp.MOUNT_HOLE_POS_TOL_DIA_MM, 0.20 - 1e-9)
+        self.assertGreaterEqual(0.5 * (bp.M3_FASTENER_HEAD_OD_MM - m3_lmc), 1.05 - 1e-9)
+        # 2) BJ78 1/2-28 UNEF-2A max major thread OD (12.672 mm) clears D3 MMC (Ø12.80 mm) by >= +0.12 mm
+        d3_mmc = bp.D3_CUTOUT_DIA_MM - bp.D3_CUTOUT_TOL_MINUS_MM
+        d3_lmc = bp.D3_CUTOUT_DIA_MM + bp.D3_CUTOUT_TOL_PLUS_MM
+        self.assertGreaterEqual(d3_mmc - 12.672, 0.12)
+        self.assertGreaterEqual(0.5 * (bp.BJ78_FLANGE_OD_MM - d3_lmc), 2.75)
+        # 3) Etched title band (Y = 11.20 mm, half-height <= 0.80 mm) clears top M3 screw heads (R = 3.00 mm @ Y = 4.50)
+        #    and BJ78 flanges (R = 9.27 mm @ Y = 28.50) by >= 2.90 mm
+        etch_half_h = 0.75
+        for _href, _hx, hy in bp.MOUNT_HOLES_MM:
+            if hy < bp.ETCH_TITLE_Y_MM:
+                self.assertGreaterEqual((bp.ETCH_TITLE_Y_MM - etch_half_h) - (hy + 0.5 * bp.M3_FASTENER_HEAD_OD_MM), 2.90)
+        for _ch, _tx, ty in bp.TRIAX_CENTERS_MM:
+            self.assertGreaterEqual((ty - 0.5 * bp.BJ78_FLANGE_OD_MM) - (bp.ETCH_TITLE_Y_MM + etch_half_h), 7.00)
 
         with (FAB_DIR / "bulkhead-bom.csv").open(encoding="utf-8", newline="") as f:
             bom = list(csv.DictReader(f))

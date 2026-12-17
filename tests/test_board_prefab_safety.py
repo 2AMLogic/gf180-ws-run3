@@ -44,10 +44,10 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
         self.assertEqual(m["under_cal_cob_components"], [])
-        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 1.40)
-        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.60)
-        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.60)
-        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.45)
+        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 3.70)
+        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 0.40)
+        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 0.30)
+        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 0.15)
 
     def test_opposing_components_must_clear_at_minimum_connector_stack(self) -> None:
         cases = (
@@ -69,17 +69,20 @@ class TestBoardPrefabSafety(unittest.TestCase):
             for cal_pkg, mb_pkg, nominal_gap, min_gap in cases:
                 with self.subTest(cal_pkg=cal_pkg):
                     add_footprints("cal_cob.kicad_pcb", f"""
-                        (footprint "{cal_pkg}" (layer "F.Cu") (at 21.5 52.5) (property "Reference" "CAL_TEST"))
+                        (footprint "{cal_pkg}" (layer "F.Cu") (at 30.5 54.5) (property "Reference" "CAL_TEST"))
                     """)
-                    # MB_TEST opposes CAL_TEST. WS_TEST lies only beneath the wafer.space COB.
+                    # MB_TEST at (120, 78) directly opposes CAL_TEST at Ry(180) of (30.5, 54.5).
+                    # WS_TEST at (120, 81) lies beneath wafer.space COB (outside cal_cob's Y<=80.5 keepout).
                     add_footprints("board.kicad_pcb", f"""
                         (footprint "{mb_pkg}" (layer "F.Cu") (at 120 78) (property "Reference" "MB_TEST"))
                         (footprint "Test:WS_Package" (layer "F.Cu") (at 120 81) (property "Reference" "WS_TEST"))
                     """)
                     with patch.dict(prefab.PACKAGE_MAX_HEIGHT_MM, {"WS_Package": 2.80}):
                         summary, findings = prefab.audit_cob_3d_mating_and_clearance(root)
-                    self.assertAlmostEqual(summary["nominal_cal_cob_z_clearance_mm"], nominal_gap)
-                    self.assertAlmostEqual(summary["min_stack_cal_cob_z_clearance_mm"], min_gap)
+                    opp_item = summary["under_cal_cob_components"][0]
+                    self.assertIn("CAL_TEST", opp_item["opposing_cal_cob_refs"])
+                    self.assertAlmostEqual(opp_item["nominal_clearance_mm"], nominal_gap)
+                    self.assertAlmostEqual(opp_item["min_stack_clearance_mm"], min_gap)
                     expected_codes = ["WS_COB_Z_COLLISION"]
                     if min_gap < 0.50:
                         expected_codes.append("CAL_COB_Z_COLLISION")
@@ -89,7 +92,8 @@ class TestBoardPrefabSafety(unittest.TestCase):
         cases = (
             # added B.Cu thru_hole package, pin-header tail override (None keeps the committed value),
             # downward protrusion (mm), minimum-stack gap (mm)
-            ("Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical", 5.20, 3.60, 0.25),
+            # The test tail extends past the 3.70 mm relay envelope and leaves less than 0.10 mm of air gap.
+            ("Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical", 5.37, 3.77, 0.08),
             ("Test:Unknown_THT_Package", None, 3.80, 0.05),
         )
         with tempfile.TemporaryDirectory() as tmp:

@@ -7,13 +7,17 @@ using the Python standard library only:
   * ``bulkhead-plate.dxf``: 1:1 millimeter R12 (``AC1009``, ``$INSUNITS = 4``) cut-only
     CAD profile for instant-quote laser / waterjet / CNC sheet-metal fabrication
     (SendCutSend, OSH Cut, JLCPCB CNC, Xometry), containing 18 closed cut loops
-    (1 outer ``144.0 x 57.0 mm`` perimeter, 12 x ``Ø3.20 mm`` M3 flange holes, and
-    5 x official Trompeter ``D3`` ``Ø12.83 mm`` ``+5.54 mm``-flat anti-rotation cutouts).
-  * ``bulkhead-plate.svg``: Dimensioned 1:1 vector engineering & inspection drawing
-    showing cut geometry, ``BJ78`` ``Ø18.54 mm`` flange & ``9/16"`` rear hex-nut clearance
-    envelopes, ``110.0 x 25.0 mm`` interior enclosure aperture keep-in, material/finish
-    notes (``1.5-2.0 mm`` bare or clear-chromate ``5052-H32`` / ``6061-T6`` aluminum,
-    non-anodized for 360-deg Faraday gasket continuity), and ``BANK F`` / ``BANK S`` labels.
+    (1 outer ``144.0 x 57.0 mm`` perimeter, 12 x ``Ø3.40 mm`` ISO 273 Medium M3 flange
+    clearance holes, and 5 x Trompeter ``D3`` ``Ø12.85 mm`` ``+5.54 mm``-flat
+    anti-rotation cutouts).
+  * ``bulkhead-plate.svg``: Dimensioned 1:1 vector engineering & ASME Y14.5-2018 GD&T
+    inspection drawing showing cut geometry, ``A|B|C`` datum reference frame, unilateral
+    hole-size & true-position feature control frames, ``BJ78`` ``Ø18.54 mm`` flange &
+    ``9/16"`` rear hex-nut clearance envelopes, ``110.0 x 25.0 mm`` interior enclosure
+    aperture keep-in, solid-band part-marking keep-in (``Y = 11.20 mm``, clear of M3
+    through-holes and ``Ø6.0 mm`` fastener heads), and material/finish notes
+    (``1.5-2.0 mm`` bare or clear-chromate ``5052-H32`` / ``6061-T6`` aluminum,
+    non-anodized for 360-deg Faraday gasket continuity).
   * ``bulkhead-fit-check.stl``: Watertight 2-manifold binary STL 3D-printable mock plate
     with ``5 x D3`` slip-fit cutouts and a ``1.2 mm`` raised interior aperture witness rim.
   * ``bulkhead-bom.csv``: Mechanical BOM per modular slot (1 metal plate + 5 passive
@@ -50,9 +54,24 @@ FAB_DIR = REPO_ROOT / "board" / "fab" / "bulkhead"
 # ---------------------------------------------------------------------------
 BULKHEAD_WIDTH_MM = 144.0
 BULKHEAD_HEIGHT_MM = 57.0
-PLATE_THICKNESS_MM = 1.6        # Nominal 1.6 mm (0.063" 5052-H32/6061-T6 Al; 1.5-2.0 mm compatible)
-MOUNT_HOLE_DIA_MM = 3.20
+PLATE_THICKNESS_MM = 1.6        # Nominal 1.6 mm (0.063" 5052-H32/6061-T6 Al; 1.5-2.0 mm ±0.15 mm)
+
+# ASME Y14.5-2018 / ISO 273 Medium M3 clearance hole GD&T across 12-bolt 133 x 48 mm pattern:
+#   Ø3.40 +0.10 / -0.05 mm THRU (MMC = Ø3.35 mm, LMC = Ø3.50 mm) | ⌖ Ø0.15(M) | A | B | C
+#   Fixed-fastener allowance at MMC: 3.35 - 3.00 = 0.35 mm (0.15 mm plate + >= 0.20 mm enclosure float,
+#   absorbing the 0.16 mm calipered span drift while retaining >= 1.05 mm M3 head bearing shoulder).
+MOUNT_HOLE_DIA_MM = 3.40
 MOUNT_HOLE_RADIUS_MM = MOUNT_HOLE_DIA_MM / 2.0
+MOUNT_HOLE_TOL_PLUS_MM = 0.10
+MOUNT_HOLE_TOL_MINUS_MM = 0.05
+MOUNT_HOLE_POS_TOL_DIA_MM = 0.15
+M3_FASTENER_HEAD_OD_MM = 6.00
+
+# Solid metal band for optional laser/chemical part-identification etching (Y = 11.20 mm):
+#   Clears top M3 holes (Y = 4.50 mm, Ø6.00 mm screw heads to Y = 7.50 mm) by >= 2.95 mm
+#   and clears J1..J5 channel legends (Y = 16.42 mm) & BJ78 flanges (Y = 19.23 mm) by >= 4.45 mm.
+ETCH_TITLE_Y_MM = 11.20
+ETCH_TITLE_TEXT = "TOJOIN MS4345-C 5-CH PASSIVE BJ78 TRIAX BULKHEAD (1.6mm Al 6061-T6)"
 
 # Interior through-wall aperture keep-in window (110.0 x 25.0 mm centered at 72.0, 28.5;
 # sits >= 2.5 mm inside the ~115 x 30 mm TOJOIN MS4345-C sheet-metal cutout).
@@ -61,14 +80,22 @@ APERTURE_KEEPIN_X1_MM = 127.0
 APERTURE_KEEPIN_Y0_MM = 16.0
 APERTURE_KEEPIN_Y1_MM = 41.0
 
-# Official Trompeter BJ78 mechanical constants (T21 catalog pp. 10, 54):
+# Official Trompeter BJ78 mechanical & GD&T constants (T21 catalog pp. 10, 54; 1/2-28 UNEF-2A max major OD = 12.672 mm):
 #   * Front flange OD: 0.730" = 18.54 mm (R = 9.27 mm)
 #   * Rear hex nut:    0.562" (9/16") = 14.27 mm across flats (16.48 mm across corners)
-#   * D3 mounting hole: D = 0.505" (12.83 mm, R = 6.415 mm), center-to-flat B = 0.218" (5.54 mm)
+#   * D3 mounting hole: Ø12.85 +0.13 / -0.05 mm THRU (MMC = Ø12.80 mm -> >= +0.128 mm slip clearance
+#     over 1/2-28 UNEF-2A max thread even with laser kerf taper; LMC = Ø12.98 mm -> 2.78 mm 360-deg flange seal),
+#     center-to-flat B = 5.54 +0.10 / -0.03 mm (MMC = 5.51 mm > 5.46 mm max thread flat; >= 0.70 mm anti-rotation flat),
+#     true position ⌖ Ø0.20(M) | A | B | C.
 BJ78_FLANGE_OD_MM = 18.54
-D3_CUTOUT_DIA_MM = 12.83
-D3_CUTOUT_RADIUS_MM = 6.415
+D3_CUTOUT_DIA_MM = 12.85
+D3_CUTOUT_RADIUS_MM = D3_CUTOUT_DIA_MM / 2.0
+D3_CUTOUT_TOL_PLUS_MM = 0.13
+D3_CUTOUT_TOL_MINUS_MM = 0.05
 D3_CUTOUT_FLAT_X_MM = 5.540
+D3_FLAT_TOL_PLUS_MM = 0.10
+D3_FLAT_TOL_MINUS_MM = 0.03
+D3_POS_TOL_DIA_MM = 0.20
 D3_HALF_CHORD_Y_MM = math.sqrt(D3_CUTOUT_RADIUS_MM**2 - D3_CUTOUT_FLAT_X_MM**2)
 D3_THETA_DEG = math.degrees(math.acos(D3_CUTOUT_FLAT_X_MM / D3_CUTOUT_RADIUS_MM))
 NUT_ACROSS_FLATS_MM = 14.2748
@@ -252,7 +279,7 @@ def build_svg_text() -> str:
     margin_left = 22.0
     margin_top = 22.0
     svg_w = 192.0
-    svg_h = 118.0
+    svg_h = 126.0
     ox = margin_left
     oy = margin_top
 
@@ -340,25 +367,36 @@ def build_svg_text() -> str:
             f'fill="#1e293b" text-anchor="middle">{role}</text>'
         )
 
-    # Top overall width dimension (144.00 mm) and bottom pitch summary
+    # Optional exterior part-identification etch band at Y = 11.20 mm (strictly clear of H1..H5 & BJ78 flanges)
+    parts.append(
+        f'  <text x="{ox + BULKHEAD_WIDTH_MM / 2.0:.2f}" y="{oy + ETCH_TITLE_Y_MM + 0.55:.2f}" '
+        'font-family="monospace" font-size="1.65" fill="#475569" text-anchor="middle">'
+        f"{ETCH_TITLE_TEXT}</text>"
+    )
+
+    # Top overall width dimension (144.00 mm), ASME Y14.5-2018 Datum B/C markers, and GD&T notes block
     y_dim_top = oy - 9.0
     parts.extend(
         [
             f'  <line x1="{ox:.2f}" y1="{oy - 1.5:.2f}" x2="{ox:.2f}" y2="{y_dim_top - 2.0:.2f}" stroke="#334155" stroke-width="0.18"/>',
             f'  <line x1="{ox + BULKHEAD_WIDTH_MM:.2f}" y1="{oy - 1.5:.2f}" x2="{ox + BULKHEAD_WIDTH_MM:.2f}" y2="{y_dim_top - 2.0:.2f}" stroke="#334155" stroke-width="0.18"/>',
             f'  <line x1="{ox:.2f}" y1="{y_dim_top:.2f}" x2="{ox + BULKHEAD_WIDTH_MM:.2f}" y2="{y_dim_top:.2f}" stroke="#334155" stroke-width="0.22"/>',
-            f'  <text x="{ox + BULKHEAD_WIDTH_MM / 2.0:.2f}" y="{y_dim_top - 1.6:.2f}" font-family="monospace" font-size="2.5" fill="#0f172a" text-anchor="middle">144.00 mm (12x Ø3.20 M3 @ X = 5.50 + 4x33.25 mm)</text>',
+            f'  <text x="{ox + BULKHEAD_WIDTH_MM / 2.0:.2f}" y="{y_dim_top - 1.6:.2f}" font-family="monospace" font-size="2.4" fill="#0f172a" text-anchor="middle">144.00 ±0.20 mm (12x Ø3.40 +0.10/-0.05 M3 @ X = [5.50] + 4x[33.25])</text>',
             # Right overall height dimension (57.00 mm)
             f'  <line x1="{ox + BULKHEAD_WIDTH_MM + 1.5:.2f}" y1="{oy:.2f}" x2="{ox + BULKHEAD_WIDTH_MM + 10.0:.2f}" y2="{oy:.2f}" stroke="#334155" stroke-width="0.18"/>',
             f'  <line x1="{ox + BULKHEAD_WIDTH_MM + 1.5:.2f}" y1="{oy + BULKHEAD_HEIGHT_MM:.2f}" x2="{ox + BULKHEAD_WIDTH_MM + 10.0:.2f}" y2="{oy + BULKHEAD_HEIGHT_MM:.2f}" stroke="#334155" stroke-width="0.18"/>',
             f'  <line x1="{ox + BULKHEAD_WIDTH_MM + 8.0:.2f}" y1="{oy:.2f}" x2="{ox + BULKHEAD_WIDTH_MM + 8.0:.2f}" y2="{oy + BULKHEAD_HEIGHT_MM:.2f}" stroke="#334155" stroke-width="0.22"/>',
-            f'  <text x="{ox + BULKHEAD_WIDTH_MM + 11.2:.2f}" y="{oy + BULKHEAD_HEIGHT_MM / 2.0:.2f}" font-family="monospace" font-size="2.3" fill="#0f172a" transform="rotate(90 {ox + BULKHEAD_WIDTH_MM + 11.2:.2f} {oy + BULKHEAD_HEIGHT_MM / 2.0:.2f})" text-anchor="middle">57.00 mm (Y = 4.50, 28.50, 52.50)</text>',
-            # Specification title & fabrication notes block
-            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 8.5:.2f}" font-family="monospace" font-size="2.7" font-weight="bold" fill="#0f172a">TOJOIN MS4345-C (P/N 60.06.050.0075) 5-CH PASSIVE BJ78 TRIAX METAL BULKHEAD PLATE</text>',
-            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 13.0:.2f}" font-family="monospace" font-size="2.15" fill="#1e293b">MATERIAL: 1.6 mm (0.063", 1.5-2.0 mm ok) 5052-H32 or 6061-T6 Aluminum (or 304 SS), deburr all edges</text>',
-            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 17.0:.2f}" font-family="monospace" font-size="2.15" fill="#b91c1c" font-weight="bold">FINISH: Bare aluminum or clear conductive chromate (MIL-DTL-5541 Type II Class 3) — DO NOT ANODIZE</text>',
-            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 21.0:.2f}" font-family="monospace" font-size="2.05" fill="#334155">CUTOUTS: 5x Trompeter D3 (Ø12.83 mm, +5.54 mm flat on +X) @ Y=28.50, X=31.00+4x20.50 mm; tol ±0.10 mm</text>',
-            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 25.0:.2f}" font-family="monospace" font-size="2.05" fill="#334155">QTY: 2 identical plates/box (Left = BANK F: F1-F4, GUARD; Right = BANK S: S1-S4, AUX); Lid SW via Teensy USB</text>',
+            f'  <text x="{ox + BULKHEAD_WIDTH_MM + 11.2:.2f}" y="{oy + BULKHEAD_HEIGHT_MM / 2.0:.2f}" font-family="monospace" font-size="2.25" fill="#0f172a" transform="rotate(90 {ox + BULKHEAD_WIDTH_MM + 11.2:.2f} {oy + BULKHEAD_HEIGHT_MM / 2.0:.2f})" text-anchor="middle">57.00 ±0.20 mm (Y = [4.50], [28.50], [52.50])</text>',
+            # Datum C (-X left edge) and Datum B (+Y bottom edge) callouts
+            f'  <text x="{ox - 3.2:.2f}" y="{oy + BULKHEAD_HEIGHT_MM / 2.0:.2f}" font-family="monospace" font-size="2.1" font-weight="bold" fill="#0f172a" text-anchor="end">[C]</text>',
+            f'  <text x="{ox + 16.0:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 3.8:.2f}" font-family="monospace" font-size="2.1" font-weight="bold" fill="#0f172a">[B] (DATUM A = REAR FLANGE CONTACT FACE, FLATNESS 0.15)</text>',
+            # Specification title & ASME Y14.5-2018 GD&T fabrication notes block
+            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 8.8:.2f}" font-family="monospace" font-size="2.65" font-weight="bold" fill="#0f172a">TOJOIN MS4345-C (P/N 60.06.050.0075) 5-CH PASSIVE BJ78 TRIAX METAL BULKHEAD PLATE</text>',
+            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 13.0:.2f}" font-family="monospace" font-size="2.10" fill="#1e293b">MATERIAL: 1.60 ±0.15 mm (0.063", 1.5-2.0 mm ok) 5052-H32 or 6061-T6 Aluminum, deburr all edges</text>',
+            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 17.0:.2f}" font-family="monospace" font-size="2.10" fill="#b91c1c" font-weight="bold">FINISH: Bare aluminum or clear conductive chromate (MIL-DTL-5541 Type II Class 3) — DO NOT ANODIZE</text>',
+            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 21.0:.2f}" font-family="monospace" font-size="2.00" fill="#0f172a">GD&amp;T M3 HOLES (12x H1-H12): Ø3.40 +0.10/-0.05 THRU | POS Ø0.15(M) | A | B | C (ISO 273 Medium)</text>',
+            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 25.0:.2f}" font-family="monospace" font-size="2.00" fill="#0f172a">GD&amp;T BJ78 D3 (5x J1-J5): Ø12.85 +0.13/-0.05 THRU, 5.54 +0.10/-0.03 FLAT (+X) | POS Ø0.20(M) | A | B | C</text>',
+            f'  <text x="{ox:.2f}" y="{oy + BULKHEAD_HEIGHT_MM + 29.0:.2f}" font-family="monospace" font-size="2.00" fill="#334155">MARKING &amp; QTY: Optional front etch @ Y=11.20 mm (clear of M3 holes); 2 identical plates/box (BANK F &amp; BANK S)</text>',
             "</svg>",
         ]
     )
@@ -377,7 +415,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": (
                 "CNC / laser-cut 144.0 x 57.0 x 1.6 mm (0.063 in) 5052-H32 or 6061-T6 aluminum plate, "
                 "bare or MIL-DTL-5541 Type II Class 3 clear conductive chromate (non-anodized), "
-                "12x M3 holes + 5x D3 BJ78 cutouts (2 identical plates per Faraday box)"
+                "12x Ø3.40 +0.10/-0.05 mm M3 holes (POS Ø0.15M) + 5x Ø12.85 +0.13/-0.05 mm D3 BJ78 cutouts (2 plates/box)"
             ),
         },
         {
@@ -390,7 +428,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": (
                 "Passive female-to-female 3-lug Virgin-PTFE triaxial bulkhead passthrough "
                 "(Cinch/Trompeter BJ78 or pin-compatible Virgin-PTFE cost-down equivalent; "
-                "D3 12.83 mm anti-rotation D-hole; 2 plates/box = 10 channels)"
+                "D3 Ø12.85 +0.13/-0.05 mm anti-rotation D-hole; 2 plates/box = 10 channels)"
             ),
         },
     ]

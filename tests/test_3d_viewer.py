@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import base64
+import csv
 import gzip
 import json
 from html import unescape
 from itertools import combinations, product
+import math
 import re
 import struct
 import sys
@@ -57,6 +59,7 @@ class TestBuild3DViewer(unittest.TestCase):
     def test_all_expected_outputs_exist(self) -> None:
         expected = {
             "mated.glb",
+            "silicon_cob.glb",
             "board.glb",
             "cal_cob.glb",
             "smu_triax.glb",
@@ -65,6 +68,7 @@ class TestBuild3DViewer(unittest.TestCase):
             "LICENSE-three.txt",
             "index.html",
             "mated-3d-viewer.html",
+            "silicon-cob-3d-viewer.html",
             "test-pcb-3d-viewer.html",
             "cal-cob-3d-viewer.html",
             "smu-triax-3d-viewer.html",
@@ -77,7 +81,7 @@ class TestBuild3DViewer(unittest.TestCase):
             self.assertGreater(path.stat().st_size, 1024, f"Unexpectedly empty {name}")
 
     def test_gltf2_binary_schema_and_accessors(self) -> None:
-        for glb_name in ("mated.glb", "board.glb", "cal_cob.glb", "smu_triax.glb", "bulkhead.glb"):
+        for glb_name in ("mated.glb", "silicon_cob.glb", "board.glb", "cal_cob.glb", "smu_triax.glb", "bulkhead.glb"):
             with self.subTest(glb=glb_name):
                 raw = self.written[glb_name].read_bytes()
                 gltf, bin_buf = parse_glb_container(raw)
@@ -147,31 +151,34 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertAlmostEqual(wz, bz, places=6)
         self.assertAlmostEqual(wy - by, 0.0040, places=6)
 
-        # Verify Bucket-3 relays K1..K18 sit on upward-facing B.Cu (+0.0064 m = +6.40 mm) pointing +Y into open air,
-        # while every downward-facing F.Cu part (other than J1 itself) clears board F.Cu by >= 0.0028 m (2.80 mm)!
+        # Verify all 18 Non-BGA CRF03-1A relays K1..K18 sit on F.Cu (3.60 mm nominal height -> +0.40 mm nominal
+        # downward air gap over board F.Cu at the 4.00 mm J1 stack), while all other downward-facing F.Cu parts
+        # clear board F.Cu by >= 0.0028 m (2.80 mm)!
         for k_idx in range(1, 19):
             k_node = next(
                 n for n in nodes if n["name"] == f"comp_K{k_idx}" and n.get("extras", {}).get("board") == "cal_cob"
             )
-            self.assertEqual(k_node["extras"]["side"], "B.Cu")
+            self.assertEqual(k_node["extras"]["side"], "F.Cu")
             k_mesh = gltf["meshes"][k_node["mesh"]]
             max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in k_mesh["primitives"])
             self.assertAlmostEqual(max_local_y, 0.0036, places=6)
-            base_world_y = ty - k_node["translation"][1]
-            self.assertAlmostEqual(base_world_y, 0.0064, places=6)
+            min_world_y = ty - (k_node["translation"][1] + max_local_y)
+            self.assertAlmostEqual(min_world_y - by, 0.0004, places=6)
 
         for comp_node in nodes:
             ex = comp_node.get("extras", {})
             if ex.get("board") != "cal_cob" or ex.get("kind") != "component" or ex.get("ref") == "J1":
                 continue
             if ex.get("side") != "F.Cu":
+                self.assertEqual(ex.get("ref"), "J2")
                 continue
             c_mesh = gltf["meshes"][comp_node["mesh"]]
             max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in c_mesh["primitives"])
             min_world_y = ty - (comp_node["translation"][1] + max_local_y)
+            req_gap_m = 0.0004 if ex.get("ref", "").startswith("K") else 0.0028
             self.assertGreaterEqual(
                 min_world_y - by,
-                0.0028 - 1e-6,
+                req_gap_m - 1e-6,
                 f"Downward-facing {ex.get('ref')} has insufficient Z gap {(min_world_y - by) * 1000.0:.2f} mm",
             )
 
@@ -202,16 +209,18 @@ class TestBuild3DViewer(unittest.TestCase):
             ref = extras.get("ref", "")
             if not re.fullmatch(r"K\d+", ref):
                 continue
-            self.assertEqual(extras["side"], "B.Cu")
-            qx, qy, qz, qw = node["rotation"]
-            self.assertAlmostEqual(qy, 0.0)
-            self.assertAlmostEqual(qw, 0.0)
+            self.assertEqual(extras["side"], "F.Cu")
+            qx, qy, qz, qw = node.get("rotation", [0.0, 0.0, 0.0, 1.0])
+            self.assertAlmostEqual(qx, 0.0)
+            self.assertAlmostEqual(qz, 0.0)
             prims = gltf["meshes"][node["mesh"]]["primitives"]
             bounds = [gltf["accessors"][p["attributes"]["POSITION"]] for p in prims]
             tx, _, tz = node["translation"]
+            # Pure Y-axis rotation (0, qy, 0, qw): x' = (1 - 2*qy^2)*x + 2*qw*qy*z, z' = -2*qw*qy*x + (1 - 2*qy^2)*z
+            c_y = 1.0 - 2.0 * (qy ** 2)
+            s_y = 2.0 * qw * qy
             corners = [
-                (tx + (1 - 2 * qz**2) * x + 2 * qx * qz * z,
-                 tz + 2 * qx * qz * x + (1 - 2 * qx**2) * z)
+                (tx + c_y * x + s_y * z, tz - s_y * x + c_y * z)
                 for b in bounds
                 for x, z in product((b["min"][0], b["max"][0]), (b["min"][2], b["max"][2]))
             ]
@@ -221,7 +230,7 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertEqual(boxes.keys(), {f"K{i}" for i in range(1, 19)})
         for (left, a), (right, b) in combinations(boxes.items(), 2):
             clearance_m = max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3])
-            self.assertGreaterEqual(clearance_m, 0.00045 - 1e-8, f"{left}/{right} body gap")
+            self.assertGreaterEqual(clearance_m, 0.00160 - 1e-6, f"{left}/{right} body gap")
 
     def test_board_dnp_smu_enclosure_and_bulkhead_nodes(self) -> None:
         board_gltf, _ = parse_glb_container(self.written["board.glb"].read_bytes())
@@ -247,6 +256,126 @@ class TestBuild3DViewer(unittest.TestCase):
         bh_comps = [n for n in bh_gltf["nodes"] if n.get("extras", {}).get("kind") == "component"]
         self.assertEqual(len(bh_comps), 5)
         self.assertTrue(any(n["name"] == "fit_check_coupon" for n in bh_gltf["nodes"]))
+
+    def assert_wirebond_pad_landings(self, gltf: dict, buf: bytes, wirebond_group: dict) -> None:
+        pcb = b3d.parse_sexp(b3d.UPSTREAM_COB_PCB.read_text(encoding="utf-8"))
+        outline = next(
+            rect for rect in b3d._find_children(pcb, "gr_rect")
+            if b3d._find_child(rect, "layer") == ["layer", "Edge.Cuts"]
+        )
+        x0, y0 = map(float, b3d._find_child(outline, "start")[1:])
+        x1, y1 = map(float, b3d._find_child(outline, "end")[1:])
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        footprint = next(
+            fp for fp in b3d._find_children(pcb, "footprint")
+            if any(prop[:3] == ["property", "Reference", "U102"] for prop in b3d._find_children(fp, "property"))
+        )
+        fx, fy, fp_angle = map(float, b3d._find_child(footprint, "at")[1:])
+        fcos, fsin = math.cos(math.radians(fp_angle)), math.sin(math.radians(fp_angle))
+        pads = {pad[1]: pad for pad in b3d._find_children(footprint, "pad")}
+        with b3d.PINMAP_CSV.open(encoding="utf-8", newline="") as pinmap_file:
+            rows = csv.DictReader(line for line in pinmap_file if not line.startswith("#"))
+            pinmap = {int(row["bond_pad"]): row for row in rows}
+
+        wires = [gltf["nodes"][idx] for idx in wirebond_group["children"]]
+        self.assertEqual(len(wires), 74)
+        self.assertEqual({wire["extras"]["ref"] for wire in wires}, {f"WB{i:02d}" for i in range(1, 75)})
+        for wire in wires:
+            ref = wire["extras"]["ref"]
+            with self.subTest(group=wirebond_group["name"], wirebond=ref):
+                number = int(ref[2:])
+                pad = pads[str(number)]
+                row = pinmap[number]
+                self.assertEqual(b3d._find_child(pad, "net")[-1].casefold(), row["cob_net"].casefold())
+                self.assertEqual(wire["extras"]["value"], f"{row['net'] or row['cob_net']} ({row['die_pad']})")
+
+                primitive = gltf["meshes"][wire["mesh"]]["primitives"][0]
+                accessor = gltf["accessors"][primitive["attributes"]["POSITION"]]
+                view = gltf["bufferViews"][accessor["bufferView"]]
+                offset = view["byteOffset"] + accessor.get("byteOffset", 0)
+                vertices = struct.iter_unpack("<3f", buf[offset : offset + 12 * accessor["count"]])
+                # The PCB-side wedge disk lies at Y = 0.833 mm in the local COB mesh.
+                wedge = [
+                    (x / b3d.MM_TO_M, z / b3d.MM_TO_M) for x, y, z in vertices
+                    if math.isclose(y, 0.000833, abs_tol=1e-8)
+                ]
+                self.assertTrue(wedge, "Missing PCB-side wedge bond")
+                wx = cx + sum(x for x, _ in wedge) / len(wedge)
+                wy = cy + sum(z for _, z in wedge) / len(wedge)
+
+                # Transform the wedge center into the numbered KiCad pad's local rectangle.
+                pad_at = b3d._find_child(pad, "at")
+                lx, ly = map(float, pad_at[1:3])
+                dx = wx - (fx + lx * fcos + ly * fsin)
+                dy = wy - (fy - lx * fsin + ly * fcos)
+                angle = math.radians(float(pad_at[3]) if len(pad_at) > 3 else fp_angle)
+                width, height = map(float, b3d._find_child(pad, "size")[1:])
+                self.assertLessEqual(abs(dx * math.cos(angle) - dy * math.sin(angle)), width / 2)
+                self.assertLessEqual(abs(dx * math.sin(angle) + dy * math.cos(angle)), height / 2)
+
+    def test_silicon_cob_die_74_wirebonds_and_mated_j1_alignment(self) -> None:
+        cob_gltf, cob_bin = parse_glb_container(self.written["silicon_cob.glb"].read_bytes())
+        nodes = cob_gltf["nodes"]
+
+        # 1. Embedded Release A.5 PNG texture + UV-mapped silicon die surface
+        self.assertEqual(len(cob_gltf.get("images", [])), 1)
+        self.assertEqual(cob_gltf["images"][0]["mimeType"], "image/png")
+        img_bv = cob_gltf["bufferViews"][cob_gltf["images"][0]["bufferView"]]
+        self.assertNotIn("target", img_bv)
+        png_hdr = cob_bin[img_bv["byteOffset"] : img_bv["byteOffset"] + 8]
+        self.assertEqual(png_hdr, b"\x89PNG\r\n\x1a\n")
+
+        # 14.0 x 16.0 mm Run 2 1x1 COB substrate outline
+        cob_sub = next(n for n in nodes if n["name"] == "layer_substrate")
+        sub_mesh = cob_gltf["meshes"][cob_sub["mesh"]]
+        self.assertAlmostEqual(
+            max(cob_gltf["accessors"][p["attributes"]["POSITION"]]["max"][0] for p in sub_mesh["primitives"]),
+            0.007,
+            places=5,
+        )
+        self.assertAlmostEqual(
+            max(cob_gltf["accessors"][p["attributes"]["POSITION"]]["max"][2] for p in sub_mesh["primitives"]),
+            0.008,
+            places=5,
+        )
+
+        # 74 gold Ø25 µm wirebonds (WB01..WB74), 8x 0201 1µF B.Cu decoupling caps, U101 70DP plug, and glob-top dome
+        wb_grp = next(n for n in nodes if n["name"] == "layer_wirebonds")
+        self.assert_wirebond_pad_landings(cob_gltf, cob_bin, wb_grp)
+        cap_refs = {
+            n["extras"]["ref"]
+            for n in nodes
+            if n.get("extras", {}).get("pkg") == "C_0201_0603Metric"
+        }
+        self.assertEqual(len(cap_refs), 8)
+        u101 = next(n for n in nodes if n["name"] == "comp_U101")
+        self.assertEqual(u101["extras"]["side"], "B.Cu")
+        self.assertEqual(u101["extras"]["lcsc"], "C19089236")
+        self.assertTrue(any(n["name"] == "globtop_dome" for n in nodes))
+
+        # 2. Verify right-side-up Ry(270 deg) mating alignment of mated_silicon_cob U101 onto board J1 at 4.00 mm stack
+        mated_gltf, mated_bin = parse_glb_container(self.written["mated.glb"].read_bytes())
+        m_nodes = mated_gltf["nodes"]
+        board_j1 = next(
+            n for n in m_nodes if n["name"] == "comp_J1" and n.get("extras", {}).get("board") == "board"
+        )
+        m_cob_grp = next(n for n in m_nodes if n["name"] == "mated_silicon_cob")
+        m_wb_grp = next(
+            m_nodes[idx] for idx in m_cob_grp["children"]
+            if m_nodes[idx].get("extras", {}).get("layerRole") == "layer_wirebonds"
+        )
+        self.assert_wirebond_pad_landings(mated_gltf, mated_bin, m_wb_grp)
+        m_u101 = next(
+            n for n in m_nodes if n["name"] == "comp_U101" and n.get("extras", {}).get("board") == "silicon_cob"
+        )
+        tx, ty, tz = m_cob_grp["translation"]
+        ux, uy, uz = m_u101["translation"]
+        # Ry(-90 deg) maps (ux, uy, uz) -> (-uz, +uy, +ux)
+        wx, wy, wz = tx - uz, ty + uy, tz + ux
+        bx, by, bz = board_j1["translation"]
+        self.assertAlmostEqual(wx, bx, places=6)
+        self.assertAlmostEqual(wz, bz, places=6)
+        self.assertAlmostEqual(wy - by, 0.0040, places=6)
 
     def test_index_and_offline_html_airgapped_bundle_and_race_guard(self) -> None:
         index_html = self.written["index.html"].read_text(encoding="utf-8")
