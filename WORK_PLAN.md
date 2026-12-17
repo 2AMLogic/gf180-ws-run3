@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-10T21:26:25Z (snapshot; compare against live labels)_
+_Generated: 2026-12-17T00:12:06Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -25,6 +25,8 @@ _None._
 `loom:important`; taken before unlabelled work.
 
 - **#4**: Freeze, disclosure review and release tag for the shared die *(held)*
+- **#72**: Cut shared-die release tag with final GDS, SHA-256, and clean Spot-pool precheck log after #4 disclosure sign-off *(held)*
+- **#73**: Cut the release tag with the final GDS, sha256 and precheck log after the #4 sign-off *(held)*
 
 ## Ready
 
@@ -48,7 +50,7 @@ _None._
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#87**: feat(board): switch J18 to vertical THT USB-A with zero-via routing
 
 ## Approved (Awaiting Merge)
 
@@ -60,11 +62,12 @@ _None._
 
 Issues carrying `loom:curated`.
 
-- **#4**: Freeze, disclosure review and release tag for the shared die *(curated)* *(held)*
+_None._
 
 ## Proposed (Architect / Hermit)
 
-_None._
+- **#88**: Share the chip-on-board precheck validator between die promotion and version recording *(hermit)*
+- **#90**: Omit historical evidence bundles from Spot job archives *(hermit)*
 
 ## Epics
 
@@ -76,13 +79,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 1 |
+| Important | 3 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 1 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 1 |
-| Architect / Hermit proposals | 0 |
+| Curated | 0 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

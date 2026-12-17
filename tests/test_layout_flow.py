@@ -33,6 +33,11 @@ NOT_FLOW = {
     "README.md",
     "flow-source.json",
 }
+RECORD_TREES = (
+    "layout/build/records",
+    "layout/precheck/records",
+    "layout/lvs/records",
+)
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
 SHA64 = re.compile(r"[0-9a-f]{64}\Z")
 SCHEMA_PREFIX = "gf180-ws-run3.layout."
@@ -495,7 +500,14 @@ class BuildStageTest(unittest.TestCase):
             "layout/toolchain.json",
         ):
             self.assertIn(wanted, members)
-        for excluded in ("docs", "board", "floorplan", "tests", "layout/vendor"):
+        for excluded in (
+            "docs",
+            "board",
+            "floorplan",
+            "tests",
+            "layout/vendor",
+            *RECORD_TREES,
+        ):
             self.assertFalse(
                 any(m == excluded or m.startswith(f"{excluded}/") for m in members),
                 f"{excluded} should not enter the build tarball",
@@ -591,6 +603,133 @@ def job_summary():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+class RecordExclusionTest(unittest.TestCase):
+    """A submission's tarball leaves the committed record trees behind (#90):
+    no job reads an earlier record, and the trees grow with every one. The
+    records stay append-only in git; ``record``, ``is-die`` and the release
+    validator read them from the checkout."""
+
+    VENDOR = "layout/vendor/precheck"
+    SHARED_JOB_INPUTS = (
+        "layout/jobs/nix-env.sh",
+        "layout/jobs/summary.py",
+        "layout/toolchain.json",
+    )
+    STAGE_JOB_INPUTS = {
+        "build": (
+            "Makefile",
+            "flake.nix",
+            "flake.lock",
+            "shell.nix",
+            "src/chip_top.sv",
+            "librelane/config.yaml",
+            "ip/gf180mcu_ws_ip__qrcode_id/gds/gf180mcu_ws_ip__qrcode_id.gds",
+            "layout/jobs/build.sh",
+        ),
+        "precheck": ("layout/jobs/precheck.sh",),
+        "lvs": (
+            "layout/jobs/lvs.sh",
+            "scripts/stitch_whole_die_spice.py",
+            "scripts/verify_whole_die.py",
+            "ip/antifuse_macro/lef/antifuse_macro.lef",
+        ),
+    }
+    STAGED_INPUTS = {
+        "build": {},
+        "precheck": {"layout/precheck/in/die.gds": b"gds"},
+        "lvs": {"layout/lvs/in/die.gds": b"gds", "layout/lvs/in/die.pnl.v": b"pnl"},
+    }
+
+    def staged_names(self, stage: str) -> set[str]:
+        """The member names of ``stage``'s tarball, staged from HEAD with a
+        mock pinned tree and mock input files."""
+        import tarfile
+        import tempfile
+
+        from layout import spot
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            extra = {}
+            for name, content in self.STAGED_INPUTS[stage].items():
+                path = root / "in" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                extra[name] = path
+            vendors = (
+                {self.VENDOR: mock_vendor(root / "vendor")}
+                if spot.STAGES[stage].get("upstream")
+                else {}
+            )
+            tarball = root / "stage.tar.gz"
+            spot.stage_tarball(
+                spot.git("rev-parse", "HEAD"), vendors, extra, tarball, paths=stage_paths(stage)
+            )
+            with tarfile.open(tarball, "r:gz") as tar:
+                return set(tar.getnames())
+
+    def test_every_stage_record_tree_is_excluded_by_pathspec(self):
+        from layout import spot
+
+        self.assertEqual(
+            spot.RECORD_EXCLUDES,
+            tuple(f":(exclude){tree}" for tree in RECORD_TREES),
+        )
+
+    def test_no_stage_tarball_carries_a_record_tree_and_each_keeps_its_job_inputs(self):
+        from layout import spot
+
+        for tree in RECORD_TREES:
+            self.assertTrue(spot.git("ls-tree", "-r", "--name-only", "HEAD", "--", tree))
+        for stage in spot.STAGES:
+            with self.subTest(stage=stage):
+                self.assertIn("layout", stage_paths(stage))
+                members = self.staged_names(stage)
+                for tree in RECORD_TREES:
+                    self.assertFalse(
+                        any(m == tree or m.startswith(f"{tree}/") for m in members),
+                        f"{tree} entered the {stage} tarball",
+                    )
+                for wanted in (*self.SHARED_JOB_INPUTS, *self.STAGE_JOB_INPUTS[stage], *self.STAGED_INPUTS[stage]):
+                    self.assertIn(wanted, members)
+                if spot.STAGES[stage].get("upstream"):
+                    self.assertIn(f"{self.VENDOR}/Makefile", members)
+
+    def test_the_readme_names_the_record_trees_a_tarball_leaves_behind(self):
+        readme = read_text(LAYOUT / "README.md")
+        for tree in RECORD_TREES:
+            self.assertTrue(f"`{tree}/`" in readme, f"the README does not name {tree}/")
+
+
+def stage_paths(stage: str) -> tuple[str, ...]:
+    """The repository paths ``submit`` archives for ``stage``."""
+    from layout import spot
+
+    return spot.STAGES[stage].get("paths", spot.ARCHIVE_PATHS)
+
+
+def mock_vendor(clone: Path) -> tuple[Path, str]:
+    """A one-commit clone standing in for the pinned precheck repository."""
+    import subprocess
+
+    clone.mkdir()
+    (clone / "Makefile").write_text("clone-pdk:\n", encoding="utf-8")
+    identity = (
+        "-c",
+        "user.name=layout-test",
+        "-c",
+        "user.email=layout-test@example.com",
+        "-c",
+        "commit.gpgsign=false",
+    )
+    for command in (("init", "-q"), ("add", "Makefile"), ("commit", "-q", "-m", "vendor")):
+        subprocess.run(["git", *identity, *command], cwd=clone, check=True, capture_output=True)
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=clone, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    return clone, sha
 
 
 class CobDefaultTest(unittest.TestCase):
@@ -706,6 +845,100 @@ class CobGateTest(unittest.TestCase):
         ):
             spot_record.cmd_is_die(argparse.Namespace(stage="precheck", record_id=self.RECORD.name))
         self.assertFalse(die.exists())
+
+
+class CobValidatorTest(unittest.TestCase):
+    """Die promotion and version recording share one COB precheck validator:
+    each hands it its own bundle and its own reading of the pad-mask step's
+    log, and keeps that reading of the bytes."""
+
+    STEP_DIR = "04-klayout-checkpadmask"
+    FAILING = b"Error: Pad mask does not match!\n"
+
+    def setUp(self):
+        import tempfile
+
+        from layout import spot_record
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.records = Path(self._tmp.name)
+        self.bundle = self.records / "20261217-000000-abcdef1-die-cob"
+        self.log = self.bundle / "flow" / self.STEP_DIR / spot_record.PAD_MASK_LOG
+        self.log.parent.mkdir(parents=True)
+        self.success = f"{spot_record.PAD_MASK_SUCCESS}\n".encode()
+        self.unbacked = [f"{spot_record.PAD_MASK_LOG} does not report a matching pad mask"]
+        self.record = {
+            "record_id": self.bundle.name,
+            "options": {"cob": True},
+            "pad_mask": {"status": "pass", "step_dir": self.STEP_DIR},
+        }
+
+    def promoted_problems(self, log):
+        """What die promotion says of this record once its step log holds
+        ``log``, or nothing when ``log`` is ``None``."""
+        from unittest import mock
+
+        from layout import spot, spot_record
+
+        if log is None:
+            self.log.unlink(missing_ok=True)
+        else:
+            self.log.write_bytes(log)
+        with mock.patch.dict(spot.STAGES["precheck"], {"records": self.records}):
+            return spot_record.cob_problems(self.record)
+
+    def test_die_promotion_takes_the_pass_from_the_step_log(self):
+        self.assertEqual(self.promoted_problems(self.success), [])
+        self.assertEqual(self.promoted_problems(None), self.unbacked)
+        self.assertEqual(self.promoted_problems(self.FAILING), self.unbacked)
+
+    def test_is_die_reports_failed_cob_checks_even_without_a_record_id(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from unittest import mock
+
+        from layout import spot
+
+        record = {"status": "pass", "options": {"cob": False}, "pad_mask": {"status": "skip"}}
+        (self.bundle / records.RECORD_JSON).write_text(json.dumps(record))
+        with (
+            mock.patch.dict(spot.STAGES["precheck"], {"records": self.records}),
+            redirect_stderr(StringIO()) as errors,
+        ):
+            result = spot.main(["precheck", "is-die", self.bundle.name])
+        self.assertEqual(result, 1)
+        self.assertIn("it did not run in COB mode (options.cob is not true)", errors.getvalue())
+        self.assertIn("its pad mask check did not pass (status 'skip')", errors.getvalue())
+
+    def test_die_promotion_refuses_a_log_that_is_not_text(self):
+        """A NUL byte or an undecodable one before the success line leaves the
+        log no evidence of a pass."""
+        self.assertEqual(self.promoted_problems(b"\x00" + self.success), self.unbacked)
+        self.assertEqual(self.promoted_problems(b"\xff" + self.success), self.unbacked)
+
+    def test_the_shared_validator_takes_its_bundle_and_log_reader_from_the_caller(self):
+        from layout import spot_record
+
+        def lenient(log):
+            return log.read_text(encoding="utf-8", errors="replace")
+
+        def unread(log):
+            return ""
+
+        def problems(read_log):
+            return spot_record.cob_bundle_problems(self.record, self.bundle, read_log)
+
+        self.log.write_bytes(self.success)
+        self.assertEqual(problems(lenient), [])
+        self.assertEqual(problems(unread), self.unbacked)
+        self.log.write_bytes(b"\x00" + self.success)
+        self.assertEqual(problems(lenient), [])
+        self.assertEqual(problems(unread), self.unbacked)
+        self.log.write_bytes(self.FAILING)
+        self.assertEqual(problems(lenient), self.unbacked)
+        self.log.unlink()
+        self.assertEqual(problems(lenient), self.unbacked)
 
 
 class DieGateTest(unittest.TestCase):

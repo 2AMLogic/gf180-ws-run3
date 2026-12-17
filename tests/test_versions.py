@@ -21,6 +21,7 @@ import unittest
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -62,8 +63,13 @@ def write_valid_build_and_precheck(
     repo_commit: str,
     gds_bytes: bytes,
     cob: bool = True,
+    pad_mask_log: bytes | None = f"{spot_record.PAD_MASK_SUCCESS}\n".encode(),
 ) -> tuple[str, str, str]:
-    """Create intact `build` and `precheck` record bundles under `layout_dir` and return `(build_id, precheck_id, gds_sha)`."""
+    """Create intact `build` and `precheck` record bundles under `layout_dir` and return `(build_id, precheck_id, gds_sha)`.
+
+    `pad_mask_log` is the bytes of the COB pad-mask step's log; `None` leaves the
+    step directory without one, a pass the summary claims and the bundle does not back.
+    """
     gds_sha = hashlib.sha256(gds_bytes).hexdigest()
     short = repo_commit[:7]
     build_id = f"20261208-010000-{short}-build-{label}"
@@ -87,9 +93,8 @@ def write_valid_build_and_precheck(
     if cob:
         step_dir = p_bundle / "flow" / step_rel
         step_dir.mkdir(parents=True, exist_ok=True)
-        (step_dir / spot_record.PAD_MASK_LOG).write_text(
-            f"{spot_record.PAD_MASK_SUCCESS}\n", encoding="utf-8"
-        )
+        if pad_mask_log is not None:
+            (step_dir / spot_record.PAD_MASK_LOG).write_bytes(pad_mask_log)
     (p_bundle / "console.log").write_text("precheck ok\n", encoding="utf-8")
     p_rec = {
         "schema": layout_records.SCHEMA_PRECHECK,
@@ -283,6 +288,62 @@ class VersionLifecycleTest(unittest.TestCase):
         )
         self.assertEqual(entry["gds_sha256"], sha0)
         self.assertTrue((self.renders / "A.0.png").is_file())
+
+    def test_the_cob_gate_is_the_shared_validator_reading_the_bundle_s_step_log(self):
+        """Version recording hands the shared validator its precheck bundle
+        and reads the step log leniently: a missing or failing log is refused,
+        and a NUL or an undecodable byte before the success line is not."""
+        c0 = "9" * 40
+        marker = f"{spot_record.PAD_MASK_SUCCESS}\n".encode()
+        refused = (
+            f"failed COB gate: {spot_record.PAD_MASK_LOG} does not report a matching pad mask"
+        )
+        for label, log, accepted in (
+            ("missing", None, False),
+            ("failing", b"Error: Pad mask does not match!\n", False),
+            ("nul", b"\x00" + marker, True),
+            ("undecodable", b"\xff" + marker, True),
+        ):
+            with self.subTest(log=label):
+                b, p, _ = write_valid_build_and_precheck(
+                    self.layout,
+                    label=label,
+                    repo_commit=c0,
+                    gds_bytes=label.encode("utf-8"),
+                    pad_mask_log=log,
+                )
+                with mock.patch.object(
+                    spot_record, "cob_bundle_problems", wraps=spot_record.cob_bundle_problems
+                ) as gate:
+                    if accepted:
+                        record_version.validate_records_pair(self.layout, b, p)
+                    else:
+                        with self.assertRaisesRegex(record_version.VersionError, refused):
+                            record_version.validate_records_pair(self.layout, b, p)
+                gate.assert_called_once()
+                self.assertEqual(gate.call_args.args[1], self.layout / "precheck" / "records" / p)
+
+    def test_a_version_is_recorded_over_a_log_that_is_not_text(self):
+        c0 = "8" * 40
+        nul_log = b"\x00" + f"{spot_record.PAD_MASK_SUCCESS}\n".encode()
+        b, p, sha = write_valid_build_and_precheck(
+            self.layout, label="nul", repo_commit=c0, gds_bytes=b"nul-gds", pad_mask_log=nul_log
+        )
+        write_die_json(self.layout, b, p, sha, 8)
+        png = self.root / "nul.png"
+        png.write_bytes(make_minimal_png())
+
+        entry = record_version.record_version(
+            version="A.0",
+            blocks="A.0 spine",
+            png_path=png,
+            repo_root=self.root,
+            manifest_path=self.manifest,
+            readme_path=self.readme,
+            renders_dir=self.renders,
+            layout_dir=self.layout,
+        )
+        self.assertEqual(entry["precheck_record"], p)
 
     def test_refuses_invalid_version_non_cob_precheck_and_tampered_render(self):
         c0 = "e" * 40

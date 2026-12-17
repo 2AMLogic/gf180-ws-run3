@@ -10,6 +10,23 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-16
+
+- **PR #89**: fix(host): widen the reply wait to cover QUIET and RO gate windows
+- **PR #86**: Replace smu_triax M3 lug and internal JP1 with external bridged 2-pole MKDS screw block
+- **PR #85**: Add bare-HV silicon pad ESD protection and 11-LED dark-gated webcam status bar
+- **PR #84**: fix(firmware): pin the ststm32 platform and PlatformIO versions
+- **PR #81**: Upgrade test board to on-board low-noise STM32G431RBT6 and all-THT headers
+- **PR #77**: feat(board): resize Faraday bulkhead PCB to fit-verified 144x57mm TOJOIN MS4345-C slot + STL gauge
+- **Issue #82** (closed): host: Board.quiet() times out on a real serial link for the windows it exists to serve
+- **Issue #83** (closed): firmware: pin the ststm32 PlatformIO platform version (the teensy@6.1.0 pin was dropped in the STM32 swap)
+
+### 2026-12-15
+
+- **PR #76**: fix: report 488 patched-deck LVS circuits and bind summary to record
+- **PR #74**: feat(slot-a): Release A.5 — convert 13 array_nnative cells to 3.3 V thin-oxide native-VT NMOS
+- **Issue #75** (closed): docs: patched-deck LVS circuit count reads 475 instead of 488, and the new silicon_assurance keys are untested
+
 ### 2026-12-09
 
 - **PR #70**: chore(signoff): sync Release A.4 r6c & B.0 r5 0-defect assurance summaries on main

@@ -195,21 +195,9 @@ def splice_readme(readme_text: str, section_text: str) -> str:
     return readme_text[:begin] + section_text + readme_text[end_after:]
 
 
-def cob_bundle_problems(record: dict, precheck_bundle: Path) -> list[str]:
-    """Verify COB mode and the step log's pad-mask verdict inside `precheck_bundle`."""
-    problems: list[str] = []
-    if (record.get("options") or {}).get("cob") is not True:
-        problems.append("it did not run in COB mode (options.cob is not true)")
-    pad_mask = record.get("pad_mask") or {}
-    status = pad_mask.get("status")
-    if status != "pass":
-        problems.append(f"its pad mask check did not pass (status {status!r})")
-        return problems
-    log = precheck_bundle / "flow" / str(pad_mask.get("step_dir")) / spot_record.PAD_MASK_LOG
-    text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
-    if spot_record.PAD_MASK_SUCCESS not in text:
-        problems.append(f"{log.name} does not report a matching pad mask")
-    return problems
+def _log_text(log: Path) -> str:
+    """A step log as text, each undecodable byte replaced."""
+    return log.read_text(encoding="utf-8", errors="replace")
 
 
 def validate_records_pair(
@@ -251,7 +239,7 @@ def validate_records_pair(
         raise VersionError(
             f"precheck record {precheck_record_id} did not pass (status={precheck.get('status')!r})"
         )
-    cob_issues = cob_bundle_problems(precheck, precheck_bundle)
+    cob_issues = spot_record.cob_bundle_problems(precheck, precheck_bundle, _log_text)
     if cob_issues:
         raise VersionError(
             f"precheck record {precheck_record_id} failed COB gate: {'; '.join(cob_issues)}"
