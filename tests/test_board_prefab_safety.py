@@ -88,45 +88,45 @@ class TestBoardPrefabSafety(unittest.TestCase):
                         expected_codes.append("CAL_COB_Z_COLLISION")
                     self.assertCountEqual([f.code for f in findings], expected_codes)
 
-    def test_non_j2_bcu_through_hole_protrusion_is_detected_by_pad_type(self) -> None:
+    def test_cal_cob_thru_hole_tail_is_selected_by_pad_type_not_refdes(self) -> None:
+        cases = (
+            # added B.Cu thru_hole package, pin-header tail override (None keeps the committed value),
+            # downward protrusion (mm), minimum-stack gap (mm)
+            # The test tail extends past the 3.70 mm relay envelope and leaves less than 0.10 mm of air gap.
+            ("Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical", 5.37, 3.77, 0.08),
+            ("Test:Unknown_THT_Package", None, 3.80, 0.05),
+        )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "docs").symlink_to(REPO_ROOT / "docs", target_is_directory=True)
             board_dir = root / "board"
             board_dir.mkdir()
             (board_dir / "fab").symlink_to(REPO_ROOT / "board/fab", target_is_directory=True)
-            (board_dir / "board.kicad_pcb").symlink_to(REPO_ROOT / "board/board.kicad_pcb")
-
-            base_cc = (REPO_ROOT / "board/cal_cob.kicad_pcb").read_text().rstrip()
-            # 1. Unknown-package B.Cu thru_hole part J99 uses conservative UNKNOWN_THT_TAIL_LENGTH_MM (5.40 mm -> 3.80 mm protrusion)
-            (board_dir / "cal_cob.kicad_pcb").write_text(
-                base_cc.removesuffix(")")
-                + """
-                (footprint "Test:Custom_THT_Block" (layer "B.Cu") (at 50.0 40.0)
-                    (property "Reference" "J99")
-                    (pad "1" thru_hole circle (at 0 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
-                )
-                )\n"""
-            )
-            summary_unk, findings_unk = prefab.audit_cob_3d_mating_and_clearance(root)
-            self.assertAlmostEqual(summary_unk["max_cal_cob_downward_part_height_mm"], 3.80)
-            self.assertAlmostEqual(summary_unk["min_stack_cal_cob_z_clearance_mm"], 0.05)
-            self.assertIn("CAL_COB_FCU_PART_EXCEEDS_STACK", [f.code for f in findings_unk])
-
-            # 2. PinHeader_* B.Cu thru_hole part renamed to J99 with simulated 5.40 mm tail length
-            (board_dir / "cal_cob.kicad_pcb").write_text(
-                base_cc.removesuffix(")")
-                + """
-                (footprint "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical" (layer "B.Cu") (at 50.0 40.0)
-                    (property "Reference" "J99")
-                    (pad "1" thru_hole rect (at 0 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
-                )
-                )\n"""
-            )
-            with patch.object(prefab, "PIN_HEADER_254_TAIL_LENGTH_MM", 5.40):
-                summary_hdr, findings_hdr = prefab.audit_cob_3d_mating_and_clearance(root)
-            self.assertAlmostEqual(summary_hdr["max_cal_cob_downward_part_height_mm"], 3.80)
-            self.assertIn("CAL_COB_FCU_PART_EXCEEDS_STACK", [f.code for f in findings_hdr])
+            (board_dir / "board.kicad_pcb").symlink_to(REPO_ROOT / "board" / "board.kicad_pcb")
+            pcb = (REPO_ROOT / "board" / "cal_cob.kicad_pcb").read_text().rstrip()
+            # No J2 refdes remains: J98 and the added J99 are recognisable only through their thru_hole pads.
+            pcb = pcb.replace('(property "Reference" "J2"', '(property "Reference" "J98"')
+            for cal_pkg, pin_header_tail_mm, protrusion_mm, min_gap in cases:
+                with self.subTest(cal_pkg=cal_pkg):
+                    (board_dir / "cal_cob.kicad_pcb").write_text(
+                        pcb.removesuffix(")")
+                        + f"""
+                        (footprint "{cal_pkg}" (layer "B.Cu") (at 21.5 52.5)
+                            (property "Reference" "J99")
+                            (pad "1" thru_hole rect (at 0 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
+                        )
+                        """
+                        + ")\n"
+                    )
+                    if pin_header_tail_mm is None:
+                        summary, findings = prefab.audit_cob_3d_mating_and_clearance(root)
+                    else:
+                        with patch.object(prefab, "PIN_HEADER_254_TAIL_LENGTH_MM", pin_header_tail_mm):
+                            summary, findings = prefab.audit_cob_3d_mating_and_clearance(root)
+                    self.assertAlmostEqual(summary["max_cal_cob_downward_part_height_mm"], protrusion_mm)
+                    self.assertAlmostEqual(summary["min_stack_cal_cob_z_clearance_mm"], min_gap)
+                    self.assertAlmostEqual(summary["nominal_cal_cob_z_clearance_mm"], 4.00 - protrusion_mm)
+                    self.assertCountEqual([f.code for f in findings], ["CAL_COB_FCU_PART_EXCEEDS_STACK"])
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

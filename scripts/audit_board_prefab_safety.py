@@ -165,6 +165,12 @@ def _unwrap_sexp(sexp: list[Any]) -> list[Any]:
     return sexp
 
 
+def _tht_tail_length_mm(pkg: str) -> float:
+    if pkg.startswith("PinHeader_"):
+        return PIN_HEADER_254_TAIL_LENGTH_MM
+    return UNKNOWN_THT_TAIL_LENGTH_MM
+
+
 def parse_d356_records(path: Path) -> list[dict[str, Any]]:
     """Parse IPC-D-356A testpoint records into millimeter Cartesian (+X right, +Y up)."""
     scale_mm = 0.00254  # UNITS CUST 0 -> 0.1 mil = 0.00254 mm
@@ -429,20 +435,6 @@ def audit_cob_3d_mating_and_clearance(
     cc_general = next(g for g in cc_pcb_sexp if isinstance(g, list) and g and g[0] == "general")
     cc_thickness_mm = float(value(cc_general, "thickness"))
 
-    def _bcu_tht_downward_protrusion_mm(cfp_node: list[Any], pkg_name: str) -> float | None:
-        has_tht_pad = any(
-            len(pad) >= 3 and str(pad[2]) == "thru_hole"
-            for pad in find_all(cfp_node, "pad")
-        )
-        if not has_tht_pad:
-            return None
-        tail_len_mm = (
-            PIN_HEADER_254_TAIL_LENGTH_MM
-            if pkg_name.startswith("PinHeader_")
-            else UNKNOWN_THT_TAIL_LENGTH_MM
-        )
-        return max(0.0, tail_len_mm - cc_thickness_mm)
-
     # Check F.Cu parts and the downward pin-tail protrusion of any B.Cu through-hole footprints.
     max_cal_cob_downward_h_mm = 0.0
     max_cal_cob_nominal_h_mm = 0.0
@@ -465,12 +457,11 @@ def audit_cob_3d_mating_and_clearance(
             nominal_h_mm = CRF03_NOMINAL_HEIGHT_MM if cpkg == CRF03_PACKAGE else ch_mm
             is_bcu_tht = False
             oppose_rad_mm = 6.00 if cpkg == CRF03_PACKAGE else 4.50
-        elif clayer == "B.Cu":
-            tht_prot_mm = _bcu_tht_downward_protrusion_mm(cfp, cpkg)
-            if tht_prot_mm is None:
-                continue
-            ch_mm = tht_prot_mm
-            nominal_h_mm = tht_prot_mm
+        elif clayer == "B.Cu" and any(
+            len(pad) > 2 and pad[2] == "thru_hole" for pad in find_all(cfp, "pad")
+        ):
+            ch_mm = max(0.0, _tht_tail_length_mm(cpkg) - cc_thickness_mm)
+            nominal_h_mm = ch_mm
             is_bcu_tht = True
             oppose_rad_mm = 7.00
         else:
