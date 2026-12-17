@@ -32,7 +32,7 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from kicad_sexp import block, find_all, parse_sexp, value  # noqa: E402
+from kicad_sexp import block, find_all, parse_sexp, value, values  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
 
 _cc_spec = importlib.util.spec_from_file_location(
@@ -368,6 +368,19 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual(set(fids), {"FID1", "FID2", "FID3"})
         rot180 = {(round(45.0 - x, 2), round(54.5 - y, 2)) for x, y in fids.values()}
         self.assertNotEqual({(round(x, 2), round(y, 2)) for x, y in fids.values()}, rot180)
+
+    def test_d1_optical_window_has_persistent_in1_copperpour_keepout(self):
+        led = self.pcb.footprints["D1"]
+        corners = [(led["x"] + dx, led["y"] + dy) for dx in (-0.5, 0.5) for dy in (-0.5, 0.5)]
+        for zone in self.pcb.zones:
+            keepout = _child(zone, "keepout")
+            layers = values(zone, "layers") or values(zone, "layer")
+            if "In1.Cu" not in layers or not keepout or value(keepout, "copperpour") != "not_allowed":
+                continue
+            polygon = [(float(p[1]), float(p[2])) for p in find_all(_child(zone, "polygon"), "xy")]
+            if all(cc.point_in_poly(x, y, polygon) for x, y in corners):
+                return
+        self.fail("No In1.Cu copper-pour keepout encloses the 1 mm square behind D1")
 
     def test_3d_mated_pad_alignment_and_71_minus_n_pin_parity_against_motherboard_j1(self):
         """Mathematically prove 3D SO(3) upside-down Ry(180 deg) mating alignment of all 70 pins."""

@@ -12,7 +12,8 @@ and compiled firmware sources:
        mapping every COB pin p (1..70) onto motherboard J1 pin (71 - p).
      - Cross-checks all 74 bond pads (U102) -> 70 COB pins (U101) -> pinmap.csv ->
        board.d356 J1 -> cal_cob.d356 J1 with zero net/pin mismatches.
-     - Computes 3D Z-stack clearance at the nominal 4.0 mm C19089322 mated gap for both
+     - Checks opposing-component clearance at the 3.85 mm minimum C19089322 stack
+       and reports clearance at the nominal 4.0 mm mated gap for both
        the wafer.space silicon COB (including underside B.Cu caps C101-C108) and the
        overhanging 45.0 x 54.50 mm cal_cob v2 mezzanine, plus 70DP 74-joint hold-down
        anchor pad geometry.
@@ -485,30 +486,36 @@ def audit_cob_3d_mating_and_clearance(
         h_mm = PACKAGE_MAX_HEIGHT_MM.get(pkg, 3.50)
         if ws_bbox[0] <= x <= ws_bbox[1] and ws_bbox[2] <= y <= ws_bbox[3]:
             clr = mated_stack_mm - ws_cob_bcu_cap_height_mm - h_mm
+            min_stack_clr = min_mated_stack_mm - ws_cob_bcu_cap_height_mm - h_mm
             min_ws_clearance_mm = min(min_ws_clearance_mm, clr)
-            under_ws_cob.append({"ref": ref, "pkg": pkg, "x": x, "y": y, "height_mm": h_mm, "clearance_mm": clr})
-            if clr < 0.50:
+            under_ws_cob.append({"ref": ref, "pkg": pkg, "x": x, "y": y, "height_mm": h_mm,
+                                 "clearance_mm": clr, "min_stack_clearance_mm": min_stack_clr})
+            if min_stack_clr < 0.50:
                 findings.append(
                     AuditFinding(
                         "6.1",
                         "WS_COB_Z_COLLISION",
                         "ERROR",
-                        f"{ref} ({pkg}, h={h_mm:.2f} mm) collides with wafer.space COB (clearance={clr:.2f} mm)",
+                        f"{ref} ({pkg}, h={h_mm:.2f} mm) leaves {min_stack_clr:.2f} mm < 0.50 mm below wafer.space COB "
+                        f"at minimum connector stack ({clr:.2f} mm at nominal stack)",
                     )
                 )
         if cc_bbox[0] <= x <= cc_bbox[1] and cc_bbox[2] <= y <= cc_bbox[3]:
             clr = mated_stack_mm - max_cal_cob_downward_h_mm - h_mm
+            min_stack_clr = min_mated_stack_mm - max_cal_cob_downward_h_mm - h_mm
             min_cc_clearance_mm = min(min_cc_clearance_mm, clr)
-            min_stack_cc_clearance_mm = min(min_stack_cc_clearance_mm, clr - (mated_stack_mm - min_mated_stack_mm))
+            min_stack_cc_clearance_mm = min(min_stack_cc_clearance_mm, min_stack_clr)
             nominal_cc_clearance_mm = min(nominal_cc_clearance_mm, mated_stack_mm - max_cal_cob_nominal_h_mm - h_mm)
-            under_cal_cob.append({"ref": ref, "pkg": pkg, "x": x, "y": y, "height_mm": h_mm, "clearance_mm": clr})
-            if clr < 0.50:
+            under_cal_cob.append({"ref": ref, "pkg": pkg, "x": x, "y": y, "height_mm": h_mm,
+                                  "clearance_mm": clr, "min_stack_clearance_mm": min_stack_clr})
+            if min_stack_clr < 0.50:
                 findings.append(
                     AuditFinding(
                         "6.1",
                         "CAL_COB_Z_COLLISION",
                         "ERROR",
-                        f"{ref} ({pkg}, h={h_mm:.2f} mm) collides with upside-down cal_cob v2 (clearance={clr:.2f} mm)",
+                        f"{ref} ({pkg}, h={h_mm:.2f} mm) leaves {min_stack_clr:.2f} mm < 0.50 mm below upside-down cal_cob "
+                        f"at minimum connector stack ({clr:.2f} mm at nominal stack)",
                     )
                 )
 

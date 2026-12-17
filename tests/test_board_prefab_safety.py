@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -46,6 +48,42 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.60)
         self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.60)
         self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.45)
+
+    def test_opposing_components_must_clear_at_minimum_connector_stack(self) -> None:
+        cases = (
+            # cal_cob package, motherboard package, nominal gap, minimum-stack gap
+            ("Diode_SMD:D_SMA", "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", 0.50, 0.35),
+            ("Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "Package_QFP:LQFP-64_10x10mm_P0.5mm", 0.65, 0.50),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").symlink_to(REPO_ROOT / "docs", target_is_directory=True)
+            board_dir = root / "board"
+            board_dir.mkdir()
+            (board_dir / "fab").symlink_to(REPO_ROOT / "board/fab", target_is_directory=True)
+
+            def add_footprints(filename: str, footprints: str) -> None:
+                pcb = (REPO_ROOT / "board" / filename).read_text().rstrip()
+                (board_dir / filename).write_text(pcb.removesuffix(")") + footprints + ")\n")
+
+            for cal_pkg, mb_pkg, nominal_gap, min_gap in cases:
+                with self.subTest(cal_pkg=cal_pkg):
+                    add_footprints("cal_cob.kicad_pcb", f"""
+                        (footprint "{cal_pkg}" (layer "F.Cu") (at 21.5 52.5) (property "Reference" "CAL_TEST"))
+                    """)
+                    # MB_TEST opposes CAL_TEST. WS_TEST lies only beneath the wafer.space COB.
+                    add_footprints("board.kicad_pcb", f"""
+                        (footprint "{mb_pkg}" (layer "F.Cu") (at 120 78) (property "Reference" "MB_TEST"))
+                        (footprint "Test:WS_Package" (layer "F.Cu") (at 120 81) (property "Reference" "WS_TEST"))
+                    """)
+                    with patch.dict(prefab.PACKAGE_MAX_HEIGHT_MM, {"WS_Package": 2.80}):
+                        summary, findings = prefab.audit_cob_3d_mating_and_clearance(root)
+                    self.assertAlmostEqual(summary["nominal_cal_cob_z_clearance_mm"], nominal_gap)
+                    self.assertAlmostEqual(summary["min_stack_cal_cob_z_clearance_mm"], min_gap)
+                    expected_codes = ["WS_COB_Z_COLLISION"]
+                    if min_gap < 0.50:
+                        expected_codes.append("CAL_COB_Z_COLLISION")
+                    self.assertCountEqual([f.code for f in findings], expected_codes)
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

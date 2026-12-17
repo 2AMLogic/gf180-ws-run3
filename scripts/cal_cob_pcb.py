@@ -94,6 +94,9 @@ PLUG_X = 25.50
 PLUG_Y = 48.50
 PLUG_ROT = 180.0
 
+D1_X, D1_Y = 41.15, 7.90
+D1_PLANE_CLEAR_RADIUS = 0.95
+
 RELAY_FP = "Relay_SMD:Relay_Reed_Coaxial_CRF03-1A"
 MCU_FP = "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm"
 DRV_FP = "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
@@ -633,7 +636,7 @@ class _GridRouter:
         for _fref, fx, fy in FIDUCIALS:
             if (wx - fx) ** 2 + (wy - fy) ** 2 <= (FIDUCIAL_KEEP_RAD + 0.35) ** 2:
                 return False
-        if lyr == 1 and (wx - 41.15) ** 2 + (wy - 7.90) ** 2 <= 1.15 ** 2:
+        if lyr == 1 and (wx - D1_X) ** 2 + (wy - D1_Y) ** 2 <= 1.15 ** 2:
             return False
         owners = self.occ[lyr][gx][gy]
         if owners and any(o != net for o in owners):
@@ -854,7 +857,7 @@ class _GridRouter:
 def build_in1_gnd_zone(
     vias: list[Via], segments: list[Segment], all_pads: list[dict[str, object]], gnd_nid: int
 ) -> str:
-    """Build keyhole-connected In1.Cu GND reference plane excluding GUARD_KEEPOUT_POLY and fiducials."""
+    """Build keyhole-connected In1.Cu GND plane with keepouts for the guarded bay, fiducials and D1 window."""
     step = 0.15
     nx = int(round(CAL_COB_W / step))
     ny = int(round(CAL_COB_H / step))
@@ -893,8 +896,8 @@ def build_in1_gnd_zone(
     for _fref, fx, fy in FIDUCIALS:
         carve_seg(fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.25)
 
-    # Copper-free translucent FR-4 optical lightpipe aperture behind D1 (41.15, 7.90) for top-down webcam bring-up
-    carve_seg(41.15, 7.90, 41.15, 7.90, 0.95)
+    # Keep the saved fill clear behind D1 as well as the KiCad-refilled plane.
+    carve_seg(D1_X, D1_Y, D1_X, D1_Y, D1_PLANE_CLEAR_RADIUS)
 
     for v in vias:
         if v.net == "GND":
@@ -1036,34 +1039,44 @@ def build_in1_gnd_zone(
     if chunk:
         pts_lines.append("\t\t\t\t" + " ".join(chunk))
 
-    ko_pts = " ".join(f"(xy {fmt(x)} {fmt(y)})" for x, y in GUARD_KEEPOUT_POLY)
-    fid_zones = []
-    for fref, fx, fy in FIDUCIALS:
-        f_pts = " ".join(
-            f"(xy {fmt(px)} {fmt(py)})" for px, py in regular_ngon(fx, fy, FIDUCIAL_KEEP_RAD, 16)
-        )
-        fid_zones.append(
+    def pour_keepout(
+        name: str, uuid_key: str, layers: str, polygon: tuple[tuple[float, float], ...], *, allow_routing: bool
+    ) -> str:
+        pts = " ".join(f"(xy {fmt(x)} {fmt(y)})" for x, y in polygon)
+        routing = "allowed" if allow_routing else "not_allowed"
+        return (
             f"\t(zone\n"
             f"\t\t(net 0)\n"
             f'\t\t(net_name "")\n'
-            f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")\n'
-            f'\t\t(uuid "{uid("zone:ko:fid:" + fref)}")\n'
-            f'\t\t(name "fiducial_keepout_{fref}")\n'
+            f"\t\t{layers}\n"
+            f'\t\t(uuid "{uid(uuid_key)}")\n'
+            f'\t\t(name "{name}")\n'
             f"\t\t(hatch edge 0.5)\n"
             f"\t\t(connect_pads (clearance 0))\n"
             f"\t\t(min_thickness 0.15)\n"
             f"\t\t(filled_areas_thickness no)\n"
             f"\t\t(keepout\n"
-            f"\t\t\t(tracks not_allowed)\n"
-            f"\t\t\t(vias not_allowed)\n"
+            f"\t\t\t(tracks {routing})\n"
+            f"\t\t\t(vias {routing})\n"
             f"\t\t\t(pads allowed)\n"
             f"\t\t\t(copperpour not_allowed)\n"
             f"\t\t\t(footprints allowed)\n"
             f"\t\t)\n"
             f"\t\t(fill (thermal_gap 0.25) (thermal_bridge_width 0.25))\n"
-            f"\t\t(polygon (pts {f_pts}))\n"
+            f"\t\t(polygon (pts {pts}))\n"
             f"\t)\n"
         )
+
+    all_copper = '(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")'
+    keepouts = [
+        pour_keepout(f"fiducial_keepout_{ref}", f"zone:ko:fid:{ref}", all_copper,
+                     regular_ngon(x, y, FIDUCIAL_KEEP_RAD), allow_routing=False)
+        for ref, x, y in FIDUCIALS
+    ]
+    keepouts.append(pour_keepout("guarded_cal_keepout", "zone:ko:guard", all_copper,
+                                 GUARD_KEEPOUT_POLY, allow_routing=True))
+    keepouts.append(pour_keepout("d1_optical_window", "zone:ko:d1", '(layer "In1.Cu")',
+                                 regular_ngon(D1_X, D1_Y, D1_PLANE_CLEAR_RADIUS), allow_routing=True))
 
     ep = EDGE_PULLBACK
     w_ep = CAL_COB_W - ep
@@ -1074,28 +1087,8 @@ def build_in1_gnd_zone(
     )
 
     return (
-        "".join(fid_zones)
+        "".join(keepouts)
         + f"\t(zone\n"
-        f"\t\t(net 0)\n"
-        f'\t\t(net_name "")\n'
-        f'\t\t(layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")\n'
-        f'\t\t(uuid "{uid("zone:ko:guard")}")\n'
-        f'\t\t(name "guarded_cal_keepout")\n'
-        f"\t\t(hatch edge 0.5)\n"
-        f"\t\t(connect_pads (clearance 0))\n"
-        f"\t\t(min_thickness 0.15)\n"
-        f"\t\t(filled_areas_thickness no)\n"
-        f"\t\t(keepout\n"
-        f"\t\t\t(tracks allowed)\n"
-        f"\t\t\t(vias allowed)\n"
-        f"\t\t\t(pads allowed)\n"
-        f"\t\t\t(copperpour not_allowed)\n"
-        f"\t\t\t(footprints allowed)\n"
-        f"\t\t)\n"
-        f"\t\t(fill (thermal_gap 0.25) (thermal_bridge_width 0.25))\n"
-        f"\t\t(polygon (pts {ko_pts}))\n"
-        f"\t)\n"
-        f"\t(zone\n"
         f"\t\t(net {gnd_nid})\n"
         f'\t\t(net_name "GND")\n'
         f'\t\t(layer "In1.Cu")\n'
@@ -1529,8 +1522,8 @@ def generate() -> dict[str, str]:
                 ref="D1",
                 value="GREEN_SPI",
                 fp_id=LED_FP,
-                x=41.15,
-                y=7.90,
+                x=D1_X,
+                y=D1_Y,
                 rot=180.0,
                 side="F.Cu",
                 pad_nets={"1": "LED_ACT", "2": "LED_ACT_A"},
@@ -1855,9 +1848,9 @@ def generate() -> dict[str, str]:
             f"\t(gr_line (start {fmt(ax)} {fmt(ay)}) (end {fmt(bx)} {fmt(by)}) "
             f'(stroke (width 0.20) (type solid)) (layer "B.Mask") (uuid "{uid(f"gr:gmask:B:{mi}")}"))'
         )
-    # Translucent bare-FR4 optical glow window on B.Mask directly behind D1 (41.15, 7.90) for webcam visibility when mated upside-down
+    # Expose a 1 mm square on B.Mask behind D1 so its light is visible when mated.
     graphics.append(
-        f'\t(gr_rect (start 40.65 7.40) (end 41.65 8.40) '
+        f'\t(gr_rect (start {D1_X - 0.5:.2f} {D1_Y - 0.5:.2f}) (end {D1_X + 0.5:.2f} {D1_Y + 0.5:.2f}) '
         f'(stroke (width 0.05) (type solid)) (fill yes) (layer "B.Mask") (uuid "{uid("gr:d1:bmask_win")}"))'
     )
 
@@ -2634,7 +2627,7 @@ def generate() -> dict[str, str]:
             for _fref, fx_f, fy_f in FIDUCIALS:
                 if (wx_b - fx_f) ** 2 + (wy_b - fy_f) ** 2 < (FIDUCIAL_KEEP_RAD + 0.30) ** 2:
                     return False
-            if (wx_b - 41.15) ** 2 + (wy_b - 7.90) ** 2 < 1.35 ** 2:
+            if (wx_b - D1_X) ** 2 + (wy_b - D1_Y) ** 2 < 1.35 ** 2:
                 return False
             for v_b in vias:
                 if v_b.net != b_net:
