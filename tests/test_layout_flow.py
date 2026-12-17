@@ -754,6 +754,24 @@ class CobValidatorTest(unittest.TestCase):
         self.assertEqual(self.promoted_problems(None), self.unbacked)
         self.assertEqual(self.promoted_problems(self.FAILING), self.unbacked)
 
+    def test_is_die_reports_failed_cob_checks_even_without_a_record_id(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from unittest import mock
+
+        from layout import spot
+
+        record = {"status": "pass", "options": {"cob": False}, "pad_mask": {"status": "skip"}}
+        (self.bundle / records.RECORD_JSON).write_text(json.dumps(record))
+        with (
+            mock.patch.dict(spot.STAGES["precheck"], {"records": self.records}),
+            redirect_stderr(StringIO()) as errors,
+        ):
+            result = spot.main(["precheck", "is-die", self.bundle.name])
+        self.assertEqual(result, 1)
+        self.assertIn("it did not run in COB mode (options.cob is not true)", errors.getvalue())
+        self.assertIn("its pad mask check did not pass (status 'skip')", errors.getvalue())
+
     def test_die_promotion_refuses_a_log_that_is_not_text(self):
         """A NUL byte or an undecodable one before the success line leaves the
         log no evidence of a pass."""

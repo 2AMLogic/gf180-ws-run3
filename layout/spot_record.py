@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from layout import records, spot, toolchain_pin
@@ -349,14 +350,17 @@ PAD_MASK_LOG = "klayout-checkpadmask.log"
 PAD_MASK_SUCCESS = "Success: Pad mask matches!"
 
 
-def cob_bundle_problems(record: dict, bundle: Path, read_log) -> list[str]:
+def cob_bundle_problems(
+    record: dict, bundle: Path | Callable[[], Path], read_log: Callable[[Path], str]
+) -> list[str]:
     """Why a precheck record cannot be the die's, read from its bundle
     ``bundle``. The die ships chip-on-board, so its precheck ran in COB mode and
     passed the pad-opening check; a record without that is evidence of another
     kind of run, not of this die (issue #13). The pass is read back from the
     step's own log, not taken from the summary alone: a log that is missing, or
     that does not carry the success line, is no pass. ``read_log`` turns the
-    log into text, so each caller keeps its own reading of the bytes."""
+    log into text, so each caller keeps its own reading of the bytes. A caller
+    can defer resolving the bundle until the summary calls for a log check."""
     problems = []
     if (record.get("options") or {}).get("cob") is not True:
         problems.append("it did not run in COB mode (options.cob is not true)")
@@ -365,6 +369,8 @@ def cob_bundle_problems(record: dict, bundle: Path, read_log) -> list[str]:
     if status != "pass":
         problems.append(f"its pad mask check did not pass (status {status!r})")
         return problems
+    if callable(bundle):
+        bundle = bundle()
     log = bundle / "flow" / str(pad_mask.get("step_dir")) / PAD_MASK_LOG
     text = read_log(log) if log.is_file() else ""
     if PAD_MASK_SUCCESS not in text:
@@ -381,8 +387,11 @@ def cob_problems(record: dict) -> list[str]:
     """Why a precheck record cannot be the die's, from its bundle under
     ``layout/precheck/records``. The log is read as text only: one that is not
     UTF-8 or holds a NUL byte does not report a pass."""
-    bundle = spot.STAGES["precheck"]["records"] / record["record_id"]
-    return cob_bundle_problems(record, bundle, _log_text)
+
+    def precheck_bundle() -> Path:
+        return spot.STAGES["precheck"]["records"] / record["record_id"]
+
+    return cob_bundle_problems(record, precheck_bundle, _log_text)
 
 
 def _die_prechecked_by(record: dict) -> None:
