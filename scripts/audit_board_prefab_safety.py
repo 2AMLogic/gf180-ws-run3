@@ -7,15 +7,14 @@ and compiled firmware sources:
 
   1. Official wafer.space Run 3 COB & cal_cob v2 3D Mating & Z-Clearance Proof:
      - Verifies SHA-256 of docs/board/upstream/{netlist.ipc,motherboards.kicad_sch}.
-     - Proves the 3D rigid-body top-down X-ray mating transform (det = +1, mezzanine
-       top-up with B.Cu/S1 70DP plug mating onto motherboard F.Cu/S2 70DS socket):
-       Rz(+90 deg) for wafer.space COB U101 and Rz(+270 deg) for cal_cob v2 J1,
+     - Proves the 3D rigid-body mating transforms (det = +1), Rz(+90 deg) for
+       wafer.space COB U101 and Ry(180 deg) for upside-down cal_cob v2 J1,
        mapping every COB pin p (1..70) onto motherboard J1 pin (71 - p).
      - Cross-checks all 74 bond pads (U102) -> 70 COB pins (U101) -> pinmap.csv ->
        board.d356 J1 -> cal_cob.d356 J1 with zero net/pin mismatches.
-     - Computes 3D Z-stack clearance under the 3.0 mm C19089292 mated gap for both
+     - Computes 3D Z-stack clearance at the nominal 4.0 mm C19089322 mated gap for both
        the wafer.space silicon COB (including underside B.Cu caps C101-C108) and the
-       overhanging 43.0 x 46.75 mm cal_cob v2 mezzanine, plus 70DP 74-joint hold-down
+       overhanging 45.0 x 54.50 mm cal_cob v2 mezzanine, plus 70DP 74-joint hold-down
        anchor pad geometry.
 
   2. Hardware Power-Up / Teensy Hi-Z (±1 uA Leakage) & Cold-COB Back-Powering Audit:
@@ -54,6 +53,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+from board_3dmodels import CRF03_HEIGHT_TOLERANCE_MM, CRF03_NOMINAL_HEIGHT_MM  # noqa: E402
 from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
 
 UPSTREAM_SHA256 = {
@@ -61,6 +61,7 @@ UPSTREAM_SHA256 = {
     "motherboards.kicad_sch": "04773d3bb74c3702fed5f39ec02e9679f97e52ce6dc1046616103d09c0b564e8",
 }
 
+CRF03_PACKAGE = "Relay_Reed_Coaxial_CRF03-1A"
 PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "R_0603_1608Metric": 0.55,
     "C_0603_1608Metric": 0.90,
@@ -68,7 +69,7 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "C_0805_2012Metric": 1.25,
     "R_1206_3216Metric": 0.65,
     "C_1206_3216Metric": 1.35,
-    "Relay_Reed_Coaxial_CRF03-1A": 3.40,
+    CRF03_PACKAGE: CRF03_NOMINAL_HEIGHT_MM + CRF03_HEIGHT_TOLERANCE_MM,
     "D_SOD-323": 1.10,
     "LED_0603_1608Metric": 0.85,
     "D_SMA": 2.30,
@@ -418,6 +419,7 @@ def audit_cob_3d_mating_and_clearance(
 
     # Audit every downward-facing F.Cu part (and B.Cu-inserted J2 flush F.Cu fillet <= 1.00 mm) on upside-down cal_cob
     max_cal_cob_downward_h_mm = 0.0
+    max_cal_cob_nominal_h_mm = 0.0
     for cfp in find_all(cc_pcb_sexp, "footprint"):
         cpkg = cfp[1].split(":", 1)[-1]
         clayer = value(cfp, "layer")
@@ -428,9 +430,12 @@ def audit_cob_3d_mating_and_clearance(
         if clayer == "F.Cu":
             ch_mm = PACKAGE_MAX_HEIGHT_MM.get(cpkg, 3.50)
             max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, ch_mm)
+            nominal_h_mm = CRF03_NOMINAL_HEIGHT_MM if cpkg == CRF03_PACKAGE else ch_mm
+            max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, nominal_h_mm)
         elif cref == "J2":
             # J2 0.1" 1x05 THT SWD header inserts from B.Cu (pins point +Z UP when mated); flush F.Cu solder fillet <= 1.00 mm
             max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, 1.00)
+            max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, 1.00)
 
     bd_pcb = _unwrap_sexp(
         parse_sexp((repo_root / "board/board.kicad_pcb").read_text(encoding="utf-8"), "board.kicad_pcb")
@@ -439,6 +444,7 @@ def audit_cob_3d_mating_and_clearance(
     under_cal_cob: list[dict[str, Any]] = []
     min_ws_clearance_mm = mated_stack_mm - ws_cob_bcu_cap_height_mm
     min_cc_clearance_mm = mated_stack_mm - max_cal_cob_downward_h_mm
+    nominal_cc_clearance_mm = mated_stack_mm - max_cal_cob_nominal_h_mm
     if min_cc_clearance_mm < 0.50:
         findings.append(
             AuditFinding(
@@ -446,7 +452,7 @@ def audit_cob_3d_mating_and_clearance(
                 "CAL_COB_FCU_PART_EXCEEDS_STACK",
                 "ERROR",
                 f"Upside-down cal_cob tallest F.Cu component ({max_cal_cob_downward_h_mm:.2f} mm) leaves "
-                f"{min_cc_clearance_mm:.2f} mm < 0.50 mm in {mated_stack_mm:.2f} mm stack",
+                f"{min_cc_clearance_mm:.2f} mm < 0.50 mm at {mated_stack_mm:.2f} mm nominal connector height",
             )
         )
 
@@ -484,6 +490,7 @@ def audit_cob_3d_mating_and_clearance(
         if cc_bbox[0] <= x <= cc_bbox[1] and cc_bbox[2] <= y <= cc_bbox[3]:
             clr = mated_stack_mm - max_cal_cob_downward_h_mm - h_mm
             min_cc_clearance_mm = min(min_cc_clearance_mm, clr)
+            nominal_cc_clearance_mm = min(nominal_cc_clearance_mm, mated_stack_mm - max_cal_cob_nominal_h_mm - h_mm)
             under_cal_cob.append({"ref": ref, "pkg": pkg, "x": x, "y": y, "height_mm": h_mm, "clearance_mm": clr})
             if clr < 0.50:
                 findings.append(
@@ -510,6 +517,7 @@ def audit_cob_3d_mating_and_clearance(
                 if math.hypot(item["x"] - jx, item["y"] - jy) <= 2.50:
                     j2_clr = mated_stack_mm - cc_j2_tail_mm - float(item["height_mm"])
                     min_cc_clearance_mm = min(min_cc_clearance_mm, j2_clr)
+                    nominal_cc_clearance_mm = min(nominal_cc_clearance_mm, j2_clr)
                     if j2_clr < 0.50:
                         findings.append(
                             AuditFinding(
@@ -539,22 +547,6 @@ def audit_cob_3d_mating_and_clearance(
             )
         )
 
-    # Worst-case tolerance-stack clearance under upside-down cal_cob:
-    #   HCTL/Hirose DF40HC(4.0) mated stack tolerance = +/-0.15 mm (3.85 mm min)
-    #   Standex-Meder CRF03-1A gull-wing seated height = 3.40 mm nominal, +/-0.20 mm ISO 2768-m (3.60 mm max)
-    mated_stack_tol_mm = 0.15
-    crf_height_tol_mm = 0.20
-    min_cc_worst_case_mm = round(min_cc_clearance_mm - mated_stack_tol_mm - crf_height_tol_mm, 3)
-    if min_cc_worst_case_mm <= 0.0:
-        findings.append(
-            AuditFinding(
-                "6.1",
-                "CAL_COB_WORST_CASE_TOLERANCE_COLLISION",
-                "ERROR",
-                f"Worst-case tolerance-stack cal_cob Z-clearance is non-positive ({min_cc_worst_case_mm:.3f} mm)",
-            )
-        )
-
     summary = {
         "upstream_sha256_verified": True,
         "mezzanine_orientation": "SO(3) det=+1: wafer.space U101 B.Cu Rz(+90 deg) DOWN; single-sided cal_cob J1 F.Cu Ry(180 deg) upside-down onto 4.0mm board J1 F.Cu",
@@ -573,8 +565,8 @@ def audit_cob_3d_mating_and_clearance(
         "under_ws_cob_components": under_ws_cob,
         "min_ws_cob_z_clearance_mm": round(min_ws_clearance_mm, 3),
         "under_cal_cob_components": under_cal_cob,
+        "nominal_cal_cob_z_clearance_mm": round(nominal_cc_clearance_mm, 3),
         "min_cal_cob_z_clearance_mm": round(min_cc_clearance_mm, 3),
-        "min_cal_cob_z_clearance_worst_case_mm": min_cc_worst_case_mm,
         "cal_cob_70dp_row_span_mm": round(cc_row_span_mm, 3),
         "cal_cob_70dp_mp_pad_count": len(cc_mp_pads),
     }
@@ -1228,7 +1220,12 @@ def format_markdown_report(report: PrefabAuditReport) -> str:
         "# Run 3 Pre-Fabrication Physical Mating, Hi-Z/Cold-COB & JLCPCB CPL Audit",
         "",
         f"- **Overall Verdict**: `{'PASS' if report.passed else 'FAIL'}`",
-        f"- **6.1 3D COB Mating & Z-Clearance**: `{m['mating_pin_formula']}` across all `70` pins / `{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches); Z-clearance `{m['min_ws_cob_z_clearance_mm']} mm` nominal (`wafer.space` COB) / `{m['min_cal_cob_z_clearance_mm']} mm` nominal (`>= {m['min_cal_cob_z_clearance_worst_case_mm']} mm` worst-case tolerance stack, `cal_cob` v2)",
+        f"- **6.1 3D COB Mating & Z-Clearance** — `{m['mating_pin_formula']}` across all `70` pins / "
+        f"`{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches). At nominal connector height, "
+        f"wafer.space COB clearance is `{m['min_ws_cob_z_clearance_mm']} mm`. "
+        f"cal_cob clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` with nominal relay height and "
+        f"`{m['min_cal_cob_z_clearance_mm']} mm` with maximum relay height. "
+        "Installed clearance also depends on connector and assembly tolerances.",
         f"- **6.2 Teensy Hi-Z & Cold-COB Back-Powering**: `DIE_EN <= {h['hiz_die_en_mv']} mV`, `Q1 |V_SG| <= {h['hiz_q1_vsg_mv']} mV`, `K1-K3` NC-shorted to `GND`; active firmware cold-COB back-powering = `{h['firmware_boot_cold_nodal']['backpower_current_ua']} uA` (`DVDD = {h['firmware_boot_cold_nodal']['dvdd_backpowered_v']} V`)",
         f"- **6.3 Netlist Polarity & JLCPCB CPL**: `{c['electrical_polarities_verified']}` polarized active/diode circuits verified in `board.net`; `{c['board_cpl_polarized_parts_verified']}` polarized SMT parts audited in `board-jlcpcb-cpl.csv`",
         "",

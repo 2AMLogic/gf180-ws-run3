@@ -132,9 +132,9 @@ The three block records are proposals or simulations. They were re-read on
 - **Stack height (`4.0 mm`, LCSC `C19089322`).** `C19089322` is the `4.0 mm`
   `HC-PBB40C-70DS-0.4V-4.0-02` HCTL receptacle (second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`;
   `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land
-  pattern) and mates natively with both wafer.space COBs (`C19089236` / `C55084521`, `3.40 mm` Z-clearance)
-  and our single-sided upside-down `cal_cob` (`0.60 mm` nominal Z-clearance, `>= 0.25 mm` worst-case tolerance-stack minimum beneath `3.40 mm` nominal gull-wing `CRF03-1A` relays inside
-  `board`'s `[96.5..141.5] × [25.5..80.0] mm` `0`-component keepout).
+  pattern) and mates with wafer.space COBs (`C19089236` / `C55084521`, `3.40 mm` nominal Z-clearance).
+  The upside-down `cal_cob` has `0.40 mm` nominal relay clearance inside `board`'s
+  `[96.5..141.5] × [25.5..80.0] mm` keepout and is on [fabrication hold](../docs/board/jlcpcb-ordering.md#3-key-component-verifications-from-live-lcsc-catalog-audit).
 
 ## Regenerate and check
 
@@ -998,7 +998,9 @@ end-to-end before silicon arrives:
   (`Ry(180°)` so `cal_cob` `F.Cu` faces `-Z` onto `board` `F.Cu` at the `4.00 mm` `C19089322` `J1` stack height),
   `cal_cob` spans `X = [96.50 .. 141.50] mm, Y = [25.50 .. 80.00] mm` directly inside `board.kicad_pcb`'s
   `cal_cob_mating_keepout` zone (`0` motherboard components inside the footprint shadow, framed by 4 `F.SilkS`
-  Poka-Yoke corner alignment brackets) with `0.60 mm` nominal vertical clearance (`>= 0.25 mm` worst-case tolerance-stack minimum across `4.00 ± 0.15 mm` connector stack and `3.40 ± 0.20 mm` ISO 2768-m gull-wing `CRF03-1A` height; do not substitute the `4.10 mm` `-BGA` suffix).
+  Poka-Yoke corner alignment brackets) with `0.40 mm` nominal vertical clearance under the `3.60 mm` `CRF03-1A`
+  reed relays. The maximum relay height leaves `0.30 mm` at the nominal `4.00 mm` stack, below the prefab
+  audit's `0.50 mm` requirement.
   `tests/test_cal_cob_pcb.py` and `scripts/audit_board_prefab_safety.py` prove under the exact 3D `SO(3)` upside-down mating
   rotation (`det = +1`, zero reflection) against `board.kicad_pcb` and KiCad's
   exported `cal_cob.d356` / `board.d356` netlists that every COB pin `71 − n`

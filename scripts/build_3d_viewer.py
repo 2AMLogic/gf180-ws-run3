@@ -1875,7 +1875,7 @@ def render_viewer_html(
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
       background: var(--panel); backdrop-filter: blur(12px);
       border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 12px; z-index: 20;
+      padding: 8px 12px; z-index: 45;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }}
     .brand {{
@@ -2314,6 +2314,7 @@ def render_viewer_html(
       }}
       currentRoot = gltf.scene;
       currentMeta = meta;
+      animTarget = null;
       scene.add(currentRoot);
 
       roleGroups = {{}};

@@ -144,16 +144,16 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertAlmostEqual(wz, bz, places=6)
         self.assertAlmostEqual(wy - by, 0.0040, places=6)
 
-        # Verify K1..K18 CRF03-1A relay 3D mesh reaches exactly 3.400 mm (0.0034 m) and clears board F.Cu (+0.0008 m) by 0.600 mm (0.0006 m)
+        # Check the nominal non-BGA relay envelope and its gap above motherboard F.Cu.
         for k_idx in range(1, 19):
             k_node = next(
                 n for n in nodes if n["name"] == f"comp_K{k_idx}" and n.get("extras", {}).get("board") == "cal_cob"
             )
             k_mesh = gltf["meshes"][k_node["mesh"]]
             max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in k_mesh["primitives"])
-            self.assertAlmostEqual(max_local_y, 0.0034, places=6)
+            self.assertAlmostEqual(max_local_y, 0.0036, places=6)
             min_world_y = ty - (k_node["translation"][1] + max_local_y)
-            self.assertAlmostEqual(min_world_y - by, 0.0006, places=6)
+            self.assertAlmostEqual(min_world_y - by, 0.0004, places=6)
 
         # Verify cal_cob J2 THT SWD header sits on upward-facing B.Cu (+0.0064 m = +6.40 mm)
         cal_j2 = next(

@@ -29,6 +29,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MODELS_DIR = REPO_ROOT / "board" / "lib" / "3dmodels"
 MM_PER_WRL_UNIT = 2.54
+# Standex CRF series datasheet, version 03, page 2, Non-BGA drawing.
+CRF03_NOMINAL_HEIGHT_MM = 3.60
+CRF03_HEIGHT_TOLERANCE_MM = 0.10
 
 
 @dataclass(frozen=True)
@@ -757,21 +760,14 @@ def build_gullwing_ic(
 
 
 def build_relay_crf03_1a() -> str:
-    """Standex-Meder CRF03-1A gull-wing coaxial-shielded 10-Tohm SMD reed relay (8.6 x 4.4 mm land, 3.40 mm nominal seated height)."""
+    """Nominal 8.60 x 4.40 x 3.60 mm envelope of the non-BGA Standex CRF03-1A."""
     m = VrmlModelBuilder("Relay_Reed_Coaxial_CRF03-1A")
-    # Dark thermoset molded inner core + brushed mu-metal / nickel coaxial shield hood (3.395 mm hood + 0.005 mm flush laser mark = 3.400 mm exact nominal height)
-    m.add_chamfered_box(MAT_IC_BODY, 0.0, 0.0, 0.15, 6.20, 3.10, 3.15, chamfer_xy=0.20, bevel_top=0.06)
-    m.add_chamfered_box(MAT_NICKEL, 0.0, 0.0, 0.85, 6.50, 3.36, 3.395, chamfer_xy=0.24, bevel_top=0.10)
-    # Coaxial shield ground tabs descending onto Pads 3 & 4 (0.0, +/-1.35)
-    m.add_box(MAT_TIN, -0.42, -1.72, 0.0, 0.42, -1.00, 0.95)
-    m.add_box(MAT_TIN, -0.42, 1.00, 0.0, 0.42, 1.72, 0.95)
-    # Switch & coil gull-wing leads onto Pads 1/2 (+3.30, -/+1.10) and Pads 5/6 (-3.30, -/+1.10)
-    for y_fp in (-1.10, 1.10):
-        m.add_gullwing_x(MAT_TIN, 3.10, 3.40, y_fp, 0.56, 0.72, thickness=0.14, foot_len=0.75)
-        m.add_gullwing_x(MAT_TIN, -3.10, -3.40, y_fp, 0.56, 0.72, thickness=0.14, foot_len=0.75)
-    # Flush top laser marking bar & Pin-1 dot at (+2.40, -1.00) capped at 3.400 mm nominal seated height
-    m.add_cylinder_z(MAT_IC_MARK, 2.40, -1.00, 3.395, 3.400, 0.28, segments=16)
-    m.add_box(MAT_IC_BODY, -1.80, -0.45, 3.395, 1.40, 0.45, 3.400)
+    # Model the ceramic base and overmold to the drawing's nominal envelope.
+    m.add_box(MAT_NICKEL, -4.30, -2.20, 0.0, 4.30, 2.20, 1.80)
+    m.add_chamfered_box(
+        MAT_IC_BODY, 0.0, 0.0, 1.80, 8.60, 4.40, CRF03_NOMINAL_HEIGHT_MM,
+        chamfer_xy=0.08, bevel_top=0.06,
+    )
     return m.to_wrl()
 
 
