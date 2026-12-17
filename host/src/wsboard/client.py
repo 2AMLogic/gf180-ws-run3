@@ -25,6 +25,10 @@ from .protocol import (
 )
 from .transport import Transport, TransportTimeout
 
+_WINDOW_REPLY_MARGIN_S = 1.0
+# kMaxGateMs and kMaxQuietMs in firmware/src/protocol.h
+_MAX_WINDOW_MS = 60_000
+
 
 @dataclass(frozen=True)
 class Identification:
@@ -270,13 +274,45 @@ class Board:
             time.sleep(0.001)
         return False
 
+    def _query_after_window(self, window_ms: int, *tokens: str) -> str:
+        """Query a command the controller answers only once ``window_ms`` has elapsed.
+
+        The wait for the reply is widened to the window plus a margin, and never
+        shortened below the transport's configured timeout. A transport that cannot
+        be bounded has no timeout to widen. An active ``bounded()`` block is the
+        caller's explicit deadline and is respected, and a window the firmware
+        rejects (above ``_MAX_WINDOW_MS``) keeps the ordinary timeout so its prompt
+        error reply is not waited out.
+        """
+        bounded = getattr(self.transport, "bounded", None)
+        if (
+            bounded is None
+            or getattr(self.transport, "capped", False)
+            or window_ms > _MAX_WINDOW_MS
+        ):
+            return self.query(*tokens)
+        wait = max(
+            getattr(self.transport, "timeout", 0.0),
+            window_ms / 1000 + _WINDOW_REPLY_MARGIN_S,
+        )
+        with bounded(wait):
+            return self.query(*tokens)
+
     def ring_oscillator(self, gate_ms: int = 1000) -> RingOscillatorReading:
-        """Count ``RO_OUT`` rising edges for ``gate_ms`` and return the frequency."""
+        """Count ``RO_OUT`` rising edges for ``gate_ms`` and return the frequency.
+
+        The controller answers once the gate has elapsed, so the wait for the reply
+        is widened to cover it on a transport with a shorter timeout.
+        """
         if not isinstance(gate_ms, int) or gate_ms <= 0:
             raise ValueError(
                 f"gate time must be a positive number of ms, got {gate_ms!r}"
             )
-        pairs = parse_pairs(_after_verb(self.query("RO?", "GATE", str(gate_ms)), "RO"))
+        pairs = parse_pairs(
+            _after_verb(
+                self._query_after_window(gate_ms, "RO?", "GATE", str(gate_ms)), "RO"
+            )
+        )
         try:
             reading = RingOscillatorReading(
                 _int(pairs["count"], "count"),
@@ -389,7 +425,11 @@ class Board:
         return value == "ON"
 
     def quiet(self, duration_ms: int) -> int:
-        """Hold dark, zero-clock-edge low-noise sleep for ``duration_ms`` (1..60000 ms)."""
+        """Hold dark, zero-clock-edge low-noise sleep for ``duration_ms`` (1..60000 ms).
+
+        The controller answers only once the window has elapsed, so the wait for the
+        reply is widened to cover it on a transport with a shorter timeout.
+        """
         if (
             isinstance(duration_ms, bool)
             or not isinstance(duration_ms, int)
@@ -398,7 +438,9 @@ class Board:
             raise ValueError(
                 f"quiet duration must be an integer in 1..60000 ms, got {duration_ms!r}"
             )
-        reply = _after_verb(self.query("QUIET", str(duration_ms)), "QUIET")
+        reply = _after_verb(
+            self._query_after_window(duration_ms, "QUIET", str(duration_ms)), "QUIET"
+        )
         actual = _int(reply, "quiet duration")
         if actual != duration_ms:
             raise ProtocolViolation(

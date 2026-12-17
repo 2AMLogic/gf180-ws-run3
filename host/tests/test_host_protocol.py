@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import ClassVar
 
 import pytest
@@ -13,9 +14,11 @@ from wsboard import (
     InstrumentHooks,
     ProtocolVersionError,
     ProtocolViolation,
+    RingOscillatorReading,
     Selection,
     SelectRegisterBlock,
     SerialTransport,
+    Transport,
     TransportError,
     TransportTimeout,
 )
@@ -549,8 +552,6 @@ class _SlowSerial:
         pass
 
     def readline(self):
-        import time
-
         if self.delay is None or self.delay > self.timeout:
             time.sleep(self.timeout)
             return b""
@@ -563,8 +564,6 @@ class _SlowSerial:
 
 @pytest.mark.parametrize("delay", [0.25, None])
 def test_wait_ready_enforces_its_deadline_through_the_serial_read(delay):
-    import time
-
     fake = _SlowSerial(delay)
     board = Board(SerialTransport("p", timeout=5.0, serial=fake), check_version=False)
     start = time.monotonic()
@@ -579,9 +578,104 @@ def test_wait_ready_accepts_a_prompt_high_reply_and_rejects_a_late_one_on_any_tr
 
     class Late(Recorder):
         def query(self, line):
-            import time
-
             time.sleep(0.12)
             return "OK READY 1"
 
     assert Board(Late(), check_version=False).wait_ready() is False
+
+
+class _WindowedSerial:
+    """A serial stand-in for the firmware behind ``QUIET <ms>`` and ``RO? GATE <ms>``.
+
+    Like the firmware, the controller answers only once the window has elapsed: a read
+    sleeps ``pause`` s of real time, and a window that outlasts the port timeout gets no
+    reply. ``waits`` keeps the port timeout of every read.
+    """
+
+    def __init__(self, pause=0.0):
+        self.pause = pause
+        self.timeout = self.write_timeout = 5.0
+        self.waits: list[float] = []
+        self.line = ""
+
+    def Serial(self, **kwargs):
+        self.timeout = self.write_timeout = kwargs["timeout"]
+        return self
+
+    def reset_input_buffer(self):
+        pass
+
+    def write(self, data):
+        self.line = data.decode("ascii").rstrip("\n")
+
+    def readline(self):
+        self.waits.append(self.timeout)
+        time.sleep(min(self.pause, self.timeout))
+        verb, *args = self.line.split()
+        if verb not in ("QUIET", "RO?") or int(args[-1]) > 1000 * self.timeout:
+            return b""
+        if verb == "QUIET":
+            return f"OK QUIET {args[0]}\r\n".encode()
+        return f"OK RO count=4 gate_ms={args[1]} freq_hz=16\r\n".encode()
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize(
+    "timeout, window_ms, wait",
+    [(5.0, 5_001, 6.001), (5.0, 60_000, 61.0), (30.0, 250, 30.0)],
+)
+def test_quiet_and_ro_wait_out_a_window_the_port_timeout_does_not_cover(
+    timeout, window_ms, wait
+):
+    fake = _WindowedSerial()
+    board = Board(
+        SerialTransport("p", timeout=timeout, serial=fake), check_version=False
+    )
+    assert board.quiet(window_ms) == window_ms
+    assert board.ring_oscillator(window_ms) == RingOscillatorReading(4, window_ms, 16)
+    assert fake.waits == pytest.approx([wait, wait])
+    assert fake.timeout == timeout, "the port timeout is restored"
+
+
+def test_quiet_and_ro_accept_a_reply_that_arrives_after_the_port_timeout():
+    fake = _WindowedSerial(pause=0.25)
+    board = Board(SerialTransport("p", timeout=0.05, serial=fake), check_version=False)
+    assert board.quiet(250) == 250
+    assert board.ring_oscillator(250) == RingOscillatorReading(4, 250, 16)
+    assert fake.waits == [1.25, 1.25]
+    assert fake.timeout == 0.05, "the port timeout is restored"
+
+
+def test_an_explicit_caller_deadline_is_not_widened():
+    fake = _WindowedSerial(pause=0.25)
+    link = SerialTransport("p", timeout=5.0, serial=fake)
+    board = Board(link, check_version=False)
+    with link.bounded(0.05):
+        with pytest.raises(TransportTimeout):
+            board.quiet(250)
+        with pytest.raises(TransportTimeout):
+            board.ring_oscillator(250)
+    assert fake.waits == [0.05, 0.05]
+    assert fake.timeout == 5.0
+
+
+def test_a_gate_above_the_firmware_limit_keeps_the_configured_timeout():
+    fake = _WindowedSerial()
+    board = Board(SerialTransport("p", timeout=0.05, serial=fake), check_version=False)
+    with pytest.raises(TransportTimeout):
+        board.ring_oscillator(3_600_000)
+    assert fake.waits == [0.05]
+    assert fake.timeout == 0.05
+
+
+def test_a_link_that_drops_in_the_window_leaves_the_timeout_as_configured():
+    class Silent(Transport):
+        def query(self, line):
+            raise TransportTimeout(line)
+
+    transport = Silent()
+    with pytest.raises(TransportTimeout):
+        Board(transport, check_version=False).quiet(60_000)
+    assert transport.timeout == 5.0

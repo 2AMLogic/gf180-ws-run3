@@ -21,6 +21,12 @@ class TransportTimeout(TransportError):
 class Transport(ABC):
     def __init__(self, timeout: float = 5.0) -> None:
         self.timeout = timeout
+        self._caps = 0
+
+    @property
+    def capped(self) -> bool:
+        """Whether a ``bounded()`` block, an explicit caller deadline, is active."""
+        return self._caps > 0
 
     @abstractmethod
     def query(self, line: str) -> str:
@@ -34,9 +40,11 @@ class Transport(ABC):
         """Cap the wait for a reply at ``seconds`` while the block runs."""
         saved = self.timeout
         self.timeout = max(seconds, 0.0)
+        self._caps += 1
         try:
             yield
         finally:
+            self._caps -= 1
             self.timeout = saved
 
     def __enter__(self: _TransportT) -> _TransportT:
