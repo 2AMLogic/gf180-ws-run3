@@ -188,7 +188,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 64)
+        self.assertEqual(len(wrl_files), 65)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -206,13 +206,14 @@ class Board3DModelsTests(unittest.TestCase):
             "C_1206_3216Metric.wrl": (3.20, 1.60, 0.0, 1.15, 0.10),
             "L_Bourns_SRN6045TA.wrl": (6.00, 6.00, 0.0, 4.52, 0.15),
             "QFN-28_4x4mm_P0.5mm.wrl": (4.12, 4.12, 0.0, 0.62, 0.15),
-            "Relay_Reed_Coaxial_CRF03-1A.wrl": (7.55, 3.44, 0.0, 3.44, 0.40),
+            "Relay_Reed_Coaxial_CRF03-1A.wrl": (8.60, 4.40, 0.0, 3.60, 0.01),
             "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": (6.75, 6.75, 0.0, 9.65, 0.45),
             "Triax_Trompeter_CBJ70.wrl": (12.70, 12.70, -3.96, 21.44, 0.45),
             "Triax_Bulkhead_BJ78.wrl": (18.54, 18.54, -19.69, 13.08, 0.45),
             "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": (50.76, 15.0, -3.60, 29.90, 0.10),
             "Lug_Chassis_M3_4mm.wrl": (6.20, 8.00, -3.80, 3.00, 0.45),
             "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": (15.60, 3.76, 0.0, 2.88, 0.15),
+            "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02.wrl": (16.60, 3.78, 0.0, 3.88, 0.10),
             "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": (15.00, 3.36, 0.0, 2.15, 0.15),
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
             "LQFP-64_10x10mm_P0.5mm.wrl": (11.89, 11.89, 0.0, 1.52, 0.20),

@@ -47,7 +47,7 @@ UPSTREAM_SCH = REPO_ROOT / "docs/board/upstream/motherboards.kicad_sch"
 
 MEZZANINE_SYMBOL = "board:70pin_ws_default_mezzanine_motherboard"
 MEZZANINE_FOOTPRINT = (
-    "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+    "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 )
 MEZZANINE_REF = "J1"
 MEZZANINE_PIN_COUNT = 70
@@ -270,7 +270,7 @@ FP = {
 # gold-contact relays K1-K3, and 400 kOhm 0.1% R51) intentionally carry no LCSC SKU so
 # turnkey SMT BOM/CPL exports never substitute unverified parts.
 LCSC_BY_VALUE_FP = {
-    ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089292",
+    ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089322",
     ("STM32G431RBT6", FP["mcu"]): "C529368",
     ("USB_A", FP["usba"]): "C586225",
     ("USBLC6-2SC6", FP["lvc"]): "C7519",
@@ -912,8 +912,8 @@ def build(rows, grounds):
         x=180.34,
         y=101.6,
         function="70-pin mezzanine to the COB assembly, board side",
-        datasheet="https://www.lcsc.com/product-detail/C19089292.html",
-        description="Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n",
+        datasheet="https://www.lcsc.com/product-detail/C19089322.html",
+        description="Board side of the 70-pin 0.4 mm mezzanine, 4.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-4.0-02, LCSC C19089322; Hirose DF40HC(4.0)-70DS-0.4V second source); pin n is COB pin 71 - n",
     )
     root.power_flag(GROUND_NET)
 

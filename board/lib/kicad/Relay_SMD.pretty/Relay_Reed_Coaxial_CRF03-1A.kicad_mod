@@ -63,8 +63,8 @@
 		(layer "F.SilkS")
 	)
 	(fp_rect
-		(start -4.0 -1.75)
-		(end 4.0 1.75)
+		(start -4.30 -2.20)
+		(end 4.30 2.20)
 		(stroke
 			(width 0.1)
 			(type solid)
@@ -73,8 +73,8 @@
 		(layer "F.Fab")
 	)
 	(fp_rect
-		(start -4.25 -2.0)
-		(end 4.25 2.0)
+		(start -4.55 -2.40)
+		(end 4.55 2.40)
 		(stroke
 			(width 0.05)
 			(type solid)

@@ -15268,7 +15268,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+	(footprint "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 		(layer "F.Cu")
 		(uuid "20759fb9-9ed7-571d-99dc-0afec290e535")
 		(at 116 74)
@@ -15282,7 +15282,7 @@
 			(uuid "d4fd500c-91af-5ba6-8dda-acd159a687bf")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C19089292"
+		(property "LCSC" "C19089322"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -15290,7 +15290,7 @@
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
 		(property "Reference" "J1"
-				(at 0 -3.14 0)
+				(at 0 -3.64 0)
 				(layer "F.SilkS")
 				(hide yes)
 				(uuid "fb1f80f1-0187-59df-b329-7f208999f8cf")
@@ -15315,11 +15315,11 @@
 					(justify right)
 				)
 			)
-			(property "Datasheet" "https://www.lcsc.com/product-detail/C19089292.html"
+			(property "Datasheet" "https://www.lcsc.com/product-detail/C19089322.html"
 				(at 0 0 90)
 				(layer "F.Fab")
 				(hide yes)
-				(uuid "72c0d6cd-dfb0-4873-88a9-79083e6567d9")
+				(uuid "a9055c0a-9a97-5d44-979e-9afe8b6bf520")
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -15327,11 +15327,11 @@
 					)
 				)
 			)
-			(property "Description" "Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n"
+			(property "Description" "Board side of the 70-pin 0.4 mm mezzanine, 4.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-4.0-02, LCSC C19089322; Hirose DF40HC(4.0)-70DS-0.4V second source); pin n is COB pin 71 - n"
 				(at 0 0 90)
 				(layer "F.Fab")
 				(hide yes)
-				(uuid "1be3015c-d2ad-4cb8-a524-d8ce4fef4feb")
+				(uuid "ccee7e2a-4496-569f-ba2b-4c9c4ca47a9d")
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -15349,7 +15349,7 @@
 					(type solid)
 				)
 				(layer "F.SilkS")
-				(uuid "19f7fa8f-09d3-4e81-96f9-68b2b027c1b5")
+				(uuid "06509322-d312-525e-9476-9f5597008576")
 			)
 			(fp_line
 				(start 7.131 1.44)
@@ -15359,7 +15359,7 @@
 					(type solid)
 				)
 				(layer "F.SilkS")
-				(uuid "c3bf85be-e3e9-42d3-b23b-5cbdafc18daf")
+				(uuid "835f7c5f-5d5e-52ee-b108-4de2d47c7505")
 			)
 			(fp_line
 				(start -8.303 -1.44)
@@ -15369,7 +15369,7 @@
 					(type solid)
 				)
 				(layer "F.SilkS")
-				(uuid "7ac2e385-4588-47b2-8d82-aa0ebe0ef831")
+				(uuid "e38f5af3-08be-5b77-a29e-1b18d166c624")
 			)
 			(fp_line
 				(start -8.303 -1.44)
@@ -15379,7 +15379,7 @@
 					(type solid)
 				)
 				(layer "F.SilkS")
-				(uuid "5c253e71-0ec0-4b6b-b866-3ccfd59502cb")
+				(uuid "560d8168-7b97-5ef7-b4d3-80992b551056")
 			)
 			(fp_line
 				(start 7.131 -1.44)
@@ -15389,7 +15389,7 @@
 					(type solid)
 				)
 				(layer "F.SilkS")
-				(uuid "260d4115-cf92-4633-9c6c-7cefc11201ab")
+				(uuid "6b0238a2-0c1a-5878-9fe7-c31e36f71113")
 			)
 			(fp_line
 				(start 8.303 -1.44)
@@ -15399,7 +15399,7 @@
 					(type solid)
 				)
 				(layer "F.SilkS")
-				(uuid "96f3a914-40c4-4124-b324-e399efb1551c")
+				(uuid "784b86d5-df0b-555d-b98d-0bcc2a96f672")
 			)
 			(fp_poly
 				(pts
@@ -15411,8 +15411,10 @@
 				)
 				(fill yes)
 				(layer "F.SilkS")
-				(uuid "fba64cea-2af4-4726-9869-8f04547f437a")
+				(uuid "3367f899-5bbb-5593-9b78-3ccd0797ffaa")
 			)
+			(fp_rect (start -8.3 -1.44) (end 8.3 1.44) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab") (uuid "6c5a3eb0-6de8-55ab-87e5-7f91c4f8a1e1"))
+			(fp_rect (start -8.8 -2.39) (end 8.8 2.39) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd") (uuid "30e31b12-ec2e-5f51-86ed-eb6bd6a6af20"))
 			(pad "1" smd rect
 				(at -6.8 1.54)
 				(size 0.2 0.7)
@@ -15974,7 +15976,7 @@
 			(uuid "cd4c13fa-709f-574e-9020-8c5934aa76bf")
 		)
 			(embedded_fonts no)
-		(model "${KIPRJMOD}/lib/3dmodels/CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl"
+		(model "${KIPRJMOD}/lib/3dmodels/CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -51844,6 +51846,16 @@
 	(gr_text "3-LAYER BURIED COAXIAL GUARDED LOW-CURRENT BUS (NO GND/PWR PLANES)" (at 162.5 8.2 0) (layer "F.Fab") (uuid "872c74ba-5633-5bac-89e5-bb4f88e203c1") (effects (font (size 1.0 1.0) (thickness 0.15))))
 	(gr_text "HV PROGRAM PATHS (20V PROVISIONAL MAX — OPPOSITE EDGE)" (at 116 174.5 0) (layer "F.Fab") (uuid "b3ec6259-d426-53b3-87df-f3dfddf632aa") (effects (font (size 1.1 1.1) (thickness 0.15))))
 	(gr_circle (center 107.6 76.2) (end 108.0 76.2) (stroke (width 0.2) (type solid)) (fill yes) (layer "F.SilkS") (uuid "0c751e56-03f9-5407-8567-8467629d0721"))
+	(gr_rect (start 96.5 25.5) (end 141.5 80) (stroke (width 0.12) (type dash)) (fill no) (layer "F.Fab") (uuid "0a45c4c6-5410-5d49-ac30-fc88d699feb2"))
+	(gr_text "CAL-COB 45x54.5mm UPSIDE-DOWN MATING KEEPOUT (4.0mm J1 STACK, 0 PARTS)" (at 119.0 27.2 0) (layer "F.Fab") (uuid "d9d48025-fabb-520d-b1fa-c10dc67b9cc1") (effects (font (size 0.85 0.85) (thickness 0.13))))
+	(gr_line (start 96.5 28) (end 96.5 25.5) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "732171ac-be78-5650-8b9c-d3165334be86"))
+	(gr_line (start 96.5 25.5) (end 99 25.5) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "0baed053-a05c-5240-83cb-ca5e6b8fc26a"))
+	(gr_line (start 139 25.5) (end 141.5 25.5) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "449a7677-3b58-57c6-a8a0-0e755f8973d0"))
+	(gr_line (start 141.5 25.5) (end 141.5 28) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "4a99fb42-3ca2-591f-8f24-fa2884ca67cb"))
+	(gr_line (start 141.5 77.5) (end 141.5 80) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "4b9d6579-41e6-5163-b6d5-57a9c35d7ba5"))
+	(gr_line (start 141.5 80) (end 139 80) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "1594cf21-6ae2-58c7-9ba5-c5f01898c6c4"))
+	(gr_line (start 99 80) (end 96.5 80) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "5c8a9566-03a4-5db6-96bb-f7ef74bac3b8"))
+	(gr_line (start 96.5 80) (end 96.5 77.5) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "8ab12c02-2dab-5cc4-a499-18a62096d8f4"))
 	(gr_rect (start 3.2 121.8) (end 32.8 160.4) (stroke (width 0.15) (type solid)) (fill no) (layer "F.SilkS") (uuid "274c6dad-db6c-5d00-845c-f59d3639ee0b"))
 	(gr_text "STATUS LEDS (OFF=DARK)" (at 13.0 123.5 0) (layer "F.SilkS") (uuid "dffadc83-8190-5752-9ac7-69501eab9489") (effects (font (size 0.85 0.85) (thickness 0.14))))
 	(gr_text "5V" (at 6.6 128 0) (layer "F.SilkS") (uuid "1d3ff831-9db8-5b58-ad45-b3a91b25ab64") (effects (font (size 0.85 0.85) (thickness 0.14))))
@@ -57106,6 +57118,26 @@
 		)
 		(fill (thermal_gap 0.3) (thermal_bridge_width 0.3))
 		(polygon (pts (xy 222.35 174.5) (xy 222.2092 175.208) (xy 221.8081 175.8081) (xy 221.208 176.2092) (xy 220.5 176.35) (xy 219.792 176.2092) (xy 219.1919 175.8081) (xy 218.7908 175.208) (xy 218.65 174.5) (xy 218.7908 173.792) (xy 219.1919 173.1919) (xy 219.792 172.7908) (xy 220.5 172.65) (xy 221.208 172.7908) (xy 221.8081 173.1919) (xy 222.2092 173.792)))
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layer "F.Cu")
+		(uuid "ac859967-c8c6-5ec2-a652-7744bbf93786")
+		(name "cal_cob_mating_keepout")
+		(hatch edge 0.5)
+		(connect_pads (clearance 0))
+		(min_thickness 0.2)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(fill (thermal_gap 0.3) (thermal_bridge_width 0.3))
+		(polygon (pts (xy 96.5 25.5) (xy 141.5 25.5) (xy 141.5 80) (xy 125.5 80) (xy 125.5 71) (xy 106.5 71) (xy 106.5 80) (xy 96.5 80)))
 	)
 	(zone
 		(net 0)

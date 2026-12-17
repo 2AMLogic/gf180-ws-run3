@@ -2,8 +2,8 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-16T23:56:08")
-		(tool "Eeschema 10.0.9-10.0.9~ubuntu24.04.1")
+		(date "2026-12-16T16:55:43")
+		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
 			(name "/")
@@ -393,20 +393,20 @@
 		(comp
 			(ref "J1")
 			(value "70pin_mezzanine_motherboard")
-			(footprint "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02")
-			(datasheet "https://www.lcsc.com/product-detail/C19089292.html")
-			(description "Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n")
+			(footprint "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02")
+			(datasheet "https://www.lcsc.com/product-detail/C19089322.html")
+			(description "Board side of the 70-pin 0.4 mm mezzanine, 4.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-4.0-02, LCSC C19089322; Hirose DF40HC(4.0)-70DS-0.4V second source); pin n is COB pin 71 - n")
 			(fields
 				(field
 					(name "Function") "70-pin mezzanine to the COB assembly, board side")
 				(field
-					(name "LCSC") "C19089292")
+					(name "LCSC") "C19089322")
 				(field
-					(name "Footprint") "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02")
+					(name "Footprint") "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02")
 				(field
-					(name "Datasheet") "https://www.lcsc.com/product-detail/C19089292.html")
+					(name "Datasheet") "https://www.lcsc.com/product-detail/C19089322.html")
 				(field
-					(name "Description") "Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n")
+					(name "Description") "Board side of the 70-pin 0.4 mm mezzanine, 4.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-4.0-02, LCSC C19089322; Hirose DF40HC(4.0)-70DS-0.4V second source); pin n is COB pin 71 - n")
 			)
 			(libsource
 				(lib "board")
@@ -419,7 +419,7 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C19089292")
+				(value "C19089322")
 			)
 			(property
 				(name "Sheetname")
@@ -16484,7 +16484,7 @@
 				(field
 					(name "Value") "70pin_mezzanine_motherboard")
 				(field
-					(name "Footprint") "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02")
+					(name "Footprint") "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02")
 				(field
 					(name "Datasheet") "https://www.lcsc.com/product-detail/C19089292.html")
 				(field

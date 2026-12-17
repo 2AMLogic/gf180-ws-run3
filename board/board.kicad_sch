@@ -41,7 +41,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+			(property "Footprint" "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 				(at -0.508 50.546 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3812,7 +3812,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Footprint" "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+		)		(property "Footprint" "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 			(at 182.88 104.14 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3823,7 +3823,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Datasheet" "https://www.lcsc.com/product-detail/C19089292.html"
+		)		(property "Datasheet" "https://www.lcsc.com/product-detail/C19089322.html"
 			(at 182.88 105.41 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3834,7 +3834,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n"
+		)		(property "Description" "Board side of the 70-pin 0.4 mm mezzanine, 4.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-4.0-02, LCSC C19089322; Hirose DF40HC(4.0)-70DS-0.4V second source); pin n is COB pin 71 - n"
 			(at 182.88 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3856,7 +3856,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C19089292"
+		)		(property "LCSC" "C19089322"
 			(at 182.88 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)

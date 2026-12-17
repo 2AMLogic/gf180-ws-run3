@@ -458,7 +458,7 @@ class StackupAndPlacementTest(unittest.TestCase):
         j1 = self.pcb.footprints["J1"]
         self.assertEqual(
             j1["fp_id"],
-            "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02",
+            "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02",
         )
         pads_by_num = {int(p["num"]): p for p in j1["pads"] if p["num"].isdigit()}
         self.assertEqual(set(pads_by_num.keys()), set(range(1, 71)))
@@ -1191,7 +1191,7 @@ class FabricationOutputsTest(unittest.TestCase):
             self.assertNotRegex(bom_refs_text, rf"\b{dnp_ref}\b")
         j1_rows = [row for row in bom_rows if row["Refs"] == "J1"]
         self.assertEqual(len(j1_rows), 1)
-        self.assertEqual(j1_rows[0]["LCSC"], "C19089292")
+        self.assertEqual(j1_rows[0]["LCSC"], "C19089322")
 
         with (FAB_DIR / "board-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))

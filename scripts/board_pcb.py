@@ -136,6 +136,19 @@ GUARD_KEEPOUT_POLY = (
 )
 J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
 
+# Component-free F.Cu keepout under the 45.0 x 54.5 mm single-sided cal_cob mated upside-down onto 4.0 mm J1 (116.0, 74.0)
+CAL_COB_MATING_BOX = (96.5, 25.5, 141.5, 80.0)
+CAL_COB_MATING_KEEPOUT_POLY = (
+    (96.5, 25.5),
+    (141.5, 25.5),
+    (141.5, 80.0),
+    (125.5, 80.0),
+    (125.5, 71.0),
+    (106.5, 71.0),
+    (106.5, 80.0),
+    (96.5, 80.0),
+)
+
 # Mechanical corner mounting holes / 0.6" (15.2 mm) Subble silicone adhesive foot zones & global SMT fiducials
 SUBBLE_FOOT_DIAM = 16.4  # >= 16.0 mm (0.63") flat bottom zone for 0.6" (15.2 mm) Subble adhesive hemisphere feet
 SUBBLE_FOOT_RAD = SUBBLE_FOOT_DIAM / 2.0  # 8.20 mm
@@ -2455,6 +2468,30 @@ def build_in1_gnd_zone(
             f"\t)\n"
         )
 
+    cal_cob_ko_pts = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in CAL_COB_MATING_KEEPOUT_POLY)
+    mech_keepouts.append(
+        f"\t(zone\n"
+        f"\t\t(net 0)\n"
+        f'\t\t(net_name "")\n'
+        f'\t\t(layer "F.Cu")\n'
+        f'\t\t(uuid "{uid("zone:keepout:cal_cob_mating")}")\n'
+        f'\t\t(name "cal_cob_mating_keepout")\n'
+        f"\t\t(hatch edge 0.5)\n"
+        f"\t\t(connect_pads (clearance 0))\n"
+        f"\t\t(min_thickness 0.2)\n"
+        f"\t\t(filled_areas_thickness no)\n"
+        f"\t\t(keepout\n"
+        f"\t\t\t(tracks allowed)\n"
+        f"\t\t\t(vias allowed)\n"
+        f"\t\t\t(pads allowed)\n"
+        f"\t\t\t(copperpour allowed)\n"
+        f"\t\t\t(footprints not_allowed)\n"
+        f"\t\t)\n"
+        f"\t\t(fill (thermal_gap 0.3) (thermal_bridge_width 0.3))\n"
+        f"\t\t(polygon (pts {cal_cob_ko_pts}))\n"
+        f"\t)\n"
+    )
+
     return (
         "".join(mech_keepouts)
         + f"\t(zone\n"
@@ -2822,6 +2859,29 @@ def render_pcb(
         # Explicit Pin-1 orientation marker at J1 pad 1 (-6.8, +1.54 -> 109.2, 75.54) on F.SilkS & F.Fab
         f'\t(gr_circle (center 107.6 76.2) (end 108.0 76.2) (stroke (width 0.2) (type solid)) '
         f'(fill yes) (layer "F.SilkS") (uuid "{uid("gr:j1:pin1")}"))',
+        # Poka-Yoke corner alignment brackets & F.Fab keepout frame for upside-down 45.0x54.5mm cal_cob (4.0mm J1 stack)
+        f'\t(gr_rect (start {fmt(CAL_COB_MATING_BOX[0])} {fmt(CAL_COB_MATING_BOX[1])}) '
+        f'(end {fmt(CAL_COB_MATING_BOX[2])} {fmt(CAL_COB_MATING_BOX[3])}) '
+        f'(stroke (width 0.12) (type dash)) (fill no) (layer "F.Fab") (uuid "{uid("gr:fab:cal_cob_box")}"))',
+        f'\t(gr_text "CAL-COB 45x54.5mm UPSIDE-DOWN MATING KEEPOUT (4.0mm J1 STACK, 0 PARTS)" '
+        f'(at 119.0 27.2 0) (layer "F.Fab") (uuid "{uid("gr:fab:cal_cob_lbl")}") '
+        f'(effects (font (size 0.85 0.85) (thickness 0.13))))',
+        *[
+            f'\t(gr_line (start {fmt(ax)} {fmt(ay)}) (end {fmt(bx)} {fmt(by)}) '
+            f'(stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "{uid("gr:silk:cal_cob_brk:" + str(bi))}"))'
+            for bi, (ax, ay, bx, by) in enumerate(
+                (
+                    (96.5, 28.0, 96.5, 25.5),
+                    (96.5, 25.5, 99.0, 25.5),
+                    (139.0, 25.5, 141.5, 25.5),
+                    (141.5, 25.5, 141.5, 28.0),
+                    (141.5, 77.5, 141.5, 80.0),
+                    (141.5, 80.0, 139.0, 80.0),
+                    (99.0, 80.0, 96.5, 80.0),
+                    (96.5, 80.0, 96.5, 77.5),
+                )
+            )
+        ],
         # Framed 11-LED Webcam Bring-Up Status Bar (SW corner, all 11 extinguished by LED OFF / QUIET)
         f'\t(gr_rect (start 3.2 121.8) (end 32.8 160.4) (stroke (width 0.15) (type solid)) '
         f'(fill no) (layer "F.SilkS") (uuid "{uid("gr:silk:led_box")}"))',
