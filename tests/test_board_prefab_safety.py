@@ -41,9 +41,10 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["mated_stack_height_mm"], 4.00)
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
-        # 4.00 mm C19089322 stack height clears 3.40 mm CRF03-1A reed relays by +0.60 mm over 0-component keepout
+        # 4.00 mm C19089322 stack height clears 3.40 mm CRF03-1A gull-wing reed relays by 0.60 mm nominal (>= 0.25 mm worst-case tolerance stack) over 0-component keepout
         self.assertEqual(m["under_cal_cob_components"], [])
-        self.assertGreaterEqual(m["min_cal_cob_z_clearance_mm"], 0.55)
+        self.assertAlmostEqual(m["min_cal_cob_z_clearance_mm"], 0.60, places=3)
+        self.assertAlmostEqual(m["min_cal_cob_z_clearance_worst_case_mm"], 0.25, places=3)
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

@@ -59,6 +59,7 @@ class TestBuild3DViewer(unittest.TestCase):
             "cal_cob.glb",
             "smu_triax.glb",
             "bulkhead.glb",
+            "three_viewer_deps.min.js",
             "index.html",
             "mated-3d-viewer.html",
             "test-pcb-3d-viewer.html",
@@ -97,6 +98,12 @@ class TestBuild3DViewer(unittest.TestCase):
                         self.assertEqual(len(pos_acc["max"]), 3)
                         for lo, hi in zip(pos_acc["min"], pos_acc["max"]):
                             self.assertLessEqual(lo, hi)
+                        # Verify exact float32 POSITION bounds match packed buffer (Khronos gltf-validator invariant)
+                        pos_bv = gltf["bufferViews"][pos_acc["bufferView"]]
+                        off = pos_bv["byteOffset"]
+                        f32_vals = struct.unpack_from(f"<{pos_acc['count'] * 3}f", bin_buf, off)
+                        self.assertEqual(pos_acc["min"], [min(f32_vals[0::3]), min(f32_vals[1::3]), min(f32_vals[2::3])])
+                        self.assertEqual(pos_acc["max"], [max(f32_vals[0::3]), max(f32_vals[1::3]), max(f32_vals[2::3])])
                         self.assertEqual(idx_acc["count"] % 3, 0)
 
     def test_mated_assembly_exact_4mm_j1_alignment(self) -> None:
@@ -116,23 +123,44 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertEqual(cal_j1["extras"]["lcsc"], "C19089236")
         self.assertEqual(cal_j1["extras"]["side"], "F.Cu")
 
-        # Verify Rz_gltf(180 deg) = [0, 0, 1, 0] maps cal_cob J1 directly onto board J1 + 4.00 mm Y
+        # Verify Khronos glTF 2.0 meter scale: 240 x 180 mm board substrate spans [-0.120..+0.120] x [-0.090..+0.090] m
+        board_sub = next(
+            n for n in nodes if n["name"] == "board_layer_substrate"
+        )
+        sub_mesh = gltf["meshes"][board_sub["mesh"]]
+        sub_xs = [gltf["accessors"][p["attributes"]["POSITION"]]["max"][0] for p in sub_mesh["primitives"]]
+        sub_zs = [gltf["accessors"][p["attributes"]["POSITION"]]["max"][2] for p in sub_mesh["primitives"]]
+        self.assertAlmostEqual(max(sub_xs), 0.120, places=5)
+        self.assertAlmostEqual(max(sub_zs), 0.090, places=5)
+
+        # Verify Rz_gltf(180 deg) = [0, 0, 1, 0] maps cal_cob J1 directly onto board J1 + 0.0040 m (4.00 mm) Y
         self.assertEqual(mated_grp["rotation"], [0.0, 0.0, 1.0, 0.0])
         tx, ty, tz = mated_grp["translation"]
         cx, cy, cz = cal_j1["translation"]
         wx, wy, wz = tx - cx, ty - cy, tz + cz
 
         bx, by, bz = board_j1["translation"]
-        self.assertAlmostEqual(wx, bx, places=4)
-        self.assertAlmostEqual(wz, bz, places=4)
-        self.assertAlmostEqual(wy - by, 4.00, places=4)
+        self.assertAlmostEqual(wx, bx, places=6)
+        self.assertAlmostEqual(wz, bz, places=6)
+        self.assertAlmostEqual(wy - by, 0.0040, places=6)
 
-        # Verify cal_cob J2 THT SWD header sits on upward-facing B.Cu (+6.40 mm)
+        # Verify K1..K18 CRF03-1A relay 3D mesh reaches exactly 3.400 mm (0.0034 m) and clears board F.Cu (+0.0008 m) by 0.600 mm (0.0006 m)
+        for k_idx in range(1, 19):
+            k_node = next(
+                n for n in nodes if n["name"] == f"comp_K{k_idx}" and n.get("extras", {}).get("board") == "cal_cob"
+            )
+            k_mesh = gltf["meshes"][k_node["mesh"]]
+            max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in k_mesh["primitives"])
+            self.assertAlmostEqual(max_local_y, 0.0034, places=6)
+            min_world_y = ty - (k_node["translation"][1] + max_local_y)
+            self.assertAlmostEqual(min_world_y - by, 0.0006, places=6)
+
+        # Verify cal_cob J2 THT SWD header sits on upward-facing B.Cu (+0.0064 m = +6.40 mm)
         cal_j2 = next(
             n for n in nodes if n["name"] == "comp_J2" and n.get("extras", {}).get("board") == "cal_cob"
         )
         self.assertEqual(cal_j2["extras"]["side"], "B.Cu")
-        self.assertAlmostEqual(ty - cal_j2["translation"][1], 6.40, places=4)
+        self.assertAlmostEqual(ty - cal_j2["translation"][1], 0.0064, places=6)
 
     def test_board_dnp_smu_enclosure_and_bulkhead_nodes(self) -> None:
         board_gltf, _ = parse_glb_container(self.written["board.glb"].read_bytes())
@@ -159,14 +187,32 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertEqual(len(bh_comps), 5)
         self.assertTrue(any(n["name"] == "fit_check_coupon" for n in bh_gltf["nodes"]))
 
-    def test_index_and_offline_html_gzip_roundtrip(self) -> None:
+    def test_index_and_offline_html_airgapped_bundle_and_race_guard(self) -> None:
         index_html = self.written["index.html"].read_text(encoding="utf-8")
-        self.assertIn("three@0.170.0", index_html)
+        self.assertIn('src="vendor/three_viewer_deps.min.js"', index_html)
+        self.assertNotIn("cdn.jsdelivr.net", index_html)
         self.assertIn("logarithmicDepthBuffer: true", index_html)
+        self.assertIn("const reqId = ++activeLoadSeq;", index_html)
+        self.assertIn("if (reqId !== activeLoadSeq) return;", index_html)
+
+        vendored_js = self.written["three_viewer_deps.min.js"].read_bytes()
+        self.assertIn(b"__THREE_VIEWER_DEPS__", vendored_js)
+
         for model_meta in b3d.MODEL_CATALOG:
             self.assertIn(model_meta["glb"], index_html)
             slug = model_meta["offline_slug"]
             html_text = self.written[f"{slug}.html"].read_text(encoding="utf-8")
+            # Zero external CDN script/importmap dependencies in offline HTML
+            self.assertNotIn("cdn.jsdelivr.net", html_text)
+            self.assertNotIn('type="importmap"', html_text)
+
+            m_three = re.search(
+                r'<script id="embedded-three-gz" type="application/gzip-base64">([A-Za-z0-9+/=]+)</script>',
+                html_text,
+            )
+            self.assertIsNotNone(m_three, f"Missing embedded Three.js payload in {slug}.html")
+            self.assertEqual(gzip.decompress(base64.b64decode(m_three.group(1))), vendored_js)
+
             m = re.search(
                 r'<script id="embedded-glb-gz" type="application/gzip-base64">([A-Za-z0-9+/=]+)</script>',
                 html_text,

@@ -539,6 +539,22 @@ def audit_cob_3d_mating_and_clearance(
             )
         )
 
+    # Worst-case tolerance-stack clearance under upside-down cal_cob:
+    #   HCTL/Hirose DF40HC(4.0) mated stack tolerance = +/-0.15 mm (3.85 mm min)
+    #   Standex-Meder CRF03-1A gull-wing seated height = 3.40 mm nominal, +/-0.20 mm ISO 2768-m (3.60 mm max)
+    mated_stack_tol_mm = 0.15
+    crf_height_tol_mm = 0.20
+    min_cc_worst_case_mm = round(min_cc_clearance_mm - mated_stack_tol_mm - crf_height_tol_mm, 3)
+    if min_cc_worst_case_mm <= 0.0:
+        findings.append(
+            AuditFinding(
+                "6.1",
+                "CAL_COB_WORST_CASE_TOLERANCE_COLLISION",
+                "ERROR",
+                f"Worst-case tolerance-stack cal_cob Z-clearance is non-positive ({min_cc_worst_case_mm:.3f} mm)",
+            )
+        )
+
     summary = {
         "upstream_sha256_verified": True,
         "mezzanine_orientation": "SO(3) det=+1: wafer.space U101 B.Cu Rz(+90 deg) DOWN; single-sided cal_cob J1 F.Cu Ry(180 deg) upside-down onto 4.0mm board J1 F.Cu",
@@ -558,6 +574,7 @@ def audit_cob_3d_mating_and_clearance(
         "min_ws_cob_z_clearance_mm": round(min_ws_clearance_mm, 3),
         "under_cal_cob_components": under_cal_cob,
         "min_cal_cob_z_clearance_mm": round(min_cc_clearance_mm, 3),
+        "min_cal_cob_z_clearance_worst_case_mm": min_cc_worst_case_mm,
         "cal_cob_70dp_row_span_mm": round(cc_row_span_mm, 3),
         "cal_cob_70dp_mp_pad_count": len(cc_mp_pads),
     }
@@ -1211,7 +1228,7 @@ def format_markdown_report(report: PrefabAuditReport) -> str:
         "# Run 3 Pre-Fabrication Physical Mating, Hi-Z/Cold-COB & JLCPCB CPL Audit",
         "",
         f"- **Overall Verdict**: `{'PASS' if report.passed else 'FAIL'}`",
-        f"- **6.1 3D COB Mating & Z-Clearance**: `{m['mating_pin_formula']}` across all `70` pins / `{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches); min Z-clearance `{m['min_ws_cob_z_clearance_mm']} mm` (`wafer.space` COB) / `{m['min_cal_cob_z_clearance_mm']} mm` (`cal_cob` v2)",
+        f"- **6.1 3D COB Mating & Z-Clearance**: `{m['mating_pin_formula']}` across all `70` pins / `{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches); Z-clearance `{m['min_ws_cob_z_clearance_mm']} mm` nominal (`wafer.space` COB) / `{m['min_cal_cob_z_clearance_mm']} mm` nominal (`>= {m['min_cal_cob_z_clearance_worst_case_mm']} mm` worst-case tolerance stack, `cal_cob` v2)",
         f"- **6.2 Teensy Hi-Z & Cold-COB Back-Powering**: `DIE_EN <= {h['hiz_die_en_mv']} mV`, `Q1 |V_SG| <= {h['hiz_q1_vsg_mv']} mV`, `K1-K3` NC-shorted to `GND`; active firmware cold-COB back-powering = `{h['firmware_boot_cold_nodal']['backpower_current_ua']} uA` (`DVDD = {h['firmware_boot_cold_nodal']['dvdd_backpowered_v']} V`)",
         f"- **6.3 Netlist Polarity & JLCPCB CPL**: `{c['electrical_polarities_verified']}` polarized active/diode circuits verified in `board.net`; `{c['board_cpl_polarized_parts_verified']}` polarized SMT parts audited in `board-jlcpcb-cpl.csv`",
         "",

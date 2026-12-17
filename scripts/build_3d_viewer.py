@@ -49,10 +49,12 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BOARD_DIR = REPO_ROOT / "board"
 MODELS_WRL_DIR = BOARD_DIR / "lib" / "3dmodels"
+VENDOR_THREE_GZ = BOARD_DIR / "lib" / "viewer_vendor" / "three_viewer_deps.min.js.gz"
 SMU_FAB_DIR = BOARD_DIR / "fab" / "smu_triax"
 BULKHEAD_FAB_DIR = BOARD_DIR / "fab" / "bulkhead"
 
 MM_PER_WRL_UNIT = 2.54
+MM_TO_M = 0.001  # Khronos glTF 2.0 §3.4 standard unit: 1 unit = 1 meter
 PCB_HALF_THICK_MM = 0.80  # 1.60 mm nominal slab: Y_gltf in [-0.80, +0.80]
 
 # Distinct layer Y elevations (mm in glTF +Y-up frame) — paired with WebGL
@@ -281,17 +283,22 @@ class TriMeshBuilder:
         p2: tuple[float, float, float],
         normal: tuple[float, float, float] | None = None,
     ) -> None:
+        ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+        vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+        cx_ = uy * vz - uz * vy
+        cy_ = uz * vx - ux * vz
+        cz_ = ux * vy - uy * vx
+        cln = math.sqrt(cx_ * cx_ + cy_ * cy_ + cz_ * cz_)
+        if cln < 1e-10:
+            return
         if normal is None:
-            ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
-            vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
-            nx = uy * vz - uz * vy
-            ny = uz * vx - ux * vz
-            nz = ux * vy - uy * vx
-            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
-            if ln < 1e-12:
-                return
-            normal = (nx / ln, ny / ln, nz / ln)
-        nx, ny, nz = normal
+            nx, ny, nz = cx_ / cln, cy_ / cln, cz_ / cln
+        else:
+            nln = math.sqrt(normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2)
+            if nln < 1e-12:
+                nx, ny, nz = cx_ / cln, cy_ / cln, cz_ / cln
+            else:
+                nx, ny, nz = normal[0] / nln, normal[1] / nln, normal[2] / nln
         i0 = self.add_vertex(p0[0], p0[1], p0[2], nx, ny, nz)
         i1 = self.add_vertex(p1[0], p1[1], p1[2], nx, ny, nz)
         i2 = self.add_vertex(p2[0], p2[1], p2[2], nx, ny, nz)
@@ -305,22 +312,8 @@ class TriMeshBuilder:
         p3: tuple[float, float, float],
         normal: tuple[float, float, float] | None = None,
     ) -> None:
-        if normal is None:
-            ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
-            vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
-            nx = uy * vz - uz * vy
-            ny = uz * vx - ux * vz
-            nz = ux * vy - uy * vx
-            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
-            if ln < 1e-12:
-                return
-            normal = (nx / ln, ny / ln, nz / ln)
-        nx, ny, nz = normal
-        i0 = self.add_vertex(p0[0], p0[1], p0[2], nx, ny, nz)
-        i1 = self.add_vertex(p1[0], p1[1], p1[2], nx, ny, nz)
-        i2 = self.add_vertex(p2[0], p2[1], p2[2], nx, ny, nz)
-        i3 = self.add_vertex(p3[0], p3[1], p3[2], nx, ny, nz)
-        self.indices.extend((i0, i1, i2, i0, i2, i3))
+        self.add_tri(p0, p1, p2, normal)
+        self.add_tri(p0, p2, p3, normal)
 
     def add_flat_rect_xz(self, x0: float, z0: float, x1: float, z1: float, y: float, up: bool = True) -> None:
         """Add a horizontal rectangle at height y in glTF XZ plane."""
@@ -790,7 +783,8 @@ def load_binary_stl_mesh(
                 vi = builder.add_vertex(pt[0], pt[1], pt[2], nx, ny, nz)
                 vmap[key] = vi
             tri_idx.append(vi)
-        builder.indices.extend(tri_idx)
+        if tri_idx[0] != tri_idx[1] and tri_idx[1] != tri_idx[2] and tri_idx[0] != tri_idx[2]:
+            builder.indices.extend(tri_idx)
     return builder
 
 
@@ -842,20 +836,25 @@ class GlbDocument:
         icount = len(builder.indices)
         assert vcount > 0 and icount > 0
 
-        # Compute exact min/max bounds required by glTF 2.0 spec for POSITION
-        xs = builder.positions[0::3]
-        ys = builder.positions[1::3]
-        zs = builder.positions[2::3]
-        p_min = [round(min(xs), 5), round(min(ys), 5), round(min(zs), 5)]
-        p_max = [round(max(xs), 5), round(max(ys), 5), round(max(zs), 5)]
+        # Convert internal mm geometry to Khronos glTF 2.0 standard meters (1 unit = 1 m),
+        # pack as IEEE-754 float32, and compute accessor min/max from the EXACT written
+        # float32 values so Khronos gltf-validator reports zero bounds mismatches.
+        scaled_pos = [p * MM_TO_M for p in builder.positions]
+        pos_bytes = struct.pack(f"<{len(scaled_pos)}f", *scaled_pos)
+        f32_pos = struct.unpack(f"<{len(scaled_pos)}f", pos_bytes)
+        xs = f32_pos[0::3]
+        ys = f32_pos[1::3]
+        zs = f32_pos[2::3]
+        p_min = [min(xs), min(ys), min(zs)]
+        p_max = [max(xs), max(ys), max(zs)]
 
         # POSITION bufferView & accessor
         self._align4()
         pos_off = len(self.bin_buf)
-        self.bin_buf.extend(struct.pack(f"<{len(builder.positions)}f", *builder.positions))
+        self.bin_buf.extend(pos_bytes)
         pos_bv = len(self.buffer_views)
         self.buffer_views.append(
-            {"buffer": 0, "byteOffset": pos_off, "byteLength": len(builder.positions) * 4, "target": 34962}
+            {"buffer": 0, "byteOffset": pos_off, "byteLength": len(pos_bytes), "target": 34962}
         )
         pos_acc = len(self.accessors)
         self.accessors.append(
@@ -869,13 +868,23 @@ class GlbDocument:
             }
         )
 
-        # NORMAL bufferView & accessor
+        # NORMAL bufferView & accessor (unit-normalized in float32)
+        unit_normals: list[float] = []
+        raw_n = builder.normals
+        for k in range(0, len(raw_n), 3):
+            nx, ny, nz = raw_n[k], raw_n[k + 1], raw_n[k + 2]
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+            if ln < 1e-12:
+                unit_normals.extend((0.0, 1.0, 0.0))
+            else:
+                unit_normals.extend((nx / ln, ny / ln, nz / ln))
+        nrm_bytes = struct.pack(f"<{len(unit_normals)}f", *unit_normals)
         self._align4()
         nrm_off = len(self.bin_buf)
-        self.bin_buf.extend(struct.pack(f"<{len(builder.normals)}f", *builder.normals))
+        self.bin_buf.extend(nrm_bytes)
         nrm_bv = len(self.buffer_views)
         self.buffer_views.append(
-            {"buffer": 0, "byteOffset": nrm_off, "byteLength": len(builder.normals) * 4, "target": 34962}
+            {"buffer": 0, "byteOffset": nrm_off, "byteLength": len(nrm_bytes), "target": 34962}
         )
         nrm_acc = len(self.accessors)
         self.accessors.append(
@@ -933,9 +942,11 @@ class GlbDocument:
         if children:
             node["children"] = list(children)
         if translation is not None:
-            node["translation"] = [round(v, 5) for v in translation]
+            # Convert mm translation into Khronos glTF 2.0 standard meters (1 unit = 1 m)
+            node["translation"] = [0.0 if abs(v) < 1e-12 else (v * MM_TO_M) for v in translation]
         if rotation is not None:
-            node["rotation"] = [round(v, 6) for v in rotation]
+            qln = math.sqrt(sum(c * c for c in rotation)) or 1.0
+            node["rotation"] = [0.0 if abs(c) < 1e-12 else (c / qln) for c in rotation]
         if extras:
             node["extras"] = extras
         nidx = len(self.nodes)
@@ -1546,7 +1557,7 @@ def build_mated_glb() -> bytes:
         group_rotation=(0.0, 0.0, 1.0, 0.0),
         group_extras={
             "assemblyRole": "mated_surrogate",
-            "baseY": 5.60,
+            "baseYM": 5.60 * MM_TO_M,
             "matedStackHeightMm": 4.00,
         },
     )
@@ -1795,8 +1806,13 @@ MODEL_CATALOG: list[dict[str, Any]] = [
 ]
 
 
-def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str | None = None) -> str:
-    """Render either the full multi-model index.html or a standalone single-file offline HTML viewer."""
+def render_viewer_html(
+    *,
+    offline_model_id: str | None = None,
+    embedded_b64: str | None = None,
+    embedded_three_b64: str | None = None,
+) -> str:
+    """Render either the full multi-model index.html or a 100% air-gapped single-file offline HTML viewer."""
     if offline_model_id is not None:
         catalog = [m for m in MODEL_CATALOG if m["id"] == offline_model_id]
         page_title = f"{catalog[0]['title']} — Interactive 3D Viewer (gf180-ws-run3)"
@@ -1807,6 +1823,16 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
         is_offline = False
 
     catalog_json = json.dumps(catalog, ensure_ascii=False)
+    vendor_head_script = (
+        ""
+        if is_offline
+        else '  <script src="vendor/three_viewer_deps.min.js"></script>'
+    )
+    three_b64_tag = (
+        f'<script id="embedded-three-gz" type="application/gzip-base64">{embedded_three_b64}</script>'
+        if embedded_three_b64
+        else ""
+    )
     b64_tag = (
         f'<script id="embedded-glb-gz" type="application/gzip-base64">{embedded_b64}</script>'
         if embedded_b64
@@ -1979,14 +2005,7 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       .hud-bottom {{ display: none; }}
     }}
   </style>
-  <script type="importmap">
-  {{
-    "imports": {{
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }}
-  }}
-  </script>
+{vendor_head_script}
 </head>
 <body>
   <div id="canvas-wrap"></div>
@@ -2067,16 +2086,38 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
     <span><b>Double-Click</b> Focus Point</span>
   </div>
 
+  {three_b64_tag}
   {b64_tag}
 
   <script type="module">
-    import * as THREE from "three";
-    import {{ OrbitControls }} from "three/addons/controls/OrbitControls.js";
-    import {{ GLTFLoader }} from "three/addons/loaders/GLTFLoader.js";
-    import {{ RoomEnvironment }} from "three/addons/environments/RoomEnvironment.js";
-
     const CATALOG = {catalog_json};
     const IS_OFFLINE = {'true' if is_offline else 'false'};
+    const MM = 0.001; // glTF 2.0 models are in meters; UI presets/sliders are in millimeters
+
+    async function decodeGzipBase64(b64Text) {{
+      const binStr = atob(b64Text.trim());
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      if (typeof DecompressionStream !== "undefined") {{
+        const ds = new DecompressionStream("gzip");
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        return await new Response(stream).arrayBuffer();
+      }}
+      throw new Error("Browser lacks DecompressionStream('gzip') support");
+    }}
+
+    // In offline single-file HTML bundles, decompress & evaluate vendored Three.js locally (zero network)
+    if (!globalThis.__THREE_VIEWER_DEPS__) {{
+      const threeGzEl = document.getElementById("embedded-three-gz");
+      if (!threeGzEl) {{
+        throw new Error("Missing Three.js bundle");
+      }}
+      const jsBuf = await decodeGzipBase64(threeGzEl.textContent);
+      const s = document.createElement("script");
+      s.textContent = new TextDecoder().decode(jsBuf);
+      document.head.appendChild(s);
+    }}
+    const {{ THREE, OrbitControls, GLTFLoader, RoomEnvironment }} = globalThis.__THREE_VIEWER_DEPS__;
 
     const wrap = document.getElementById("canvas-wrap");
     const loaderEl = document.getElementById("loader-overlay");
@@ -2102,22 +2143,22 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
     const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.75);
     scene.add(hemi);
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    keyLight.position.set(110, 220, 140);
+    keyLight.position.set(0.11, 0.22, 0.14);
     scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
-    rimLight.position.set(-140, -120, -110);
+    rimLight.position.set(-0.14, -0.12, -0.11);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(320, 32, 0x1e293b, 0x131c2e);
-    grid.position.y = -12.0;
+    const grid = new THREE.GridHelper(0.32, 32, 0x1e293b, 0x131c2e);
+    grid.position.y = -0.012;
     scene.add(grid);
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.12, 3500);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.00012, 3.5);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.maxDistance = 1200;
-    controls.minDistance = 1.2;
+    controls.maxDistance = 1.2;
+    controls.minDistance = 0.0012;
 
     const gltfLoader = new GLTFLoader();
     let currentRoot = null;
@@ -2125,21 +2166,29 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
     let roleGroups = {{}};
     let enclosureNodes = [];
     let matedSurrogateNode = null;
-    let matedBaseY = 5.6;
+    let matedBaseYM = 0.0056;
     let substrateMaterials = [];
     let shellMaterials = [];
     let compEntries = [];
     let animTarget = null;
+    let activeLoadSeq = 0;
 
-    function animateCameraTo(camArr, tgtArr) {{
+    function animateCameraToMeters(camVec, tgtVec) {{
       animTarget = {{
         camStart: camera.position.clone(),
-        camEnd: new THREE.Vector3(...camArr),
+        camEnd: camVec.clone(),
         tgtStart: controls.target.clone(),
-        tgtEnd: new THREE.Vector3(...tgtArr),
+        tgtEnd: tgtVec.clone(),
         t0: performance.now(),
         dur: 480
       }};
+    }}
+
+    function animateCameraToMm(camMmArr, tgtMmArr) {{
+      animateCameraToMeters(
+        new THREE.Vector3(camMmArr[0] * MM, camMmArr[1] * MM, camMmArr[2] * MM),
+        new THREE.Vector3(tgtMmArr[0] * MM, tgtMmArr[1] * MM, tgtMmArr[2] * MM)
+      );
     }}
 
     function setSubstrateOpacity(alpha) {{
@@ -2177,7 +2226,7 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       document.getElementById("lbl-lift").textContent =
         mm === 0 ? "0.0 mm (Mated 4.0mm)" : `+${{mm.toFixed(1)}} mm`;
       if (matedSurrogateNode) {{
-        matedSurrogateNode.position.y = matedBaseY + mm;
+        matedSurrogateNode.position.y = matedBaseYM + mm * MM;
       }}
     }}
 
@@ -2186,7 +2235,7 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       document.getElementById("lbl-explode").textContent = `${{mm.toFixed(1)}} mm`;
       for (const n of enclosureNodes) {{
         const factor = n.userData?.explodeFactor || 0;
-        n.position.y = factor * mm;
+        n.position.y = factor * mm * MM;
       }}
     }}
 
@@ -2222,12 +2271,12 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       if (box.isEmpty()) return;
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
-      const span = Math.max(size.x, size.y, size.z, 3.5);
+      const span = Math.max(size.x, size.y, size.z, 0.0035);
       const dir = camera.position.clone().sub(controls.target);
-      if (dir.lengthSq() < 1e-4) dir.set(0.4, 0.8, 0.7);
+      if (dir.lengthSq() < 1e-10) dir.set(0.4, 0.8, 0.7);
       dir.normalize();
-      const newCam = center.clone().addScaledVector(dir, span * 2.8 + 7.0);
-      animateCameraTo(newCam.toArray(), center.toArray());
+      const newCam = center.clone().addScaledVector(dir, span * 2.8 + 0.007);
+      animateCameraToMeters(newCam, center);
     }}
 
     function updateSearchList() {{
@@ -2283,7 +2332,7 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
         const ud = obj.userData || {{}};
         if (ud.assemblyRole === "mated_surrogate") {{
           matedSurrogateNode = obj;
-          matedBaseY = typeof ud.baseY === "number" ? ud.baseY : obj.position.y;
+          matedBaseYM = typeof ud.baseYM === "number" ? ud.baseYM : obj.position.y;
         }}
         if (ud.layerRole) {{
           addRole(ud.layerRole, obj);
@@ -2390,12 +2439,12 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       if (linerParts.length) setEnclosureExplode(0.0);
       if (shellMaterials.length) setShellOpacity(1.0);
 
-      // Adjust background floor grid below lowest bounding point
+      // Adjust background floor grid below lowest bounding point (in meters)
       const bbox = new THREE.Box3().setFromObject(currentRoot);
-      grid.position.y = Math.min(-6.0, bbox.min.y - 4.0);
+      grid.position.y = Math.min(-0.006, bbox.min.y - 0.004);
 
-      camera.position.set(...meta.cam);
-      controls.target.set(...meta.target);
+      camera.position.set(meta.cam[0] * MM, meta.cam[1] * MM, meta.cam[2] * MM);
+      controls.target.set(meta.target[0] * MM, meta.target[1] * MM, meta.target[2] * MM);
       controls.update();
 
       if (initialPresetId) {{
@@ -2415,23 +2464,13 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       if (typeof p.lift === "number") setSurrogateLift(p.lift);
       if (typeof p.explode === "number") setEnclosureExplode(p.explode);
       if (typeof p.shellAlpha === "number") setShellOpacity(p.shellAlpha);
-      animateCameraTo(p.cam, p.target);
-    }}
-
-    async function decodeGzipBase64(b64Text) {{
-      const binStr = atob(b64Text.trim());
-      const bytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-      if (typeof DecompressionStream !== "undefined") {{
-        const ds = new DecompressionStream("gzip");
-        const stream = new Blob([bytes]).stream().pipeThrough(ds);
-        return await new Response(stream).arrayBuffer();
-      }}
-      throw new Error("Browser lacks DecompressionStream('gzip') support");
+      animateCameraToMm(p.cam, p.target);
     }}
 
     function loadModel(modelId, presetId = null) {{
+      const reqId = ++activeLoadSeq;
       const meta = CATALOG.find(m => m.id === modelId) || CATALOG[0];
+      loaderEl.textContent = "Loading 3D hardware model…";
       loaderEl.style.display = "flex";
       document.querySelectorAll(".tab-btn").forEach(b => {{
         b.classList.toggle("active", b.dataset.id === meta.id);
@@ -2448,20 +2487,36 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
       if (embeddedGzEl) {{
         decodeGzipBase64(embeddedGzEl.textContent)
           .then(buf => {{
+            if (reqId !== activeLoadSeq) return;
             gltfLoader.parse(
               buf,
               "",
-              gltf => setupLoadedScene(gltf, meta, presetId),
-              err => {{ loaderEl.textContent = "Failed to parse embedded 3D model: " + err; }}
+              gltf => {{
+                if (reqId !== activeLoadSeq) return;
+                setupLoadedScene(gltf, meta, presetId);
+              }},
+              err => {{
+                if (reqId !== activeLoadSeq) return;
+                loaderEl.textContent = "Failed to parse embedded 3D model: " + err;
+              }}
             );
           }})
-          .catch(err => {{ loaderEl.textContent = "Failed to decompress embedded 3D model: " + err; }});
+          .catch(err => {{
+            if (reqId !== activeLoadSeq) return;
+            loaderEl.textContent = "Failed to decompress embedded 3D model: " + err;
+          }});
       }} else {{
         gltfLoader.load(
           meta.glb,
-          gltf => setupLoadedScene(gltf, meta, presetId),
+          gltf => {{
+            if (reqId !== activeLoadSeq) return;
+            setupLoadedScene(gltf, meta, presetId);
+          }},
           undefined,
-          err => {{ loaderEl.textContent = "Failed to load " + meta.glb + ": " + err; }}
+          err => {{
+            if (reqId !== activeLoadSeq) return;
+            loaderEl.textContent = "Failed to load " + meta.glb + ": " + err;
+          }}
         );
       }}
     }}
@@ -2484,25 +2539,25 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
     document.getElementById("rng-shell-alpha").oninput = e => setShellOpacity(Number(e.target.value) / 100);
 
     document.getElementById("btn-view-iso").onclick = () => {{
-      if (currentMeta) animateCameraTo(currentMeta.cam, currentMeta.target);
+      if (currentMeta) animateCameraToMm(currentMeta.cam, currentMeta.target);
     }};
     document.getElementById("btn-view-top").onclick = () => {{
       if (!currentRoot) return;
       const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
-      const h = Math.max(sz.x, sz.z) * 1.18 + 20;
-      animateCameraTo([0, h, 0.01], [0, 0, 0]);
+      const h = Math.max(sz.x, sz.z) * 1.18 + 0.020;
+      animateCameraToMeters(new THREE.Vector3(0, h, 0.00001), new THREE.Vector3(0, 0, 0));
     }};
     document.getElementById("btn-view-bot").onclick = () => {{
       if (!currentRoot) return;
       const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
-      const h = Math.max(sz.x, sz.z) * 1.18 + 20;
-      animateCameraTo([0, -h, 0.01], [0, 0, 0]);
+      const h = Math.max(sz.x, sz.z) * 1.18 + 0.020;
+      animateCameraToMeters(new THREE.Vector3(0, -h, 0.00001), new THREE.Vector3(0, 0, 0));
     }};
     document.getElementById("btn-view-side").onclick = () => {{
       if (!currentRoot) return;
       const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
-      const d = Math.max(sz.x, sz.z) * 0.95 + 24;
-      animateCameraTo([0, 6, d], [0, 2, 0]);
+      const d = Math.max(sz.x, sz.z) * 0.95 + 0.024;
+      animateCameraToMeters(new THREE.Vector3(0, 0.006, d), new THREE.Vector3(0, 0.002, 0));
     }};
     document.getElementById("btn-snap").onclick = () => {{
       renderer.render(scene, camera);
@@ -2582,10 +2637,16 @@ def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str
           focusObject3D(comp);
         }} else {{
           const dir = camera.position.clone().sub(controls.target).normalize();
-          animateCameraTo(pt.clone().addScaledVector(dir, 36.0).toArray(), pt.toArray());
+          animateCameraToMeters(pt.clone().addScaledVector(dir, 0.036), pt);
         }}
       }}
     }});
+
+    globalThis.__VIEWER_STATE__ = {{
+      get activeModelId() {{ return currentMeta ? currentMeta.id : null; }},
+      get componentCount() {{ return compEntries.length; }},
+      loadModel
+    }};
 
     window.addEventListener("resize", () => {{
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -2639,6 +2700,14 @@ def build_all(output_dir: Path, *, include_offline: bool = True, quiet: bool = F
         if not quiet:
             print(f"  wrote {out_path} ({len(glb_bytes) / 1024:.1f} KiB)")
 
+    vendor_out_dir = output_dir / "vendor"
+    vendor_out_dir.mkdir(parents=True, exist_ok=True)
+    three_gz_bytes = VENDOR_THREE_GZ.read_bytes()
+    three_js_bytes = gzip.decompress(three_gz_bytes)
+    vendor_js_path = vendor_out_dir / "three_viewer_deps.min.js"
+    vendor_js_path.write_bytes(three_js_bytes)
+    written["three_viewer_deps.min.js"] = vendor_js_path
+
     index_path = output_dir / "index.html"
     index_path.write_text(render_viewer_html(), encoding="utf-8")
     (output_dir / ".nojekyll").write_text("", encoding="utf-8")
@@ -2649,6 +2718,7 @@ def build_all(output_dir: Path, *, include_offline: bool = True, quiet: bool = F
     if include_offline:
         offline_dir = output_dir / "offline"
         offline_dir.mkdir(parents=True, exist_ok=True)
+        three_b64 = base64.b64encode(three_gz_bytes).decode("ascii")
         for meta in MODEL_CATALOG:
             mid = meta["id"]
             slug = meta["offline_slug"]
@@ -2656,7 +2726,11 @@ def build_all(output_dir: Path, *, include_offline: bool = True, quiet: bool = F
             b64 = base64.b64encode(gz_bytes).decode("ascii")
             html_path = offline_dir / f"{slug}.html"
             html_path.write_text(
-                render_viewer_html(offline_model_id=mid, embedded_b64=b64),
+                render_viewer_html(
+                    offline_model_id=mid,
+                    embedded_b64=b64,
+                    embedded_three_b64=three_b64,
+                ),
                 encoding="utf-8",
             )
             written[f"{slug}.html"] = html_path

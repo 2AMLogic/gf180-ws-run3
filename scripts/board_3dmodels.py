@@ -757,11 +757,11 @@ def build_gullwing_ic(
 
 
 def build_relay_crf03_1a() -> str:
-    """Standex-Meder CRF03-1A coaxial-shielded 10-Tohm SMD reed relay (8.0 x 3.5 x 3.4 mm)."""
+    """Standex-Meder CRF03-1A gull-wing coaxial-shielded 10-Tohm SMD reed relay (8.6 x 4.4 mm land, 3.40 mm nominal seated height)."""
     m = VrmlModelBuilder("Relay_Reed_Coaxial_CRF03-1A")
-    # Dark thermoset molded inner core + brushed mu-metal / nickel coaxial shield hood
+    # Dark thermoset molded inner core + brushed mu-metal / nickel coaxial shield hood (3.395 mm hood + 0.005 mm flush laser mark = 3.400 mm exact nominal height)
     m.add_chamfered_box(MAT_IC_BODY, 0.0, 0.0, 0.15, 6.20, 3.10, 3.15, chamfer_xy=0.20, bevel_top=0.06)
-    m.add_chamfered_box(MAT_NICKEL, 0.0, 0.0, 0.85, 6.50, 3.36, 3.42, chamfer_xy=0.24, bevel_top=0.10)
+    m.add_chamfered_box(MAT_NICKEL, 0.0, 0.0, 0.85, 6.50, 3.36, 3.395, chamfer_xy=0.24, bevel_top=0.10)
     # Coaxial shield ground tabs descending onto Pads 3 & 4 (0.0, +/-1.35)
     m.add_box(MAT_TIN, -0.42, -1.72, 0.0, 0.42, -1.00, 0.95)
     m.add_box(MAT_TIN, -0.42, 1.00, 0.0, 0.42, 1.72, 0.95)
@@ -769,9 +769,9 @@ def build_relay_crf03_1a() -> str:
     for y_fp in (-1.10, 1.10):
         m.add_gullwing_x(MAT_TIN, 3.10, 3.40, y_fp, 0.56, 0.72, thickness=0.14, foot_len=0.75)
         m.add_gullwing_x(MAT_TIN, -3.10, -3.40, y_fp, 0.56, 0.72, thickness=0.14, foot_len=0.75)
-    # Top laser marking bar & Pin-1 dot at (+2.40, -1.00) matching Pad 1 = (+3.30, -1.10)
-    m.add_cylinder_z(MAT_IC_MARK, 2.40, -1.00, 3.42, 3.44, 0.28, segments=16)
-    m.add_box(MAT_IC_BODY, -1.80, -0.45, 3.42, 1.40, 0.45, 3.435)
+    # Flush top laser marking bar & Pin-1 dot at (+2.40, -1.00) capped at 3.400 mm nominal seated height
+    m.add_cylinder_z(MAT_IC_MARK, 2.40, -1.00, 3.395, 3.400, 0.28, segments=16)
+    m.add_box(MAT_IC_BODY, -1.80, -0.45, 3.395, 1.40, 0.45, 3.400)
     return m.to_wrl()
 
 
