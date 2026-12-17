@@ -1283,7 +1283,7 @@ def format_markdown_report(report: PrefabAuditReport) -> str:
         f"`{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches). At nominal connector height, "
         f"wafer.space COB clearance is `{m['min_ws_cob_z_clearance_mm']} mm`. "
         f"Upside-down cal_cob downward F.Cu clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` nominal "
-        f"(`{m['min_stack_cal_cob_z_clearance_mm']} mm` at `-0.15 mm` min connector stack; K1-K18 & J2 sit on upward-facing B.Cu).",
+        f"(`{m['min_stack_cal_cob_z_clearance_mm']} mm` at `-0.15 mm` min connector stack, with K1–K18 on downward-facing F.Cu and J2 on upward-facing B.Cu).",
         f"- **6.2 Teensy Hi-Z & Cold-COB Back-Powering**: `DIE_EN <= {h['hiz_die_en_mv']} mV`, `Q1 |V_SG| <= {h['hiz_q1_vsg_mv']} mV`, `K1-K3` NC-shorted to `GND`; active firmware cold-COB back-powering = `{h['firmware_boot_cold_nodal']['backpower_current_ua']} uA` (`DVDD = {h['firmware_boot_cold_nodal']['dvdd_backpowered_v']} V`)",
         f"- **6.3 Netlist Polarity & JLCPCB CPL**: `{c['electrical_polarities_verified']}` polarized active/diode circuits verified in `board.net`; `{c['board_cpl_polarized_parts_verified']}` polarized SMT parts audited in `board-jlcpcb-cpl.csv`",
         "",

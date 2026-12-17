@@ -2086,7 +2086,7 @@ def _build_silicon_die_wirebonds_and_globtop(
         if abs(ddz) / 2.53 > abs(ddx) / 1.925:
             skey = (0, ddx) if ddz > 0 else (2, -ddx)
         else:
-            skey = (1, -ddz) if ddx > 0 else (3, ddx)
+            skey = (1, -ddz) if ddx > 0 else (3, ddz)
         raw_wires.append((skey, p_die, p_pcb))
 
     raw_wires.sort(key=lambda w: w[0])

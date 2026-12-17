@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Generate the 66.0 x 54.5 mm True Single-Sided F.Cu SMD Active SPI + Coaxial-Guarded ``cal_cob`` v2.
+"""Generate the 66.0 x 57.0 mm True Single-Sided F.Cu SMD Active SPI + Coaxial-Guarded ``cal_cob`` v2.
 
 Emits ``board/cal_cob.kicad_pcb``, ``board/cal_cob.kicad_dru``, and
 ``board/cal_cob.kicad_pro`` deterministically from ``docs/board/pinmap.csv``
@@ -10,15 +10,15 @@ Gerbers, Excellon drills, BOM, pick-and-place CPL, IPC-D-356A netlist, and PCB
 PDF under ``board/fab/cal_cob/``.
 
 Architecture ("Surrogate Silicon Metrology Mezzanine"):
-  * Overhanging 66.0 x 54.5 mm 4-layer 1.6 mm ENIG mezzanine card with 100%
+  * Overhanging 66.0 x 57.0 mm 4-layer 1.6 mm ENIG mezzanine card with 100%
     single-sided F.Cu SMD assembly (50/50 SMD components + 3 fiducials on F.Cu,
     0 SMD components on B.Cu; only the 0.1-inch 1x05 THT SWD header J2 inserts
     from B.Cu so its pins point +Z upward when mated upside-down onto 4.0 mm J1).
   * Top (``F.Cu``): ``J1`` (``HC-PBB40C-70DP-0.4V-02`` 70-pin 0.40 mm mezzanine
-    plug, LCSC C19089236) at (34.50, 48.50) rotated 180 deg sits alongside all
+    plug, LCSC C19089236) at (34.50, 50.50) rotated 180 deg sits alongside all
     18 Non-BGA 10-terminal ``CRF03-1A`` (3.60 +/- 0.10 mm) coaxial reed relays,
     MCU, drivers, LED, and standards, mating upside-down via SO(3) Ry(180 deg)
-    over ``board/board.kicad_pcb``'s 0-component keepout (X=84.5..150.5, Y=25.5..80.0).
+    over ``board/board.kicad_pcb``'s 0-component keepout (X=84.5..150.5, Y=23.5..80.5).
   * Guarded Bare-ENIG Metrology Bay (``GUARD_KEEPOUT_POLY``, zero ``In1.Cu``
     ``GND`` plane underneath, 4-layer stitched bare-ENIG ``GUARD`` ring with
     ``F.Mask`` and ``B.Mask`` openings):

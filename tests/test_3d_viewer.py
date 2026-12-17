@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import base64
+import csv
 import gzip
 import json
 from html import unescape
 from itertools import combinations, product
+import math
 import re
 import struct
 import sys
@@ -255,6 +257,62 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertEqual(len(bh_comps), 5)
         self.assertTrue(any(n["name"] == "fit_check_coupon" for n in bh_gltf["nodes"]))
 
+    def assert_wirebond_pad_landings(self, gltf: dict, buf: bytes, wirebond_group: dict) -> None:
+        pcb = b3d.parse_sexp(b3d.UPSTREAM_COB_PCB.read_text(encoding="utf-8"))
+        outline = next(
+            rect for rect in b3d._find_children(pcb, "gr_rect")
+            if b3d._find_child(rect, "layer") == ["layer", "Edge.Cuts"]
+        )
+        x0, y0 = map(float, b3d._find_child(outline, "start")[1:])
+        x1, y1 = map(float, b3d._find_child(outline, "end")[1:])
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        footprint = next(
+            fp for fp in b3d._find_children(pcb, "footprint")
+            if any(prop[:3] == ["property", "Reference", "U102"] for prop in b3d._find_children(fp, "property"))
+        )
+        fx, fy, fp_angle = map(float, b3d._find_child(footprint, "at")[1:])
+        fcos, fsin = math.cos(math.radians(fp_angle)), math.sin(math.radians(fp_angle))
+        pads = {pad[1]: pad for pad in b3d._find_children(footprint, "pad")}
+        with b3d.PINMAP_CSV.open(encoding="utf-8", newline="") as pinmap_file:
+            rows = csv.DictReader(line for line in pinmap_file if not line.startswith("#"))
+            pinmap = {int(row["bond_pad"]): row for row in rows}
+
+        wires = [gltf["nodes"][idx] for idx in wirebond_group["children"]]
+        self.assertEqual(len(wires), 74)
+        self.assertEqual({wire["extras"]["ref"] for wire in wires}, {f"WB{i:02d}" for i in range(1, 75)})
+        for wire in wires:
+            ref = wire["extras"]["ref"]
+            with self.subTest(group=wirebond_group["name"], wirebond=ref):
+                number = int(ref[2:])
+                pad = pads[str(number)]
+                row = pinmap[number]
+                self.assertEqual(b3d._find_child(pad, "net")[-1].casefold(), row["cob_net"].casefold())
+                self.assertEqual(wire["extras"]["value"], f"{row['net'] or row['cob_net']} ({row['die_pad']})")
+
+                primitive = gltf["meshes"][wire["mesh"]]["primitives"][0]
+                accessor = gltf["accessors"][primitive["attributes"]["POSITION"]]
+                view = gltf["bufferViews"][accessor["bufferView"]]
+                offset = view["byteOffset"] + accessor.get("byteOffset", 0)
+                vertices = struct.iter_unpack("<3f", buf[offset : offset + 12 * accessor["count"]])
+                # The PCB-side wedge disk lies at Y = 0.833 mm in the local COB mesh.
+                wedge = [
+                    (x / b3d.MM_TO_M, z / b3d.MM_TO_M) for x, y, z in vertices
+                    if math.isclose(y, 0.000833, abs_tol=1e-8)
+                ]
+                self.assertTrue(wedge, "Missing PCB-side wedge bond")
+                wx = cx + sum(x for x, _ in wedge) / len(wedge)
+                wy = cy + sum(z for _, z in wedge) / len(wedge)
+
+                # Transform the wedge center into the numbered KiCad pad's local rectangle.
+                pad_at = b3d._find_child(pad, "at")
+                lx, ly = map(float, pad_at[1:3])
+                dx = wx - (fx + lx * fcos + ly * fsin)
+                dy = wy - (fy - lx * fsin + ly * fcos)
+                angle = math.radians(float(pad_at[3]) if len(pad_at) > 3 else fp_angle)
+                width, height = map(float, b3d._find_child(pad, "size")[1:])
+                self.assertLessEqual(abs(dx * math.cos(angle) - dy * math.sin(angle)), width / 2)
+                self.assertLessEqual(abs(dx * math.sin(angle) + dy * math.cos(angle)), height / 2)
+
     def test_silicon_cob_die_74_wirebonds_and_mated_j1_alignment(self) -> None:
         cob_gltf, cob_bin = parse_glb_container(self.written["silicon_cob.glb"].read_bytes())
         nodes = cob_gltf["nodes"]
@@ -283,9 +341,7 @@ class TestBuild3DViewer(unittest.TestCase):
 
         # 74 gold Ø25 µm wirebonds (WB01..WB74), 8x 0201 1µF B.Cu decoupling caps, U101 70DP plug, and glob-top dome
         wb_grp = next(n for n in nodes if n["name"] == "layer_wirebonds")
-        self.assertEqual(len(wb_grp["children"]), 74)
-        wb_refs = {nodes[idx]["extras"]["ref"] for idx in wb_grp["children"]}
-        self.assertEqual(wb_refs, {f"WB{i:02d}" for i in range(1, 75)})
+        self.assert_wirebond_pad_landings(cob_gltf, cob_bin, wb_grp)
         cap_refs = {
             n["extras"]["ref"]
             for n in nodes
@@ -298,12 +354,17 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertTrue(any(n["name"] == "globtop_dome" for n in nodes))
 
         # 2. Verify right-side-up Ry(270 deg) mating alignment of mated_silicon_cob U101 onto board J1 at 4.00 mm stack
-        mated_gltf, _ = parse_glb_container(self.written["mated.glb"].read_bytes())
+        mated_gltf, mated_bin = parse_glb_container(self.written["mated.glb"].read_bytes())
         m_nodes = mated_gltf["nodes"]
         board_j1 = next(
             n for n in m_nodes if n["name"] == "comp_J1" and n.get("extras", {}).get("board") == "board"
         )
         m_cob_grp = next(n for n in m_nodes if n["name"] == "mated_silicon_cob")
+        m_wb_grp = next(
+            m_nodes[idx] for idx in m_cob_grp["children"]
+            if m_nodes[idx].get("extras", {}).get("layerRole") == "layer_wirebonds"
+        )
+        self.assert_wirebond_pad_landings(mated_gltf, mated_bin, m_wb_grp)
         m_u101 = next(
             n for n in m_nodes if n["name"] == "comp_U101" and n.get("extras", {}).get("board") == "silicon_cob"
         )
