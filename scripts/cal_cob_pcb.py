@@ -85,14 +85,14 @@ PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
 UPSTREAM_SCH = REPO_ROOT / "docs/board/upstream/motherboards.kicad_sch"
 FAB_DIR = BOARD_DIR / "fab" / "cal_cob"
 
-CAL_COB_W = 43.0
-CAL_COB_H = 46.75
+CAL_COB_W = 45.0
+CAL_COB_H = 54.50
 EDGE_PULLBACK = 0.40
 
 PLUG_FP = "Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02"
-PLUG_X = 27.0
-PLUG_Y = 30.70
-PLUG_ROT = 90.0
+PLUG_X = 25.50
+PLUG_Y = 48.50
+PLUG_ROT = 180.0
 
 RELAY_FP = "Relay_SMD:Relay_Reed_Coaxial_CRF03-1A"
 MCU_FP = "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm"
@@ -105,18 +105,18 @@ NMOS_FP = "Package_TO_SOT_SMD:SOT-23"
 GUARD_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
     (7.70, 3.00),
     (22.30, 3.00),
-    (22.30, 23.05),
-    (26.15, 23.05),
-    (26.15, 27.55),
-    (22.30, 27.55),
     (22.30, 40.45),
+    (22.10, 40.45),
+    (22.10, 47.80),
+    (17.10, 47.80),
+    (17.10, 40.45),
     (7.70, 40.45),
 )
 
 FIDUCIALS: tuple[tuple[str, float, float], ...] = (
-    ("FID1", 40.55, 2.40),
-    ("FID2", 41.00, 44.75),
-    ("FID3", 2.00, 44.75),
+    ("FID1", 42.55, 2.40),
+    ("FID2", 43.00, 52.50),
+    ("FID3", 2.00, 52.50),
 )
 FIDUCIAL_KEEP_RAD = 1.25
 
@@ -471,16 +471,16 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
 
 
 def cob_plug_pad_world(cob_pin: int) -> tuple[float, float]:
-    """Return exact (wx, wy) on cal_cob B.Cu for 70DP plug pin ``cob_pin`` (1..70)."""
+    """Return exact (wx, wy) on cal_cob F.Cu for 70DP plug pin ``cob_pin`` (1..70)."""
     if 1 <= cob_pin <= 35:
         lx = -6.8 + (cob_pin - 1) * 0.4
-        ly_b = -1.355
+        ly = 1.355
     elif 36 <= cob_pin <= 70:
         lx = 6.8 - (cob_pin - 36) * 0.4
-        ly_b = 1.355
+        ly = -1.355
     else:
         raise CalCobError(f"invalid COB pin {cob_pin}")
-    return (round(PLUG_X + ly_b, 4), round(PLUG_Y - lx, 4))
+    return pad_world(PLUG_X, PLUG_Y, PLUG_ROT, lx, ly)
 
 
 def load_cob_pin_nets() -> dict[int, str]:
@@ -631,6 +631,8 @@ class _GridRouter:
         for _fref, fx, fy in FIDUCIALS:
             if (wx - fx) ** 2 + (wy - fy) ** 2 <= (FIDUCIAL_KEEP_RAD + 0.35) ** 2:
                 return False
+        if lyr == 1 and (wx - 41.15) ** 2 + (wy - 7.90) ** 2 <= 1.15 ** 2:
+            return False
         owners = self.occ[lyr][gx][gy]
         if owners and any(o != net for o in owners):
             return False
@@ -888,6 +890,9 @@ def build_in1_gnd_zone(
 
     for _fref, fx, fy in FIDUCIALS:
         carve_seg(fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.25)
+
+    # Copper-free translucent FR-4 optical lightpipe aperture behind D1 (41.15, 7.90) for top-down webcam bring-up
+    carve_seg(41.15, 7.90, 41.15, 7.90, 0.95)
 
     for v in vias:
         if v.net == "GND":
@@ -1147,7 +1152,7 @@ def generate() -> dict[str, str]:
     vias: list[Via] = []
     graphics: list[str] = []
 
-    # 1. Bottom B.Cu 70-pin 0.40 mm mezzanine plug J1 (ONLY B.Cu component on cal_cob v2!)
+    # 1. Top F.Cu 70-pin 0.40 mm mezzanine plug J1 (100% single-sided F.Cu SMT assembly; cal_cob plugs upside-down onto board J1!)
     j1_pad_nets = {str(pin): net for pin, net in sorted(cob_nets.items())}
     parts.append(
         PlacedPart(
@@ -1157,10 +1162,10 @@ def generate() -> dict[str, str]:
             x=PLUG_X,
             y=PLUG_Y,
             rot=PLUG_ROT,
-            side="B.Cu",
+            side="F.Cu",
             pad_nets=j1_pad_nets,
             datasheet="https://www.lcsc.com/product-detail/C19089236.html",
-            description="wafer.space COB-side 70-pin 0.40mm mezzanine plug (B.Cu); pin 71-n mates with motherboard J1 pin n",
+            description="wafer.space COB-side 70-pin 0.40mm mezzanine plug on F.Cu (single-sided PCBA, plugged upside-down onto 4.0mm board J1); pin 71-n mates with motherboard J1 pin n",
             lcsc="C19089236",
         )
     )
@@ -1221,7 +1226,6 @@ def generate() -> dict[str, str]:
     # South wall (y = 40.30, rot = 90.0): Pads 1/2 (Switch) at y=37.00 INSIDE; Pads 3/4 (Shield) at y=40.30 ON GUARD; Pads 5/6 (Coil) at y=43.60 OUTSIDE
     south_relays = [
         ("K10", 14.25, "F2", "KB_F2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F2 force reed"),
-        ("K18", 18.50, "Q1_S", "S3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source sense reed"),
     ]
     for kref, kx, sw1, sw2, cdrv, desc in south_relays:
         parts.append(
@@ -1246,7 +1250,7 @@ def generate() -> dict[str, str]:
             )
         )
 
-    # East wall (x = 18.00, rot = 180.0): Pads 1/2 (Switch) at x=14.70 INSIDE; Pads 3/4 (Shield) at x=18.00 ON GUARD; Pads 5/6 (Coil) at x=21.30 OUTSIDE
+    # East wall (x = 22.15, rot = 180.0): Pads 1/2 (Switch) at x=18.85 INSIDE; Pads 3/4 (Shield) at x=22.15 ON GUARD; Pads 5/6 (Coil) at x=25.45 OUTSIDE
     east_relays = [
         ("K11", 4.95, "N_100G", "KELVIN_STAR", "COIL_DRV5", "ADDR=2 100 Gohm electrometer standard reed"),
         ("K12", 9.00, "N_1G", "KELVIN_STAR", "COIL_DRV6", "ADDR=3 1.00 Gohm high-Z standard reed"),
@@ -1255,6 +1259,7 @@ def generate() -> dict[str, str]:
         ("K15", 21.15, "Q1_D", "KELVIN_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Drain reed"),
         ("K16", 29.65, "Q1_G", "PORT2_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Gate reed"),
         ("K17", 33.90, "Q1_S", "F3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source force reed"),
+        ("K18", 38.05, "Q1_S", "S3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source sense reed"),
     ]
     for kref, ky, sw1, sw2, cdrv, desc in east_relays:
         parts.append(
@@ -1501,10 +1506,10 @@ def generate() -> dict[str, str]:
                 ref="J2",
                 value="SWD_1x05_THT",
                 fp_id=SWD_FP,
-                x=27.30,
-                y=43.50,
-                rot=90.0,
-                side="F.Cu",
+                x=42.25,
+                y=48.66,
+                rot=0.0,
+                side="B.Cu",
                 pad_nets={
                     "1": "DVDD",
                     "2": "SWCLK",
@@ -1513,7 +1518,7 @@ def generate() -> dict[str, str]:
                     "5": "SWD_NRST",
                 },
                 datasheet="https://www.lcsc.com/product-detail/C2337.html",
-                description="Standard 0.1-inch (2.54mm) 1x05 vertical through-hole SWD header (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST; friction-fit or hand-solder, LCSC C2337)",
+                description="Standard 0.1-inch (2.54mm) 1x05 vertical through-hole SWD header inserted from B.Cu so pins point +Z UP when cal_cob mates upside-down (1=3V3, 2=SWCLK, 3=GND, 4=SWDIO, 5=NRST; LCSC C2337)",
                 lcsc="",
             ),
             PlacedPart(
@@ -1683,8 +1688,8 @@ def generate() -> dict[str, str]:
                 ref="R6",
                 value="100k",
                 fp_id="Resistor_SMD:R_0805_2012Metric",
-                x=34.00,
-                y=35.50,
+                x=29.25,
+                y=52.75,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VPP", "2": "GND"},
@@ -1755,53 +1760,55 @@ def generate() -> dict[str, str]:
     )
 
     # 7. Continuous 4-Layer Bare-ENIG Driven GUARD Ring + Coaxial Relay Shield Wall
-    guard_ring_pts = [
+    inner_guard_pts = [
         (7.85, 3.20),
         (22.15, 3.20),
-        (22.15, 23.20),
-        (26.05, 23.20),
-        (26.05, 27.40),
-        (22.15, 27.40),
         (22.15, 40.30),
+        (21.95, 40.30),
+        (21.95, 47.65),
+        (17.25, 47.65),
+        (17.25, 40.30),
         (7.85, 40.30),
         (7.85, 3.20),
     ]
-    for lyr in ("F.Cu", "In1.Cu", "In2.Cu"):
-        for i in range(len(guard_ring_pts) - 1):
-            ax, ay = guard_ring_pts[i]
-            bx, by = guard_ring_pts[i + 1]
+    for lyr in ("In1.Cu", "In2.Cu", "B.Cu"):
+        for i in range(len(inner_guard_pts) - 1):
+            ax, ay = inner_guard_pts[i]
+            bx, by = inner_guard_pts[i + 1]
             segments.append(Segment(ax, ay, bx, by, 0.15, lyr, "GUARD"))
 
-    # B.Cu GUARD ring (exits Pin 36 West into the 2.05 mm center gate between the two North MP tabs at y=23.424)
+    # F.Cu GUARD ring (wraps Guarded Bay and enters J1 F.Cu Pad 36 at (18.70, 49.855) via J1 center cavity)
     gx_36, gy_36 = cob_plug_pad_world(36)
-    b_guard_pts = [
+    f_guard_pts = [
         (gx_36, gy_36),
-        (27.00, gy_36),
-        (27.00, 22.90),
-        (22.15, 22.90),
-        (22.15, 23.20),
-        (22.15, 3.20),
-        (7.85, 3.20),
+        (gx_36, 48.50),
+        (17.25, 48.50),
+        (17.25, 40.30),
         (7.85, 40.30),
+        (7.85, 3.20),
+        (22.15, 3.20),
         (22.15, 40.30),
-        (22.15, 27.40),
+        (21.95, 40.30),
     ]
-    for i in range(len(b_guard_pts) - 1):
-        ax, ay = b_guard_pts[i]
-        bx, by = b_guard_pts[i + 1]
-        segments.append(Segment(ax, ay, bx, by, 0.15, "B.Cu", "GUARD"))
+    for i in range(len(f_guard_pts) - 1):
+        ax, ay = f_guard_pts[i]
+        bx, by = f_guard_pts[i + 1]
+        segments.append(Segment(ax, ay, bx, by, 0.14, "F.Cu", "GUARD"))
 
     guard_via_coords = [
         (7.85, 3.20),
         (9.80, 3.20),
         (21.15, 3.20),
-        (22.15, 23.20),
-        (22.15, 27.40),
-        (22.15, 31.80),
-        (22.15, 36.20),
+        (22.15, 7.00),
+        (22.15, 15.10),
+        (22.15, 23.28),
+        (22.15, 27.52),
+        (22.15, 31.78),
+        (22.15, 35.98),
         (22.15, 40.30),
-        (16.40, 40.30),
-        (12.00, 40.30),
+        (17.25, 40.30),
+        (17.25, 46.25),
+        (11.60, 40.30),
         (7.85, 40.30),
         (7.85, 36.25),
         (7.85, 28.00),
@@ -1827,14 +1834,19 @@ def generate() -> dict[str, str]:
     b_mask_spans = [
         (7.85, 3.20, 22.15, 3.20),
         (7.85, 3.20, 7.85, 40.30),
-        (7.85, 40.30, 22.15, 40.30),
-        (22.15, 27.40, 22.15, 40.30),
+        (7.85, 40.30, 17.25, 40.30),
+        (22.15, 3.20, 22.15, 40.30),
     ]
     for mi, (ax, ay, bx, by) in enumerate(b_mask_spans):
         graphics.append(
             f"\t(gr_line (start {fmt(ax)} {fmt(ay)}) (end {fmt(bx)} {fmt(by)}) "
             f'(stroke (width 0.20) (type solid)) (layer "B.Mask") (uuid "{uid(f"gr:gmask:B:{mi}")}"))'
         )
+    # Translucent bare-FR4 optical glow window on B.Mask directly behind D1 (41.15, 7.90) for webcam visibility when mated upside-down
+    graphics.append(
+        f'\t(gr_rect (start 40.65 7.40) (end 41.65 8.40) '
+        f'(stroke (width 0.05) (type solid)) (fill yes) (layer "B.Mask") (uuid "{uid("gr:d1:bmask_win")}"))'
+    )
 
     # 8. Extract all placed pad geometries, register obstacles, escape J1 B.Cu pads, stitch GND, and route!
     router = _GridRouter(CAL_COB_W, CAL_COB_H)
@@ -1889,9 +1901,9 @@ def generate() -> dict[str, str]:
 
     for pd in all_pads:
         net = str(pd["net"])
-        if not net or net in ("GND", "GUARD", "S4") or pd["ref"] == "J1":
+        if not net or net in ("GND", "GUARD", "S4", "VPP") or pd["ref"] == "J1":
             continue
-        if pd["layer"] == "F.Cu":
+        if pd["layer"] == "F.Cu" or pd.get("is_tht"):
             wx, wy = float(pd["wx"]), float(pd["wy"])
             ref = str(pd["ref"])
             tx, ty = wx, wy
@@ -1986,22 +1998,17 @@ def generate() -> dict[str, str]:
                 router.mark_via(vx_r19, vy_r19, "DVDD", 0.44)
                 continue
             elif ref == "J2":
+                tx = 40.75
+                ty = round(wy * 4.0) / 4.0
+                segments.append(Segment(wx, wy, tx, wy, 0.18, "F.Cu", net))
+                if abs(ty - wy) > 1e-4:
+                    segments.append(Segment(tx, wy, tx, ty, 0.18, "F.Cu", net))
+                router.mark_seg(0, wx, wy, tx, wy, net, 0.25, via_radius=0.38)
+                router.mark_seg(0, tx, wy, tx, ty, net, 0.25, via_radius=0.38)
                 if pd["num"] == "1":
-                    tx, ty = 28.25, 39.50
-                    segments.append(Segment(wx, wy, wx, 41.50, 0.18, "F.Cu", net))
-                    segments.append(Segment(wx, 41.50, tx, 41.50, 0.18, "F.Cu", net))
-                    segments.append(Segment(tx, 41.50, tx, ty, 0.18, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, wx, 41.50, net, 0.25, via_radius=0.38)
-                    router.mark_seg(0, wx, 41.50, tx, 41.50, net, 0.25, via_radius=0.38)
-                    router.mark_seg(0, tx, 41.50, tx, ty, net, 0.25, via_radius=0.38)
                     vias.append(Via(tx, ty, 0.45, 0.25, net))
                     router.mark_via(tx, ty, net, 0.44)
                 else:
-                    tx, ty = round(wx * 4.0) / 4.0, 41.25
-                    segments.append(Segment(wx, wy, tx, wy, 0.18, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.18, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.25, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.25, via_radius=0.38)
                     net_terminals[net].append((0, tx, ty))
                 continue
             if abs(tx - wx) > 1e-4 or abs(ty - wy) > 1e-4:
@@ -2059,12 +2066,13 @@ def generate() -> dict[str, str]:
         ("R16", "2"): (0.85, 0.0),
         ("R15", "2"): (0.85, 0.0),
         ("R14", "2"): (0.85, 0.0),
+        ("R6", "2"): (0.85, 0.0),
         ("U1", "4"): (1.20, 0.0),
         ("U2", "8"): (1.00, 0.0),
         ("U3", "8"): (1.00, 0.0),
     }
     for pd in all_pads:
-        if pd["net"] != "GND" or pd["layer"] != "F.Cu" or pd.get("is_tht"):
+        if pd["net"] != "GND" or pd["layer"] != "F.Cu" or pd.get("is_tht") or pd["ref"] == "J1":
             continue
         if pd["ref"] == "U3" and pd["num"] in ("6", "7"):
             continue
@@ -2080,139 +2088,107 @@ def generate() -> dict[str, str]:
         router.mark_seg(0, wx, wy, vx, vy, "GND", 0.34)
         router.mark_via(vx, vy, "GND", 0.48)
 
-    # Deterministic non-crossing horizontal-tip -> oblique -> 0.50mm-row fanout of J1 B.Cu pads onto exact 0.25mm grid vias:
+    # Deterministic non-crossing vertical-tip -> oblique -> 0.50mm-column fanout of J1 F.Cu pads (single-sided PCBA!):
+    def _add_fcu_seg(x1: float, y1: float, x2: float, y2: float, width: float, net: str) -> None:
+        if abs(x1 - x2) > 1e-5 or abs(y1 - y2) > 1e-5:
+            segments.append(Segment(x1, y1, x2, y2, width, "F.Cu", net))
+            halo = 0.60 if net == "VPP" else (width / 2.0 + 0.20)
+            v_clr = 0.78 if net == "VPP" else (width / 2.0 + 0.38)
+            router.mark_seg(0, x1, y1, x2, y2, net, halo, via_radius=v_clr)
+
     def _add_bcu_seg(x1: float, y1: float, x2: float, y2: float, width: float, net: str) -> None:
         if abs(x1 - x2) > 1e-5 or abs(y1 - y2) > 1e-5:
             segments.append(Segment(x1, y1, x2, y2, width, "B.Cu", net))
             v_clr = 0.78 if net == "VPP" else (width / 2.0 + 0.42)
             router.mark_via_forbid_seg(x1, y1, x2, y2, net, v_clr)
 
-    def _escape_j1_pin(
+    def _escape_j1_fcu(
         cpin: int,
         net: str,
-        x_fan: float,
-        vx: float,
-        vy: float,
+        pts: list[tuple[float, float]],
         *,
-        width: float = 0.14,
+        width: float = 0.13,
+        add_via: bool = False,
         register_terminal: bool = True,
-        term_layer: int = 1,
+        term_layer: int = 0,
+        start_y_offset: float = 0.0,
     ) -> None:
         px, py = cob_plug_pad_world(cpin)
-        going_east = x_fan > px
-        x_tip = round(px + (0.48 if going_east else -0.48), 4)
-        _add_bcu_seg(px, py, x_tip, py, width, net)
-        _add_bcu_seg(x_tip, py, x_fan, vy, width, net)
-        _add_bcu_seg(x_fan, vy, vx, vy, width, net)
-        vias.append(Via(vx, vy, 0.45, 0.25, net))
-        router.mark_via(vx, vy, net, 0.65 if net == "VPP" else 0.46)
-        if register_terminal:
-            net_terminals[net].append((term_layer, vx, vy))
-
-    dx_j1 = round(PLUG_X - 24.00, 4)
-    dy_j1 = round(PLUG_Y - 20.20, 4)
-
-    # 1) Guarded bus pins 34..28 (F4..S1 at wx=22.46+dx_j1) fan West into neck:
-    guarded_escapes = [
-        (34, "F4", 21.00 + dx_j1, 20.25 + dx_j1, 13.25 + dy_j1),
-        (33, "S3", 21.00 + dx_j1, 19.25 + dx_j1, 13.75 + dy_j1),
-        (32, "F3", 21.00 + dx_j1, 20.25 + dx_j1, 14.25 + dy_j1),
-        (31, "S2", 21.00 + dx_j1, 19.25 + dx_j1, 14.75 + dy_j1),
-        (30, "F2", 21.00 + dx_j1, 20.25 + dx_j1, 15.25 + dy_j1),
-        (29, "F1", 21.00 + dx_j1, 19.25 + dx_j1, 15.75 + dy_j1),
-        (28, "S1", 21.00 + dx_j1, 20.25 + dx_j1, 16.25 + dy_j1),
-    ]
-    for cpin, net, x_fan, vx, vy in guarded_escapes:
-        _escape_j1_pin(cpin, net, x_fan, vx, vy)
-
-    # 2) J1 interior cavity GND & supply escapes (all exact 0.25mm grid coordinates, >= 0.65mm from VPP):
-    _escape_j1_pin(25, "GND", 26.25, 26.45, 27.75, width=0.16, register_terminal=False)
-    _escape_j1_pin(45, "GND", 27.75, 27.55, 27.75, width=0.16, register_terminal=False)
-    _escape_j1_pin(24, "DVDD", 23.45 + dx_j1, 24.00 + dx_j1, 18.25 + dy_j1, width=0.16)
-    # Tie East cob 44 (DVDD) directly inside J1 B.Cu cavity clear of cob 45 GND (27.55, 27.55) to cob 24 (27.00, 28.75)
-    px_44, py_44 = cob_plug_pad_world(44)
-    _add_bcu_seg(px_44, py_44, 27.88, py_44, 0.15, "DVDD")
-    _add_bcu_seg(27.88, py_44, 27.65, 26.85, 0.15, "DVDD")
-    _add_bcu_seg(27.65, 26.85, 27.00, 26.85, 0.15, "DVDD")
-    _add_bcu_seg(27.00, 26.85, 27.00, 28.75, 0.15, "DVDD")
-    _escape_j1_pin(19, "DVDD", 23.45 + dx_j1, 24.00 + dx_j1, 19.50 + dy_j1, width=0.16, register_terminal=False)
-    _add_bcu_seg(24.00 + dx_j1, 18.25 + dy_j1, 24.00 + dx_j1, 19.50 + dy_j1, 0.16, "DVDD")
-    _escape_j1_pin(18, "GND", 26.25, 26.45, 20.25 + dy_j1, width=0.16, register_terminal=False)
-    _escape_j1_pin(53, "GND", 27.75, 27.55, 20.25 + dy_j1, width=0.16, register_terminal=False)
-    # cob 11 (VDD) ties directly West on B.Cu into the B.Cu VDD backbone at x=22.80
-    # Tie West cob 10 & East cob 61 (both GND) into center GND via
-    _escape_j1_pin(10, "GND", 23.50 + dx_j1, 24.25 + dx_j1, 23.25 + dy_j1, width=0.16, register_terminal=False)
-    px_61, py_61 = cob_plug_pad_world(61)
-    _add_bcu_seg(px_61, py_61, 27.85, py_61, 0.16, "GND")
-    _add_bcu_seg(27.85, py_61, 24.25 + dx_j1, 23.25 + dy_j1, 0.16, "GND")
-    # Escape West cob 9 (DVDD) East into the empty J1 interior cavity (26.75, 34.50)
-    _escape_j1_pin(9, "DVDD", 26.35, 26.75, 34.50, width=0.16)
-
-    # Tie East cob 54 (DVDD) directly inside J1 B.Cu cavity up through the center gate to cob 19 (27.00, 30.00)
-    px_54, py_54 = cob_plug_pad_world(54)
-    for ax_54, ay_54, bx_54, by_54 in (
-        (px_54, py_54, 27.88, py_54),
-        (27.88, py_54, 27.65, 31.45),
-        (27.65, 31.45, 27.00, 31.45),
-        (27.00, 31.45, 27.00, 30.00),
-    ):
-        _add_bcu_seg(ax_54, ay_54, bx_54, by_54, 0.15, "DVDD")
-
-    # 3) J1 West digital spine pins 8..5 escape West outside J1 cavity and 4..1 waterfall South clear of MP tabs:
-    for cpin, net, x_fan, vx, vy, t_lyr in (
-        (8, "CLK", 24.25, 24.25, 34.50, 0),
-        (7, "RST_N", 23.85, 23.50, 35.25, 0),
-        (6, "RO_OUT", 24.25, 24.25, 36.00, 0),
-    ):
-        _escape_j1_pin(cpin, net, x_fan, vx, vy, term_layer=t_lyr)
-
-    south_j1_chains = [
-        (5, "READY", [(25.165, 35.90), (24.75, 36.55), (23.50, 37.00)]),
-        (4, "SPI_SCLK", [(27.15, 36.30), (27.15, 39.75), (27.50, 39.75)]),
-        (3, "SPI_MOSI", [(26.75, 36.70), (26.75, 40.50)]),
-        (2, "SPI_MISO", [(26.35, 37.10), (26.35, 39.50), (26.00, 39.50), (26.00, 41.25)]),
-        (1, "CS_N_AF", [(24.95, 37.50), (24.95, 39.00), (25.25, 42.00)]),
-    ]
-    for cpin, net, pts in south_j1_chains:
-        px, py = cob_plug_pad_world(cpin)
-        cur_x, cur_y = px, py
+        cur_x, cur_y = px, round(py + start_y_offset, 4)
         for nx_, ny_ in pts:
-            _add_bcu_seg(cur_x, cur_y, nx_, ny_, 0.14, net)
+            _add_fcu_seg(cur_x, cur_y, nx_, ny_, width, net)
             cur_x, cur_y = nx_, ny_
-        vias.append(Via(cur_x, cur_y, 0.45, 0.25, net))
-        router.mark_via(cur_x, cur_y, net, 0.46)
-        net_terminals[net].append((0, cur_x, cur_y))
+        if add_via:
+            vias.append(Via(cur_x, cur_y, 0.45, 0.25, net))
+            router.mark_via(cur_x, cur_y, net, 0.68 if net == "VPP" else 0.46)
+        if register_terminal:
+            net_terminals[net].append((term_layer, cur_x, cur_y))
 
-    # 4) J1 East supply, HV, analog & CS_N pins fan East onto exact 0.25mm grid vias:
-    east_escapes = [
-        (46, "VDD", 30.10, 30.75, 28.00, True),
-        (51, "PUMP_OUT", 30.10, 30.25, 29.50, True),
-        (52, "VPROG", 30.10, 31.75, 30.00, True),
-        (55, "IREF", 30.20, 33.75, 31.00, True),
-        (56, "VCLAMP", 30.20, 32.75, 31.50, True),
-        (57, "VDDH_III", 30.20, 31.75, 32.00, True),
-        (58, "VDDH_II", 29.65, 30.75, 32.50, True),
-        (59, "VDDH_I", 29.75, 29.75, 33.00, True),
-        (60, "VPP", 30.35, 31.50, 34.00, True),
-        (62, "DVDD", 30.00, 30.75, 35.25, True),
-        (68, "CS_N_SEL", 30.10, 30.25, 36.50, True),
-        (69, "CS_N_AUX", 30.10, 31.25, 37.00, True),
-        (70, "CS_N_EF", 30.10, 32.25, 37.50, True),
+    # 1) Guarded bus pins 34..28 (F4..S1 at wy=47.145, wx=19.10..21.50) fan North inside GUARD_KEEPOUT_POLY South neck:
+    guarded_fcu_escapes: list[tuple[int, str, list[tuple[float, float]], bool, int]] = [
+        (34, "F4", [(19.10, 46.50), (18.25, 45.50), (18.25, 44.50)], True, 1),
+        (33, "S3", [(19.50, 46.50), (18.75, 45.50), (18.75, 43.50)], False, 0),
+        (32, "F3", [(19.90, 46.50), (19.25, 45.50), (19.25, 43.50)], False, 0),
+        (31, "S2", [(20.30, 46.50), (19.75, 45.50), (19.75, 44.50)], True, 1),
+        (30, "F2", [(20.70, 46.50), (20.25, 45.50), (20.25, 43.50)], False, 0),
+        (29, "F1", [(21.10, 46.50), (20.75, 45.50), (20.75, 44.50)], True, 1),
+        (28, "S1", [(21.50, 46.50), (21.50, 43.50)], False, 0),
     ]
-    for cpin, net, x_fan, vx, vy, reg in east_escapes:
-        t_lyr = 0 if net in ("PUMP_OUT", "VPROG", "IREF", "VCLAMP", "VDDH_I", "VDDH_II", "VDDH_III") else 1
-        _escape_j1_pin(
-            cpin,
-            net,
-            x_fan,
-            vx,
-            vy,
-            width=0.18 if net == "VPP" else 0.15,
-            register_terminal=reg,
-            term_layer=t_lyr,
-        )
+    for cpin, net, pts, use_v, t_lyr in guarded_fcu_escapes:
+        _escape_j1_fcu(cpin, net, pts, width=0.13, add_via=use_v, register_terminal=True, term_layer=t_lyr)
 
-    # Low-impedance B.Cu East-margin VDD power strap uniting North/East VDD bank (C8 Pad 1) with South/West VDD bank (jogging cleanly around FID2 keepout!)
+    # 2) J1 North/Center/South GND & supply escapes (exact 0.25mm grid vias, >= 0.53mm from VPP on pad 60):
+    _escape_j1_fcu(25, "GND", [(22.70, 46.35), (22.75, 45.75)], width=0.15, add_via=True, register_terminal=False)
+    _escape_j1_fcu(24, "DVDD", [(23.10, 46.35), (23.75, 45.50)], width=0.15, add_via=True, register_terminal=False)
+    _escape_j1_fcu(19, "DVDD", [(25.10, 46.35), (25.00, 45.50)], width=0.15, add_via=False, register_terminal=False)
+    _add_fcu_seg(25.00, 45.50, 23.75, 45.50, 0.15, "DVDD")
+    # Tie North pad 18 (GND) & South pad 53 (GND) straight across J1 cavity to center GND via (25.50, 48.50)
+    _escape_j1_fcu(18, "GND", [(25.50, 48.50)], width=0.15, add_via=True, register_terminal=False)
+    _escape_j1_fcu(53, "GND", [(25.50, 48.50)], width=0.15, add_via=False, register_terminal=False)
+    # South pad 54 (DVDD) steps East into exact 0.25mm-grid cavity via (26.25, 48.25) (>= 0.45mm clear of (25.50, 48.50) GND via)
+    _escape_j1_fcu(54, "DVDD", [(25.90, 49.30), (26.25, 48.95), (26.25, 48.25)], width=0.14, add_via=True, register_terminal=False)
+    # North pad 11 (VDD) to (27.50, 45.50)
+    _escape_j1_fcu(11, "VDD", [(28.30, 46.35), (27.50, 45.50)], width=0.15, add_via=True, register_terminal=False)
+    # Tie South pad 61 (GND, adjacent to pad 60 VPP!) starting at y_off=-0.27mm (>= 0.53mm from VPP!) North across cavity to pad 10 (GND)
+    _escape_j1_fcu(61, "GND", [(28.70, 47.145), (28.70, 45.75), (28.50, 45.50)], width=0.14, add_via=True, register_terminal=False, start_y_offset=-0.27)
+    # Tie South pad 62 (DVDD) & North pad 9 (DVDD) inside exact 0.25mm-grid cavity via (29.50, 48.50)
+    _escape_j1_fcu(9, "DVDD", [(29.10, 48.50), (29.50, 48.50)], width=0.14, add_via=True, register_terminal=False)
+    _escape_j1_fcu(62, "DVDD", [(29.10, 48.50)], width=0.14, add_via=False, register_terminal=False, start_y_offset=-0.27)
+
+    # 3) J1 North-East digital spine pins 8..1 (wx=29.50..32.30, wy=47.145) orthogonal waterfall North-East toward U1:
+    digital_north_escapes: list[tuple[int, str, list[tuple[float, float]], bool, int]] = [
+        (8, "CLK", [(29.50, 43.25)], False, 0),
+        (7, "RST_N", [(29.90, 44.35), (30.00, 44.25), (30.00, 43.75)], True, 1),
+        (6, "RO_OUT", [(30.30, 44.70), (31.00, 44.70), (31.00, 43.25)], False, 0),
+        (5, "READY", [(30.70, 45.05), (31.75, 45.05), (31.75, 44.50)], True, 1),
+        (4, "SPI_SCLK", [(31.10, 45.40), (32.50, 45.40), (32.50, 43.25)], False, 0),
+        (3, "SPI_MOSI", [(31.50, 45.75), (33.25, 45.75), (33.25, 44.50)], True, 1),
+        (2, "SPI_MISO", [(31.90, 46.10), (34.00, 46.10), (34.00, 43.25)], False, 0),
+        (1, "CS_N_AF", [(32.30, 46.45), (34.75, 46.45), (34.75, 44.50)], True, 1),
+    ]
+    for cpin, net, pts, use_v, t_lyr in digital_north_escapes:
+        _escape_j1_fcu(cpin, net, pts, width=0.13, add_via=use_v, register_terminal=True, term_layer=t_lyr)
+
+    # 4) J1 South row supply, HV, analog & CS_N pins (wy=49.855):
+    _escape_j1_fcu(44, "DVDD", [(21.90, 50.60), (21.50, 51.50)], width=0.15, add_via=True, register_terminal=False)
+    _escape_j1_fcu(45, "GND", [(22.30, 50.60), (22.25, 52.25)], width=0.15, add_via=True, register_terminal=False)
+    _escape_j1_fcu(46, "VDD", [(22.70, 50.60), (23.00, 51.50)], width=0.15, add_via=True, register_terminal=False)
+    _escape_j1_fcu(51, "PUMP_OUT", [(24.70, 50.60), (24.25, 51.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+    _escape_j1_fcu(52, "VPROG", [(25.10, 50.60), (25.00, 52.25)], width=0.15, add_via=True, register_terminal=True, term_layer=1)
+    _escape_j1_fcu(55, "IREF", [(26.30, 50.60), (25.75, 51.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+    _escape_j1_fcu(56, "VCLAMP", [(26.70, 50.60), (26.50, 52.25)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+    _escape_j1_fcu(57, "VDDH_III", [(27.10, 50.60), (27.00, 51.25)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+    # Pins 58 (VDDH_II, West at 27.50) & 59 (VDDH_I, East at 27.90 adjacent to VPP!) escape North into J1 cavity without crossing:
+    _escape_j1_fcu(58, "VDDH_II", [(27.50, 48.75), (27.15, 48.75)], width=0.13, add_via=True, register_terminal=True, term_layer=1, start_y_offset=-0.27)
+    _escape_j1_fcu(59, "VDDH_I", [(27.90, 48.25)], width=0.13, add_via=True, register_terminal=True, term_layer=1, start_y_offset=-0.27)
+    # Pin 60 (VPP, 16V HV >= 0.50 mm clearance!) starts at y_off=+0.27mm and connects directly South to R6 Pad 1 (28.3375, 52.75):
+    _escape_j1_fcu(60, "VPP", [(28.30, 52.75), (28.3375, 52.75)], width=0.18, add_via=False, register_terminal=False, start_y_offset=0.27)
+    # Pins 68..70 (CS_N_SEL, CS_N_AUX, CS_N_EF) fan South-East onto In2.Cu vias:
+    _escape_j1_fcu(68, "CS_N_SEL", [(31.50, 50.60), (31.50, 51.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+    _escape_j1_fcu(69, "CS_N_AUX", [(31.90, 50.60), (32.50, 51.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+    _escape_j1_fcu(70, "CS_N_EF", [(32.30, 50.60), (33.50, 51.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
+
+    # Low-impedance B.Cu VDD power distribution uniting North/East VDD bank (C8 Pad 1) with South/West VDD bank & J1 VDD vias
     c1_dvdd = next(pd for pd in all_pads if pd["ref"] == "C1" and pd["num"] == "1")
     r9_dvdd = next(pd for pd in all_pads if pd["ref"] == "R9" and pd["num"] == "1")
     segments.append(Segment(float(c1_dvdd["wx"]), 29.50, float(r9_dvdd["wx"]), 29.50, 0.20, "F.Cu", "DVDD"))
@@ -2238,8 +2214,8 @@ def generate() -> dict[str, str]:
     router.mark_via(37.00, 28.50, "VDD", 0.46)
     vias.append(Via(27.50, 1.00, 0.45, 0.25, "VDD"))
     router.mark_via(27.50, 1.00, "VDD", 0.46)
-    vias.append(Via(39.00, 45.75, 0.45, 0.25, "VDD"))
-    router.mark_via(39.00, 45.75, "VDD", 0.46)
+    vias.append(Via(16.00, 45.50, 0.45, 0.25, "VDD"))
+    router.mark_via(16.00, 45.50, "VDD", 0.46)
     k16_vdd = next(pd for pd in all_pads if pd["ref"] == "K16" and pd["net"] == "VDD")
     k16_x, k16_y = float(k16_vdd["wx"]), float(k16_vdd["wy"])
     segments.append(Segment(k16_x, k16_y, 24.50, k16_y, 0.20, "F.Cu", "VDD"))
@@ -2248,26 +2224,18 @@ def generate() -> dict[str, str]:
     router.mark_via(24.50, k16_y, "VDD", 0.46)
     k17_vdd = next(pd for pd in all_pads if pd["ref"] == "K17" and pd["net"] == "VDD")
     k17_x, k17_y = float(k17_vdd["wx"]), float(k17_vdd["wy"])
-    segments.append(Segment(k17_x, k17_y, k17_x, 38.25, 0.18, "F.Cu", "VDD"))
-    segments.append(Segment(k17_x, 38.25, 24.50, 38.25, 0.18, "F.Cu", "VDD"))
-    router.mark_seg(0, k17_x, k17_y, k17_x, 38.25, "VDD", 0.32, via_radius=0.36)
-    router.mark_seg(0, k17_x, 38.25, 24.50, 38.25, "VDD", 0.32, via_radius=0.36)
-    vias.append(Via(24.50, 38.25, 0.45, 0.25, "VDD"))
-    router.mark_via(24.50, 38.25, "VDD", 0.46)
-    px_11, py_11 = cob_plug_pad_world(11)
-    _add_bcu_seg(px_11, py_11, 22.80, py_11, 0.16, "VDD")
-    _add_bcu_seg(41.25, 14.125, 42.35, 14.125, 0.22, "VDD")
-    _add_bcu_seg(37.00, 28.50, 42.35, 28.50, 0.22, "VDD")
-    _add_bcu_seg(42.35, 14.125, 42.35, 0.75, 0.22, "VDD")
-    _add_bcu_seg(42.35, 0.75, 27.50, 0.75, 0.22, "VDD")
-    _add_bcu_seg(27.50, 0.75, 27.50, 1.00, 0.22, "VDD")
-    _add_bcu_seg(42.35, 14.125, 42.35, 42.50, 0.22, "VDD")
-    _add_bcu_seg(39.00, 45.75, 22.80, 45.75, 0.22, "VDD")
-    _add_bcu_seg(22.80, 45.75, 22.80, k16_y, 0.20, "VDD")
-    _add_bcu_seg(22.80, 38.25, 24.50, 38.25, 0.20, "VDD")
-    _add_bcu_seg(22.80, k16_y, 24.50, k16_y, 0.20, "VDD")
-    _add_bcu_seg(42.35, 42.50, 39.00, 42.50, 0.22, "VDD")
-    _add_bcu_seg(39.00, 42.50, 39.00, 45.75, 0.22, "VDD")
+    segments.append(Segment(k17_x, k17_y, 24.25, k17_y, 0.18, "F.Cu", "VDD"))
+    segments.append(Segment(24.25, k17_y, 24.25, 35.25, 0.18, "F.Cu", "VDD"))
+    router.mark_seg(0, k17_x, k17_y, 24.25, k17_y, "VDD", 0.32, via_radius=0.36)
+    vias.append(Via(24.25, 35.25, 0.45, 0.25, "VDD"))
+    router.mark_via(24.25, 35.25, "VDD", 0.46)
+    k18_vdd = next(pd for pd in all_pads if pd["ref"] == "K18" and pd["net"] == "VDD")
+    k18_x, k18_y = float(k18_vdd["wx"]), float(k18_vdd["wy"])
+    segments.append(Segment(k18_x, k18_y, 24.25, k18_y, 0.18, "F.Cu", "VDD"))
+    segments.append(Segment(24.25, k18_y, 24.25, 39.25, 0.18, "F.Cu", "VDD"))
+    router.mark_seg(0, k18_x, k18_y, 24.25, k18_y, "VDD", 0.32, via_radius=0.36)
+    vias.append(Via(24.25, 39.25, 0.45, 0.25, "VDD"))
+    router.mark_via(24.25, 39.25, "VDD", 0.46)
 
     # Pre-reserve every terminal's landing zone on BOTH layers so earlier nets never moat an unrouted via/pad!
     for r_net, r_terms in net_terminals.items():
@@ -2284,7 +2252,8 @@ def generate() -> dict[str, str]:
         if nname == "VPP":
             return (0, len(terms), nname)
         if nname in GUARDED_ANALOG_NETS:
-            return (1, -3 if nname == "N_1G" else -len(terms), nname)
+            g_prio = {"S3": -10, "F3": -9, "F4": -8, "N_1G": -3}
+            return (1, g_prio.get(nname, -len(terms)), nname)
         if nname in (
             "PUMP_OUT",
             "VPROG",
@@ -2390,22 +2359,19 @@ def generate() -> dict[str, str]:
     for net, terms in sorted(net_terminals.items(), key=_route_priority):
         w = 0.20 if net in ("DVDD", "VDD", "VPP", "VPROG") else 0.15
         if net == "DVDD":
-            j1_dvdd_pts = {(27.00, 28.75), (26.75, 34.50), (30.75, 35.25)}
+            j1_dvdd_pts = [(23.75, 45.50), (26.25, 48.25), (29.50, 48.50), (21.50, 51.50)]
             dvdd_north = [t for t in terms if t[2] < 22.0]
-            dvdd_j1 = [t for t in terms if any(abs(t[1] - jx) < 0.15 and abs(t[2] - jy) < 0.15 for jx, jy in j1_dvdd_pts)]
-            dvdd_south = [t for t in terms if t[2] >= 22.0 and t not in dvdd_j1]
+            dvdd_south = [t for t in terms if t[2] >= 22.0]
             n_v0 = len(vias)
             router.route_net("DVDD", dvdd_north, width=w, segments=segments, vias=vias)
             n_v1 = len(vias)
-            router.route_net("DVDD", dvdd_j1, width=w, segments=segments, vias=vias)
-            n_v2 = len(vias)
             router.route_net("DVDD", dvdd_south, width=w, segments=segments, vias=vias)
             dvdd_inner_all_vias = [(26.50, 14.75), (28.25, 19.00)] + [(v_d.x, v_d.y) for v_d in vias[n_v0:n_v1] if v_d.net == "DVDD"]
-            dvdd_j1_all_vias = list(j1_dvdd_pts) + [(v_d.x, v_d.y) for v_d in vias[n_v1:n_v2] if v_d.net == "DVDD"]
-            dvdd_main_all_vias = [(37.00, 29.50)] + [(v_d.x, v_d.y) for v_d in vias[n_v2:] if v_d.net == "DVDD"]
+            dvdd_j1_all_vias = list(j1_dvdd_pts)
+            dvdd_main_all_vias = [(37.00, 29.50)] + [(v_d.x, v_d.y) for v_d in vias[n_v1:] if v_d.net == "DVDD"]
             continue
         if net == "VDD":
-            vdd_sw = [t for t in terms if t[1] < 23.0] + [(1, 39.00, 45.75)]
+            vdd_sw = [t for t in terms if t[1] < 17.0] + [(0, 16.00, 45.50)]
             vdd_nw = [t for t in terms if 23.0 <= t[1] < 29.0 and t[2] <= 29.0] + [(0, 27.50, 1.00)]
             vdd_ne = [t for t in terms if t[1] >= 39.0 and t[2] < 14.0] + [(0, 41.25, 13.50)]
             router.route_net("VDD", vdd_sw, width=w, segments=segments, vias=vias)
@@ -2446,11 +2412,30 @@ def generate() -> dict[str, str]:
     segments = merged_segments
 
     # Prune any pre-placed dogbone fanout via where the router routed purely on F.Cu (connected on <2 layers)
+    keep_pwr_vias = (
+        (40.75, 48.75),
+        (26.50, 14.75),
+        (28.25, 19.00),
+        (37.00, 29.50),
+        (23.75, 45.50),
+        (26.25, 48.25),
+        (29.50, 48.50),
+        (21.50, 51.50),
+        (41.25, 14.125),
+        (37.00, 28.50),
+        (27.50, 1.00),
+        (16.00, 45.50),
+        (24.50, k16_y),
+        (24.25, 35.25),
+        (24.25, 39.25),
+        (27.50, 45.50),
+        (23.00, 51.50),
+    )
     pruned_vias: list[Via] = []
     for v in vias:
         if v.net in ("GND", "GUARD") or (
-            v.net == "DVDD"
-            and any(abs(v.x - bx) < 1e-3 and abs(v.y - by) < 1e-3 for bx, by in ((28.25, 39.50), (26.50, 14.75), (28.25, 19.00), (37.00, 29.50)))
+            v.net in ("DVDD", "VDD")
+            and any(abs(v.x - bx) < 1e-3 and abs(v.y - by) < 1e-3 for bx, by in keep_pwr_vias)
         ):
             pruned_vias.append(v)
             continue
@@ -2477,7 +2462,7 @@ def generate() -> dict[str, str]:
             on_via = any(v.net == s.net and (v.x - ex_p) ** 2 + (v.y - ey_p) ** 2 <= 0.04 for v in vias)
             on_pad = any(
                 pd["net"] == s.net
-                and pd["layer"] == s.layer
+                and (pd["layer"] == s.layer or pd.get("is_tht"))
                 and abs(float(pd["wx"]) - ex_p) <= float(pd["w"]) / 2.0 + 0.05
                 and abs(float(pd["wy"]) - ey_p) <= float(pd["h"]) / 2.0 + 0.05
                 for pd in all_pads
@@ -2503,7 +2488,7 @@ def generate() -> dict[str, str]:
                         if v_c.net == s.net:
                             cand_pts.append((v_c.x, v_c.y))
                     for pd_c in all_pads:
-                        if pd_c["net"] == s.net and pd_c["layer"] == s.layer:
+                        if pd_c["net"] == s.net and (pd_c["layer"] == s.layer or pd_c.get("is_tht")):
                             cand_pts.append((float(pd_c["wx"]), float(pd_c["wy"])))
                     for px_t, py_t in cand_pts:
                         if seg_dist_sq(ox_p, oy_p, ex_p, ey_p, px_t, py_t) <= 4e-4:
@@ -2541,6 +2526,11 @@ def generate() -> dict[str, str]:
             if not (0.60 <= wx_b <= CAL_COB_W - 0.60 and 0.60 <= wy_b <= CAL_COB_H - 0.60):
                 return False
             if point_in_poly(wx_b, wy_b, GUARD_KEEPOUT_POLY) or poly_edge_dist(wx_b, wy_b, GUARD_KEEPOUT_POLY) < 0.45:
+                return False
+            for _fref, fx_f, fy_f in FIDUCIALS:
+                if (wx_b - fx_f) ** 2 + (wy_b - fy_f) ** 2 < (FIDUCIAL_KEEP_RAD + 0.30) ** 2:
+                    return False
+            if (wx_b - 41.15) ** 2 + (wy_b - 7.90) ** 2 < 1.35 ** 2:
                 return False
             for v_b in vias:
                 if v_b.net != b_net:
@@ -2605,14 +2595,29 @@ def generate() -> dict[str, str]:
                 )
             )
 
-    _route_bcu_bridge("VDD", [(30.75, 28.00)], [(37.00, 28.50), (41.25, 14.125), (39.00, 45.75)])
+    vdd_bcu_nodes = [
+        (41.25, 14.125),
+        (37.00, 28.50),
+        (27.50, 1.00),
+        (16.00, 45.50),
+        (24.50, k16_y),
+        (24.25, 35.25),
+        (24.25, 39.25),
+        (27.50, 45.50),
+        (23.00, 51.50),
+    ]
+    vdd_tree = [vdd_bcu_nodes[0]]
+    for v_goal in vdd_bcu_nodes[1:]:
+        _route_bcu_bridge("VDD", [v_goal], vdd_tree)
+        vdd_tree.append(v_goal)
+
     dvdd_live_main = [pt for pt in dvdd_main_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
     dvdd_live_j1 = [pt for pt in dvdd_j1_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
-    dvdd_live_north = [pt for pt in dvdd_inner_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
-    _route_bcu_bridge("DVDD", dvdd_live_j1, dvdd_live_main)
-    _route_bcu_bridge("DVDD", [(28.25, 19.00)], dvdd_live_main + dvdd_live_j1)
-    _route_bcu_bridge("DVDD", [(26.50, 14.75)], [(28.25, 19.00)] + dvdd_live_main + dvdd_live_j1)
-    _route_bcu_bridge("DVDD", [(28.25, 39.50)], dvdd_live_j1 + dvdd_live_main)
+    dvdd_tree = list(dvdd_live_main)
+    for d_node in list(dvdd_live_j1) + [(28.25, 19.00), (26.50, 14.75), (40.75, 48.75)]:
+        if any(abs(d_node[0] - v.x) < 1e-3 and abs(d_node[1] - v.y) < 1e-3 for v in vias):
+            _route_bcu_bridge("DVDD", [d_node], dvdd_tree)
+            dvdd_tree.append(d_node)
 
     # Final via-prune pass after stub removal and B.Cu power bridging so zero [via_dangling] warnings remain
     final_vias: list[Via] = []
@@ -2631,17 +2636,27 @@ def generate() -> dict[str, str]:
             final_vias.append(v)
     vias = final_vias
 
-    # Board outline & silkscreen labels in open mask areas
+    # Board outline & silkscreen labels in open mask areas (F.SilkS + upward-facing B.SilkS Poka-Yoke mating guide!)
     graphics.extend(
         [
             f'\t(gr_rect (start 0 0) (end {fmt(CAL_COB_W)} {fmt(CAL_COB_H)}) '
             f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
-            f'\t(gr_text "CAL-COB V2" (at 15.0 45.2 0) (layer "F.SilkS") '
+            f'\t(gr_text "CAL-COB V2" (at 9.5 49.0 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:title")}") (effects (font (size 0.85 0.85) (thickness 0.15))))',
+            f'\t(gr_text "TOP SMT ONLY" (at 9.5 51.2 0) (layer "F.SilkS") '
+            f'(uuid "{uid("gr:sub")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
             f'\t(gr_text "SPI" (at 41.15 6.10 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:led:d1")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
-            f'\t(gr_text "SWD" (at 23.6 45.2 0) (layer "F.SilkS") '
+            f'\t(gr_text "SWD" (at 38.8 50.5 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:swd:lbl")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
+            f'\t(gr_text "THIS SIDE UP WHEN MATED TO BOARD J1" (at 22.5 1.8 0) (layer "B.SilkS") '
+            f'(uuid "{uid("gr:b:orient")}") (effects (font (size 0.85 0.85) (thickness 0.15)) (justify mirror)))',
+            f'\t(gr_text "J1 PLUG BELOW (4.0mm)" (at 25.5 48.5 0) (layer "B.SilkS") '
+            f'(uuid "{uid("gr:b:j1")}") (effects (font (size 0.80 0.80) (thickness 0.14)) (justify mirror)))',
+            f'\t(gr_text "SPI_ACT" (at 41.15 6.10 0) (layer "B.SilkS") '
+            f'(uuid "{uid("gr:b:led")}") (effects (font (size 0.80 0.80) (thickness 0.14)) (justify mirror)))',
+            f'\t(gr_text "SWD 1:3V3" (at 38.5 44.0 90) (layer "B.SilkS") '
+            f'(uuid "{uid("gr:b:swd")}") (effects (font (size 0.80 0.80) (thickness 0.14)) (justify mirror)))',
         ]
     )
 
@@ -2675,9 +2690,9 @@ def generate() -> dict[str, str]:
 \t)
 \t(paper "A4")
 \t(title_block
-\t\t(title "Surrogate Silicon Metrology Mezzanine (cal_cob v2, 43x46.75 mm)")
+\t\t(title "Surrogate Silicon Metrology Mezzanine (cal_cob v2, 45x54.5 mm single-sided)")
 \t\t(date "2026-12-08")
-\t\t(rev "B")
+\t\t(rev "C")
 \t\t(company "wafer.space GF180MCU Run 3 shuttle")
 \t\t(comment 1 "Generated by scripts/cal_cob_pcb.py from docs/board/pinmap.csv")
 \t)
@@ -2764,7 +2779,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C19089236.html",
-            "Description": "HCTL 70-pin 0.40mm COB-side mezzanine plug on B.Cu (LCSC C19089236 / -40..125C C55084521)",
+            "Description": "HCTL 70-pin 0.40mm COB-side mezzanine plug on F.Cu (single-sided PCBA, mated upside-down onto 4.0mm board J1; LCSC C19089236 / -40..125C C55084521)",
         },
         {
             "Refs": "J2",

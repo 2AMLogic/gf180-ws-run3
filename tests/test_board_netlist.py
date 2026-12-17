@@ -677,13 +677,13 @@ class FailureTest(unittest.TestCase):
         )
 
     def test_mezzanine_footprint_back_to_the_plug_fails(self):
-        text = self.text.replace("70DS-0.4V-3.0-02", "70DP-0.4V-02")
+        text = self.text.replace("70DS-0.4V-4.0-02", "70DP-0.4V-02")
         self.assertNotEqual(text, self.text)
         self.assertFails(text, "70DS receptacle footprint")
 
     def test_library_symbol_with_the_plug_footprint_fails(self):
         lib = LIBRARY.read_text(encoding="utf-8").replace(
-            "70DS-0.4V-3.0-02", "70DP-0.4V-02"
+            "70DS-0.4V-4.0-02", "70DP-0.4V-02"
         )
         self.assertFails(
             self.text,
@@ -946,7 +946,7 @@ class CliTest(unittest.TestCase):
 
     def test_cli_fails_on_a_bad_netlist(self):
         text = NETLIST.read_text(encoding="utf-8").replace(
-            "70DS-0.4V-3.0-02", "70DP-0.4V-02"
+            "70DS-0.4V-4.0-02", "70DP-0.4V-02"
         )
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "board.net"

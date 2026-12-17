@@ -918,27 +918,41 @@ def build_lug_chassis_m3() -> str:
     return m.to_wrl()
 
 
-def build_mezzanine_70ds_receptacle() -> str:
-    """HCTL HC-PBB40C-70DS-0.4V-3.0-02 70-pin 0.40 mm-pitch 3.0 mm mezzanine receptacle."""
-    m = VrmlModelBuilder("CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02")
-    # Outer LCP receptacle frame (15.60 x 3.24 mm, Z = 0.05..2.85 mm) with recessed mating trough
-    m.add_box(MAT_LCP_CREAM, -7.80, -1.62, 0.05, 7.80, 1.62, 0.75)
+def build_mezzanine_70ds_receptacle(stack_mm: float = 3.0) -> str:
+    """HCTL HC-PBB40C-70DS-0.4V-{3.0,4.0}-02 70-pin 0.40 mm-pitch mezzanine receptacle."""
+    is_4mm = abs(stack_mm - 4.0) < 0.05
+    stem = (
+        "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
+        if is_4mm
+        else "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+    )
+    x_half = 8.30 if is_4mm else 7.80
+    x_end_in = 7.12
+    z_base = 1.15 if is_4mm else 0.75
+    z_top = 3.85 if is_4mm else 2.85
+    z_island = 3.55 if is_4mm else 2.55
+    z_mark = 3.88 if is_4mm else 2.88
+    z_pin = 3.60 if is_4mm else 2.60
+    m = VrmlModelBuilder(stem)
+    # Outer LCP receptacle frame with recessed mating trough
+    m.add_box(MAT_LCP_CREAM, -x_half, -1.44 if is_4mm else -1.62, 0.05, x_half, 1.44 if is_4mm else 1.62, z_base)
     # North & South outer walls
-    m.add_box(MAT_LCP_CREAM, -7.80, -1.62, 0.75, 7.80, -1.08, 2.85)
-    m.add_box(MAT_LCP_CREAM, -7.80, 1.08, 0.75, 7.80, 1.62, 2.85)
+    y_out = 1.44 if is_4mm else 1.62
+    m.add_box(MAT_LCP_CREAM, -x_half, -y_out, z_base, x_half, -1.08, z_top)
+    m.add_box(MAT_LCP_CREAM, -x_half, 1.08, z_base, x_half, y_out, z_top)
     # West & East end walls
-    m.add_box(MAT_LCP_CREAM, -7.80, -1.08, 0.75, -7.12, 1.08, 2.85)
-    m.add_box(MAT_LCP_CREAM, 7.12, -1.08, 0.75, 7.80, 1.08, 2.85)
+    m.add_box(MAT_LCP_CREAM, -x_half, -1.08, z_base, -x_end_in, 1.08, z_top)
+    m.add_box(MAT_LCP_CREAM, x_end_in, -1.08, z_base, x_half, 1.08, z_top)
     # Center polarization island inside trough
-    m.add_box(MAT_LCP_CREAM, -6.75, -0.34, 0.75, 6.75, 0.34, 2.55)
+    m.add_box(MAT_LCP_CREAM, -6.75, -0.34, z_base, 6.75, 0.34, z_island)
     # Pin-1 orientation marker on South-West corner (-6.80, +1.54)
-    m.add_box(MAT_PLASTIC_BLK, -7.75, 0.85, 2.85, -7.15, 1.58, 2.88)
+    m.add_box(MAT_PLASTIC_BLK, -7.75, 0.85, z_top, -7.15, min(1.58, y_out), z_mark)
     # 70 gold-plated 0.40 mm-pitch contacts (35 per row at x = -6.80 .. +6.80)
     for i in range(35):
         px = -6.80 + i * 0.40
         for sy in (-1.0, 1.0):
-            m.add_box(MAT_GOLD, px - 0.08, sy * 1.18, 0.0, px + 0.08, sy * 1.88, 0.16)
-            m.add_box(MAT_GOLD, px - 0.07, sy * 0.98, 0.16, px + 0.07, sy * 1.18, 2.60)
+            m.add_box(MAT_GOLD, px - 0.08, sy * 1.18, 0.0, px + 0.08, sy * 1.89 if is_4mm else sy * 1.88, 0.16)
+            m.add_box(MAT_GOLD, px - 0.07, sy * 0.98, 0.16, px + 0.07, sy * 1.18, z_pin)
     return m.to_wrl()
 
 
@@ -1254,7 +1268,8 @@ def generate_all_models() -> dict[str, str]:
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": build_usb_c_hro_type_c_31_m_12(),
         "USB_A_Molex_105057_Vertical.wrl": build_usb_a_molex_105057_vertical(),
         # Wafer.space 70-pin 0.40 mm mezzanine connectors
-        "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(),
+        "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": build_mezzanine_70ds_receptacle(3.0),
+        "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02.wrl": build_mezzanine_70ds_receptacle(4.0),
         "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": build_mezzanine_70dp_plug(),
         # Socketed Teensy 4.1 controller module
         "Teensy_4.1_Socket.wrl": build_teensy_41_socketed(),

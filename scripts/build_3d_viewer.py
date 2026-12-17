@@ -1,0 +1,2692 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Deterministic pure-Python glTF 2.0 (.glb) & Three.js WebGL 3D Model Browser generator.
+
+Builds interactive 3D hardware browsers for every PCB and mechanical assembly in
+``gf180-ws-run3`` using only the Python standard library:
+  1. ``models/mated.glb``      — ``board.kicad_pcb`` + upside-down single-sided
+                                 ``cal_cob.kicad_pcb`` mated on the 4.0 mm ``J1``
+                                 receptacle (with interactive surrogate lift/explode).
+  2. ``models/board.glb``      — 240 x 180 mm 4-layer guarded fA/HV main test
+                                 motherboard (all 4 copper layers, buried ``In1.Cu``
+                                 coaxial guard tunnels + ``GND`` zone, bare-ENIG guard
+                                 rings, silkscreen text, and instanced 3D packages).
+  3. ``models/cal_cob.glb``    — 45.0 x 54.5 mm single-sided (``F.Cu``-only SMT)
+                                 upside-down calibration & HIL surrogate mezzanine
+                                 with ``B.Cu``-inserted vertical ``J2`` SWD header and
+                                 ``D1`` translucent FR-4 optical glow window.
+  4. ``models/smu_triax.glb``  — 62.0 x 35.6 mm Keithley 2600B-to-3-lug-triax adapter
+                                 PCB inside its 4-piece snap-fit PETG + conductive
+                                 Electrifi inner Faraday liner clamshell (explodable).
+  5. ``models/bulkhead.glb``   — 144.0 x 57.0 x 1.6 mm bare conductive aluminum
+                                 TOJOIN MS4345-C bulkhead plate with 5x passive
+                                 ``BJ78`` female-to-female 3-lug PTFE triax passthroughs
+                                 and toggleable 3D-printed fit-check witness coupon.
+
+Also generates:
+  * ``index.html`` (plus ``.nojekyll``) — full multi-model GitHub Pages Three.js WebGL
+    application with layer toggles, X-Ray substrate opacity, explode/lift sliders,
+    component search, hover/click BOM raycast inspector, and camera zoom presets.
+  * ``offline/<slug>-3d-viewer.html`` — 5 self-contained single-file downloadable HTML
+    3D viewers (base64-embedded ``.glb`` parsed in-memory via ``GLTFLoader.parse`` so
+    they open directly over ``file://`` from GitHub Release downloads without CORS).
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import gzip
+import json
+import math
+import re
+import struct
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BOARD_DIR = REPO_ROOT / "board"
+MODELS_WRL_DIR = BOARD_DIR / "lib" / "3dmodels"
+SMU_FAB_DIR = BOARD_DIR / "fab" / "smu_triax"
+BULKHEAD_FAB_DIR = BOARD_DIR / "fab" / "bulkhead"
+
+MM_PER_WRL_UNIT = 2.54
+PCB_HALF_THICK_MM = 0.80  # 1.60 mm nominal slab: Y_gltf in [-0.80, +0.80]
+
+# Distinct layer Y elevations (mm in glTF +Y-up frame) — paired with WebGL
+# logarithmicDepthBuffer for zero Z-fighting from 0.1 mm to 3000 mm.
+Y_F_SILK = +0.826
+Y_F_PAD = +0.821
+Y_F_ENIG = +0.817
+Y_F_CU = +0.811
+Y_TOP_FACE = +0.800
+Y_IN1_TRACE = +0.535
+Y_IN1_ZONE = +0.520
+Y_IN2_TRACE = -0.530
+Y_BOT_FACE = -0.800
+Y_B_CU = -0.811
+Y_B_ENIG = -0.817
+Y_B_PAD = -0.821
+Y_B_SILK = -0.826
+
+
+# ---------------------------------------------------------------------------
+# Minimal Vector Stroke Font (Hershey-style uppercase ASCII + technical glyphs)
+# ---------------------------------------------------------------------------
+# Coordinates in [0..1] width x [0..1] height (y=0 bottom, y=1 cap-top).
+_GLYPH_STROKES: dict[str, tuple[tuple[tuple[float, float], ...], ...]] = {
+    "A": (((0.0, 0.0), (0.5, 1.0), (1.0, 0.0)), ((0.18, 0.36), (0.82, 0.36))),
+    "B": (
+        ((0.08, 0.0), (0.08, 1.0), (0.68, 1.0), (0.88, 0.86), (0.88, 0.64), (0.68, 0.52), (0.08, 0.52)),
+        ((0.68, 0.52), (0.92, 0.38), (0.92, 0.14), (0.70, 0.0), (0.08, 0.0)),
+    ),
+    "C": (((0.92, 0.82), (0.72, 1.0), (0.28, 1.0), (0.08, 0.80), (0.08, 0.20), (0.28, 0.0), (0.72, 0.0), (0.92, 0.18)),),
+    "D": (((0.08, 0.0), (0.08, 1.0), (0.62, 1.0), (0.90, 0.78), (0.90, 0.22), (0.62, 0.0), (0.08, 0.0)),),
+    "E": (((0.88, 1.0), (0.08, 1.0), (0.08, 0.0), (0.88, 0.0)), ((0.08, 0.52), (0.72, 0.52))),
+    "F": (((0.88, 1.0), (0.08, 1.0), (0.08, 0.0)), ((0.08, 0.52), (0.72, 0.52))),
+    "G": (
+        ((0.92, 0.82), (0.72, 1.0), (0.28, 1.0), (0.08, 0.80), (0.08, 0.20), (0.28, 0.0), (0.76, 0.0), (0.92, 0.18), (0.92, 0.48), (0.54, 0.48)),
+    ),
+    "H": (((0.10, 0.0), (0.10, 1.0)), ((0.90, 0.0), (0.90, 1.0)), ((0.10, 0.52), (0.90, 0.52))),
+    "I": (((0.22, 1.0), (0.78, 1.0)), ((0.50, 1.0), (0.50, 0.0)), ((0.22, 0.0), (0.78, 0.0))),
+    "J": (((0.25, 1.0), (0.85, 1.0)), ((0.68, 1.0), (0.68, 0.20), (0.50, 0.0), (0.24, 0.0), (0.08, 0.18))),
+    "K": (((0.10, 0.0), (0.10, 1.0)), ((0.88, 1.0), (0.10, 0.46)), ((0.34, 0.62), (0.90, 0.0))),
+    "L": (((0.10, 1.0), (0.10, 0.0), (0.88, 0.0)),),
+    "M": (((0.06, 0.0), (0.06, 1.0), (0.50, 0.36), (0.94, 1.0), (0.94, 0.0)),),
+    "N": (((0.08, 0.0), (0.08, 1.0), (0.92, 0.0), (0.92, 1.0)),),
+    "O": (((0.28, 1.0), (0.72, 1.0), (0.92, 0.80), (0.92, 0.20), (0.72, 0.0), (0.28, 0.0), (0.08, 0.20), (0.08, 0.80), (0.28, 1.0)),),
+    "P": (((0.08, 0.0), (0.08, 1.0), (0.70, 1.0), (0.90, 0.84), (0.90, 0.62), (0.70, 0.48), (0.08, 0.48)),),
+    "Q": (
+        ((0.28, 1.0), (0.72, 1.0), (0.92, 0.80), (0.92, 0.20), (0.72, 0.0), (0.28, 0.0), (0.08, 0.20), (0.08, 0.80), (0.28, 1.0)),
+        ((0.58, 0.28), (0.96, -0.06)),
+    ),
+    "R": (
+        ((0.08, 0.0), (0.08, 1.0), (0.70, 1.0), (0.90, 0.84), (0.90, 0.62), (0.70, 0.48), (0.08, 0.48)),
+        ((0.54, 0.48), (0.90, 0.0)),
+    ),
+    "S": (
+        ((0.88, 0.84), (0.70, 1.0), (0.28, 1.0), (0.10, 0.84), (0.10, 0.66), (0.28, 0.54), (0.72, 0.46), (0.90, 0.32), (0.90, 0.14), (0.70, 0.0), (0.26, 0.0), (0.08, 0.16)),
+    ),
+    "T": (((0.04, 1.0), (0.96, 1.0)), ((0.50, 1.0), (0.50, 0.0))),
+    "U": (((0.08, 1.0), (0.08, 0.20), (0.28, 0.0), (0.72, 0.0), (0.92, 0.20), (0.92, 1.0)),),
+    "V": (((0.06, 1.0), (0.50, 0.0), (0.94, 1.0)),),
+    "W": (((0.04, 1.0), (0.26, 0.0), (0.50, 0.62), (0.74, 0.0), (0.96, 1.0)),),
+    "X": (((0.08, 1.0), (0.92, 0.0)), ((0.92, 1.0), (0.08, 0.0))),
+    "Y": (((0.08, 1.0), (0.50, 0.48), (0.92, 1.0)), ((0.50, 0.48), (0.50, 0.0))),
+    "Z": (((0.08, 1.0), (0.92, 1.0), (0.08, 0.0), (0.92, 0.0)),),
+    "0": (
+        ((0.28, 1.0), (0.72, 1.0), (0.90, 0.80), (0.90, 0.20), (0.72, 0.0), (0.28, 0.0), (0.10, 0.20), (0.10, 0.80), (0.28, 1.0)),
+        ((0.22, 0.18), (0.78, 0.82)),
+    ),
+    "1": (((0.24, 0.80), (0.52, 1.0), (0.52, 0.0)), ((0.22, 0.0), (0.82, 0.0))),
+    "2": (((0.10, 0.80), (0.28, 1.0), (0.72, 1.0), (0.90, 0.82), (0.90, 0.60), (0.08, 0.0), (0.92, 0.0)),),
+    "3": (
+        ((0.10, 0.84), (0.28, 1.0), (0.72, 1.0), (0.88, 0.84), (0.88, 0.64), (0.68, 0.52), (0.38, 0.52)),
+        ((0.68, 0.52), (0.90, 0.36), (0.90, 0.16), (0.70, 0.0), (0.28, 0.0), (0.08, 0.16)),
+    ),
+    "4": (((0.74, 0.0), (0.74, 1.0), (0.08, 0.32), (0.94, 0.32)),),
+    "5": (((0.86, 1.0), (0.14, 1.0), (0.12, 0.56), (0.68, 0.56), (0.90, 0.40), (0.90, 0.16), (0.70, 0.0), (0.26, 0.0), (0.08, 0.16)),),
+    "6": (
+        ((0.84, 0.86), (0.68, 1.0), (0.30, 1.0), (0.10, 0.78), (0.10, 0.20), (0.28, 0.0), (0.72, 0.0), (0.90, 0.18), (0.90, 0.42), (0.72, 0.56), (0.12, 0.56)),
+    ),
+    "7": (((0.08, 1.0), (0.92, 1.0), (0.36, 0.0)),),
+    "8": (
+        ((0.30, 0.52), (0.12, 0.66), (0.12, 0.86), (0.30, 1.0), (0.70, 1.0), (0.88, 0.86), (0.88, 0.66), (0.70, 0.52), (0.30, 0.52), (0.08, 0.36), (0.08, 0.16), (0.28, 0.0), (0.72, 0.0), (0.92, 0.16), (0.92, 0.36), (0.70, 0.52)),
+    ),
+    "9": (
+        ((0.90, 0.46), (0.30, 0.46), (0.10, 0.60), (0.10, 0.82), (0.28, 1.0), (0.72, 1.0), (0.90, 0.80), (0.90, 0.20), (0.70, 0.0), (0.28, 0.0), (0.14, 0.14)),
+    ),
+    "-": (((0.16, 0.48), (0.84, 0.48)),),
+    "—": (((0.04, 0.48), (0.96, 0.48)),),
+    "_": (((0.04, 0.0), (0.96, 0.0)),),
+    ".": (((0.42, 0.0), (0.58, 0.0), (0.58, 0.14), (0.42, 0.14), (0.42, 0.0)),),
+    ",": (((0.54, 0.16), (0.48, 0.0), (0.36, -0.14)),),
+    ":": (((0.44, 0.66), (0.56, 0.66), (0.56, 0.78), (0.44, 0.78), (0.44, 0.66)), ((0.44, 0.12), (0.56, 0.12), (0.56, 0.24), (0.44, 0.24), (0.44, 0.12))),
+    "/": (((0.12, 0.0), (0.88, 1.0)),),
+    "(": (((0.68, 1.04), (0.38, 0.76), (0.38, 0.24), (0.68, -0.04)),),
+    ")": (((0.32, 1.04), (0.62, 0.76), (0.62, 0.24), (0.32, -0.04)),),
+    "+": (((0.16, 0.50), (0.84, 0.50)), ((0.50, 0.18), (0.50, 0.82))),
+    "=": (((0.16, 0.64), (0.84, 0.64)), ((0.16, 0.34), (0.84, 0.34))),
+    ">": (((0.20, 0.84), (0.80, 0.50), (0.20, 0.16)),),
+    "<": (((0.80, 0.84), (0.20, 0.50), (0.80, 0.16)),),
+    "Ø": (
+        ((0.28, 0.94), (0.72, 0.94), (0.90, 0.74), (0.90, 0.24), (0.72, 0.06), (0.28, 0.06), (0.10, 0.24), (0.10, 0.74), (0.28, 0.94)),
+        ((0.10, 0.0), (0.90, 1.0)),
+    ),
+    "Ω": (
+        ((0.08, 0.0), (0.34, 0.0), (0.34, 0.18), (0.14, 0.42), (0.14, 0.78), (0.34, 1.0), (0.66, 1.0), (0.86, 0.78), (0.86, 0.42), (0.66, 0.18), (0.66, 0.0), (0.92, 0.0)),
+    ),
+}
+
+
+# ---------------------------------------------------------------------------
+# Fast S-Expression Parser for KiCad .kicad_pcb
+# ---------------------------------------------------------------------------
+def parse_sexp(text: str) -> list[Any]:
+    """Parse a KiCad S-expression string into nested Python lists of strings."""
+    stack: list[list[Any]] = [[]]
+    cur = stack[0]
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c in " \t\r\n":
+            i += 1
+        elif c == "(":
+            sub: list[Any] = []
+            cur.append(sub)
+            stack.append(sub)
+            cur = sub
+            i += 1
+        elif c == ")":
+            stack.pop()
+            cur = stack[-1]
+            i += 1
+        elif c == '"':
+            j = i + 1
+            buf: list[str] = []
+            while j < n:
+                ch = text[j]
+                if ch == "\\":
+                    if j + 1 < n:
+                        buf.append(text[j + 1])
+                        j += 2
+                    else:
+                        j += 1
+                elif ch == '"':
+                    j += 1
+                    break
+                else:
+                    buf.append(ch)
+                    j += 1
+            cur.append("".join(buf))
+            i = j
+        else:
+            j = i
+            while j < n and text[j] not in " \t\r\n()\"":
+                j += 1
+            cur.append(text[i:j])
+            i = j
+    return stack[0][0] if stack[0] else []
+
+
+def _find_child(node: list[Any], tag: str) -> list[Any] | None:
+    for item in node:
+        if isinstance(item, list) and item and item[0] == tag:
+            return item
+    return None
+
+
+def _find_children(node: list[Any], tag: str) -> list[list[Any]]:
+    return [item for item in node if isinstance(item, list) and item and item[0] == tag]
+
+
+# ---------------------------------------------------------------------------
+# Triangle Mesh Accumulator & Geometry Primitives (glTF +X East, +Y Up, +Z South)
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class PbrMaterial:
+    name: str
+    base_color: tuple[float, float, float, float]
+    metallic: float = 0.0
+    roughness: float = 0.5
+    emissive: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    double_sided: bool = False
+    alpha_blend: bool = False
+
+
+MAT_FR4_MASK = PbrMaterial("SolderMaskGreen", (0.042, 0.255, 0.132, 1.0), metallic=0.04, roughness=0.38, double_sided=True)
+MAT_FR4_EDGE = PbrMaterial("Fr4CoreEdge", (0.640, 0.550, 0.330, 1.0), metallic=0.00, roughness=0.68, double_sided=True)
+MAT_FR4_WINDOW = PbrMaterial("Fr4OpticalWindow", (0.520, 0.790, 0.420, 1.0), metallic=0.02, roughness=0.32, emissive=(0.06, 0.18, 0.05), double_sided=True)
+MAT_ALU_PLATE = PbrMaterial("Aluminum6061ClearChromate", (0.790, 0.820, 0.855, 1.0), metallic=0.86, roughness=0.25, double_sided=True)
+MAT_ALU_ETCH = PbrMaterial("AluminumLaserEtch", (0.130, 0.155, 0.195, 1.0), metallic=0.20, roughness=0.55, double_sided=True)
+MAT_CU_MASKED = PbrMaterial("MaskedOuterCopper", (0.115, 0.455, 0.230, 1.0), metallic=0.22, roughness=0.28, double_sided=True)
+MAT_ENIG_GOLD = PbrMaterial("EnigGold", (0.945, 0.775, 0.235, 1.0), metallic=0.88, roughness=0.20, double_sided=True)
+MAT_IN1_ZONE = PbrMaterial("In1GroundPlane", (0.580, 0.330, 0.165, 1.0), metallic=0.72, roughness=0.36, double_sided=True)
+MAT_IN1_TRACE = PbrMaterial("In1CoaxCopper", (0.920, 0.540, 0.220, 1.0), metallic=0.78, roughness=0.26, double_sided=True)
+MAT_IN2_TRACE = PbrMaterial("In2InnerCopper", (0.780, 0.410, 0.640, 1.0), metallic=0.68, roughness=0.30, double_sided=True)
+MAT_SILK_WHITE = PbrMaterial("SilkscreenWhite", (0.955, 0.960, 0.940, 1.0), metallic=0.00, roughness=0.52, double_sided=True)
+MAT_DRILL_DARK = PbrMaterial("DrillHoleCavity", (0.045, 0.055, 0.050, 1.0), metallic=0.10, roughness=0.85, double_sided=True)
+MAT_ELECTRIFI = PbrMaterial("Multi3DElectrifiCopper", (0.620, 0.365, 0.225, 1.0), metallic=0.72, roughness=0.36, double_sided=True)
+MAT_PETG_SHELL = PbrMaterial("PetgSnapFitShell", (0.175, 0.205, 0.255, 1.0), metallic=0.05, roughness=0.44, double_sided=True)
+MAT_PLA_COUPON = PbrMaterial("PlaFitCheckCoupon", (0.240, 0.560, 0.860, 0.55), metallic=0.02, roughness=0.42, double_sided=True, alpha_blend=True)
+
+
+class TriMeshBuilder:
+    """Accumulates indexed triangles with positions and normals for one glTF primitive."""
+
+    def __init__(self) -> None:
+        self.positions: list[float] = []
+        self.normals: list[float] = []
+        self.indices: list[int] = []
+        self._vcount = 0
+
+    @property
+    def empty(self) -> bool:
+        return len(self.indices) == 0
+
+    def add_vertex(self, x: float, y: float, z: float, nx: float, ny: float, nz: float) -> int:
+        idx = self._vcount
+        self.positions.extend((x, y, z))
+        self.normals.extend((nx, ny, nz))
+        self._vcount += 1
+        return idx
+
+    def add_tri(
+        self,
+        p0: tuple[float, float, float],
+        p1: tuple[float, float, float],
+        p2: tuple[float, float, float],
+        normal: tuple[float, float, float] | None = None,
+    ) -> None:
+        if normal is None:
+            ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+            vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+            nx = uy * vz - uz * vy
+            ny = uz * vx - ux * vz
+            nz = ux * vy - uy * vx
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+            if ln < 1e-12:
+                return
+            normal = (nx / ln, ny / ln, nz / ln)
+        nx, ny, nz = normal
+        i0 = self.add_vertex(p0[0], p0[1], p0[2], nx, ny, nz)
+        i1 = self.add_vertex(p1[0], p1[1], p1[2], nx, ny, nz)
+        i2 = self.add_vertex(p2[0], p2[1], p2[2], nx, ny, nz)
+        self.indices.extend((i0, i1, i2))
+
+    def add_quad(
+        self,
+        p0: tuple[float, float, float],
+        p1: tuple[float, float, float],
+        p2: tuple[float, float, float],
+        p3: tuple[float, float, float],
+        normal: tuple[float, float, float] | None = None,
+    ) -> None:
+        if normal is None:
+            ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+            vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+            nx = uy * vz - uz * vy
+            ny = uz * vx - ux * vz
+            nz = ux * vy - uy * vx
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+            if ln < 1e-12:
+                return
+            normal = (nx / ln, ny / ln, nz / ln)
+        nx, ny, nz = normal
+        i0 = self.add_vertex(p0[0], p0[1], p0[2], nx, ny, nz)
+        i1 = self.add_vertex(p1[0], p1[1], p1[2], nx, ny, nz)
+        i2 = self.add_vertex(p2[0], p2[1], p2[2], nx, ny, nz)
+        i3 = self.add_vertex(p3[0], p3[1], p3[2], nx, ny, nz)
+        self.indices.extend((i0, i1, i2, i0, i2, i3))
+
+    def add_flat_rect_xz(self, x0: float, z0: float, x1: float, z1: float, y: float, up: bool = True) -> None:
+        """Add a horizontal rectangle at height y in glTF XZ plane."""
+        xa, xb = (x0, x1) if x0 <= x1 else (x1, x0)
+        za, zb = (z0, z1) if z0 <= z1 else (z1, z0)
+        if xb - xa < 1e-6 or zb - za < 1e-6:
+            return
+        if up:
+            # +Y normal: (+Z) cross (+X) = +Y -> (xa,za)->(xa,zb)->(xb,zb)->(xb,za)
+            self.add_quad((xa, y, za), (xa, y, zb), (xb, y, zb), (xb, y, za), (0.0, 1.0, 0.0))
+        else:
+            self.add_quad((xa, y, za), (xb, y, za), (xb, y, zb), (xa, y, zb), (0.0, -1.0, 0.0))
+
+    def add_flat_disk_xz(self, cx: float, cz: float, r: float, y: float, up: bool = True, segs: int = 16) -> None:
+        if r < 1e-5:
+            return
+        ny = 1.0 if up else -1.0
+        c_idx = self.add_vertex(cx, y, cz, 0.0, ny, 0.0)
+        ring: list[int] = []
+        for k in range(segs):
+            ang = 2.0 * math.pi * k / segs
+            px = cx + r * math.cos(ang)
+            pz = cz + r * math.sin(ang)
+            ring.append(self.add_vertex(px, y, pz, 0.0, ny, 0.0))
+        for k in range(segs):
+            a = ring[k]
+            b = ring[(k + 1) % segs]
+            if up:
+                self.indices.extend((c_idx, b, a))
+            else:
+                self.indices.extend((c_idx, a, b))
+
+    def add_flat_annulus_xz(
+        self, cx: float, cz: float, r_in: float, r_out: float, y: float, up: bool = True, segs: int = 18
+    ) -> None:
+        if r_in <= 1e-4:
+            self.add_flat_disk_xz(cx, cz, r_out, y, up=up, segs=segs)
+            return
+        if r_out <= r_in + 1e-5:
+            return
+        ny = 1.0 if up else -1.0
+        inner: list[int] = []
+        outer: list[int] = []
+        for k in range(segs):
+            ang = 2.0 * math.pi * k / segs
+            ca, sa = math.cos(ang), math.sin(ang)
+            inner.append(self.add_vertex(cx + r_in * ca, y, cz + r_in * sa, 0.0, ny, 0.0))
+            outer.append(self.add_vertex(cx + r_out * ca, y, cz + r_out * sa, 0.0, ny, 0.0))
+        for k in range(segs):
+            kn = (k + 1) % segs
+            i0, i1 = inner[k], inner[kn]
+            o0, o1 = outer[k], outer[kn]
+            if up:
+                self.indices.extend((i0, o1, o0, i0, i1, o1))
+            else:
+                self.indices.extend((i0, o0, o1, i0, o1, i1))
+
+    def add_cylinder_wall_y(
+        self, cx: float, cz: float, r: float, y0: float, y1: float, inward: bool = False, segs: int = 16
+    ) -> None:
+        if r <= 1e-5 or abs(y1 - y0) <= 1e-6:
+            return
+        ya, yb = (y0, y1) if y0 <= y1 else (y1, y0)
+        sign = -1.0 if inward else 1.0
+        bot: list[int] = []
+        top: list[int] = []
+        for k in range(segs):
+            ang = 2.0 * math.pi * k / segs
+            ca, sa = math.cos(ang), math.sin(ang)
+            bot.append(self.add_vertex(cx + r * ca, ya, cz + r * sa, sign * ca, 0.0, sign * sa))
+            top.append(self.add_vertex(cx + r * ca, yb, cz + r * sa, sign * ca, 0.0, sign * sa))
+        for k in range(segs):
+            kn = (k + 1) % segs
+            b0, b1 = bot[k], bot[kn]
+            t0, t1 = top[k], top[kn]
+            if inward:
+                self.indices.extend((b0, b1, t1, b0, t1, t0))
+            else:
+                self.indices.extend((b0, t1, b1, b0, t0, t1))
+
+    def add_stroke_xz(
+        self,
+        x0: float,
+        z0: float,
+        x1: float,
+        z1: float,
+        width: float,
+        y: float,
+        up: bool = True,
+        round_caps: bool = True,
+    ) -> None:
+        """Add a flat 2D trace/silkscreen stroke of given width on plane Y."""
+        w = max(width, 0.04)
+        hw = 0.5 * w
+        dx = x1 - x0
+        dz = z1 - z0
+        ln = math.hypot(dx, dz)
+        if ln < 1e-5:
+            self.add_flat_disk_xz(x0, z0, hw, y, up=up, segs=8)
+            return
+        ux = dx / ln
+        uz = dz / ln
+        use_disk_caps = round_caps and hw >= 0.18
+        ext = 0.0 if (not round_caps or use_disk_caps) else 0.45 * hw
+        sx0, sz0 = x0 - ux * ext, z0 - uz * ext
+        sx1, sz1 = x1 + ux * ext, z1 + uz * ext
+        px = -uz * hw
+        pz = ux * hw
+        a = (sx0 + px, y, sz0 + pz)
+        b = (sx0 - px, y, sz0 - pz)
+        c = (sx1 - px, y, sz1 - pz)
+        d = (sx1 + px, y, sz1 + pz)
+        if up:
+            self.add_quad(a, b, c, d, (0.0, 1.0, 0.0))
+        else:
+            self.add_quad(a, d, c, b, (0.0, -1.0, 0.0))
+        if use_disk_caps:
+            segs = 8 if hw < 0.35 else 12
+            self.add_flat_disk_xz(x0, z0, hw, y, up=up, segs=segs)
+            self.add_flat_disk_xz(x1, z1, hw, y, up=up, segs=segs)
+
+    def add_text_xz(
+        self,
+        text: str,
+        x_center: float,
+        z_center: float,
+        rot_deg: float,
+        char_h: float,
+        char_w: float,
+        stroke_w: float,
+        y: float,
+        up: bool = True,
+        mirror_x: bool = False,
+    ) -> None:
+        """Render crisp vector stroke text centered at (x_center, z_center) on plane Y."""
+        s = text.strip()
+        if not s:
+            return
+        pitch = char_w * 1.24
+        total_w = max(0.0, (len(s) - 1) * pitch + char_w)
+        x_start = -0.5 * total_w
+        z_base = -0.5 * char_h
+        th = math.radians(rot_deg)
+        ct, st = math.cos(th), math.sin(th)
+        mx = -1.0 if mirror_x else 1.0
+
+        def xform(lx: float, lz: float) -> tuple[float, float]:
+            # lx right, lz down (+y_pcb); KiCad CCW rotation th:
+            sx = lx * mx
+            rx = sx * ct + lz * st
+            rz = -sx * st + lz * ct
+            return (x_center + rx, z_center + rz)
+
+        for idx, ch in enumerate(s):
+            glyph = _GLYPH_STROKES.get(ch) or _GLYPH_STROKES.get(ch.upper())
+            if not glyph:
+                continue
+            ox = x_start + idx * pitch
+            for poly in glyph:
+                for p_a, p_b in zip(poly, poly[1:]):
+                    lx0 = ox + p_a[0] * char_w
+                    lz0 = z_base + (1.0 - p_a[1]) * char_h
+                    lx1 = ox + p_b[0] * char_w
+                    lz1 = z_base + (1.0 - p_b[1]) * char_h
+                    wx0, wz0 = xform(lx0, lz0)
+                    wx1, wz1 = xform(lx1, lz1)
+                    self.add_stroke_xz(wx0, wz0, wx1, wz1, stroke_w, y, up=up, round_caps=False)
+
+
+# ---------------------------------------------------------------------------
+# Perforated Slab Builder (FR-4 PCB or 6061-T6 Aluminum Plate with True 3D Holes)
+# ---------------------------------------------------------------------------
+def build_perforated_slab(
+    width_mm: float,
+    height_mm: float,
+    y_bot: float,
+    y_top: float,
+    holes: list[tuple[float, float, float, float | None]],
+    face_mesh: TriMeshBuilder,
+    wall_mesh: TriMeshBuilder,
+) -> None:
+    """Build a centered width x height slab [y_bot..y_top] with true 3D circular/D-holes.
+
+    ``holes`` entries are ``(x_mm, y_mm, radius_mm, flat_dx_or_none)`` in [0..W] x [0..H].
+    Filtered automatically so overlapping bore cells never collide.
+    """
+    cx_mid = 0.5 * width_mm
+    cy_mid = 0.5 * height_mm
+
+    accepted_holes: list[tuple[float, float, float, float | None]] = []
+    accepted_cells: list[tuple[float, float, float, float]] = []
+    for hx, hy, hr, flat_dx in holes:
+        margin = 0.12
+        c0 = (round(hx - hr - margin, 4), round(hy - hr - margin, 4), round(hx + hr + margin, 4), round(hy + hr + margin, 4))
+        if not (0.05 < c0[0] < c0[2] < width_mm - 0.05 and 0.05 < c0[1] < c0[3] < height_mm - 0.05):
+            continue
+        overlap = False
+        for ex0, ey0, ex1, ey1 in accepted_cells:
+            if not (c0[2] <= ex0 or c0[0] >= ex1 or c0[3] <= ey0 or c0[1] >= ey1):
+                overlap = True
+                break
+        if not overlap:
+            accepted_holes.append((hx, hy, hr, flat_dx))
+            accepted_cells.append(c0)
+
+    xs = sorted({0.0, round(width_mm, 4)} | {v for x0, _, x1, _ in accepted_cells for v in (x0, x1)})
+    ys = sorted({0.0, round(height_mm, 4)} | {v for _, y0, _, y1 in accepted_cells for v in (y0, y1)})
+
+    bore_tiles: set[tuple[int, int]] = set()
+    for x0, y0, x1, y1 in accepted_cells:
+        i0, i1 = xs.index(x0), xs.index(x1)
+        j0, j1 = ys.index(y0), ys.index(y1)
+        for i in range(i0, i1):
+            for j in range(j0, j1):
+                bore_tiles.add((i, j))
+
+    # Solid grid tiles outside bore cells
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            if (i, j) in bore_tiles:
+                continue
+            xa, xb = xs[i] - cx_mid, xs[i + 1] - cx_mid
+            za, zb = ys[j] - cy_mid, ys[j + 1] - cy_mid
+            face_mesh.add_flat_rect_xz(xa, za, xb, zb, y_top, up=True)
+            face_mesh.add_flat_rect_xz(xa, za, xb, zb, y_bot, up=False)
+
+    # Outer perimeter edge walls
+    w2, h2 = cx_mid, cy_mid
+    wall_mesh.add_quad((-w2, y_bot, -h2), (-w2, y_top, -h2), (w2, y_top, -h2), (w2, y_bot, -h2), (0.0, 0.0, -1.0))
+    wall_mesh.add_quad((w2, y_bot, h2), (w2, y_top, h2), (-w2, y_top, h2), (-w2, y_bot, h2), (0.0, 0.0, 1.0))
+    wall_mesh.add_quad((-w2, y_bot, h2), (-w2, y_top, h2), (-w2, y_top, -h2), (-w2, y_bot, -h2), (-1.0, 0.0, 0.0))
+    wall_mesh.add_quad((w2, y_bot, -h2), (w2, y_top, -h2), (w2, y_top, h2), (w2, y_bot, h2), (1.0, 0.0, 0.0))
+
+    # Stitch each bore cell smoothly to a 32-gon circular / D-hole
+    for (hx, hy, hr, flat_dx), (x0, y0, x1, y1) in zip(accepted_holes, accepted_cells):
+        x_edge = [v for v in xs if x0 <= v <= x1]
+        y_edge = [v for v in ys if y0 <= v <= y1]
+        sides = (
+            [(x, y0) for x in x_edge],
+            [(x1, y) for y in y_edge],
+            [(x, y1) for x in reversed(x_edge)],
+            [(x0, y) for y in reversed(y_edge)],
+        )
+        bore: list[tuple[float, float]] = []
+        for k in range(32):
+            ang = 2.0 * math.pi * k / 32.0
+            bx = hx + hr * math.cos(ang)
+            by = hy + hr * math.sin(ang)
+            if flat_dx is not None:
+                bx = min(bx, hx + flat_dx)
+            bore.append((bx, by))
+
+        for side_idx, outer in enumerate(sides):
+            arc = [bore[(20 + 8 * side_idx + step) % 32] for step in range(9)]
+            faces_2d: list[tuple[tuple[float, float], tuple[float, float], tuple[float, float]]] = [
+                (a, b, arc[4]) for a, b in zip(outer, outer[1:])
+            ]
+            for step, (a, b) in enumerate(zip(arc, arc[1:])):
+                faces_2d.append((outer[0] if step < 4 else outer[-1], b, a))
+                ax, az = a[0] - cx_mid, a[1] - cy_mid
+                bx_, bz = b[0] - cx_mid, b[1] - cy_mid
+                wall_mesh.add_quad((bx_, y_bot, bz), (bx_, y_top, bz), (ax, y_top, az), (ax, y_bot, az))
+
+            for p_a, p_b, p_c in faces_2d:
+                ax, az = p_a[0] - cx_mid, p_a[1] - cy_mid
+                bx_, bz = p_b[0] - cx_mid, p_b[1] - cy_mid
+                cx_, cz = p_c[0] - cx_mid, p_c[1] - cy_mid
+                # Note: in (x, y_down), CCW in 2D has cross2d > 0, which in (X, Y_up, Z=y_down) gives -Y normal;
+                # flip winding for +Y top face!
+                face_mesh.add_tri((ax, y_top, az), (cx_, y_top, cz), (bx_, y_top, bz), (0.0, 1.0, 0.0))
+                face_mesh.add_tri((ax, y_bot, az), (bx_, y_bot, bz), (cx_, y_bot, cz), (0.0, -1.0, 0.0))
+
+
+# ---------------------------------------------------------------------------
+# Fast Scanline Rasterizer for KiCad Keyhole Zone `filled_polygon`
+# ---------------------------------------------------------------------------
+def rasterize_filled_polygon_xz(
+    pts_xy: list[tuple[float, float]],
+    cx_mid: float,
+    cy_mid: float,
+    y_gltf: float,
+    mesh: TriMeshBuilder,
+    dy: float = 0.28,
+) -> None:
+    """Convert a KiCad keyhole filled_polygon into merged horizontal RLE quads in <15 ms."""
+    if len(pts_xy) < 3:
+        return
+    ys_all = [p[1] for p in pts_xy]
+    y_min = min(ys_all)
+    y_max = max(ys_all)
+    if y_max - y_min < dy:
+        return
+
+    nrows = max(1, int(math.ceil((y_max - y_min) / dy)))
+    row_xints: list[list[float]] = [[] for _ in range(nrows)]
+    npts = len(pts_xy)
+
+    for k in range(npts):
+        x0, y0 = pts_xy[k]
+        x1, y1 = pts_xy[(k + 1) % npts]
+        if y0 == y1:
+            continue
+        if y0 > y1:
+            x0, y0, x1, y1 = x1, y1, x0, y0
+        r_start = max(0, int((y0 - y_min) / dy))
+        r_end = min(nrows - 1, int((y1 - y_min) / dy))
+        inv_dy = (x1 - x0) / (y1 - y0)
+        for r in range(r_start, r_end + 1):
+            yc = y_min + (r + 0.5) * dy
+            if y0 <= yc < y1:
+                row_xints[r].append(x0 + (yc - y0) * inv_dy)
+
+    # Merge matching spans vertically across rows to keep triangle count compact
+    active: dict[tuple[float, float], tuple[float, float, float]] = {}
+
+    def flush_span(x_a: float, x_b: float, z_a: float, z_b: float) -> None:
+        mesh.add_flat_rect_xz(x_a - cx_mid, z_a - cy_mid, x_b - cx_mid, z_b - cy_mid, y_gltf, up=True)
+        mesh.add_flat_rect_xz(x_a - cx_mid, z_a - cy_mid, x_b - cx_mid, z_b - cy_mid, y_gltf - 0.004, up=False)
+
+    for r, xlist in enumerate(row_xints):
+        z0 = y_min + r * dy
+        z1 = z0 + dy
+        next_keys: set[tuple[float, float]] = set()
+        if len(xlist) >= 2:
+            xlist.sort()
+            for j in range(0, len(xlist) - 1, 2):
+                xa = xlist[j]
+                xb = xlist[j + 1]
+                if xb - xa < 0.05:
+                    continue
+                key = (round(xa, 1), round(xb, 1))
+                next_keys.add(key)
+                if key in active:
+                    ax0, ax1, az0 = active[key]
+                    active[key] = (ax0, ax1, az0)
+                else:
+                    active[key] = (xa, xb, z0)
+        expired = [k for k in active if k not in next_keys]
+        for k in expired:
+            ax0, ax1, az0 = active.pop(k)
+            flush_span(ax0, ax1, az0, z0)
+
+    z_end = y_min + nrows * dy
+    for ax0, ax1, az0 in active.values():
+        flush_span(ax0, ax1, az0, z_end)
+
+
+# ---------------------------------------------------------------------------
+# VRML 2.0 (.wrl) & Binary STL Loaders -> glTF Local Primitives
+# ---------------------------------------------------------------------------
+_WRL_SHAPE_RE = re.compile(
+    r"Shape\s*\{\s*appearance\s+Appearance\s*\{\s*material\s+Material\s*\{([\s\S]*?)\}\s*\}\s*"
+    r"geometry\s+IndexedFaceSet\s*\{([\s\S]*?)\}\s*\}",
+    re.MULTILINE,
+)
+
+
+def parse_wrl_primitives(wrl_path: Path) -> list[tuple[PbrMaterial, TriMeshBuilder]]:
+    """Parse a board_3dmodels.py VRML 2.0 file into glTF local primitives (in mm)."""
+    text = wrl_path.read_text(encoding="utf-8")
+    by_mat: dict[PbrMaterial, TriMeshBuilder] = {}
+
+    for m in _WRL_SHAPE_RE.finditer(text):
+        mat_blk, geom_blk = m.group(1), m.group(2)
+
+        def _vec3(tag: str, default: tuple[float, float, float]) -> tuple[float, float, float]:
+            mm = re.search(rf"{tag}\s+([0-9.eE+-]+)\s+([0-9.eE+-]+)\s+([0-9.eE+-]+)", mat_blk)
+            return (float(mm.group(1)), float(mm.group(2)), float(mm.group(3))) if mm else default
+
+        def _scalar(tag: str, default: float) -> float:
+            mm = re.search(rf"{tag}\s+([0-9.eE+-]+)", mat_blk)
+            return float(mm.group(1)) if mm else default
+
+        diff = _vec3("diffuseColor", (0.7, 0.7, 0.7))
+        spec = _vec3("specularColor", (0.25, 0.25, 0.25))
+        emis = _vec3("emissiveColor", (0.0, 0.0, 0.0))
+        shin = _scalar("shininess", 0.30)
+        transp = _scalar("transparency", 0.0)
+        alpha = round(max(0.05, min(1.0, 1.0 - transp)), 3)
+
+        spec_avg = (spec[0] + spec[1] + spec[2]) / 3.0
+        metallic = round(min(0.92, max(0.04, (spec_avg - 0.35) * 1.45)) if spec_avg > 0.42 else 0.05, 3)
+        roughness = round(max(0.14, min(0.85, 1.0 - 0.85 * shin)), 3)
+        pbr = PbrMaterial(
+            name=f"wrl_{diff[0]:.2f}_{diff[1]:.2f}_{diff[2]:.2f}_{alpha:.2f}_{metallic:.2f}",
+            base_color=(round(diff[0], 3), round(diff[1], 3), round(diff[2], 3), alpha),
+            metallic=metallic,
+            roughness=roughness,
+            emissive=(round(emis[0], 3), round(emis[1], 3), round(emis[2], 3)),
+            double_sided=True,
+            alpha_blend=(alpha < 0.98),
+        )
+
+        m_pts = re.search(r"point\s*\[([\s\S]*?)\]", geom_blk)
+        m_idx = re.search(r"coordIndex\s*\[([\s\S]*?)\]", geom_blk)
+        if not m_pts or not m_idx:
+            continue
+
+        # VRML (X_wrl, Y_wrl, Z_wrl) [1 unit = 2.54 mm] -> glTF local (X_m, Y_m, Z_m):
+        # X_m = X_wrl * 2.54, Y_m = Z_wrl * 2.54 (+Up out of F.Cu), Z_m = -Y_wrl * 2.54 (+South).
+        # det = (+1)*(+1) - 0 = +1 -> preserves outward CCW triangle winding!
+        verts: list[tuple[float, float, float]] = []
+        for raw in m_pts.group(1).replace(",", " ").split():
+            pass
+        nums = [float(tok) for tok in m_pts.group(1).replace(",", " ").split()]
+        for k in range(0, len(nums) - 2, 3):
+            verts.append((nums[k] * MM_PER_WRL_UNIT, nums[k + 2] * MM_PER_WRL_UNIT, -nums[k + 1] * MM_PER_WRL_UNIT))
+
+        builder = by_mat.setdefault(pbr, TriMeshBuilder())
+        face: list[int] = []
+        for tok in m_idx.group(1).replace(",", " ").split():
+            vi = int(tok)
+            if vi == -1:
+                if len(face) >= 3:
+                    p0 = verts[face[0]]
+                    for t in range(1, len(face) - 1):
+                        builder.add_tri(p0, verts[face[t]], verts[face[t + 1]])
+                face.clear()
+            elif 0 <= vi < len(verts):
+                face.append(vi)
+        if len(face) >= 3:
+            p0 = verts[face[0]]
+            for t in range(1, len(face) - 1):
+                builder.add_tri(p0, verts[face[t]], verts[face[t + 1]])
+
+    return [(mat, b) for mat, b in by_mat.items() if not b.empty]
+
+
+def load_binary_stl_mesh(
+    stl_path: Path,
+    coord_fn,
+    reverse_winding: bool = False,
+) -> TriMeshBuilder:
+    """Load a binary STL file and transform its vertices into glTF coordinates (with vertex dedup)."""
+    data = stl_path.read_bytes()
+    if len(data) < 84:
+        raise ValueError(f"Invalid binary STL: {stl_path}")
+    tri_count = struct.unpack_from("<I", data, 80)[0]
+    builder = TriMeshBuilder()
+    vmap: dict[tuple[int, int, int, int, int, int], int] = {}
+    offset = 84
+    for _ in range(tri_count):
+        vals = struct.unpack_from("<12fH", data, offset)
+        offset += 50
+        p0 = coord_fn(vals[3], vals[4], vals[5])
+        p1 = coord_fn(vals[6], vals[7], vals[8])
+        p2 = coord_fn(vals[9], vals[10], vals[11])
+        if reverse_winding:
+            p1, p2 = p2, p1
+        ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+        vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+        nx = uy * vz - uz * vy
+        ny = uz * vx - ux * vz
+        nz = ux * vy - uy * vx
+        ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+        if ln < 1e-12:
+            continue
+        nx /= ln
+        ny /= ln
+        nz /= ln
+        qn = (int(round(nx * 200)), int(round(ny * 200)), int(round(nz * 200)))
+        tri_idx: list[int] = []
+        for pt in (p0, p1, p2):
+            key = (int(round(pt[0] * 1000)), int(round(pt[1] * 1000)), int(round(pt[2] * 1000)), qn[0], qn[1], qn[2])
+            vi = vmap.get(key)
+            if vi is None:
+                vi = builder.add_vertex(pt[0], pt[1], pt[2], nx, ny, nz)
+                vmap[key] = vi
+            tri_idx.append(vi)
+        builder.indices.extend(tri_idx)
+    return builder
+
+
+# ---------------------------------------------------------------------------
+# Binary glTF 2.0 (.glb) Container Writer
+# ---------------------------------------------------------------------------
+class GlbDocument:
+    """Builds a standards-compliant binary glTF 2.0 (.glb) file with instanced meshes."""
+
+    def __init__(self, generator: str = "gf180-ws-run3 build_3d_viewer.py") -> None:
+        self.generator = generator
+        self.bin_buf = bytearray()
+        self.buffer_views: list[dict[str, Any]] = []
+        self.accessors: list[dict[str, Any]] = []
+        self.materials: list[dict[str, Any]] = []
+        self._mat_index: dict[PbrMaterial, int] = {}
+        self.meshes: list[dict[str, Any]] = []
+        self.nodes: list[dict[str, Any]] = []
+        self.root_nodes: list[int] = []
+
+    def _align4(self) -> None:
+        rem = len(self.bin_buf) % 4
+        if rem:
+            self.bin_buf.extend(b"\x00" * (4 - rem))
+
+    def get_material(self, mat: PbrMaterial) -> int:
+        if mat in self._mat_index:
+            return self._mat_index[mat]
+        m_obj: dict[str, Any] = {
+            "name": mat.name,
+            "pbrMetallicRoughness": {
+                "baseColorFactor": list(mat.base_color),
+                "metallicFactor": mat.metallic,
+                "roughnessFactor": mat.roughness,
+            },
+            "doubleSided": mat.double_sided,
+        }
+        if any(c > 0.0 for c in mat.emissive):
+            m_obj["emissiveFactor"] = list(mat.emissive)
+        if mat.alpha_blend:
+            m_obj["alphaMode"] = "BLEND"
+        idx = len(self.materials)
+        self.materials.append(m_obj)
+        self._mat_index[mat] = idx
+        return idx
+
+    def _append_primitive(self, mat: PbrMaterial, builder: TriMeshBuilder) -> dict[str, Any]:
+        vcount = len(builder.positions) // 3
+        icount = len(builder.indices)
+        assert vcount > 0 and icount > 0
+
+        # Compute exact min/max bounds required by glTF 2.0 spec for POSITION
+        xs = builder.positions[0::3]
+        ys = builder.positions[1::3]
+        zs = builder.positions[2::3]
+        p_min = [round(min(xs), 5), round(min(ys), 5), round(min(zs), 5)]
+        p_max = [round(max(xs), 5), round(max(ys), 5), round(max(zs), 5)]
+
+        # POSITION bufferView & accessor
+        self._align4()
+        pos_off = len(self.bin_buf)
+        self.bin_buf.extend(struct.pack(f"<{len(builder.positions)}f", *builder.positions))
+        pos_bv = len(self.buffer_views)
+        self.buffer_views.append(
+            {"buffer": 0, "byteOffset": pos_off, "byteLength": len(builder.positions) * 4, "target": 34962}
+        )
+        pos_acc = len(self.accessors)
+        self.accessors.append(
+            {
+                "bufferView": pos_bv,
+                "componentType": 5126,
+                "count": vcount,
+                "type": "VEC3",
+                "min": p_min,
+                "max": p_max,
+            }
+        )
+
+        # NORMAL bufferView & accessor
+        self._align4()
+        nrm_off = len(self.bin_buf)
+        self.bin_buf.extend(struct.pack(f"<{len(builder.normals)}f", *builder.normals))
+        nrm_bv = len(self.buffer_views)
+        self.buffer_views.append(
+            {"buffer": 0, "byteOffset": nrm_off, "byteLength": len(builder.normals) * 4, "target": 34962}
+        )
+        nrm_acc = len(self.accessors)
+        self.accessors.append(
+            {"bufferView": nrm_bv, "componentType": 5126, "count": vcount, "type": "VEC3"}
+        )
+
+        # INDICES bufferView & accessor
+        self._align4()
+        idx_off = len(self.bin_buf)
+        if vcount <= 65535:
+            self.bin_buf.extend(struct.pack(f"<{icount}H", *builder.indices))
+            idx_len = icount * 2
+            comp_type = 5123  # UNSIGNED_SHORT
+        else:
+            self.bin_buf.extend(struct.pack(f"<{icount}I", *builder.indices))
+            idx_len = icount * 4
+            comp_type = 5125  # UNSIGNED_INT
+        idx_bv = len(self.buffer_views)
+        self.buffer_views.append(
+            {"buffer": 0, "byteOffset": idx_off, "byteLength": idx_len, "target": 34963}
+        )
+        idx_acc = len(self.accessors)
+        self.accessors.append(
+            {"bufferView": idx_bv, "componentType": comp_type, "count": icount, "type": "SCALAR"}
+        )
+
+        return {
+            "attributes": {"POSITION": pos_acc, "NORMAL": nrm_acc},
+            "indices": idx_acc,
+            "material": self.get_material(mat),
+        }
+
+    def add_mesh(self, name: str, primitives: list[tuple[PbrMaterial, TriMeshBuilder]]) -> int | None:
+        prims = [self._append_primitive(mat, b) for mat, b in primitives if not b.empty]
+        if not prims:
+            return None
+        midx = len(self.meshes)
+        self.meshes.append({"name": name, "primitives": prims})
+        return midx
+
+    def add_node(
+        self,
+        name: str,
+        *,
+        mesh: int | None = None,
+        children: list[int] | None = None,
+        translation: tuple[float, float, float] | None = None,
+        rotation: tuple[float, float, float, float] | None = None,
+        extras: dict[str, Any] | None = None,
+        root: bool = False,
+    ) -> int:
+        node: dict[str, Any] = {"name": name}
+        if mesh is not None:
+            node["mesh"] = mesh
+        if children:
+            node["children"] = list(children)
+        if translation is not None:
+            node["translation"] = [round(v, 5) for v in translation]
+        if rotation is not None:
+            node["rotation"] = [round(v, 6) for v in rotation]
+        if extras:
+            node["extras"] = extras
+        nidx = len(self.nodes)
+        self.nodes.append(node)
+        if root:
+            self.root_nodes.append(nidx)
+        return nidx
+
+    def to_glb_bytes(self, scene_extras: dict[str, Any] | None = None) -> bytes:
+        self._align4()
+        scene_obj: dict[str, Any] = {"name": "Scene", "nodes": self.root_nodes}
+        if scene_extras:
+            scene_obj["extras"] = scene_extras
+        gltf: dict[str, Any] = {
+            "asset": {"version": "2.0", "generator": self.generator},
+            "scene": 0,
+            "scenes": [scene_obj],
+            "nodes": self.nodes,
+            "meshes": self.meshes,
+            "materials": self.materials,
+            "accessors": self.accessors,
+            "bufferViews": self.buffer_views,
+            "buffers": [{"byteLength": len(self.bin_buf)}],
+        }
+        json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+        j_pad = (4 - (len(json_bytes) % 4)) % 4
+        if j_pad:
+            json_bytes += b" " * j_pad
+
+        bin_bytes = bytes(self.bin_buf)
+        total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_bytes)
+
+        out = bytearray()
+        out.extend(struct.pack("<III", 0x46546C67, 2, total_len))
+        out.extend(struct.pack("<II", len(json_bytes), 0x4E4F534A))
+        out.extend(json_bytes)
+        out.extend(struct.pack("<II", len(bin_bytes), 0x004E4942))
+        out.extend(bin_bytes)
+        return bytes(out)
+
+
+# ---------------------------------------------------------------------------
+# KiCad .kicad_pcb -> GlbDocument Assembly Builder
+# ---------------------------------------------------------------------------
+@dataclass
+class PcbAssemblyNodes:
+    width_mm: float
+    height_mm: float
+    group_node: int
+    layer_nodes: dict[str, int] = field(default_factory=dict)
+    component_count: int = 0
+    dnp_count: int = 0
+
+
+def add_kicad_pcb_to_glb(
+    doc: GlbDocument,
+    pcb_path: Path,
+    board_tag: str,
+    wrl_cache: dict[str, int | None],
+    *,
+    wrap_group_name: str | None = None,
+    group_translation: tuple[float, float, float] | None = None,
+    group_rotation: tuple[float, float, float, float] | None = None,
+    group_extras: dict[str, Any] | None = None,
+) -> PcbAssemblyNodes:
+    """Parse a KiCad .kicad_pcb and emit layered PCB meshes + instanced 3D components."""
+    tree = parse_sexp(pcb_path.read_text(encoding="utf-8"))
+
+    # 1. Board bounding box from Edge.Cuts
+    edge_xs: list[float] = []
+    edge_ys: list[float] = []
+    for item in tree[1:]:
+        if not isinstance(item, list) or not item:
+            continue
+        if item[0] in ("gr_rect", "gr_line"):
+            lay = _find_child(item, "layer")
+            if lay and len(lay) > 1 and lay[1] == "Edge.Cuts":
+                st = _find_child(item, "start")
+                en = _find_child(item, "end")
+                if st and en:
+                    edge_xs.extend((float(st[1]), float(en[1])))
+                    edge_ys.extend((float(st[2]), float(en[2])))
+
+    x_min = min(edge_xs) if edge_xs else 0.0
+    y_min = min(edge_ys) if edge_ys else 0.0
+    width_mm = (max(edge_xs) - x_min) if edge_xs else 100.0
+    height_mm = (max(edge_ys) - y_min) if edge_ys else 100.0
+    cx = x_min + 0.5 * width_mm
+    cy = y_min + 0.5 * height_mm
+
+    # Per-layer mesh builders
+    sub_face = TriMeshBuilder()
+    sub_wall = TriMeshBuilder()
+    sub_win = TriMeshBuilder()
+
+    f_cu = TriMeshBuilder()
+    f_gold = TriMeshBuilder()
+    in1_zone = TriMeshBuilder()
+    in1_trace = TriMeshBuilder()
+    in2_trace = TriMeshBuilder()
+    b_cu = TriMeshBuilder()
+    b_gold = TriMeshBuilder()
+    drill_dark = TriMeshBuilder()
+    silk = TriMeshBuilder()
+
+    large_holes: list[tuple[float, float, float, float | None]] = []
+    comp_nodes: list[int] = []
+    dnp_nodes: list[int] = []
+
+    def add_pad_shape(
+        builder: TriMeshBuilder,
+        px: float,
+        pz: float,
+        sx: float,
+        sz: float,
+        rot_deg: float,
+        shape: str,
+        y_plane: float,
+        up: bool,
+    ) -> None:
+        if shape == "circle":
+            builder.add_flat_disk_xz(px, pz, 0.5 * max(sx, sz), y_plane, up=up, segs=14)
+            return
+        th = math.radians(rot_deg)
+        ct, st = math.cos(th), math.sin(th)
+        hx, hz = 0.5 * sx, 0.5 * sz
+        corners_local = [(-hx, -hz), (-hx, hz), (hx, hz), (hx, -hz)]
+        pts3 = [
+            (px + (lx * ct + lz * st), y_plane, pz + (-lx * st + lz * ct))
+            for lx, lz in corners_local
+        ]
+        if up:
+            builder.add_quad(pts3[0], pts3[1], pts3[2], pts3[3], (0.0, 1.0, 0.0))
+        else:
+            builder.add_quad(pts3[0], pts3[3], pts3[2], pts3[1], (0.0, -1.0, 0.0))
+
+    # 2. Traverse top-level PCB items
+    for item in tree[1:]:
+        if not isinstance(item, list) or not item:
+            continue
+        tag = item[0]
+
+        if tag == "segment":
+            st = _find_child(item, "start")
+            en = _find_child(item, "end")
+            wd = _find_child(item, "width")
+            lay = _find_child(item, "layer")
+            if not (st and en and wd and lay):
+                continue
+            x0, z0 = float(st[1]) - cx, float(st[2]) - cy
+            x1, z1 = float(en[1]) - cx, float(en[2]) - cy
+            w = float(wd[1])
+            lname = lay[1]
+            if lname == "F.Cu":
+                f_cu.add_stroke_xz(x0, z0, x1, z1, w, Y_F_CU, up=True)
+            elif lname == "B.Cu":
+                b_cu.add_stroke_xz(x0, z0, x1, z1, w, Y_B_CU, up=False)
+            elif lname == "In1.Cu":
+                in1_trace.add_stroke_xz(x0, z0, x1, z1, w, Y_IN1_TRACE, up=True)
+                in1_trace.add_stroke_xz(x0, z0, x1, z1, w, Y_IN1_TRACE - 0.004, up=False)
+            elif lname == "In2.Cu":
+                in2_trace.add_stroke_xz(x0, z0, x1, z1, w, Y_IN2_TRACE, up=True)
+                in2_trace.add_stroke_xz(x0, z0, x1, z1, w, Y_IN2_TRACE - 0.004, up=False)
+
+        elif tag == "via":
+            at = _find_child(item, "at")
+            sz = _find_child(item, "size")
+            dr = _find_child(item, "drill")
+            if not (at and sz):
+                continue
+            vx, vz = float(at[1]) - cx, float(at[2]) - cy
+            ro = 0.5 * float(sz[1])
+            ri = 0.5 * float(dr[1]) if dr and len(dr) > 1 else 0.45 * ro
+            f_gold.add_flat_annulus_xz(vx, vz, ri, ro, Y_F_PAD, up=True, segs=12)
+            b_gold.add_flat_annulus_xz(vx, vz, ri, ro, Y_B_PAD, up=False, segs=12)
+            if ri > 0.05:
+                drill_dark.add_flat_disk_xz(vx, vz, ri, Y_F_PAD - 0.003, up=True, segs=10)
+                drill_dark.add_flat_disk_xz(vx, vz, ri, Y_B_PAD + 0.003, up=False, segs=10)
+
+        elif tag == "zone":
+            if _find_child(item, "keepout") is not None:
+                continue
+            lay = _find_child(item, "layer")
+            zone_layer = lay[1] if lay and len(lay) > 1 else ""
+            for fp_poly in _find_children(item, "filled_polygon"):
+                pts_node = _find_child(fp_poly, "pts")
+                if not pts_node:
+                    continue
+                pts_xy = [
+                    (float(xy[1]), float(xy[2]))
+                    for xy in pts_node[1:]
+                    if isinstance(xy, list) and xy and xy[0] == "xy"
+                ]
+                if zone_layer == "In1.Cu":
+                    rasterize_filled_polygon_xz(pts_xy, cx, cy, Y_IN1_ZONE, in1_zone)
+
+        elif tag == "gr_line":
+            st = _find_child(item, "start")
+            en = _find_child(item, "end")
+            lay = _find_child(item, "layer")
+            stroke = _find_child(item, "stroke")
+            wd = _find_child(stroke, "width") if stroke else _find_child(item, "width")
+            if not (st and en and lay):
+                continue
+            x0, z0 = float(st[1]) - cx, float(st[2]) - cy
+            x1, z1 = float(en[1]) - cx, float(en[2]) - cy
+            w = float(wd[1]) if wd and len(wd) > 1 else 0.15
+            lname = lay[1]
+            if lname == "F.SilkS":
+                silk.add_stroke_xz(x0, z0, x1, z1, w, Y_F_SILK, up=True)
+            elif lname == "B.SilkS":
+                silk.add_stroke_xz(x0, z0, x1, z1, w, Y_B_SILK, up=False)
+            elif lname == "F.Mask":
+                f_gold.add_stroke_xz(x0, z0, x1, z1, w, Y_F_ENIG, up=True)
+            elif lname == "B.Mask":
+                b_gold.add_stroke_xz(x0, z0, x1, z1, w, Y_B_ENIG, up=False)
+
+        elif tag == "gr_rect":
+            st = _find_child(item, "start")
+            en = _find_child(item, "end")
+            lay = _find_child(item, "layer")
+            fill = _find_child(item, "fill")
+            stroke = _find_child(item, "stroke")
+            wd = _find_child(stroke, "width") if stroke else _find_child(item, "width")
+            if not (st and en and lay):
+                continue
+            lname = lay[1]
+            if lname == "Edge.Cuts":
+                continue
+            x0, z0 = float(st[1]) - cx, float(st[2]) - cy
+            x1, z1 = float(en[1]) - cx, float(en[2]) - cy
+            w = float(wd[1]) if wd and len(wd) > 1 else 0.15
+            is_filled = fill is not None and len(fill) > 1 and fill[1] in ("solid", "yes")
+            if lname in ("F.SilkS", "B.SilkS"):
+                yp = Y_F_SILK if lname == "F.SilkS" else Y_B_SILK
+                up = lname == "F.SilkS"
+                silk.add_stroke_xz(x0, z0, x1, z0, w, yp, up=up)
+                silk.add_stroke_xz(x1, z0, x1, z1, w, yp, up=up)
+                silk.add_stroke_xz(x1, z1, x0, z1, w, yp, up=up)
+                silk.add_stroke_xz(x0, z1, x0, z0, w, yp, up=up)
+            elif lname in ("F.Mask", "B.Mask"):
+                is_top = lname == "F.Mask"
+                yp = Y_F_ENIG if is_top else Y_B_ENIG
+                target = f_gold if is_top else b_gold
+                if is_filled:
+                    # Small translucent FR-4 LED glow window (e.g. cal_cob D1 1x1 mm B.Mask aperture)
+                    if abs(x1 - x0) <= 2.5 and abs(z1 - z0) <= 2.5 and not is_top:
+                        sub_win.add_flat_rect_xz(x0, z0, x1, z1, yp, up=False)
+                    else:
+                        target.add_flat_rect_xz(x0, z0, x1, z1, yp, up=is_top)
+                else:
+                    target.add_stroke_xz(x0, z0, x1, z0, w, yp, up=is_top)
+                    target.add_stroke_xz(x1, z0, x1, z1, w, yp, up=is_top)
+                    target.add_stroke_xz(x1, z1, x0, z1, w, yp, up=is_top)
+                    target.add_stroke_xz(x0, z1, x0, z0, w, yp, up=is_top)
+
+        elif tag == "gr_circle":
+            ce = _find_child(item, "center")
+            en = _find_child(item, "end")
+            lay = _find_child(item, "layer")
+            if not (ce and en and lay):
+                continue
+            lname = lay[1]
+            if lname not in ("F.SilkS", "B.SilkS"):
+                continue
+            ccx, ccz = float(ce[1]) - cx, float(ce[2]) - cy
+            rr = math.hypot(float(en[1]) - float(ce[1]), float(en[2]) - float(ce[2]))
+            yp = Y_F_SILK if lname == "F.SilkS" else Y_B_SILK
+            up = lname == "F.SilkS"
+            silk.add_flat_annulus_xz(ccx, ccz, max(0.02, rr - 0.08), rr + 0.08, yp, up=up, segs=24)
+
+        elif tag == "gr_text":
+            if len(item) < 2:
+                continue
+            txt = str(item[1])
+            at = _find_child(item, "at")
+            lay = _find_child(item, "layer")
+            eff = _find_child(item, "effects")
+            if not (at and lay):
+                continue
+            lname = lay[1]
+            if lname not in ("F.SilkS", "B.SilkS"):
+                continue
+            tx, tz = float(at[1]) - cx, float(at[2]) - cy
+            trot = float(at[3]) if len(at) > 3 else 0.0
+            ch_h, ch_w, st_w = 0.9, 0.72, 0.14
+            mirror = lname == "B.SilkS"
+            if eff:
+                fnt = _find_child(eff, "font")
+                if fnt:
+                    sz = _find_child(fnt, "size")
+                    thk = _find_child(fnt, "thickness")
+                    if sz and len(sz) > 2:
+                        ch_h = float(sz[1])
+                        ch_w = float(sz[2]) * 0.78
+                    if thk and len(thk) > 1:
+                        st_w = float(thk[1])
+                just = _find_child(eff, "justify")
+                if just and "mirror" in just[1:]:
+                    mirror = True
+            silk.add_text_xz(
+                txt,
+                tx,
+                tz,
+                trot,
+                ch_h,
+                ch_w,
+                st_w,
+                Y_F_SILK if lname == "F.SilkS" else Y_B_SILK,
+                up=(lname == "F.SilkS"),
+                mirror_x=mirror,
+            )
+
+        elif tag == "footprint":
+            fp_lib = str(item[1]) if len(item) > 1 else ""
+            fp_short = fp_lib.split(":")[-1]
+            lay = _find_child(item, "layer")
+            side = lay[1] if lay and len(lay) > 1 else "F.Cu"
+            at = _find_child(item, "at")
+            if not at:
+                continue
+            fx, fy = float(at[1]), float(at[2])
+            frot = float(at[3]) if len(at) > 3 else 0.0
+            fth = math.radians(frot)
+            fct, fst = math.cos(fth), math.sin(fth)
+
+            attr = _find_child(item, "attr")
+            is_dnp = bool(attr and "dnp" in attr[1:])
+
+            props: dict[str, str] = {}
+            ref_prop_node: list[Any] | None = None
+            for pnode in _find_children(item, "property"):
+                if len(pnode) >= 3:
+                    pname = str(pnode[1])
+                    props[pname] = str(pnode[2])
+                    if pname == "Reference":
+                        ref_prop_node = pnode
+
+            ref = props.get("Reference", "")
+            val = props.get("Value", "")
+            lcsc = props.get("LCSC", "")
+            desc = props.get("Description", "")
+
+            # Render visible Reference silkscreen label
+            if ref and ref_prop_node is not None and _find_child(ref_prop_node, "hide") is None:
+                rlay = _find_child(ref_prop_node, "layer")
+                rlname = rlay[1] if rlay and len(rlay) > 1 else ""
+                rat = _find_child(ref_prop_node, "at")
+                reff = _find_child(ref_prop_node, "effects")
+                hidden_in_eff = reff is not None and ("hide" in reff or _find_child(reff, "hide") is not None)
+                if rlname in ("F.SilkS", "B.SilkS") and rat and not hidden_in_eff:
+                    rdx, rdy = float(rat[1]), float(rat[2])
+                    rrot = float(rat[3]) if len(rat) > 3 else frot
+                    rx = (fx + rdx * fct + rdy * fst) - cx
+                    rz = (fy - rdx * fst + rdy * fct) - cy
+                    ch_h, ch_w, st_w = 0.80, 0.62, 0.13
+                    if reff:
+                        fnt = _find_child(reff, "font")
+                        if fnt:
+                            sz = _find_child(fnt, "size")
+                            thk = _find_child(fnt, "thickness")
+                            if sz and len(sz) > 2:
+                                ch_h = float(sz[1])
+                                ch_w = float(sz[2]) * 0.78
+                            if thk and len(thk) > 1:
+                                st_w = float(thk[1])
+                    silk.add_text_xz(
+                        ref,
+                        rx,
+                        rz,
+                        rrot,
+                        ch_h,
+                        ch_w,
+                        st_w,
+                        Y_F_SILK if rlname == "F.SilkS" else Y_B_SILK,
+                        up=(rlname == "F.SilkS"),
+                        mirror_x=(rlname == "B.SilkS"),
+                    )
+
+            # Footprint silkscreen lines / circles / rects
+            for fl in _find_children(item, "fp_line"):
+                flay = _find_child(fl, "layer")
+                lname = flay[1] if flay and len(flay) > 1 else ""
+                if lname not in ("F.SilkS", "B.SilkS"):
+                    continue
+                st = _find_child(fl, "start")
+                en = _find_child(fl, "end")
+                stroke = _find_child(fl, "stroke")
+                wd = _find_child(stroke, "width") if stroke else _find_child(fl, "width")
+                if not (st and en):
+                    continue
+                dx0, dy0 = float(st[1]), float(st[2])
+                dx1, dy1 = float(en[1]), float(en[2])
+                wx0 = (fx + dx0 * fct + dy0 * fst) - cx
+                wz0 = (fy - dx0 * fst + dy0 * fct) - cy
+                wx1 = (fx + dx1 * fct + dy1 * fst) - cx
+                wz1 = (fy - dx1 * fst + dy1 * fct) - cy
+                w = float(wd[1]) if wd and len(wd) > 1 else 0.12
+                silk.add_stroke_xz(
+                    wx0,
+                    wz0,
+                    wx1,
+                    wz1,
+                    w,
+                    Y_F_SILK if lname == "F.SilkS" else Y_B_SILK,
+                    up=(lname == "F.SilkS"),
+                )
+
+            # Pads (ENIG gold pads + large mounting hole bores)
+            for pad in _find_children(item, "pad"):
+                if len(pad) < 4:
+                    continue
+                ptype = str(pad[2])
+                pshape = str(pad[3])
+                pat = _find_child(pad, "at")
+                psz = _find_child(pad, "size")
+                players = _find_child(pad, "layers")
+                pdrill = _find_child(pad, "drill")
+                if not (pat and psz):
+                    continue
+                pdx, pdy = float(pat[1]), float(pat[2])
+                prot = float(pat[3]) if len(pat) > 3 else frot
+                px_board = fx + pdx * fct + pdy * fst
+                py_board = fy - pdx * fst + pdy * fct
+                px, pz = px_board - cx, py_board - cy
+                sx, sz = float(psz[1]), float(psz[2])
+                drill_d = 0.0
+                if pdrill and len(pdrill) > 1:
+                    try:
+                        drill_d = float(pdrill[1])
+                    except ValueError:
+                        if len(pdrill) > 2:
+                            drill_d = float(pdrill[2])
+
+                if drill_d >= 2.2:
+                    large_holes.append((px_board - x_min, py_board - y_min, 0.5 * drill_d, None))
+
+                lay_set = set(players[1:]) if players else set()
+                has_top = "F.Cu" in lay_set or "*.Cu" in lay_set
+                has_bot = "B.Cu" in lay_set or "*.Cu" in lay_set
+
+                if ptype in ("thru_hole", "np_thru_hole") and drill_d > 0.0:
+                    ri = 0.5 * drill_d
+                    ro = 0.5 * max(sx, sz)
+                    if ptype == "thru_hole" and ro > ri + 0.02:
+                        f_gold.add_flat_annulus_xz(px, pz, ri, ro, Y_F_PAD, up=True, segs=16)
+                        b_gold.add_flat_annulus_xz(px, pz, ri, ro, Y_B_PAD, up=False, segs=16)
+                        if drill_d >= 2.2:
+                            f_gold.add_cylinder_wall_y(px, pz, ri + 0.01, Y_BOT_FACE, Y_TOP_FACE, inward=True, segs=24)
+                    if drill_d < 2.2:
+                        drill_dark.add_flat_disk_xz(px, pz, ri, Y_F_PAD + 0.002, up=True, segs=12)
+                        drill_dark.add_flat_disk_xz(px, pz, ri, Y_B_PAD - 0.002, up=False, segs=12)
+                else:
+                    if has_top:
+                        add_pad_shape(f_gold, px, pz, sx, sz, prot, pshape, Y_F_PAD, True)
+                    if has_bot:
+                        add_pad_shape(b_gold, px, pz, sx, sz, prot, pshape, Y_B_PAD, False)
+
+            # 3D VRML model node instancing
+            mod_node = _find_child(item, "model")
+            if mod_node and len(mod_node) > 1:
+                wrl_name = Path(str(mod_node[1])).name
+                wrl_file = MODELS_WRL_DIR / wrl_name
+                if wrl_file.is_file():
+                    if wrl_name not in wrl_cache:
+                        prims = parse_wrl_primitives(wrl_file)
+                        wrl_cache[wrl_name] = doc.add_mesh(f"pkg_{wrl_file.stem}", prims)
+                    mesh_idx = wrl_cache[wrl_name]
+                    if mesh_idx is not None:
+                        half = 0.5 * fth
+                        if side == "B.Cu":
+                            # Ry(fth) * Rx(180 deg)
+                            quat = (math.cos(half), 0.0, -math.sin(half), 0.0)
+                            ty = Y_BOT_FACE
+                        else:
+                            quat = (0.0, math.sin(half), 0.0, math.cos(half))
+                            ty = Y_TOP_FACE
+                        c_idx = doc.add_node(
+                            f"comp_{ref or len(comp_nodes)}",
+                            mesh=mesh_idx,
+                            translation=(fx - cx, ty, fy - cy),
+                            rotation=quat,
+                            extras={
+                                "kind": "component",
+                                "board": board_tag,
+                                "ref": ref,
+                                "value": val,
+                                "pkg": fp_short,
+                                "lcsc": lcsc,
+                                "side": side,
+                                "x": round(fx, 2),
+                                "y": round(fy, 2),
+                                "rot": round(frot, 1),
+                                "dnp": is_dnp,
+                                "desc": desc,
+                            },
+                        )
+                        if is_dnp:
+                            dnp_nodes.append(c_idx)
+                        else:
+                            comp_nodes.append(c_idx)
+
+    # 3. Build perforated 1.60 mm FR-4 substrate
+    build_perforated_slab(width_mm, height_mm, Y_BOT_FACE, Y_TOP_FACE, large_holes, sub_face, sub_wall)
+
+    # 4. Assemble named glTF layer nodes
+    prefix = f"{board_tag}_" if wrap_group_name else ""
+    layer_nodes: dict[str, int] = {}
+
+    def emit_layer(key: str, prims: list[tuple[PbrMaterial, TriMeshBuilder]]) -> None:
+        midx = doc.add_mesh(f"{prefix}{key}_mesh", prims)
+        if midx is not None:
+            nidx = doc.add_node(
+                f"{prefix}{key}" if wrap_group_name else key,
+                mesh=midx,
+                extras={"layerRole": key, "board": board_tag},
+                root=(wrap_group_name is None),
+            )
+            layer_nodes[key] = nidx
+
+    emit_layer(
+        "layer_substrate",
+        [(MAT_FR4_MASK, sub_face), (MAT_FR4_EDGE, sub_wall), (MAT_FR4_WINDOW, sub_win)],
+    )
+    emit_layer("layer_f_cu", [(MAT_CU_MASKED, f_cu), (MAT_ENIG_GOLD, f_gold), (MAT_DRILL_DARK, drill_dark)])
+    emit_layer("layer_in1_cu", [(MAT_IN1_ZONE, in1_zone), (MAT_IN1_TRACE, in1_trace)])
+    emit_layer("layer_in2_cu", [(MAT_IN2_TRACE, in2_trace)])
+    emit_layer("layer_b_cu", [(MAT_CU_MASKED, b_cu), (MAT_ENIG_GOLD, b_gold)])
+    emit_layer("layer_silk", [(MAT_SILK_WHITE, silk)])
+
+    if comp_nodes:
+        layer_nodes["layer_components"] = doc.add_node(
+            f"{prefix}layer_components" if wrap_group_name else "layer_components",
+            children=comp_nodes,
+            extras={"layerRole": "layer_components", "board": board_tag},
+            root=(wrap_group_name is None),
+        )
+    if dnp_nodes:
+        layer_nodes["layer_dnp"] = doc.add_node(
+            f"{prefix}layer_dnp" if wrap_group_name else "layer_dnp",
+            children=dnp_nodes,
+            extras={"layerRole": "layer_dnp", "board": board_tag, "defaultHidden": True},
+            root=(wrap_group_name is None),
+        )
+
+    if wrap_group_name:
+        g_idx = doc.add_node(
+            wrap_group_name,
+            children=list(layer_nodes.values()),
+            translation=group_translation,
+            rotation=group_rotation,
+            extras=group_extras,
+            root=True,
+        )
+    else:
+        g_idx = -1
+
+    return PcbAssemblyNodes(
+        width_mm=width_mm,
+        height_mm=height_mm,
+        group_node=g_idx,
+        layer_nodes=layer_nodes,
+        component_count=len(comp_nodes),
+        dnp_count=len(dnp_nodes),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Individual Model Builders (5 .glb Assemblies)
+# ---------------------------------------------------------------------------
+def build_board_glb() -> bytes:
+    doc = GlbDocument()
+    add_kicad_pcb_to_glb(doc, BOARD_DIR / "board.kicad_pcb", "board", {})
+    return doc.to_glb_bytes({"modelId": "board", "title": "Main Test Motherboard (240 x 180 mm)"})
+
+
+def build_cal_cob_glb() -> bytes:
+    doc = GlbDocument()
+    add_kicad_pcb_to_glb(doc, BOARD_DIR / "cal_cob.kicad_pcb", "cal_cob", {})
+    return doc.to_glb_bytes({"modelId": "cal_cob", "title": "Single-Sided Calibration & HIL Surrogate (cal_cob)"})
+
+
+def build_mated_glb() -> bytes:
+    """Motherboard + upside-down single-sided cal_cob mated at 4.0 mm stack height on J1."""
+    doc = GlbDocument()
+    wrl_cache: dict[str, int | None] = {}
+    add_kicad_pcb_to_glb(
+        doc,
+        BOARD_DIR / "board.kicad_pcb",
+        "board",
+        wrl_cache,
+        wrap_group_name="board_assembly",
+        group_extras={"assemblyRole": "motherboard"},
+    )
+    # Exact SO(3) upside-down mating transform:
+    # board centered at (120.0, 90.0), board J1 at (116.0, 74.0), board F.Cu at Y = +0.80 mm.
+    # cal_cob centered at (22.5, 27.25), cal_cob J1 at (25.50, 48.50) -> local (+3.00, +0.80, +21.25).
+    # Rz_gltf(180 deg) quat=[0,0,1,0] maps (X,Y,Z)->(-X,-Y,+Z), sending J1 to (-3.00, -0.80, +21.25).
+    # Mated target on board J1 at 4.00 mm stack height is (-4.00, +4.80, -16.00) ->
+    # translation = [-1.00, +5.60, -37.25].
+    add_kicad_pcb_to_glb(
+        doc,
+        BOARD_DIR / "cal_cob.kicad_pcb",
+        "cal_cob",
+        wrl_cache,
+        wrap_group_name="mated_cal_cob",
+        group_translation=(-1.00, +5.60, -37.25),
+        group_rotation=(0.0, 0.0, 1.0, 0.0),
+        group_extras={
+            "assemblyRole": "mated_surrogate",
+            "baseY": 5.60,
+            "matedStackHeightMm": 4.00,
+        },
+    )
+    return doc.to_glb_bytes({"modelId": "mated", "title": "Mated Motherboard + Upside-Down Single-Sided cal_cob"})
+
+
+def build_smu_triax_glb() -> bytes:
+    """Keithley 2600B-to-Triax PCB + 4-part explodable PETG & Electrifi Faraday housing."""
+    doc = GlbDocument()
+    pcb = add_kicad_pcb_to_glb(doc, BOARD_DIR / "smu_triax.kicad_pcb", "smu_triax", {})
+    cx, cy = 0.5 * pcb.width_mm, 0.5 * pcb.height_mm  # 31.0, 17.8
+
+    # Map all 4 fabrication STLs into assembled PCB frame (Y_gltf = Z_pcb_smu - 0.80):
+    stl_specs = [
+        (
+            "enclosure_liner_base",
+            SMU_FAB_DIR / "smu-triax-inner-liner-base.stl",
+            MAT_ELECTRIFI,
+            lambda x, y, z: (x - cx, z - 6.55, y - cy),
+            True,  # det = -1 -> reverse triangle winding
+            {"enclosurePart": "liner_base", "explodeFactor": -0.55},
+        ),
+        (
+            "enclosure_liner_lid",
+            SMU_FAB_DIR / "smu-triax-inner-liner-lid.stl",
+            MAT_ELECTRIFI,
+            lambda x, y, z: (x - cx, 12.25 - z, y - cy),
+            False,  # det = +1 -> preserve triangle winding
+            {"enclosurePart": "liner_lid", "explodeFactor": +0.55},
+        ),
+        (
+            "enclosure_shell_base",
+            SMU_FAB_DIR / "smu-triax-outer-shell-base.stl",
+            MAT_PETG_SHELL,
+            lambda x, y, z: (x - cx, z - 10.35, y - cy),
+            True,  # det = -1 -> reverse triangle winding
+            {"enclosurePart": "shell_base", "explodeFactor": -1.15},
+        ),
+        (
+            "enclosure_shell_lid",
+            SMU_FAB_DIR / "smu-triax-outer-shell-lid.stl",
+            MAT_PETG_SHELL,
+            lambda x, y, z: (x - cx, 14.90 - z, y - cy),
+            False,  # det = +1 -> preserve triangle winding
+            {"enclosurePart": "shell_lid", "explodeFactor": +1.15},
+        ),
+    ]
+    for node_name, stl_path, mat, fn, rev, extras in stl_specs:
+        if stl_path.is_file():
+            b = load_binary_stl_mesh(stl_path, fn, reverse_winding=rev)
+            midx = doc.add_mesh(f"{node_name}_mesh", [(mat, b)])
+            if midx is not None:
+                doc.add_node(node_name, mesh=midx, extras=extras, root=True)
+
+    return doc.to_glb_bytes({"modelId": "smu_triax", "title": "Keithley 2600B Triax Adapter + Faraday Housing"})
+
+
+def build_bulkhead_glb() -> bytes:
+    """144 x 57 x 1.6 mm aluminum bulkhead plate + 5x BJ78 triax feedthroughs + fit-check STL."""
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import bulkhead_plate as bp
+
+    doc = GlbDocument()
+    w, h = bp.BULKHEAD_WIDTH_MM, bp.BULKHEAD_HEIGHT_MM  # 144.0, 57.0
+    cx, cy = 0.5 * w, 0.5 * h  # 72.0, 28.5
+
+    holes: list[tuple[float, float, float, float | None]] = [
+        (hx, hy, bp.MOUNT_HOLE_RADIUS_MM, None) for _, hx, hy in bp.MOUNT_HOLES_MM
+    ]
+    holes.extend(
+        (tx, ty, bp.D3_CUTOUT_RADIUS_MM, bp.D3_CUTOUT_FLAT_X_MM) for _, tx, ty in bp.TRIAX_CENTERS_MM
+    )
+
+    plate_face = TriMeshBuilder()
+    plate_wall = TriMeshBuilder()
+    build_perforated_slab(w, h, Y_BOT_FACE, Y_TOP_FACE, holes, plate_face, plate_wall)
+    m_sub = doc.add_mesh("bulkhead_plate_mesh", [(MAT_ALU_PLATE, plate_face), (MAT_ALU_PLATE, plate_wall)])
+    if m_sub is not None:
+        doc.add_node("layer_substrate", mesh=m_sub, extras={"layerRole": "layer_substrate", "board": "bulkhead"}, root=True)
+
+    # Etched labels & 110 x 25 mm interior aperture keep-in callout
+    etch = TriMeshBuilder()
+    ax0, ax1 = bp.APERTURE_KEEPIN_X0_MM - cx, bp.APERTURE_KEEPIN_X1_MM - cx
+    az0, az1 = bp.APERTURE_KEEPIN_Y0_MM - cy, bp.APERTURE_KEEPIN_Y1_MM - cy
+    for p_a, p_b in (((ax0, az0), (ax1, az0)), ((ax1, az0), (ax1, az1)), ((ax1, az1), (ax0, az1)), ((ax0, az1), (ax0, az0))):
+        etch.add_stroke_xz(p_a[0], p_a[1], p_b[0], p_b[1], 0.22, Y_BOT_FACE - 0.012, up=False)
+    etch.add_text_xz(
+        "TOJOIN MS4345-C 5-CH PASSIVE BJ78 TRIAX BULKHEAD (1.6mm Al 6061-T6)",
+        0.0,
+        -24.2,
+        0.0,
+        1.45,
+        1.10,
+        0.20,
+        Y_TOP_FACE + 0.014,
+        up=True,
+    )
+    for idx, (ch, tx, ty) in enumerate(bp.TRIAX_CENTERS_MM, start=1):
+        role = bp.CHANNEL_ROLE_LABELS[ch]
+        etch.add_text_xz(f"J{idx} {ch}", tx - cx, (ty - cy) - 11.4, 0.0, 1.35, 1.05, 0.20, Y_TOP_FACE + 0.014, up=True)
+        etch.add_text_xz(role, tx - cx, (ty - cy) + 11.6, 0.0, 1.25, 0.96, 0.18, Y_TOP_FACE + 0.014, up=True)
+    m_etch = doc.add_mesh("bulkhead_etch_mesh", [(MAT_ALU_ETCH, etch)])
+    if m_etch is not None:
+        doc.add_node("layer_silk", mesh=m_etch, extras={"layerRole": "layer_silk", "board": "bulkhead"}, root=True)
+
+    # 5x BJ78 passive female-to-female 3-lug PTFE triax bulkhead feedthroughs
+    bj78_prims = parse_wrl_primitives(MODELS_WRL_DIR / "Triax_Bulkhead_BJ78.wrl")
+    bj78_mesh = doc.add_mesh("pkg_Triax_Bulkhead_BJ78", bj78_prims)
+    comp_nodes: list[int] = []
+    if bj78_mesh is not None:
+        for idx, (ch, tx, ty) in enumerate(bp.TRIAX_CENTERS_MM, start=1):
+            role = bp.CHANNEL_ROLE_LABELS[ch]
+            comp_nodes.append(
+                doc.add_node(
+                    f"comp_J{idx}",
+                    mesh=bj78_mesh,
+                    translation=(tx - cx, Y_TOP_FACE, ty - cy),
+                    extras={
+                        "kind": "component",
+                        "board": "bulkhead",
+                        "ref": f"J{idx}",
+                        "value": f"BJ78 ({ch}: {role})",
+                        "pkg": "Trompeter_BJ78_D3_Bulkhead",
+                        "lcsc": "",
+                        "side": "Exterior/Through",
+                        "x": round(tx, 2),
+                        "y": round(ty, 2),
+                        "rot": 0.0,
+                        "dnp": False,
+                        "desc": "Passive female-to-female 3-lug Virgin-PTFE triaxial bulkhead passthrough (D3 12.83mm anti-rotation hole)",
+                    },
+                )
+            )
+    if comp_nodes:
+        doc.add_node(
+            "layer_components",
+            children=comp_nodes,
+            extras={"layerRole": "layer_components", "board": "bulkhead"},
+            root=True,
+        )
+
+    # Optional 3D-printed PLA fit-check witness coupon STL
+    fit_stl = BULKHEAD_FAB_DIR / "bulkhead-fit-check.stl"
+    if fit_stl.is_file():
+        b_fit = load_binary_stl_mesh(fit_stl, lambda x, y, z: (x - cx, Y_TOP_FACE - z, y - cy), reverse_winding=False)
+        m_fit = doc.add_mesh("fit_check_coupon_mesh", [(MAT_PLA_COUPON, b_fit)])
+        if m_fit is not None:
+            doc.add_node(
+                "fit_check_coupon",
+                mesh=m_fit,
+                extras={"enclosurePart": "fit_check_coupon", "defaultHidden": True},
+                root=True,
+            )
+
+    return doc.to_glb_bytes({"modelId": "bulkhead", "title": "Bare-Metal 5-Channel BJ78 Triax Bulkhead Plate"})
+
+
+# ---------------------------------------------------------------------------
+# Interactive Three.js WebGL Application Template (Multi-Model + Offline Single-File)
+# ---------------------------------------------------------------------------
+MODEL_CATALOG: list[dict[str, Any]] = [
+    {
+        "id": "mated",
+        "offline_slug": "mated-3d-viewer",
+        "tab": "Mated Board + Surrogate",
+        "title": "Main Motherboard + Upside-Down Single-Sided cal_cob (4.0 mm J1 Stack)",
+        "dims": "240.0 × 180.0 mm + 45.0 × 54.5 mm mated @ 4.0 mm",
+        "glb": "models/mated.glb",
+        "cam": [18.0, 95.0, 128.0],
+        "target": [-1.0, 4.0, -28.0],
+        "presets": [
+            {"id": "overview", "label": "Full Mated Overview", "cam": [24.0, 145.0, 178.0], "target": [0.0, 2.0, 0.0], "xray": False, "lift": 0.0},
+            {"id": "j1-clearance", "label": "4.0mm J1 & Relay Clearance", "cam": [36.0, 9.5, -6.0], "target": [-2.0, 3.2, -26.0], "xray": False, "lift": 0.0},
+            {"id": "exploded-mate", "label": "Exploded Mating Stack (+18mm)", "cam": [42.0, 34.0, 22.0], "target": [-2.0, 11.0, -32.0], "xray": False, "lift": 18.0},
+            {"id": "swd-led", "label": "Upward J2 SWD & D1 Glow Window", "cam": [-54.0, 34.0, -10.0], "target": [-20.0, 6.5, -36.0], "xray": False, "lift": 0.0},
+            {"id": "coax-xray", "label": "3-Layer Coaxial Guard Bus (X-Ray)", "cam": [18.0, 58.0, -36.0], "target": [18.0, 0.6, -54.0], "xray": True, "lift": 0.0},
+            {"id": "usb-a", "label": "Vertical USB-A J18 90Ω Diff Pair", "cam": [-138.0, 28.0, -8.0], "target": [-112.0, 4.0, -31.0], "xray": False, "lift": 0.0},
+        ],
+    },
+    {
+        "id": "board",
+        "offline_slug": "test-pcb-3d-viewer",
+        "tab": "Main Motherboard",
+        "title": "GF180MCU Run 3 Main Guarded fA / HV Test Motherboard",
+        "dims": "240.0 × 180.0 × 1.6 mm • 4-Layer Guarded FR-4",
+        "glb": "models/board.glb",
+        "cam": [0.0, 165.0, 160.0],
+        "target": [0.0, 0.0, 0.0],
+        "presets": [
+            {"id": "iso", "label": "Isometric Bench View", "cam": [20.0, 160.0, 165.0], "target": [0.0, 0.0, 0.0], "xray": False},
+            {"id": "j1-keepout", "label": "4.0mm J1 & Poka-Yoke Keepout", "cam": [0.0, 62.0, 10.0], "target": [-1.0, 1.5, -35.0], "xray": False},
+            {"id": "triax-xray", "label": "J20–J28 Buried Coax Guard (X-Ray)", "cam": [24.0, 56.0, -35.0], "target": [24.0, 0.5, -62.0], "xray": True},
+            {"id": "usb-diff", "label": "J18 Vertical USB-A & U6 STM32G474", "cam": [-126.0, 42.0, -4.0], "target": [-92.0, 2.0, -30.0], "xray": False},
+            {"id": "webcam-leds", "label": "11-LED Dark-able Webcam Bar", "cam": [-135.0, 38.0, 68.0], "target": [-110.0, 1.5, 52.0], "xray": False},
+        ],
+    },
+    {
+        "id": "cal_cob",
+        "offline_slug": "cal-cob-3d-viewer",
+        "tab": "cal_cob Surrogate",
+        "title": "Single-Sided (F.Cu-Only SMT) Calibration & HIL Surrogate Mezzanine",
+        "dims": "45.0 × 54.5 × 1.6 mm • 28/28 Top SMT + B.Cu J2 SWD",
+        "glb": "models/cal_cob.glb",
+        "cam": [18.0, 56.0, 54.0],
+        "target": [0.0, 1.0, 0.0],
+        "presets": [
+            {"id": "top-smt", "label": "Top Single-Sided SMT Assembly", "cam": [14.0, 54.0, 50.0], "target": [0.0, 1.5, 0.0], "xray": False},
+            {"id": "j1-south", "label": "Top-Side J1 70DP Plug & Bare S4 Pad", "cam": [6.0, 24.0, 38.0], "target": [3.0, 1.2, 20.0], "xray": False},
+            {"id": "reed-matrix", "label": "18× 10-TΩ Reed Relays & 100G/10G/1G", "cam": [-16.0, 34.0, 14.0], "target": [-4.0, 2.0, -2.0], "xray": False},
+            {"id": "bottom-up", "label": "Mated-Upward Face (J2 SWD & D1 Glow)", "cam": [12.0, -52.0, 38.0], "target": [0.0, -1.0, 0.0], "xray": False},
+            {"id": "guard-xray", "label": "Guarded Keepout Cavity (X-Ray)", "cam": [0.0, 58.0, 12.0], "target": [-2.0, 0.4, 2.0], "xray": True},
+        ],
+    },
+    {
+        "id": "smu_triax",
+        "offline_slug": "smu-triax-3d-viewer",
+        "tab": "2600B Triax Adapter",
+        "title": "Keithley 2600B Rear-Panel Triax Adapter + Dual-Layer Faraday Housing",
+        "dims": "62.0 × 35.6 mm 4-Layer PCB + PETG / Electrifi Clamshell",
+        "glb": "models/smu_triax.glb",
+        "cam": [42.0, 52.0, 68.0],
+        "target": [0.0, 2.0, 0.0],
+        "presets": [
+            {"id": "clamshell", "label": "Assembled Snap-Fit Housing", "cam": [44.0, 48.0, 66.0], "target": [0.0, 2.0, 0.0], "xray": False, "explode": 0.0, "shellAlpha": 1.0},
+            {"id": "exploded", "label": "Exploded 4-Piece Faraday Stack", "cam": [56.0, 44.0, 78.0], "target": [0.0, 2.0, 0.0], "xray": False, "explode": 22.0, "shellAlpha": 0.45},
+            {"id": "cutaway", "label": "Translucent Shell + PCB View", "cam": [32.0, 42.0, 52.0], "target": [0.0, 2.0, 0.0], "xray": False, "explode": 0.0, "shellAlpha": 0.24},
+            {"id": "j5-terminal", "label": "External Bridged J5 LO/SHD Terminal", "cam": [14.0, 26.0, 46.0], "target": [0.0, 4.0, 12.0], "xray": False, "explode": 0.0, "shellAlpha": 0.35},
+            {"id": "coax-pcb", "label": "Bare PCB Coaxial Guard Routing (X-Ray)", "cam": [0.0, 54.0, 18.0], "target": [0.0, 0.5, 0.0], "xray": True, "explode": 0.0, "shellAlpha": 0.0},
+        ],
+    },
+    {
+        "id": "bulkhead",
+        "offline_slug": "bulkhead-plate-3d-viewer",
+        "tab": "Bulkhead Plate",
+        "title": "TOJOIN MS4345-C 144 × 57 × 1.6 mm Bare-Aluminum 5-Ch BJ78 Triax Plate",
+        "dims": "144.0 × 57.0 × 1.6 mm Al 6061-T6 + 5× Passive PTFE BJ78",
+        "glb": "models/bulkhead.glb",
+        "cam": [24.0, 88.0, 92.0],
+        "target": [0.0, 0.0, 0.0],
+        "presets": [
+            {"id": "exterior", "label": "Exterior Bayonet Face", "cam": [22.0, 84.0, 88.0], "target": [0.0, 0.0, 0.0]},
+            {"id": "interior", "label": "Interior 9/16\" Hex Nuts & Aperture", "cam": [22.0, -86.0, 82.0], "target": [0.0, -2.0, 0.0]},
+            {"id": "bj78-close", "label": "BJ78 3-Lug PTFE Feedthrough Detail", "cam": [18.0, 28.0, 32.0], "target": [0.0, 2.0, 0.0]},
+        ],
+    },
+]
+
+
+def render_viewer_html(*, offline_model_id: str | None = None, embedded_b64: str | None = None) -> str:
+    """Render either the full multi-model index.html or a standalone single-file offline HTML viewer."""
+    if offline_model_id is not None:
+        catalog = [m for m in MODEL_CATALOG if m["id"] == offline_model_id]
+        page_title = f"{catalog[0]['title']} — Interactive 3D Viewer (gf180-ws-run3)"
+        is_offline = True
+    else:
+        catalog = MODEL_CATALOG
+        page_title = "gf180-ws-run3 — Interactive 3D PCB & Mechanical Fixture Browser"
+        is_offline = False
+
+    catalog_json = json.dumps(catalog, ensure_ascii=False)
+    b64_tag = (
+        f'<script id="embedded-glb-gz" type="application/gzip-base64">{embedded_b64}</script>'
+        if embedded_b64
+        else ""
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{page_title}</title>
+  <style>
+    :root {{
+      --bg: #0b0f17;
+      --panel: rgba(15, 23, 38, 0.90);
+      --panel-solid: #0f1726;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --gold: #facc15;
+      --emerald: #34d399;
+    }}
+    * {{ box-sizing: border-box; }}
+    html, body {{
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      font-size: 13px;
+      user-select: none;
+    }}
+    #canvas-wrap {{ position: fixed; inset: 0; }}
+    canvas {{ display: block; width: 100%; height: 100%; outline: none; }}
+
+    /* Top Navigation Bar */
+    .topbar {{
+      position: fixed; top: 12px; left: 12px; right: 344px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 12px; z-index: 20;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }}
+    .brand {{
+      display: flex; flex-direction: column; padding-right: 10px;
+      border-right: 1px solid var(--border);
+    }}
+    .brand-title {{ font-weight: 700; font-size: 13px; letter-spacing: 0.01em; color: #f8fafc; }}
+    .brand-sub {{ font-size: 11px; color: var(--muted); }}
+    .tabs {{ display: flex; gap: 6px; flex-wrap: wrap; }}
+    .tab-btn {{
+      background: rgba(30, 41, 59, 0.65); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }}
+    .tab-btn:hover {{ color: #f8fafc; border-color: rgba(56, 189, 248, 0.45); }}
+    .tab-btn.active {{
+      background: var(--accent-soft); color: var(--accent);
+      border-color: var(--accent);
+    }}
+    .repo-link {{
+      margin-left: auto; color: var(--muted); text-decoration: none;
+      font-size: 12px; padding: 5px 9px; border-radius: 7px;
+      border: 1px solid var(--border);
+    }}
+    .repo-link:hover {{ color: #fff; border-color: var(--accent); }}
+
+    /* Right Inspector & Layer Sidebar */
+    .sidebar {{
+      position: fixed; top: 12px; right: 12px; bottom: 12px; width: 320px;
+      display: flex; flex-direction: column; gap: 10px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; z-index: 20; overflow-y: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }}
+    .sec {{
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px; background: rgba(15, 23, 42, 0.55);
+    }}
+    .sec-title {{
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }}
+    .model-heading {{ font-weight: 700; font-size: 13px; color: #f8fafc; line-height: 1.35; }}
+    .model-dims {{ font-size: 11.5px; color: var(--emerald); margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+
+    .preset-grid {{ display: flex; flex-wrap: wrap; gap: 5px; }}
+    .chip-btn {{
+      background: rgba(30, 41, 59, 0.8); color: #cbd5e1;
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 8px; font-size: 11.5px; cursor: pointer;
+      transition: all 0.12s ease; text-align: left;
+    }}
+    .chip-btn:hover {{ border-color: var(--accent); color: #fff; background: var(--accent-soft); }}
+
+    .layer-row {{
+      display: flex; align-items: center; gap: 8px; padding: 3.5px 0;
+      font-size: 12px; cursor: pointer;
+    }}
+    .layer-row input {{ accent-color: var(--accent); cursor: pointer; }}
+    .swatch {{
+      width: 10px; height: 10px; border-radius: 3px; display: inline-block;
+      border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;
+    }}
+
+    .slider-row {{ margin-top: 8px; }}
+    .slider-hdr {{ display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; margin-bottom: 3px; }}
+    .slider-row input[type=range] {{ width: 100%; accent-color: var(--accent); cursor: pointer; }}
+
+    .search-input {{
+      width: 100%; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: rgba(2, 6, 23, 0.7);
+      color: #f8fafc; font-size: 12px; outline: none;
+    }}
+    .search-input:focus {{ border-color: var(--accent); }}
+    .search-results {{
+      max-height: 118px; overflow-y: auto; margin-top: 6px;
+      display: flex; flex-direction: column; gap: 3px;
+    }}
+    .res-item {{
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 7px; border-radius: 5px; cursor: pointer;
+      background: rgba(30, 41, 59, 0.45); font-size: 11.5px;
+    }}
+    .res-item:hover {{ background: var(--accent-soft); color: #fff; }}
+    .res-ref {{ font-weight: 700; color: var(--gold); font-family: ui-monospace, monospace; }}
+    .res-val {{ color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 195px; }}
+
+    .insp-card {{
+      font-size: 12px; line-height: 1.45; user-select: text;
+    }}
+    .insp-ref {{ font-size: 14px; font-weight: 700; color: var(--gold); font-family: ui-monospace, monospace; }}
+    .insp-kv {{ display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed rgba(148,163,184,0.14); padding: 2.5px 0; }}
+    .insp-k {{ color: var(--muted); }}
+    .insp-v {{ color: #f1f5f9; font-family: ui-monospace, monospace; text-align: right; word-break: break-all; }}
+    .insp-v a {{ color: var(--accent); text-decoration: none; }}
+    .insp-v a:hover {{ text-decoration: underline; }}
+    .insp-desc {{ margin-top: 6px; font-size: 11.5px; color: #cbd5e1; }}
+
+    /* Floating Hover Pill & Bottom Controls Hint */
+    #hover-pill {{
+      position: fixed; pointer-events: none; z-index: 30;
+      background: rgba(2, 6, 23, 0.92); border: 1px solid var(--accent);
+      color: #f8fafc; padding: 5px 9px; border-radius: 7px;
+      font-size: 11.5px; font-family: ui-monospace, monospace;
+      display: none; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }}
+    .hud-bottom {{
+      position: fixed; left: 12px; bottom: 12px; z-index: 15;
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 6px 11px; font-size: 11.5px; color: var(--muted);
+      display: flex; gap: 12px; align-items: center;
+    }}
+    #loader-overlay {{
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(11, 15, 23, 0.72); backdrop-filter: blur(4px);
+      font-weight: 600; font-size: 14px; color: var(--accent);
+    }}
+    @media (max-width: 900px) {{
+      .topbar {{ right: 12px; }}
+      .sidebar {{ top: auto; left: 12px; right: 12px; width: auto; max-height: 44vh; }}
+      .hud-bottom {{ display: none; }}
+    }}
+  </style>
+  <script type="importmap">
+  {{
+    "imports": {{
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }}
+  }}
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="hover-pill"></div>
+  <div id="loader-overlay">Loading 3D hardware model…</div>
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-title">gf180-ws-run3 3D Hardware Browser</span>
+      <span class="brand-sub">{'Offline Release Bundle' if is_offline else 'Interactive Three.js WebGL CAD Inspector'}</span>
+    </div>
+    <div class="tabs" id="model-tabs"></div>
+    <a class="repo-link" href="https://github.com/2AMLogic/gf180-ws-run3/releases/tag/layout-latest" target="_blank" rel="noopener">Release &amp; Fab Assets ↗</a>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="model-heading" id="info-title"></div>
+      <div class="model-dims" id="info-dims"></div>
+      <div style="display:flex; gap:5px; margin-top:8px; flex-wrap:wrap;">
+        <button class="chip-btn" id="btn-view-iso">Iso</button>
+        <button class="chip-btn" id="btn-view-top">Top (+Y)</button>
+        <button class="chip-btn" id="btn-view-bot">Bottom (-Y)</button>
+        <button class="chip-btn" id="btn-view-side">Side (Z)</button>
+        <button class="chip-btn" id="btn-snap">PNG Snapshot</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><span>Zoom &amp; Inspection Presets</span></div>
+      <div class="preset-grid" id="preset-grid"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><span>Layers &amp; Articulation</span></div>
+      <div id="layer-toggles"></div>
+
+      <div class="slider-row">
+        <div class="slider-hdr"><span>Substrate Opacity (X-Ray)</span><span id="lbl-sub-alpha">100%</span></div>
+        <input type="range" id="rng-sub-alpha" min="8" max="100" value="100" />
+      </div>
+
+      <div class="slider-row" id="row-lift" style="display:none;">
+        <div class="slider-hdr"><span>Lift Upside-Down cal_cob</span><span id="lbl-lift">0.0 mm (Mated 4.0mm)</span></div>
+        <input type="range" id="rng-lift" min="0" max="35" step="0.5" value="0" />
+      </div>
+
+      <div class="slider-row" id="row-explode" style="display:none;">
+        <div class="slider-hdr"><span>Explode Faraday Clamshell</span><span id="lbl-explode">0.0 mm</span></div>
+        <input type="range" id="rng-explode" min="0" max="32" step="0.5" value="0" />
+      </div>
+
+      <div class="slider-row" id="row-shell-alpha" style="display:none;">
+        <div class="slider-hdr"><span>Outer PETG Shell Opacity</span><span id="lbl-shell-alpha">100%</span></div>
+        <input type="range" id="rng-shell-alpha" min="0" max="100" value="100" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><span>Component Search</span><span id="comp-count"></span></div>
+      <input class="search-input" id="comp-search" type="text" placeholder="Filter ref, value, LCSC (e.g. J1, J18, K18, 100G)…" />
+      <div class="search-results" id="search-results"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><span>Selected Component</span></div>
+      <div class="insp-card" id="insp-card">
+        <span style="color:var(--muted);">Click any 3D component (or double-click anywhere to focus orbit target).</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="hud-bottom">
+    <span><b>Left-Drag</b> Orbit</span>
+    <span><b>Right-Drag / Shift-Drag</b> Pan</span>
+    <span><b>Scroll</b> Zoom (sub-0.1mm)</span>
+    <span><b>Click</b> Inspect BOM</span>
+    <span><b>Double-Click</b> Focus Point</span>
+  </div>
+
+  {b64_tag}
+
+  <script type="module">
+    import * as THREE from "three";
+    import {{ OrbitControls }} from "three/addons/controls/OrbitControls.js";
+    import {{ GLTFLoader }} from "three/addons/loaders/GLTFLoader.js";
+    import {{ RoomEnvironment }} from "three/addons/environments/RoomEnvironment.js";
+
+    const CATALOG = {catalog_json};
+    const IS_OFFLINE = {'true' if is_offline else 'false'};
+
+    const wrap = document.getElementById("canvas-wrap");
+    const loaderEl = document.getElementById("loader-overlay");
+    const hoverPill = document.getElementById("hover-pill");
+
+    const renderer = new THREE.WebGLRenderer({{
+      antialias: true,
+      powerPreference: "high-performance",
+      logarithmicDepthBuffer: true
+    }});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f17);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.75);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(110, 220, 140);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    rimLight.position.set(-140, -120, -110);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(320, 32, 0x1e293b, 0x131c2e);
+    grid.position.y = -12.0;
+    scene.add(grid);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.12, 3500);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxDistance = 1200;
+    controls.minDistance = 1.2;
+
+    const gltfLoader = new GLTFLoader();
+    let currentRoot = null;
+    let currentMeta = null;
+    let roleGroups = {{}};
+    let enclosureNodes = [];
+    let matedSurrogateNode = null;
+    let matedBaseY = 5.6;
+    let substrateMaterials = [];
+    let shellMaterials = [];
+    let compEntries = [];
+    let animTarget = null;
+
+    function animateCameraTo(camArr, tgtArr) {{
+      animTarget = {{
+        camStart: camera.position.clone(),
+        camEnd: new THREE.Vector3(...camArr),
+        tgtStart: controls.target.clone(),
+        tgtEnd: new THREE.Vector3(...tgtArr),
+        t0: performance.now(),
+        dur: 480
+      }};
+    }}
+
+    function setSubstrateOpacity(alpha) {{
+      const pct = Math.round(alpha * 100);
+      document.getElementById("rng-sub-alpha").value = String(pct);
+      document.getElementById("lbl-sub-alpha").textContent = pct + "%";
+      for (const mat of substrateMaterials) {{
+        mat.transparent = alpha < 0.99;
+        mat.opacity = alpha;
+        mat.depthWrite = alpha >= 0.99;
+        mat.needsUpdate = true;
+      }}
+    }}
+
+    function setShellOpacity(alpha) {{
+      const pct = Math.round(alpha * 100);
+      document.getElementById("rng-shell-alpha").value = String(pct);
+      document.getElementById("lbl-shell-alpha").textContent = pct + "%";
+      for (const n of enclosureNodes) {{
+        const p = n.userData?.enclosurePart || "";
+        if (p.startsWith("shell_")) {{
+          n.visible = alpha > 0.01;
+        }}
+      }}
+      for (const mat of shellMaterials) {{
+        mat.transparent = alpha < 0.99;
+        mat.opacity = Math.max(0.02, alpha);
+        mat.depthWrite = alpha >= 0.99;
+        mat.needsUpdate = true;
+      }}
+    }}
+
+    function setSurrogateLift(mm) {{
+      document.getElementById("rng-lift").value = String(mm);
+      document.getElementById("lbl-lift").textContent =
+        mm === 0 ? "0.0 mm (Mated 4.0mm)" : `+${{mm.toFixed(1)}} mm`;
+      if (matedSurrogateNode) {{
+        matedSurrogateNode.position.y = matedBaseY + mm;
+      }}
+    }}
+
+    function setEnclosureExplode(mm) {{
+      document.getElementById("rng-explode").value = String(mm);
+      document.getElementById("lbl-explode").textContent = `${{mm.toFixed(1)}} mm`;
+      for (const n of enclosureNodes) {{
+        const factor = n.userData?.explodeFactor || 0;
+        n.position.y = factor * mm;
+      }}
+    }}
+
+    function renderInspector(info, focusObj) {{
+      const el = document.getElementById("insp-card");
+      if (!info) {{
+        el.innerHTML = '<span style="color:var(--muted);">Click any 3D component to inspect its BOM &amp; placement.</span>';
+        return;
+      }}
+      const lcscHtml = info.lcsc
+        ? `<a href="https://www.lcsc.com/search?q=${{encodeURIComponent(info.lcsc)}}" target="_blank" rel="noopener">${{info.lcsc}} ↗</a>`
+        : "— (Manual / THT / Mech)";
+      el.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span class="insp-ref">${{info.ref}}${{info.dnp ? " (DNP)" : ""}}</span>
+          <button class="chip-btn" id="btn-focus-sel">Zoom To Part</button>
+        </div>
+        <div class="insp-kv"><span class="insp-k">Assembly</span><span class="insp-v">${{info.board}}</span></div>
+        <div class="insp-kv"><span class="insp-k">Value</span><span class="insp-v">${{info.value || "—"}}</span></div>
+        <div class="insp-kv"><span class="insp-k">Footprint</span><span class="insp-v">${{info.pkg || "—"}}</span></div>
+        <div class="insp-kv"><span class="insp-k">JLCPCB / LCSC</span><span class="insp-v">${{lcscHtml}}</span></div>
+        <div class="insp-kv"><span class="insp-k">PCB Coords</span><span class="insp-v">(${{info.x}}, ${{info.y}}) mm • ${{info.side}}</span></div>
+        ${{info.desc ? `<div class="insp-desc">${{info.desc}}</div>` : ""}}
+      `;
+      const btn = document.getElementById("btn-focus-sel");
+      if (btn && focusObj) {{
+        btn.onclick = () => focusObject3D(focusObj);
+      }}
+    }}
+
+    function focusObject3D(obj) {{
+      const box = new THREE.Box3().setFromObject(obj);
+      if (box.isEmpty()) return;
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const span = Math.max(size.x, size.y, size.z, 3.5);
+      const dir = camera.position.clone().sub(controls.target);
+      if (dir.lengthSq() < 1e-4) dir.set(0.4, 0.8, 0.7);
+      dir.normalize();
+      const newCam = center.clone().addScaledVector(dir, span * 2.8 + 7.0);
+      animateCameraTo(newCam.toArray(), center.toArray());
+    }}
+
+    function updateSearchList() {{
+      const q = document.getElementById("comp-search").value.trim().toLowerCase();
+      const box = document.getElementById("search-results");
+      box.innerHTML = "";
+      const filtered = compEntries.filter(e => {{
+        if (!q) return true;
+        const i = e.info;
+        return (
+          (i.ref || "").toLowerCase().includes(q) ||
+          (i.value || "").toLowerCase().includes(q) ||
+          (i.lcsc || "").toLowerCase().includes(q) ||
+          (i.pkg || "").toLowerCase().includes(q) ||
+          (i.desc || "").toLowerCase().includes(q)
+        );
+      }});
+      document.getElementById("comp-count").textContent = `${{filtered.length}} / ${{compEntries.length}}`;
+      for (const entry of filtered.slice(0, 60)) {{
+        const row = document.createElement("div");
+        row.className = "res-item";
+        row.innerHTML = `<span class="res-ref">${{entry.info.board === "cal_cob" && currentMeta.id === "mated" ? "cal:" : ""}}${{entry.info.ref}}</span><span class="res-val">${{entry.info.value}}</span>`;
+        row.onclick = () => {{
+          renderInspector(entry.info, entry.node);
+          focusObject3D(entry.node);
+        }};
+        box.appendChild(row);
+      }}
+    }}
+    document.getElementById("comp-search").addEventListener("input", updateSearchList);
+
+    function setupLoadedScene(gltf, meta, initialPresetId) {{
+      if (currentRoot) {{
+        scene.remove(currentRoot);
+      }}
+      currentRoot = gltf.scene;
+      currentMeta = meta;
+      scene.add(currentRoot);
+
+      roleGroups = {{}};
+      enclosureNodes = [];
+      matedSurrogateNode = null;
+      substrateMaterials = [];
+      shellMaterials = [];
+      compEntries = [];
+
+      const addRole = (role, node) => {{
+        if (!roleGroups[role]) roleGroups[role] = [];
+        roleGroups[role].push(node);
+      }};
+
+      currentRoot.traverse(obj => {{
+        const ud = obj.userData || {{}};
+        if (ud.assemblyRole === "mated_surrogate") {{
+          matedSurrogateNode = obj;
+          matedBaseY = typeof ud.baseY === "number" ? ud.baseY : obj.position.y;
+        }}
+        if (ud.layerRole) {{
+          addRole(ud.layerRole, obj);
+          if (ud.defaultHidden) obj.visible = false;
+          if (ud.layerRole === "layer_substrate") {{
+            obj.traverse(m => {{
+              if (m.isMesh && m.material) {{
+                m.material = m.material.clone();
+                substrateMaterials.push(m.material);
+              }}
+            }});
+          }}
+        }}
+        if (ud.enclosurePart) {{
+          enclosureNodes.push(obj);
+          if (ud.defaultHidden) obj.visible = false;
+          if (ud.enclosurePart.startsWith("shell_")) {{
+            obj.traverse(m => {{
+              if (m.isMesh && m.material) {{
+                m.material = m.material.clone();
+                shellMaterials.push(m.material);
+              }}
+            }});
+          }}
+        }}
+        if (ud.kind === "component" && ud.ref) {{
+          compEntries.push({{ info: ud, node: obj }});
+        }}
+      }});
+
+      compEntries.sort((a, b) => a.info.ref.localeCompare(b.info.ref, undefined, {{ numeric: true }}));
+
+      // Populate header & presets
+      document.getElementById("info-title").textContent = meta.title;
+      document.getElementById("info-dims").textContent = meta.dims;
+
+      const pgrid = document.getElementById("preset-grid");
+      pgrid.innerHTML = "";
+      for (const p of meta.presets || []) {{
+        const b = document.createElement("button");
+        b.className = "chip-btn";
+        b.textContent = p.label;
+        b.onclick = () => applyPreset(p);
+        pgrid.appendChild(b);
+      }}
+
+      // Populate layer checkboxes
+      const layerDefs = [
+        ["layer_components", "3D Components", "#38bdf8"],
+        ["layer_substrate", meta.id === "bulkhead" ? "Aluminum 6061 Plate" : "FR-4 Solder-Mask Substrate", "#0f7a3a"],
+        ["layer_f_cu", "F.Cu Top Copper & ENIG", "#eab308"],
+        ["layer_in1_cu", "In1.Cu Buried Coax Guard / GND", "#ea580c"],
+        ["layer_in2_cu", "In2.Cu Inner Signal / Coax", "#c084fc"],
+        ["layer_b_cu", "B.Cu Bottom Copper & ENIG", "#22c55e"],
+        ["layer_silk", "Silkscreen & Reference Labels", "#f8fafc"],
+        ["layer_dnp", "Optional DNP Footprints", "#64748b"],
+      ];
+      const ltog = document.getElementById("layer-toggles");
+      ltog.innerHTML = "";
+
+      if (matedSurrogateNode) {{
+        const lbl = document.createElement("label");
+        lbl.className = "layer-row";
+        lbl.innerHTML = `<input type="checkbox" checked /><span class="swatch" style="background:#34d399"></span><span>Mated Upside-Down cal_cob</span>`;
+        lbl.querySelector("input").onchange = e => {{ matedSurrogateNode.visible = e.target.checked; }};
+        ltog.appendChild(lbl);
+      }}
+
+      const linerParts = enclosureNodes.filter(n => (n.userData?.enclosurePart || "").startsWith("liner_"));
+      if (linerParts.length) {{
+        const lbl = document.createElement("label");
+        lbl.className = "layer-row";
+        lbl.innerHTML = `<input type="checkbox" checked /><span class="swatch" style="background:#b45309"></span><span>Inner Electrifi Faraday Liner</span>`;
+        lbl.querySelector("input").onchange = e => {{ linerParts.forEach(n => n.visible = e.target.checked); }};
+        ltog.appendChild(lbl);
+      }}
+
+      const fitCoupon = enclosureNodes.find(n => n.userData?.enclosurePart === "fit_check_coupon");
+      if (fitCoupon) {{
+        const lbl = document.createElement("label");
+        lbl.className = "layer-row";
+        lbl.innerHTML = `<input type="checkbox" /><span class="swatch" style="background:#3b82f6"></span><span>3D-Printed PLA Fit-Check Gauge</span>`;
+        lbl.querySelector("input").onchange = e => {{ fitCoupon.visible = e.target.checked; }};
+        ltog.appendChild(lbl);
+      }}
+
+      for (const [role, label, color] of layerDefs) {{
+        const nodes = roleGroups[role];
+        if (!nodes || !nodes.length) continue;
+        const initVis = nodes.some(n => n.visible);
+        const lbl = document.createElement("label");
+        lbl.className = "layer-row";
+        lbl.innerHTML = `<input type="checkbox" ${{initVis ? "checked" : ""}} /><span class="swatch" style="background:${{color}}"></span><span>${{label}}</span>`;
+        lbl.querySelector("input").onchange = e => {{ nodes.forEach(n => n.visible = e.target.checked); }};
+        ltog.appendChild(lbl);
+      }}
+
+      document.getElementById("row-lift").style.display = matedSurrogateNode ? "block" : "none";
+      document.getElementById("row-explode").style.display = linerParts.length ? "block" : "none";
+      document.getElementById("row-shell-alpha").style.display = shellMaterials.length ? "block" : "none";
+
+      setSubstrateOpacity(1.0);
+      if (matedSurrogateNode) setSurrogateLift(0.0);
+      if (linerParts.length) setEnclosureExplode(0.0);
+      if (shellMaterials.length) setShellOpacity(1.0);
+
+      // Adjust background floor grid below lowest bounding point
+      const bbox = new THREE.Box3().setFromObject(currentRoot);
+      grid.position.y = Math.min(-6.0, bbox.min.y - 4.0);
+
+      camera.position.set(...meta.cam);
+      controls.target.set(...meta.target);
+      controls.update();
+
+      if (initialPresetId) {{
+        const found = (meta.presets || []).find(p => p.id === initialPresetId);
+        if (found) applyPreset(found);
+      }}
+
+      renderInspector(null, null);
+      updateSearchList();
+      loaderEl.style.display = "none";
+    }}
+
+    function applyPreset(p) {{
+      if (typeof p.xray === "boolean") {{
+        setSubstrateOpacity(p.xray ? 0.16 : 1.0);
+      }}
+      if (typeof p.lift === "number") setSurrogateLift(p.lift);
+      if (typeof p.explode === "number") setEnclosureExplode(p.explode);
+      if (typeof p.shellAlpha === "number") setShellOpacity(p.shellAlpha);
+      animateCameraTo(p.cam, p.target);
+    }}
+
+    async function decodeGzipBase64(b64Text) {{
+      const binStr = atob(b64Text.trim());
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      if (typeof DecompressionStream !== "undefined") {{
+        const ds = new DecompressionStream("gzip");
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        return await new Response(stream).arrayBuffer();
+      }}
+      throw new Error("Browser lacks DecompressionStream('gzip') support");
+    }}
+
+    function loadModel(modelId, presetId = null) {{
+      const meta = CATALOG.find(m => m.id === modelId) || CATALOG[0];
+      loaderEl.style.display = "flex";
+      document.querySelectorAll(".tab-btn").forEach(b => {{
+        b.classList.toggle("active", b.dataset.id === meta.id);
+      }});
+      if (!IS_OFFLINE && history.replaceState) {{
+        const url = new URL(window.location.href);
+        url.searchParams.set("model", meta.id);
+        if (presetId) url.searchParams.set("preset", presetId);
+        else url.searchParams.delete("preset");
+        history.replaceState(null, "", url.toString());
+      }}
+
+      const embeddedGzEl = document.getElementById("embedded-glb-gz");
+      if (embeddedGzEl) {{
+        decodeGzipBase64(embeddedGzEl.textContent)
+          .then(buf => {{
+            gltfLoader.parse(
+              buf,
+              "",
+              gltf => setupLoadedScene(gltf, meta, presetId),
+              err => {{ loaderEl.textContent = "Failed to parse embedded 3D model: " + err; }}
+            );
+          }})
+          .catch(err => {{ loaderEl.textContent = "Failed to decompress embedded 3D model: " + err; }});
+      }} else {{
+        gltfLoader.load(
+          meta.glb,
+          gltf => setupLoadedScene(gltf, meta, presetId),
+          undefined,
+          err => {{ loaderEl.textContent = "Failed to load " + meta.glb + ": " + err; }}
+        );
+      }}
+    }}
+
+    // Build top tabs
+    const tabsEl = document.getElementById("model-tabs");
+    for (const m of CATALOG) {{
+      const btn = document.createElement("button");
+      btn.className = "tab-btn";
+      btn.dataset.id = m.id;
+      btn.textContent = m.tab;
+      btn.onclick = () => loadModel(m.id);
+      tabsEl.appendChild(btn);
+    }}
+
+    // Sliders & quick camera orientation buttons
+    document.getElementById("rng-sub-alpha").oninput = e => setSubstrateOpacity(Number(e.target.value) / 100);
+    document.getElementById("rng-lift").oninput = e => setSurrogateLift(Number(e.target.value));
+    document.getElementById("rng-explode").oninput = e => setEnclosureExplode(Number(e.target.value));
+    document.getElementById("rng-shell-alpha").oninput = e => setShellOpacity(Number(e.target.value) / 100);
+
+    document.getElementById("btn-view-iso").onclick = () => {{
+      if (currentMeta) animateCameraTo(currentMeta.cam, currentMeta.target);
+    }};
+    document.getElementById("btn-view-top").onclick = () => {{
+      if (!currentRoot) return;
+      const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
+      const h = Math.max(sz.x, sz.z) * 1.18 + 20;
+      animateCameraTo([0, h, 0.01], [0, 0, 0]);
+    }};
+    document.getElementById("btn-view-bot").onclick = () => {{
+      if (!currentRoot) return;
+      const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
+      const h = Math.max(sz.x, sz.z) * 1.18 + 20;
+      animateCameraTo([0, -h, 0.01], [0, 0, 0]);
+    }};
+    document.getElementById("btn-view-side").onclick = () => {{
+      if (!currentRoot) return;
+      const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
+      const d = Math.max(sz.x, sz.z) * 0.95 + 24;
+      animateCameraTo([0, 6, d], [0, 2, 0]);
+    }};
+    document.getElementById("btn-snap").onclick = () => {{
+      renderer.render(scene, camera);
+      const a = document.createElement("a");
+      a.href = renderer.domElement.toDataURL("image/png");
+      a.download = `${{currentMeta ? currentMeta.id : "pcb"}}-3d-snapshot.png`;
+      a.click();
+    }};
+
+    // Raycasting for Hover Tooltip, Click BOM Inspection, and Double-Click Focus
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = {{ x: 0, y: 0 }};
+
+    function findComponentAncestor(obj) {{
+      let cur = obj;
+      while (cur) {{
+        if (cur.userData && cur.userData.kind === "component") return cur;
+        cur = cur.parent;
+      }}
+      return null;
+    }}
+
+    renderer.domElement.addEventListener("pointerdown", e => {{
+      downPos = {{ x: e.clientX, y: e.clientY }};
+    }});
+
+    renderer.domElement.addEventListener("pointermove", e => {{
+      if (!currentRoot) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(currentRoot, true);
+      let comp = null;
+      for (const h of hits) {{
+        if (!h.object.visible) continue;
+        comp = findComponentAncestor(h.object);
+        if (comp && comp.visible) break;
+      }}
+      if (comp) {{
+        const i = comp.userData;
+        hoverPill.style.display = "block";
+        hoverPill.style.left = (e.clientX + 14) + "px";
+        hoverPill.style.top = (e.clientY + 14) + "px";
+        hoverPill.textContent = `${{i.ref}} • ${{i.value || i.pkg}}${{i.lcsc ? " (" + i.lcsc + ")" : ""}}`;
+      }} else {{
+        hoverPill.style.display = "none";
+      }}
+    }});
+
+    renderer.domElement.addEventListener("pointerup", e => {{
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 4 || !currentRoot) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(currentRoot, true);
+      for (const h of hits) {{
+        const comp = findComponentAncestor(h.object);
+        if (comp && comp.visible) {{
+          renderInspector(comp.userData, comp);
+          return;
+        }}
+      }}
+    }});
+
+    renderer.domElement.addEventListener("dblclick", e => {{
+      if (!currentRoot) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(currentRoot, true);
+      if (hits.length) {{
+        const pt = hits[0].point;
+        const comp = findComponentAncestor(hits[0].object);
+        if (comp) {{
+          renderInspector(comp.userData, comp);
+          focusObject3D(comp);
+        }} else {{
+          const dir = camera.position.clone().sub(controls.target).normalize();
+          animateCameraTo(pt.clone().addScaledVector(dir, 36.0).toArray(), pt.toArray());
+        }}
+      }}
+    }});
+
+    window.addEventListener("resize", () => {{
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }});
+
+    const params = new URLSearchParams(window.location.search);
+    loadModel(params.get("model") || CATALOG[0].id, params.get("preset"));
+
+    function tick(now) {{
+      requestAnimationFrame(tick);
+      if (animTarget) {{
+        const u = Math.min(1, (now - animTarget.t0) / animTarget.dur);
+        const s = u * u * (3 - 2 * u);
+        camera.position.lerpVectors(animTarget.camStart, animTarget.camEnd, s);
+        controls.target.lerpVectors(animTarget.tgtStart, animTarget.tgtEnd, s);
+        if (u >= 1) animTarget = null;
+      }}
+      controls.update();
+      renderer.render(scene, camera);
+    }}
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
+"""
+
+
+def build_all(output_dir: Path, *, include_offline: bool = True, quiet: bool = False) -> dict[str, Path]:
+    """Build all 5 .glb models, GitHub Pages index.html, and optional offline HTML bundles."""
+    models_dir = output_dir / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+
+    builders = {
+        "mated": build_mated_glb,
+        "board": build_board_glb,
+        "cal_cob": build_cal_cob_glb,
+        "smu_triax": build_smu_triax_glb,
+        "bulkhead": build_bulkhead_glb,
+    }
+
+    written: dict[str, Path] = {}
+    glb_payloads: dict[str, bytes] = {}
+    for model_id, fn in builders.items():
+        glb_bytes = fn()
+        glb_payloads[model_id] = glb_bytes
+        out_path = models_dir / f"{model_id}.glb"
+        out_path.write_bytes(glb_bytes)
+        written[f"{model_id}.glb"] = out_path
+        if not quiet:
+            print(f"  wrote {out_path} ({len(glb_bytes) / 1024:.1f} KiB)")
+
+    index_path = output_dir / "index.html"
+    index_path.write_text(render_viewer_html(), encoding="utf-8")
+    (output_dir / ".nojekyll").write_text("", encoding="utf-8")
+    written["index.html"] = index_path
+    if not quiet:
+        print(f"  wrote {index_path} ({index_path.stat().st_size / 1024:.1f} KiB)")
+
+    if include_offline:
+        offline_dir = output_dir / "offline"
+        offline_dir.mkdir(parents=True, exist_ok=True)
+        for meta in MODEL_CATALOG:
+            mid = meta["id"]
+            slug = meta["offline_slug"]
+            gz_bytes = gzip.compress(glb_payloads[mid], compresslevel=6, mtime=0)
+            b64 = base64.b64encode(gz_bytes).decode("ascii")
+            html_path = offline_dir / f"{slug}.html"
+            html_path.write_text(
+                render_viewer_html(offline_model_id=mid, embedded_b64=b64),
+                encoding="utf-8",
+            )
+            written[f"{slug}.html"] = html_path
+            if not quiet:
+                print(f"  wrote {html_path} ({html_path.stat().st_size / 1024:.1f} KiB)")
+
+    return written
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Build interactive glTF 2.0 (.glb) & Three.js WebGL 3D PCB/fixture viewers."
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="target directory for index.html, models/*.glb, and offline/*.html",
+    )
+    parser.add_argument(
+        "--no-offline",
+        action="store_true",
+        help="skip generating base64-embedded single-file offline/*.html bundles",
+    )
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+
+    build_all(args.output, include_offline=not args.no_offline, quiet=args.quiet)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -11,11 +11,11 @@
     "ProjectId": {
       "Name": "cal_cob",
       "GUID": "63616c5f-636f-4622-9e6b-696361645f70",
-      "Revision": "B"
+      "Revision": "C"
     },
     "Size": {
-      "X": 43.15,
-      "Y": 46.9
+      "X": 45.15,
+      "Y": 54.65
     },
     "LayerNumber": 4,
     "BoardThickness": 1.6,
@@ -27,7 +27,7 @@
       "PadToPad": 0.15,
       "PadToTrack": 0.15,
       "TrackToTrack": 0.15,
-      "MinLineWidth": 0.14
+      "MinLineWidth": 0.13
     },
     {
       "Layers": "Inner",

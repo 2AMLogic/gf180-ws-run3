@@ -188,7 +188,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 64)
+        self.assertEqual(len(wrl_files), 65)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -213,6 +213,7 @@ class Board3DModelsTests(unittest.TestCase):
             "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": (50.76, 15.0, -3.60, 29.90, 0.10),
             "Lug_Chassis_M3_4mm.wrl": (6.20, 8.00, -3.80, 3.00, 0.45),
             "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02.wrl": (15.60, 3.76, 0.0, 2.88, 0.15),
+            "CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02.wrl": (16.60, 3.78, 0.0, 3.88, 0.10),
             "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl": (15.00, 3.36, 0.0, 2.15, 0.15),
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
             "LQFP-64_10x10mm_P0.5mm.wrl": (11.89, 11.89, 0.0, 1.52, 0.20),

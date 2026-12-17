@@ -30,19 +30,20 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["net_mismatches"], 0)
         self.assertEqual(m["ws_cob_rotation_deg"], 90)
         self.assertLess(m["ws_cob_pitch_max_err_mm"], 0.01)
-        self.assertEqual(m["cal_cob_rotation_deg"], 270)
+        self.assertEqual(m["cal_cob_rotation_deg"], 180)
+        self.assertEqual(m["cal_cob_mating_mode"], "upside_down_Ry180_single_sided_top")
         self.assertLess(m["cal_cob_pitch_max_err_mm"], 0.01)
         self.assertLess(
             abs(m["cal_cob_plug_socket_land_delta_mm"] - m["ws_cob_plug_socket_land_delta_mm"]),
             0.01,
         )
         self.assertEqual(m["cal_cob_70dp_mp_pad_count"], 4)
+        self.assertEqual(m["mated_stack_height_mm"], 4.00)
         self.assertEqual(m["under_ws_cob_components"], [])
-        self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 2.30)
-        # Flush-clipped (<= 1.00 mm) THT J2 solder tails on cal_cob B.Cu leave >= 1.35 mm air gap over R45 (0.65 mm)
-        self.assertGreaterEqual(m["min_cal_cob_z_clearance_mm"], 1.30)
-        under_refs = sorted(item["ref"] for item in m["under_cal_cob_components"])
-        self.assertEqual(under_refs, ["R45", "R50"])
+        self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
+        # 4.00 mm C19089322 stack height clears 3.40 mm CRF03-1A reed relays by +0.60 mm over 0-component keepout
+        self.assertEqual(m["under_cal_cob_components"], [])
+        self.assertGreaterEqual(m["min_cal_cob_z_clearance_mm"], 0.55)
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

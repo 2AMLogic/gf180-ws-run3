@@ -67,7 +67,7 @@ Ref,Val,Package,PosX,PosY,Rot,Side
 "FID2","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",234.500000,-22.500000,0.000000,top
 "FID3","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",19.500000,-174.500000,0.000000,top
 "FID4","Fiducial_1mm_Mask3mm","Fiducial_1mm_Mask3mm",220.500000,-174.500000,0.000000,top
-"J1","70pin_mezzanine_motherboard","CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02",116.000000,-74.000000,0.000000,top
+"J1","70pin_mezzanine_motherboard","CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02",116.000000,-74.000000,0.000000,top
 "J2","Lid_interlock","PinHeader_1x02_P2.54mm_Vertical",10.000000,-116.500000,0.000000,top
 "J3","VPP_source","PinHeader_1x02_P2.54mm_Vertical",74.000000,-167.000000,0.000000,top
 "J4","VPROG_source","PinHeader_1x02_P2.54mm_Vertical",108.000000,-167.000000,0.000000,top

@@ -9899,7 +9899,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02"
+		(property "Footprint" "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 			(at -0.508 50.546 0)
 			(show_name no)
 			(do_not_autoplace no)

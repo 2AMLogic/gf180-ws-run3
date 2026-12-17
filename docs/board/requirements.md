@@ -49,7 +49,7 @@ Checked against the sources above.
   settles the count. The board is built for 74 either way, because the
   connector is fixed.
 - **Mezzanine connector.** 70 pins at 0.4 mm pitch: LCSC `C19089236` (or `C55084521`) on the COB,
-  mating `3.0 mm` receptacle `C19089292` (`HC-PBB40C-70DS-0.4V-3.0-02`; `C19089262` is the `2.0 mm` height variant on the same land pattern) on the board. 56 signal pins, one per signal pad, and
+  mating `4.0 mm` receptacle `C19089322` (`HC-PBB40C-70DS-0.4V-4.0-02`; second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`; `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land pattern) on the board so both wafer.space COBs and the single-sided upside-down `cal_cob` (`3.40 mm` `CRF03-1A` relays on `F.Cu` facing downward) mate with `>= 0.60 mm` vertical clearance. 56 signal pins, one per signal pad, and
   14 power pins: 4 `VDD_IO`, 2 `VDD_CORE`, 2 `PWR_AUX` and 6 `GND`. The ten
   ground pads share the six `GND` pins. No signal pad shares a pin, and each
   supply pad keeps its own.
@@ -58,7 +58,7 @@ Checked against the sources above.
   `run-1/motherboards/motherboards.kicad_sch`.
   `WaferSpace:70pin_ws_default_mezzanine` is the COB side. Board pin n is COB
   pin 71 − n for all 70 pins. #10 reads the board-side symbol. The footprints
-  are `Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02`
+  are `Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02`
   (board) and `Connector:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02`
   (COB).
 - **Ring order.** The ring is numbered from the south-west corner, going

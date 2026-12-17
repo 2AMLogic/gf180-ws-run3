@@ -16,7 +16,7 @@
 "D27,D31,D33","RED","LED_SMD:LED_0603_1608Metric","3","","C2286","","0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)"
 "D37","SMAJ6.0A","Diode_SMD:D_SMA","1","","C110522","","400W 6.0V unidirectional TVS diode, SMA (Diodes Inc SMAJ6.0A-13-F, LCSC C110522)"
 "D38-D43","SD18C","Diode_SMD:D_SOD-323","6","","C53477726","","18V 220W bidirectional low-leakage ESD protection diode, SOD-323 (Tech Public SD18C, LCSC C53477726)"
-"J1","70pin_mezzanine_motherboard","Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-3.0-02","1","","C19089292","https://www.lcsc.com/product-detail/C19089292.html","Board side of the 70-pin 0.4 mm mezzanine, 3.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-3.0-02, LCSC C19089292); pin n is COB pin 71 - n"
+"J1","70pin_mezzanine_motherboard","Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02","1","","C19089322","https://www.lcsc.com/product-detail/C19089322.html","Board side of the 70-pin 0.4 mm mezzanine, 4.0 mm 70DS receptacle (HCTL HC-PBB40C-70DS-0.4V-4.0-02, LCSC C19089322; Hirose DF40HC(4.0)-70DS-0.4V second source); pin n is COB pin 71 - n"
 "J2","Lid_interlock","Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical","1","","C32713261","",""
 "J3","VPP_source","Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical","1","","C32713261","",""
 "J4","VPROG_source","Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical","1","","C32713261","",""
