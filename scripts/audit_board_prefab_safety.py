@@ -67,6 +67,7 @@ UPSTREAM_SHA256 = {
 }
 
 CRF03_PACKAGE = "Relay_Reed_Coaxial_CRF03-1A"
+UNKNOWN_THT_TAIL_LENGTH_MM = 5.40
 PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "R_0603_1608Metric": 0.55,
     "C_0603_1608Metric": 0.90,
@@ -160,6 +161,12 @@ def _unwrap_sexp(sexp: list[Any]) -> list[Any]:
     if len(sexp) == 1 and isinstance(sexp[0], list):
         return sexp[0]
     return sexp
+
+
+def _tht_tail_length_mm(pkg: str) -> float:
+    if pkg.startswith("PinHeader_"):
+        return PIN_HEADER_254_TAIL_LENGTH_MM
+    return UNKNOWN_THT_TAIL_LENGTH_MM
 
 
 def parse_d356_records(path: Path) -> list[dict[str, Any]]:
@@ -427,7 +434,7 @@ def audit_cob_3d_mating_and_clearance(
     cc_thickness_mm = float(value(cc_general, "thickness"))
     cc_j2_tail_mm = max(0.0, PIN_HEADER_254_TAIL_LENGTH_MM - cc_thickness_mm)
 
-    # Check F.Cu parts and the portion of the B.Cu J2 pins that extends through the PCB.
+    # Check F.Cu parts and the portion of the B.Cu through-hole tails that extends through the PCB.
     max_cal_cob_downward_h_mm = 0.0
     max_cal_cob_nominal_h_mm = 0.0
     for cfp in find_all(cc_pcb_sexp, "footprint"):
@@ -442,9 +449,10 @@ def audit_cob_3d_mating_and_clearance(
             max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, ch_mm)
             nominal_h_mm = CRF03_NOMINAL_HEIGHT_MM if cpkg == CRF03_PACKAGE else ch_mm
             max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, nominal_h_mm)
-        elif cref == "J2":
-            max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, cc_j2_tail_mm)
-            max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, cc_j2_tail_mm)
+        elif clayer == "B.Cu" and any(len(pad) > 2 and pad[2] == "thru_hole" for pad in find_all(cfp, "pad")):
+            ctail_mm = max(0.0, _tht_tail_length_mm(cpkg) - cc_thickness_mm)
+            max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, ctail_mm)
+            max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, ctail_mm)
 
     bd_pcb = _unwrap_sexp(
         parse_sexp((repo_root / "board/board.kicad_pcb").read_text(encoding="utf-8"), "board.kicad_pcb")
