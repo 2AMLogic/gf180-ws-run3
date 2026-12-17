@@ -5,7 +5,7 @@
 	(uuid "e9aa7ed6-9671-5a3c-9151-1b4356124dc2")
 	(paper "A2")
 	(title_block
-		(title "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and USB-C host link")
+		(title "Low-noise STM32G431RBT6 controller, 25 MHz crystal, SWD and vertical USB Type-A host link")
 		(date "2026-12-06")
 		(rev "A")
 		(company "wafer.space GF180MCU Run 3 shuttle")
@@ -1784,7 +1784,7 @@
 				)
 			)
 		)
-	(symbol "board:USB_C_Receptacle_USB2.0_16P"
+	(symbol "board:USB_A"
 			(pin_names
 				(offset 1.016)
 			)
@@ -1794,144 +1794,72 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at -10.16 13.97 0)
+				(at -6.35 8.89 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects (font (size 1.27 1.27)) (justify left))
 			)
-			(property "Value" "USB_C_16P"
-				(at 10.16 13.97 0)
+			(property "Value" "USB_A"
+				(at 6.35 8.89 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects (font (size 1.27 1.27)) (justify right))
 			)
-			(property "Footprint" "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+			(property "Footprint" "Connector_USB:USB_A_Molex_105057_Vertical"
 				(at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes)
 				(effects (font (size 1.27 1.27)))
 			)
-			(property "Datasheet" "https://www.usb.org/sites/default/files/documents/usb_type-c.zip"
+			(property "Datasheet" "https://www.molex.com/en-us/products/part-detail/1050570001"
 				(at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes)
 				(effects (font (size 1.27 1.27)))
 			)
-			(property "Description" "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)"
+			(property "Description" "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)"
 				(at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes)
 				(effects (font (size 1.27 1.27)))
 			)
-			(property "ki_keywords" "usb usb2.0 type-c receptacle"
+			(property "ki_keywords" "usb usb2.0 type-a vertical receptacle"
 				(at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes)
 				(effects (font (size 1.27 1.27)))
 			)
-			(property "ki_fp_filters" "USB*C*Receptacle*"
+			(property "ki_fp_filters" "USB*A*"
 				(at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes)
 				(effects (font (size 1.27 1.27)))
 			)
-			(symbol "USB_C_Receptacle_USB2.0_16P_0_1"
+			(symbol "USB_A_0_1"
 				(rectangle
-					(start 10.16 12.7)
-					(end -10.16 -12.7)
+					(start 6.35 7.62)
+					(end -6.35 -7.62)
 					(stroke (width 0.254) (type default))
 					(fill (type background))
 				)
 			)
-			(symbol "USB_C_Receptacle_USB2.0_16P_1_1"
+			(symbol "USB_A_1_1"
 				(pin passive line
-					(at -15.24 10.16 0)
+					(at -11.43 5.08 0)
 					(length 5.08)
-					(name "GND_A1" (effects (font (size 1.27 1.27))))
-					(number "A1" (effects (font (size 1.27 1.27))))
+					(name "VBUS" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27))))
 				)
 				(pin passive line
-					(at -15.24 7.62 0)
+					(at -11.43 2.54 0)
 					(length 5.08)
-					(name "VBUS_A4" (effects (font (size 1.27 1.27))))
-					(number "A4" (effects (font (size 1.27 1.27))))
+					(name "D-" (effects (font (size 1.27 1.27))))
+					(number "2" (effects (font (size 1.27 1.27))))
 				)
 				(pin passive line
-					(at -15.24 5.08 0)
+					(at -11.43 0 0)
 					(length 5.08)
-					(name "CC1" (effects (font (size 1.27 1.27))))
-					(number "A5" (effects (font (size 1.27 1.27))))
+					(name "D+" (effects (font (size 1.27 1.27))))
+					(number "3" (effects (font (size 1.27 1.27))))
 				)
 				(pin passive line
-					(at -15.24 2.54 0)
+					(at -11.43 -2.54 0)
 					(length 5.08)
-					(name "DP_A6" (effects (font (size 1.27 1.27))))
-					(number "A6" (effects (font (size 1.27 1.27))))
+					(name "GND" (effects (font (size 1.27 1.27))))
+					(number "4" (effects (font (size 1.27 1.27))))
 				)
 				(pin passive line
-					(at -15.24 0 0)
-					(length 5.08)
-					(name "DM_A7" (effects (font (size 1.27 1.27))))
-					(number "A7" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at -15.24 -2.54 0)
-					(length 5.08)
-					(name "SBU1" (effects (font (size 1.27 1.27))))
-					(number "A8" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at -15.24 -5.08 0)
-					(length 5.08)
-					(name "VBUS_A9" (effects (font (size 1.27 1.27))))
-					(number "A9" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at -15.24 -7.62 0)
-					(length 5.08)
-					(name "GND_A12" (effects (font (size 1.27 1.27))))
-					(number "A12" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 10.16 180)
-					(length 5.08)
-					(name "GND_B1" (effects (font (size 1.27 1.27))))
-					(number "B1" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 7.62 180)
-					(length 5.08)
-					(name "VBUS_B4" (effects (font (size 1.27 1.27))))
-					(number "B4" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 5.08 180)
-					(length 5.08)
-					(name "CC2" (effects (font (size 1.27 1.27))))
-					(number "B5" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 2.54 180)
-					(length 5.08)
-					(name "DP_B6" (effects (font (size 1.27 1.27))))
-					(number "B6" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 0 180)
-					(length 5.08)
-					(name "DM_B7" (effects (font (size 1.27 1.27))))
-					(number "B7" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 -2.54 180)
-					(length 5.08)
-					(name "SBU2" (effects (font (size 1.27 1.27))))
-					(number "B8" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 -5.08 180)
-					(length 5.08)
-					(name "VBUS_B9" (effects (font (size 1.27 1.27))))
-					(number "B9" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 -7.62 180)
-					(length 5.08)
-					(name "GND_B12" (effects (font (size 1.27 1.27))))
-					(number "B12" (effects (font (size 1.27 1.27))))
-				)
-				(pin passive line
-					(at 15.24 -10.16 180)
+					(at -11.43 -5.08 0)
 					(length 5.08)
 					(name "SHIELD" (effects (font (size 1.27 1.27))))
 					(number "SH" (effects (font (size 1.27 1.27))))
@@ -6523,7 +6451,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB-C without ST-Link)"
+		)		(property "Function" "ROM USB-DFU bootloader jumper (short to 3V3 at reset to flash over USB Type-A J18 without ST-Link)"
 			(at 424.18 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6824,7 +6752,7 @@
 			)
 		)
 	)
-	(text "J18: USB 2.0 Full-Speed (12 Mbps, no 480 Mbps HS microframe burst noise) Type-C host"
+	(text "J18: Vertical THT USB 2.0 Type-A upstream connection to the host (the fixture is the"
 		(exclude_from_sim no)
 		(at 271.78 80.01 0)
 		(effects
@@ -6835,7 +6763,7 @@
 		)
 		(uuid "9ed3fc21-61b0-5fa9-a79f-33447f4fad66")
 	)
-	(text "port with USBLC6-2SC6 ESD array (U8) and JP_USB VBUS isolation jumper so host USB 5"
+	(text "USB device; mates directly to the TOJOIN MS4345-C 79PS interior USB-A EMI"
 		(exclude_from_sim no)
 		(at 271.78 82.55 0)
 		(effects
@@ -6846,7 +6774,7 @@
 		)
 		(uuid "7d10cc24-faca-58e2-9b2a-5d354aa584de")
 	)
-	(text "V ripple can be completely disconnected during bench-powered <20 fA runs."
+	(text "feedthrough without side-wall cable bend radius; Full-Speed 12 Mbps, no 480 Mbps HS"
 		(exclude_from_sim no)
 		(at 271.78 83.82 0)
 		(effects
@@ -6857,71 +6785,53 @@
 		)
 		(uuid "c061bf1c-4625-5e7c-8fcc-67ff65581ef9")
 	)
-	(wire
-		(pts
-			(xy 406.4 82.55) (xy 403.86 82.55)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b6f69c1c-4192-5b54-837d-186b35a7709d")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 403.86 82.55 180)
-		(fields_autoplaced yes)
+	(text "microframe burst noise) routed as a zero-via F.Cu differential pair over solid"
+		(exclude_from_sim no)
+		(at 271.78 85.09 0)
 		(effects
 			(font
-				(size 1.27 1.27)
+				(size 1 1)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "f20f085e-c476-551f-823f-f5af013b4d4e")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "227c9fb7-8c15-5fa3-a512-f604c3062f68")
 	)
-	(wire
-		(pts
-			(xy 406.4 85.09) (xy 403.86 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "457f9bfb-4b96-5d43-af03-460a07c7d723")
-	)
-	(global_label "VUSB_RAW"
-		(shape bidirectional)
-		(at 403.86 85.09 180)
-		(fields_autoplaced yes)
+	(text "In1.Cu GND inline through flow-through USBLC6-2SC6 ESD array (U8), with JP_USB VBUS"
+		(exclude_from_sim no)
+		(at 271.78 86.36 0)
 		(effects
 			(font
-				(size 1.27 1.27)
+				(size 1 1)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "537d792b-fa8e-5b09-9227-dfcd1d7f4808")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
+		(uuid "65bdc120-7e1d-5628-b02a-508aa79e3f5a")
+	)
+	(text "isolation jumper so host USB 5 V ripple can be completely disconnected during"
+		(exclude_from_sim no)
+		(at 271.78 87.63 0)
+		(effects
+			(font
+				(size 1 1)
 			)
+			(justify left bottom)
 		)
+		(uuid "a8413a6c-af64-51c2-8ead-e1233cd17a9b")
+	)
+	(text "bench-powered <20 fA runs."
+		(exclude_from_sim no)
+		(at 271.78 88.9 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "0af150b6-cc37-5dc6-9c88-a574b166de42")
 	)
 	(wire
 		(pts
-			(xy 406.4 87.63) (xy 403.86 87.63)
+			(xy 410.21 82.55) (xy 407.67 82.55)
 		)
 		(stroke
 			(width 0)
@@ -6929,9 +6839,9 @@
 		)
 		(uuid "b9766e45-93fe-5de1-8425-b03e512433a8")
 	)
-	(global_label "USB_CC1"
+	(global_label "VUSB_RAW"
 		(shape bidirectional)
-		(at 403.86 87.63 180)
+		(at 407.67 82.55 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6952,7 +6862,7 @@
 	)
 	(wire
 		(pts
-			(xy 406.4 90.17) (xy 403.86 90.17)
+			(xy 410.21 85.09) (xy 407.67 85.09)
 		)
 		(stroke
 			(width 0)
@@ -6960,9 +6870,9 @@
 		)
 		(uuid "253d6f1b-731b-5e16-bd32-41aeb9477722")
 	)
-	(global_label "USB_DP"
+	(global_label "USB_DM"
 		(shape bidirectional)
-		(at 403.86 90.17 180)
+		(at 407.67 85.09 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6983,7 +6893,7 @@
 	)
 	(wire
 		(pts
-			(xy 406.4 92.71) (xy 403.86 92.71)
+			(xy 410.21 87.63) (xy 407.67 87.63)
 		)
 		(stroke
 			(width 0)
@@ -6991,9 +6901,9 @@
 		)
 		(uuid "c819cdef-8b30-5f32-b484-5afe4f152999")
 	)
-	(global_label "USB_DM"
+	(global_label "USB_DP"
 		(shape bidirectional)
-		(at 403.86 92.71 180)
+		(at 407.67 87.63 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7012,54 +6922,19 @@
 			)
 		)
 	)
-	(no_connect
-		(at 406.4 95.25)
-		(uuid "9a00e89a-4744-5443-a45f-e6eb8fdc0beb")
-	)
 	(wire
 		(pts
-			(xy 406.4 97.79) (xy 403.86 97.79)
+			(xy 410.21 90.17) (xy 407.67 90.17)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2f40bdfe-5fc9-56fb-93a1-05d2a4e0aa0c")
-	)
-	(global_label "VUSB_RAW"
-		(shape bidirectional)
-		(at 403.86 97.79 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "dd9a612f-5216-5d3e-985f-f99798396b67")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 406.4 100.33) (xy 403.86 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "83a27ac3-f245-5cef-9aaf-dd32da3f6d21")
+		(uuid "a7f82b87-41ad-5aba-b8d6-f1a18f18c971")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 403.86 100.33 180)
+		(at 407.67 90.17 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7067,7 +6942,7 @@
 			)
 			(justify left)
 		)
-		(uuid "51c8f569-c575-53de-bdef-24954c6cbbe3")
+		(uuid "c1eff487-15ef-5980-804c-62e46a835d27")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -7080,7 +6955,147 @@
 	)
 	(wire
 		(pts
-			(xy 436.88 82.55) (xy 439.42 82.55)
+			(xy 410.21 92.71) (xy 407.67 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "65f60efe-c4a1-5f07-b29e-4cb7ab414498")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 407.67 92.71 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c982c6c1-61d4-5d9d-9473-e96eb3222a1b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:USB_A")
+		(at 421.64 87.63 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "048f6171-3f2e-58bd-a21b-419638d00a6e")
+		(property "Reference" "J18"
+			(at 424.18 85.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "USB_A"
+			(at 424.18 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Connector_USB:USB_A_Molex_105057_Vertical"
+			(at 424.18 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" "https://www.molex.com/en-us/products/part-detail/1050570001"
+			(at 424.18 91.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "USB 2.0 Type-A vertical THT receptacle, 3-tab shield (Molex 105057-0001, LCSC C586225)"
+			(at 424.18 92.71 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Vertical THT USB 2.0 Type-A receptacle, fixture upstream connection to the host (mates TOJOIN 79PS USB-A EMI feedthrough)"
+			(at 424.18 93.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C586225"
+			(at 424.18 95.25 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "aaedfcfc-f469-5535-905d-685c7616f6c0")
+		)
+		(pin "2"
+			(uuid "55cf11ba-bcca-5b62-937d-f8622080754b")
+		)
+		(pin "3"
+			(uuid "2cd961a5-54d6-5339-bd5d-d327cb5295c1")
+		)
+		(pin "4"
+			(uuid "d850f822-8458-51b7-882e-50384d6f5584")
+		)
+		(pin "SH"
+			(uuid "e434f07d-f4dc-51f6-afc4-b2a04a2d0e38")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "J18")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 297.18 96.52) (xy 294.64 96.52)
 		)
 		(stroke
 			(width 0)
@@ -7088,9 +7103,9 @@
 		)
 		(uuid "95e47205-7498-58be-993a-258f8a10c320")
 	)
-	(global_label "GND"
+	(global_label "USB_DM"
 		(shape bidirectional)
-		(at 439.42 82.55 0)
+		(at 294.64 96.52 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7111,7 +7126,7 @@
 	)
 	(wire
 		(pts
-			(xy 436.88 85.09) (xy 439.42 85.09)
+			(xy 297.18 99.06) (xy 294.64 99.06)
 		)
 		(stroke
 			(width 0)
@@ -7119,9 +7134,9 @@
 		)
 		(uuid "4bce3288-f5b4-58c5-924d-22590a835a5e")
 	)
-	(global_label "VUSB_RAW"
+	(global_label "GND"
 		(shape bidirectional)
-		(at 439.42 85.09 0)
+		(at 294.64 99.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7142,7 +7157,7 @@
 	)
 	(wire
 		(pts
-			(xy 436.88 87.63) (xy 439.42 87.63)
+			(xy 297.18 101.6) (xy 294.64 101.6)
 		)
 		(stroke
 			(width 0)
@@ -7150,9 +7165,9 @@
 		)
 		(uuid "874c6add-fce9-5835-b801-738b3a4712c3")
 	)
-	(global_label "USB_CC2"
+	(global_label "USB_DP"
 		(shape bidirectional)
-		(at 439.42 87.63 0)
+		(at 294.64 101.6 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7173,7 +7188,7 @@
 	)
 	(wire
 		(pts
-			(xy 436.88 90.17) (xy 439.42 90.17)
+			(xy 322.58 96.52) (xy 325.12 96.52)
 		)
 		(stroke
 			(width 0)
@@ -7181,9 +7196,9 @@
 		)
 		(uuid "6fac4d86-5e02-5a60-abbd-646af60ae32d")
 	)
-	(global_label "USB_DP"
+	(global_label "USB_DM"
 		(shape bidirectional)
-		(at 439.42 90.17 0)
+		(at 325.12 96.52 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7204,7 +7219,7 @@
 	)
 	(wire
 		(pts
-			(xy 436.88 92.71) (xy 439.42 92.71)
+			(xy 322.58 99.06) (xy 325.12 99.06)
 		)
 		(stroke
 			(width 0)
@@ -7212,9 +7227,9 @@
 		)
 		(uuid "edc526f2-2dc4-580a-afb4-00e333b3b7ae")
 	)
-	(global_label "USB_DM"
+	(global_label "VUSB_RAW"
 		(shape bidirectional)
-		(at 439.42 92.71 0)
+		(at 325.12 99.06 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7233,647 +7248,19 @@
 			)
 		)
 	)
-	(no_connect
-		(at 436.88 95.25)
-		(uuid "4d9e5f0f-491d-53e9-865d-30e5579b52f4")
-	)
 	(wire
 		(pts
-			(xy 436.88 97.79) (xy 439.42 97.79)
+			(xy 322.58 101.6) (xy 325.12 101.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b2bed28f-d9ac-59c3-be3f-80cb3adad4fa")
-	)
-	(global_label "VUSB_RAW"
-		(shape bidirectional)
-		(at 439.42 97.79 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "c37c0799-4b7b-5976-9dde-5bdc38005f32")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 436.88 100.33) (xy 439.42 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b9c837d1-1121-5014-94fc-aa782bc82123")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 439.42 100.33 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "4854b66c-b66e-5cf4-90fd-49f8f471ebd9")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 436.88 102.87) (xy 439.42 102.87)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1c26ef4b-c506-5500-aab5-4b14f341476f")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 439.42 102.87 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "e69a39d6-5b5b-596e-84fb-161af0476fcb")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:USB_C_Receptacle_USB2.0_16P")
-		(at 421.64 92.71 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "048f6171-3f2e-58bd-a21b-419638d00a6e")
-		(property "Reference" "J18"
-			(at 424.18 90.17 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "USB_C_16P"
-			(at 424.18 92.71 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
-			(at 424.18 95.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" "https://www.lcsc.com/product-detail/C165948.html"
-			(at 424.18 96.52 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "USB 2.0 Type-C 16-pin SMD receptacle (HRO TYPE-C-31-M-12, LCSC C165948)"
-			(at 424.18 97.79 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "USB-C 2.0 Full-Speed host receptacle"
-			(at 424.18 99.06 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C165948"
-			(at 424.18 100.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "A1"
-			(uuid "e9547acf-523f-59d9-821a-a08ed3aa5b98")
-		)
-		(pin "A4"
-			(uuid "4e883ecc-d2cb-5aab-a927-4b64f3ccee29")
-		)
-		(pin "A5"
-			(uuid "35153a20-bdb5-59b8-9abc-e705a6657020")
-		)
-		(pin "A6"
-			(uuid "fd005546-9179-532e-950a-d3ca60cce0e7")
-		)
-		(pin "A7"
-			(uuid "699d7a84-4328-5515-8a43-f19b23c38a66")
-		)
-		(pin "A8"
-			(uuid "8b692737-cb30-5c7a-a0cf-ef5378c5254c")
-		)
-		(pin "A9"
-			(uuid "0e9ecd91-cbba-585b-9c67-bd8a18c88284")
-		)
-		(pin "A12"
-			(uuid "43b0d7b8-d4c1-5295-bc9d-dbe0c836991e")
-		)
-		(pin "B1"
-			(uuid "4298cad0-8b3a-5eb4-9f28-05ee57a99cd4")
-		)
-		(pin "B4"
-			(uuid "68109033-83d6-5ab0-b06c-5d5f18d651fe")
-		)
-		(pin "B5"
-			(uuid "57597bd6-b5b9-5dba-ad7f-800a91eb912b")
-		)
-		(pin "B6"
-			(uuid "89407969-ae01-5d6b-a31b-de74ad57b1ee")
-		)
-		(pin "B7"
-			(uuid "bc244059-d0a3-55b8-accf-396a7a2aa55e")
-		)
-		(pin "B8"
-			(uuid "7aff85c2-f72c-5d61-afc2-d0600ac87c05")
-		)
-		(pin "B9"
-			(uuid "4b9910de-6ab6-521b-a942-e50211ef5905")
-		)
-		(pin "B12"
-			(uuid "0fa9a58b-0b4d-5763-b1f4-627855ac3723")
-		)
-		(pin "SH"
-			(uuid "e434f07d-f4dc-51f6-afc4-b2a04a2d0e38")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "J18")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 306.07 90.17) (xy 303.53 90.17)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e832570a-3dce-5b01-afe0-b70d4136abd0")
-	)
-	(global_label "USB_CC1"
-		(shape bidirectional)
-		(at 303.53 90.17 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "02c51f96-443e-54be-b00a-89fa347bd654")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 313.69 90.17) (xy 316.23 90.17)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1d415a2c-39c8-5723-aa2b-4606a9afe60b")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 316.23 90.17 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5d86e6f2-cd12-5adf-8e60-92de22c44447")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 309.88 90.17 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "430e9381-40d3-55da-8b9c-7c0b6e503812")
-		(property "Reference" "R70"
-			(at 312.42 87.63 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "5.1k"
-			(at 312.42 90.17 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 312.42 92.71 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 312.42 93.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 312.42 95.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "USB-C CC1 5.1k Rd device pull-down"
-			(at 312.42 96.52 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C23186"
-			(at 312.42 97.79 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "61d705d9-54ca-514f-9a2b-4c0862b77269")
-		)
-		(pin "2"
-			(uuid "d11e8d5c-4f0c-5535-b0c6-957894a9d23c")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R70")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 306.07 97.79) (xy 303.53 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7c7cf43f-d55c-5614-8ea7-74c56afc671b")
-	)
-	(global_label "USB_CC2"
-		(shape bidirectional)
-		(at 303.53 97.79 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "aee549bc-f8ac-521b-969e-c41a037b1dc2")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 313.69 97.79) (xy 316.23 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "148cdd02-fbf2-5d0a-9c71-c417a3da5558")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 316.23 97.79 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "e31f7c80-c99c-56cc-869b-535f37721ad8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 309.88 97.79 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "c315c65f-53f1-599b-b3c5-a14f48767aae")
-		(property "Reference" "R71"
-			(at 312.42 95.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "5.1k"
-			(at 312.42 97.79 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 312.42 100.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 312.42 101.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 312.42 102.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "USB-C CC2 5.1k Rd device pull-down"
-			(at 312.42 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C23186"
-			(at 312.42 105.41 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "ba159e67-1ef1-56ce-b2a6-f3a3320048cd")
-		)
-		(pin "2"
-			(uuid "c0cb43fb-32c1-50fd-9d4e-67cf19d36b86")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R71")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 73.66 99.06) (xy 71.12 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "abd6440a-6507-5b9d-8c67-ec87aa5dc54f")
-	)
-	(global_label "USB_DM"
-		(shape bidirectional)
-		(at 71.12 99.06 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "3b434b0b-068f-51bf-9278-a7096a535a8e")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 73.66 101.6) (xy 71.12 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b6ba860f-0a00-5899-8382-a23de6108198")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 71.12 101.6 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1f56a8e9-aa86-57ab-90a6-9b8e7ed0deae")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 73.66 104.14) (xy 71.12 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "39145373-59a4-5a00-aa34-18af1bfdd248")
+		(uuid "4f969ba3-39b4-5789-bffc-78e252fc5c39")
 	)
 	(global_label "USB_DP"
 		(shape bidirectional)
-		(at 71.12 104.14 180)
+		(at 325.12 101.6 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7881,100 +7268,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f1c7519c-9f0e-5cc7-b37e-4827f0363a4e")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 99.06 99.06) (xy 101.6 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "dd55d616-91df-5474-b716-36f2170de86e")
-	)
-	(global_label "USB_DM"
-		(shape bidirectional)
-		(at 101.6 99.06 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "3617dc75-abe8-5790-b3fe-1fd56f83e956")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 99.06 101.6) (xy 101.6 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f2bf476e-c895-5f9e-9cee-a4f29f19c350")
-	)
-	(global_label "VUSB_RAW"
-		(shape bidirectional)
-		(at 101.6 101.6 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d8108f29-1564-5787-8994-55cefc68fa0d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 99.06 104.14) (xy 101.6 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5895c999-0d1b-59e2-9e07-4197f5f6fd12")
-	)
-	(global_label "USB_DP"
-		(shape bidirectional)
-		(at 101.6 104.14 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5e7670d7-9f9b-5fd7-9b49-5e02b04588ab")
+		(uuid "a328ac5c-c8bc-57b5-8fcb-f6a08460133a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -7987,7 +7281,7 @@
 	)
 	(symbol
 		(lib_id "board:USBLC6-2SC6")
-		(at 86.36 101.6 0)
+		(at 309.88 99.06 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -7996,7 +7290,7 @@
 		(fields_autoplaced yes)
 		(uuid "68b8106a-4c57-59a2-ba81-c2b953b130d0")
 		(property "Reference" "U8"
-			(at 88.9 99.06 0)
+			(at 312.42 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8006,7 +7300,7 @@
 				(justify left)
 			)
 		)		(property "Value" "USBLC6-2SC6"
-			(at 88.9 101.6 0)
+			(at 312.42 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8016,7 +7310,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
-			(at 88.9 104.14 0)
+			(at 312.42 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8027,7 +7321,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" "https://www.st.com/resource/en/datasheet/usblc6-2.pdf"
-			(at 88.9 105.41 0)
+			(at 312.42 102.87 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8038,7 +7332,7 @@
 				(justify left)
 			)
 		)		(property "Description" "USB 2.0 Full-Speed ESD protection array, SOT-23-6 (STMicroelectronics USBLC6-2SC6, LCSC C7519)"
-			(at 88.9 106.68 0)
+			(at 312.42 104.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8048,8 +7342,8 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Low-capacitance rail-to-rail ESD clamp on USB-C D+/D- and VBUS"
-			(at 88.9 107.95 0)
+		)		(property "Function" "Flow-through low-capacitance rail-to-rail ESD clamp on USB Type-A D+/D- and VBUS"
+			(at 312.42 105.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8060,7 +7354,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C7519"
-			(at 88.9 109.22 0)
+			(at 312.42 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8099,17 +7393,17 @@
 	)
 	(wire
 		(pts
-			(xy 306.07 106.68) (xy 303.53 106.68)
+			(xy 82.55 99.06) (xy 80.01 99.06)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "383bb58a-f229-5287-96f2-fbf56becb11c")
+		(uuid "b9c837d1-1121-5014-94fc-aa782bc82123")
 	)
 	(global_label "VUSB_RAW"
 		(shape bidirectional)
-		(at 303.53 106.68 180)
+		(at 80.01 99.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8117,7 +7411,7 @@
 			)
 			(justify left)
 		)
-		(uuid "59154c05-1e53-5987-a76e-bce36707adac")
+		(uuid "4854b66c-b66e-5cf4-90fd-49f8f471ebd9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8130,17 +7424,17 @@
 	)
 	(wire
 		(pts
-			(xy 313.69 106.68) (xy 316.23 106.68)
+			(xy 90.17 99.06) (xy 92.71 99.06)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "909f130e-b497-514e-a73b-33c11105f7b4")
+		(uuid "1c26ef4b-c506-5500-aab5-4b14f341476f")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 316.23 106.68 0)
+		(at 92.71 99.06 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8148,7 +7442,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f2336beb-2e19-507c-96ec-03159c33c80e")
+		(uuid "e69a39d6-5b5b-596e-84fb-161af0476fcb")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8161,7 +7455,7 @@
 	)
 	(symbol
 		(lib_id "board:C")
-		(at 309.88 106.68 90)
+		(at 86.36 99.06 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -8170,7 +7464,7 @@
 		(fields_autoplaced yes)
 		(uuid "8c8bb2c8-b077-5515-a2e4-6945355e8648")
 		(property "Reference" "C19"
-			(at 312.42 104.14 0)
+			(at 88.9 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8180,7 +7474,7 @@
 				(justify left)
 			)
 		)		(property "Value" "100n"
-			(at 312.42 106.68 0)
+			(at 88.9 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8190,7 +7484,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 312.42 109.22 0)
+			(at 88.9 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8201,7 +7495,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 312.42 110.49 0)
+			(at 88.9 102.87 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8212,7 +7506,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 312.42 111.76 0)
+			(at 88.9 104.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8223,7 +7517,7 @@
 				(justify left)
 			)
 		)		(property "Function" "USB VBUS ESD clamp bypass capacitor"
-			(at 312.42 113.03 0)
+			(at 88.9 105.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8234,7 +7528,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C14663"
-			(at 312.42 114.3 0)
+			(at 88.9 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8261,17 +7555,17 @@
 	)
 	(wire
 		(pts
-			(xy 416.56 111.76) (xy 414.02 111.76)
+			(xy 416.56 101.6) (xy 414.02 101.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "69992c41-7e2e-5fc4-97cb-8865d8270c13")
+		(uuid "e832570a-3dce-5b01-afe0-b70d4136abd0")
 	)
 	(global_label "VUSB_RAW"
 		(shape bidirectional)
-		(at 414.02 111.76 180)
+		(at 414.02 101.6 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8279,7 +7573,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6a8d2be2-f093-5fc0-8945-8d18be9ebd59")
+		(uuid "02c51f96-443e-54be-b00a-89fa347bd654")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8292,17 +7586,17 @@
 	)
 	(wire
 		(pts
-			(xy 426.72 111.76) (xy 429.26 111.76)
+			(xy 426.72 101.6) (xy 429.26 101.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ded4fe9a-fa14-5748-b952-768da5aa8c1d")
+		(uuid "1d415a2c-39c8-5723-aa2b-4606a9afe60b")
 	)
 	(global_label "VUSB"
 		(shape bidirectional)
-		(at 429.26 111.76 0)
+		(at 429.26 101.6 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8310,7 +7604,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f4d66255-06ff-5e30-915c-77f8120a0b6b")
+		(uuid "5d86e6f2-cd12-5adf-8e60-92de22c44447")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8323,7 +7617,7 @@
 	)
 	(symbol
 		(lib_id "board:Jumper_2_Open")
-		(at 421.64 111.76 0)
+		(at 421.64 101.6 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -8332,7 +7626,7 @@
 		(fields_autoplaced yes)
 		(uuid "53d6e88e-f997-519a-83d9-1d0055d81a09")
 		(property "Reference" "JP7"
-			(at 424.18 109.22 0)
+			(at 424.18 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8342,7 +7636,7 @@
 				(justify left)
 			)
 		)		(property "Value" "Jumper_2.54mm"
-			(at 424.18 111.76 0)
+			(at 424.18 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8352,7 +7646,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 424.18 114.3 0)
+			(at 424.18 104.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8363,7 +7657,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 424.18 115.57 0)
+			(at 424.18 105.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8374,7 +7668,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 424.18 116.84 0)
+			(at 424.18 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8385,7 +7679,7 @@
 				(justify left)
 			)
 		)		(property "Function" "USB VBUS power link (close for USB-powered desk use; open on bench DC to block host USB 5 V ripple)"
-			(at 424.18 118.11 0)
+			(at 424.18 107.95 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8396,7 +7690,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C32713261"
-			(at 424.18 119.38 0)
+			(at 424.18 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8423,39 +7717,39 @@
 	)
 	(text "J2: Faraday-box lid interlock microswitch input (closed to GND when lid is shut;"
 		(exclude_from_sim no)
-		(at 48.26 110.49 0)
+		(at 48.26 105.41 0)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "d4945d26-c057-5bc2-8128-9ef28c8a41d0")
+		(uuid "dbb9dc99-9738-5a66-8c9d-29cde3a674c6")
 	)
 	(text "ESD-clamped and pulled up to 3.3 V) and software-darkenable firmware bring-up LED."
 		(exclude_from_sim no)
-		(at 48.26 111.76 0)
+		(at 48.26 106.68 0)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "86255b7f-d126-5e5d-93f3-6b999e8b7d3d")
+		(uuid "58fe1d98-afd2-50fc-82a5-6a06aa43a6e6")
 	)
 	(wire
 		(pts
-			(xy 304.8 114.3) (xy 302.26 114.3)
+			(xy 304.8 109.22) (xy 302.26 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b72e6d5e-9494-55cc-99e1-02ab249e7d91")
+		(uuid "148cdd02-fbf2-5d0a-9c71-c417a3da5558")
 	)
 	(global_label "LID_SW_H"
 		(shape bidirectional)
-		(at 302.26 114.3 180)
+		(at 302.26 109.22 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8463,7 +7757,7 @@
 			)
 			(justify left)
 		)
-		(uuid "08aafa59-a00f-54ea-af97-fddf837a8e31")
+		(uuid "e31f7c80-c99c-56cc-869b-535f37721ad8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8476,17 +7770,17 @@
 	)
 	(wire
 		(pts
-			(xy 304.8 116.84) (xy 302.26 116.84)
+			(xy 304.8 111.76) (xy 302.26 111.76)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "7bc9a9da-553f-566f-b43e-c1187a91d5c5")
+		(uuid "9a3cb1b6-297d-51e3-be5b-ed8b038fef24")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 302.26 116.84 180)
+		(at 302.26 111.76 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8494,7 +7788,7 @@
 			)
 			(justify left)
 		)
-		(uuid "58039305-fe24-5c36-8e51-4c9b4f9e1902")
+		(uuid "dbe475b8-f5ec-5da3-868b-80ce60ed345c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8507,7 +7801,7 @@
 	)
 	(symbol
 		(lib_id "board:Conn_01x02")
-		(at 309.88 114.3 0)
+		(at 309.88 109.22 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -8516,7 +7810,7 @@
 		(fields_autoplaced yes)
 		(uuid "54f5622b-d370-54dd-8134-aeb1ca780d1f")
 		(property "Reference" "J2"
-			(at 312.42 111.76 0)
+			(at 312.42 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8526,7 +7820,7 @@
 				(justify left)
 			)
 		)		(property "Value" "Lid_interlock"
-			(at 312.42 114.3 0)
+			(at 312.42 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8536,7 +7830,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 312.42 116.84 0)
+			(at 312.42 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8547,7 +7841,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 312.42 118.11 0)
+			(at 312.42 113.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8558,7 +7852,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 312.42 119.38 0)
+			(at 312.42 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8569,7 +7863,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Faraday enclosure lid interlock switch header (Pin 1 = switch, Pin 2 = GND)"
-			(at 312.42 120.65 0)
+			(at 312.42 115.57 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8580,7 +7874,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C32713261"
-			(at 312.42 121.92 0)
+			(at 312.42 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8607,17 +7901,17 @@
 	)
 	(wire
 		(pts
-			(xy 82.55 118.11) (xy 80.01 118.11)
+			(xy 417.83 109.22) (xy 415.29 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "756e31e9-1d45-5544-ab14-b4099cff0409")
+		(uuid "b6ba860f-0a00-5899-8382-a23de6108198")
 	)
 	(global_label "LID_SW_H"
 		(shape bidirectional)
-		(at 80.01 118.11 180)
+		(at 415.29 109.22 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8625,7 +7919,7 @@
 			)
 			(justify left)
 		)
-		(uuid "64b51602-d482-51a0-a857-8904884feec0")
+		(uuid "1f56a8e9-aa86-57ab-90a6-9b8e7ed0deae")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8638,17 +7932,17 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 118.11) (xy 92.71 118.11)
+			(xy 425.45 109.22) (xy 427.99 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4f114243-0dba-5745-a105-5d5925ea18b4")
+		(uuid "39145373-59a4-5a00-aa34-18af1bfdd248")
 	)
 	(global_label "LID_CLOSED_N"
 		(shape bidirectional)
-		(at 92.71 118.11 0)
+		(at 427.99 109.22 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8656,7 +7950,7 @@
 			)
 			(justify left)
 		)
-		(uuid "32f55372-efcf-5cdc-b2b4-32ee910c9a04")
+		(uuid "f1c7519c-9f0e-5cc7-b37e-4827f0363a4e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8669,16 +7963,16 @@
 	)
 	(symbol
 		(lib_id "board:R")
-		(at 86.36 118.11 90)
+		(at 421.64 109.22 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "fcd02c1e-9071-56c4-a1b8-757efd2fb3aa")
-		(property "Reference" "R72"
-			(at 88.9 115.57 0)
+		(uuid "430e9381-40d3-55da-8b9c-7c0b6e503812")
+		(property "Reference" "R70"
+			(at 424.18 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8688,7 +7982,7 @@
 				(justify left)
 			)
 		)		(property "Value" "100R"
-			(at 88.9 118.11 0)
+			(at 424.18 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8698,7 +7992,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 88.9 120.65 0)
+			(at 424.18 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8709,7 +8003,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 88.9 121.92 0)
+			(at 424.18 113.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8720,7 +8014,7 @@
 				(justify left)
 			)
 		)		(property "Description" ""
-			(at 88.9 123.19 0)
+			(at 424.18 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8731,7 +8025,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Series protection resistor for Faraday lid interlock switch"
-			(at 88.9 124.46 0)
+			(at 424.18 115.57 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8742,7 +8036,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C22775"
-			(at 88.9 125.73 0)
+			(at 424.18 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -8753,15 +8047,339 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "5ebef46f-db8e-5d89-b07a-e2aa02093d63")
+			(uuid "61d705d9-54ca-514f-9a2b-4c0862b77269")
 		)
 		(pin "2"
-			(uuid "ccc16f09-8956-52d4-984f-7f408d5acd0b")
+			(uuid "d11e8d5c-4f0c-5535-b0c6-957894a9d23c")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R72")
+					(reference "R70")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 82.55 113.03) (xy 80.01 113.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c86a4369-6353-5661-a473-a193b84681a0")
+	)
+	(global_label "LID_CLOSED_N"
+		(shape bidirectional)
+		(at 80.01 113.03 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7f38dee9-97e2-5be7-b70b-9ddaaa0a2f5b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 90.17 113.03) (xy 92.71 113.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4dd5d830-6030-5278-a601-ea4b6da8540b")
+	)
+	(global_label "3V3"
+		(shape bidirectional)
+		(at 92.71 113.03 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "996b6e07-b321-5689-854e-a573f232c2ef")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 86.36 113.03 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c315c65f-53f1-599b-b3c5-a14f48767aae")
+		(property "Reference" "R71"
+			(at 88.9 110.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "10k"
+			(at 88.9 113.03 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 88.9 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 88.9 116.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 88.9 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Pull-up on active-low Faraday lid interlock input (HIGH = lid open, LOW = lid closed)"
+			(at 88.9 119.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25804"
+			(at 88.9 120.65 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "ba159e67-1ef1-56ce-b2a6-f3a3320048cd")
+		)
+		(pin "2"
+			(uuid "c0cb43fb-32c1-50fd-9d4e-67cf19d36b86")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "R71")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 417.83 116.84) (xy 415.29 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "669a516a-ad33-5e14-b6d4-f1fab5fae9d7")
+	)
+	(global_label "LID_SW_H"
+		(shape bidirectional)
+		(at 415.29 116.84 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "4df7347a-e09a-5827-b71c-2e39256932a2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 425.45 116.84) (xy 427.99 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ee30ec71-1230-5eb0-b917-34cd9a8ef941")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 427.99 116.84 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "87f69535-f8a6-5164-ba98-deee55950752")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:D_TVS")
+		(at 421.64 116.84 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b8e69c79-242e-5195-bfe2-3efd38c1b3c5")
+		(property "Reference" "D22"
+			(at 424.18 114.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "PESD5V0S1BA"
+			(at 424.18 116.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Diode_SMD:D_SOD-323"
+			(at 424.18 119.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 424.18 120.65 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "Bidirectional low-capacitance ESD protection diode"
+			(at 424.18 121.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "ESD protection on Faraday lid interlock switch input"
+			(at 424.18 123.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C19224"
+			(at 424.18 124.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "41a0dca1-70c8-57c8-a619-0d6409f80c8c")
+		)
+		(pin "2"
+			(uuid "b5958b3a-7285-55e9-aa63-a58e677971ce")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "D22")
 					(unit 1)
 				)
 			)
@@ -8775,9 +8393,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "5dadc708-1ba5-5e33-95b7-383ae013878a")
+		(uuid "19f7e5a7-d0b1-52ac-8931-48a67661d8e5")
 	)
-	(global_label "LID_CLOSED_N"
+	(global_label "STATUS_LED"
 		(shape bidirectional)
 		(at 191.77 119.38 180)
 		(fields_autoplaced yes)
@@ -8787,7 +8405,7 @@
 			)
 			(justify left)
 		)
-		(uuid "03de9e6a-6f83-5cef-8aec-6139e6804763")
+		(uuid "1f710b81-eb6b-5bda-8f9f-4b58e8784667")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8806,9 +8424,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "7ca65bcf-ac28-57e0-ac49-760b3d34de2c")
+		(uuid "bf11e030-0c8f-542e-a966-3f2a78b1711c")
 	)
-	(global_label "3V3"
+	(global_label "STATUS_LED_A"
 		(shape bidirectional)
 		(at 204.47 119.38 0)
 		(fields_autoplaced yes)
@@ -8818,7 +8436,7 @@
 			)
 			(justify left)
 		)
-		(uuid "04edc3b7-4748-522b-b822-eac28d804c9b")
+		(uuid "32056bf2-9075-5c76-9556-98c09b80cf22")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -8838,8 +8456,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "1d622d49-2c49-57a8-8c4a-249d79f60006")
-		(property "Reference" "R73"
+		(uuid "fcd02c1e-9071-56c4-a1b8-757efd2fb3aa")
+		(property "Reference" "R72"
 			(at 200.66 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8849,7 +8467,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "10k"
+		)		(property "Value" "2.2k"
 			(at 200.66 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8892,7 +8510,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Pull-up on active-low Faraday lid interlock input (HIGH = lid open, LOW = lid closed)"
+		)		(property "Function" "Current-limiting resistor for die-ready / PWR status LED (software-off during dark tests)"
 			(at 200.66 125.73 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8903,7 +8521,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C25804"
+		)		(property "LCSC" "C25879"
 			(at 200.66 127 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8915,15 +8533,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "0c189ae4-b532-5be0-928a-8d3cea6658e6")
+			(uuid "5ebef46f-db8e-5d89-b07a-e2aa02093d63")
 		)
 		(pin "2"
-			(uuid "0074819a-09b1-5891-84ad-c6e0271fa9c0")
+			(uuid "ccc16f09-8956-52d4-984f-7f408d5acd0b")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R73")
+					(reference "R72")
 					(unit 1)
 				)
 			)
@@ -8931,48 +8549,17 @@
 	)
 	(wire
 		(pts
-			(xy 417.83 119.38) (xy 415.29 119.38)
+			(xy 306.07 119.38) (xy 303.53 119.38)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "51cdc038-f2f1-5b9f-b1ef-a3988565a246")
-	)
-	(global_label "LID_SW_H"
-		(shape bidirectional)
-		(at 415.29 119.38 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "6837b93c-6b69-5281-9fae-7c57a01c8f82")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 425.45 119.38) (xy 427.99 119.38)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1f2e342b-0ff2-5e33-a496-fcb67cd63843")
+		(uuid "5346c67c-e333-515c-bb3f-a10843e92051")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 427.99 119.38 0)
+		(at 303.53 119.38 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8980,138 +8567,7 @@
 			)
 			(justify left)
 		)
-		(uuid "00cde52b-9cd5-5a4e-afe2-809d0aeaea2d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:D_TVS")
-		(at 421.64 119.38 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "b8e69c79-242e-5195-bfe2-3efd38c1b3c5")
-		(property "Reference" "D22"
-			(at 424.18 116.84 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "PESD5V0S1BA"
-			(at 424.18 119.38 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Diode_SMD:D_SOD-323"
-			(at 424.18 121.92 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 424.18 123.19 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "Bidirectional low-capacitance ESD protection diode"
-			(at 424.18 124.46 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "ESD protection on Faraday lid interlock switch input"
-			(at 424.18 125.73 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C19224"
-			(at 424.18 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "41a0dca1-70c8-57c8-a619-0d6409f80c8c")
-		)
-		(pin "2"
-			(uuid "b5958b3a-7285-55e9-aa63-a58e677971ce")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "D22")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 306.07 124.46) (xy 303.53 124.46)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cb30f2c2-33eb-57a8-9ac6-ed364c5fdace")
-	)
-	(global_label "STATUS_LED"
-		(shape bidirectional)
-		(at 303.53 124.46 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "891f70ec-700d-52f0-87b5-9e5886d5f76c")
+		(uuid "6968c191-2a9f-5dad-a8bd-17e5d8d76233")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -9124,17 +8580,17 @@
 	)
 	(wire
 		(pts
-			(xy 313.69 124.46) (xy 316.23 124.46)
+			(xy 313.69 119.38) (xy 316.23 119.38)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1a6447ec-9d26-5a38-9eea-262133d5c413")
+		(uuid "a6bd6ac6-e83e-5c3b-8693-b1433e63e511")
 	)
 	(global_label "STATUS_LED_A"
 		(shape bidirectional)
-		(at 316.23 124.46 0)
+		(at 316.23 119.38 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -9142,169 +8598,7 @@
 			)
 			(justify left)
 		)
-		(uuid "fa9a3edd-1a88-5374-81e5-94a59ab6f810")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 309.88 124.46 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "8843382e-302c-5cff-b4c8-ebab7d7967b1")
-		(property "Reference" "R74"
-			(at 312.42 121.92 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "2.2k"
-			(at 312.42 124.46 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 312.42 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 312.42 128.27 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 312.42 129.54 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Current-limiting resistor for die-ready / PWR status LED (software-off during dark tests)"
-			(at 312.42 130.81 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C25879"
-			(at 312.42 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "a080f68e-e7cb-5aa5-941e-3edcf045c457")
-		)
-		(pin "2"
-			(uuid "1dcaa512-bb6b-5a62-8cae-903abf54914f")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R74")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 82.55 127) (xy 80.01 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c64b8cf4-c45a-5514-a8db-37d7518dfd3e")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 80.01 127 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "8de39dd0-fc0b-5499-9ef3-fd8e3fe8d27d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 90.17 127) (xy 92.71 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "01bb3647-046e-568f-ad82-ce8480c0645c")
-	)
-	(global_label "STATUS_LED_A"
-		(shape bidirectional)
-		(at 92.71 127 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d45d1175-3d31-56b7-948a-0ff506356773")
+		(uuid "e0ac6a70-57c0-5e2f-aff5-50d6779ce802")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -9317,7 +8611,7 @@
 	)
 	(symbol
 		(lib_id "board:LED")
-		(at 86.36 127 0)
+		(at 309.88 119.38 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -9326,7 +8620,7 @@
 		(fields_autoplaced yes)
 		(uuid "beb23968-0bef-59a3-8627-b57e9e8b6253")
 		(property "Reference" "D23"
-			(at 88.9 124.46 0)
+			(at 312.42 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9336,7 +8630,7 @@
 				(justify left)
 			)
 		)		(property "Value" "GREEN"
-			(at 88.9 127 0)
+			(at 312.42 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9346,7 +8640,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 88.9 129.54 0)
+			(at 312.42 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9357,7 +8651,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 88.9 130.81 0)
+			(at 312.42 123.19 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9368,7 +8662,7 @@
 				(justify left)
 			)
 		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
-			(at 88.9 132.08 0)
+			(at 312.42 124.46 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9379,7 +8673,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Webcam bring-up LED 4/11: PWR / die power-good & select-zero OK (0603 green, 0 uA when LED OFF)"
-			(at 88.9 133.35 0)
+			(at 312.42 125.73 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9390,7 +8684,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C72043"
-			(at 88.9 134.62 0)
+			(at 312.42 127 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -9417,15 +8711,339 @@
 	)
 	(wire
 		(pts
+			(xy 82.55 121.92) (xy 80.01 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7bc9a9da-553f-566f-b43e-c1187a91d5c5")
+	)
+	(global_label "LID_LED"
+		(shape bidirectional)
+		(at 80.01 121.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "58039305-fe24-5c36-8e51-4c9b4f9e1902")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 90.17 121.92) (xy 92.71 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3a76a0e6-71f5-5e22-b34f-c63cd90062c4")
+	)
+	(global_label "LID_LED_A"
+		(shape bidirectional)
+		(at 92.71 121.92 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "8c4300cb-6713-5c2e-aafd-75e614c32645")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 86.36 121.92 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1d622d49-2c49-57a8-8c4a-249d79f60006")
+		(property "Reference" "R73"
+			(at 88.9 119.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 88.9 121.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 88.9 124.46 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 88.9 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 88.9 127 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for Faraday lid-closed status LED (software-off during dark tests)"
+			(at 88.9 128.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 88.9 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "0c189ae4-b532-5be0-928a-8d3cea6658e6")
+		)
+		(pin "2"
+			(uuid "0074819a-09b1-5891-84ad-c6e0271fa9c0")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "R73")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 417.83 125.73) (xy 415.29 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4f114243-0dba-5745-a105-5d5925ea18b4")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 415.29 125.73 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "32f55372-efcf-5cdc-b2b4-32ee910c9a04")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 425.45 125.73) (xy 427.99 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "66f47280-307d-504c-9114-af538bea08ae")
+	)
+	(global_label "LID_LED_A"
+		(shape bidirectional)
+		(at 427.99 125.73 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a06dffb3-c619-5e42-b13c-09a4543e331b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 421.64 125.73 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c22c2487-d114-55b0-b9f7-f33942600039")
+		(property "Reference" "D24"
+			(at 424.18 123.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "GREEN"
+			(at 424.18 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 424.18 128.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 424.18 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+			(at 424.18 130.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 5/11: LID Faraday interlock J2 closed (0603 green, 0 uA when LED OFF)"
+			(at 424.18 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C72043"
+			(at 424.18 133.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "30583ff4-39b0-59c0-ba8d-c6e9934d92cd")
+		)
+		(pin "2"
+			(uuid "ac0cbd1e-8408-5230-9fe2-a557bef689e7")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "D24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
 			(xy 194.31 127) (xy 191.77 127)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e373e6c6-d501-533b-965b-a858cdc9bb1a")
+		(uuid "7ca65bcf-ac28-57e0-ac49-760b3d34de2c")
 	)
-	(global_label "LID_LED"
+	(global_label "CLK_LED"
 		(shape bidirectional)
 		(at 191.77 127 180)
 		(fields_autoplaced yes)
@@ -9435,7 +9053,7 @@
 			)
 			(justify left)
 		)
-		(uuid "19d23d5f-8055-5c4b-97b4-ea745a981b1b")
+		(uuid "04edc3b7-4748-522b-b822-eac28d804c9b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -9454,9 +9072,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ffdc8a58-4b86-5d1b-b566-3ae7c2836df5")
+		(uuid "f1abdd49-4d76-5c22-9a7c-d99096f62513")
 	)
-	(global_label "LID_LED_A"
+	(global_label "CLK_LED_A"
 		(shape bidirectional)
 		(at 204.47 127 0)
 		(fields_autoplaced yes)
@@ -9466,7 +9084,7 @@
 			)
 			(justify left)
 		)
-		(uuid "68507e08-3611-5ae5-a559-8e4d53dd7caa")
+		(uuid "c8da9bd1-7fdb-56b9-9474-e8495defb72e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -9486,8 +9104,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "507a46a7-9a77-5963-8751-d02912122f73")
-		(property "Reference" "R75"
+		(uuid "8843382e-302c-5cff-b4c8-ebab7d7967b1")
+		(property "Reference" "R74"
 			(at 200.66 124.46 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9540,7 +9158,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Current-limiting resistor for Faraday lid-closed status LED (software-off during dark tests)"
+		)		(property "Function" "Current-limiting resistor for die CLK active LED (software-off during dark tests)"
 			(at 200.66 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9563,15 +9181,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "60a7cb32-cde0-5f62-9ada-d5e4bc831a26")
+			(uuid "a080f68e-e7cb-5aa5-941e-3edcf045c457")
 		)
 		(pin "2"
-			(uuid "a462b71d-bb3b-5190-a1a8-dcbfe5b77483")
+			(uuid "1dcaa512-bb6b-5a62-8cae-903abf54914f")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R75")
+					(reference "R74")
 					(unit 1)
 				)
 			)
@@ -9579,17 +9197,17 @@
 	)
 	(wire
 		(pts
-			(xy 417.83 127) (xy 415.29 127)
+			(xy 306.07 128.27) (xy 303.53 128.27)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "56d4123d-4be8-520a-8a07-eb3e9a010eaf")
+		(uuid "1f2e342b-0ff2-5e33-a496-fcb67cd63843")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 415.29 127 180)
+		(at 303.53 128.27 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -9597,7 +9215,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e667e940-9c52-56c5-95a0-927a91875ac6")
+		(uuid "00cde52b-9cd5-5a4e-afe2-809d0aeaea2d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -9610,17 +9228,17 @@
 	)
 	(wire
 		(pts
-			(xy 425.45 127) (xy 427.99 127)
+			(xy 313.69 128.27) (xy 316.23 128.27)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6ed996e6-090e-513c-a1d8-3c18866bb0a3")
+		(uuid "66714ca2-64e1-523e-91b4-02cbfc18d441")
 	)
-	(global_label "LID_LED_A"
+	(global_label "CLK_LED_A"
 		(shape bidirectional)
-		(at 427.99 127 0)
+		(at 316.23 128.27 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -9628,7 +9246,7 @@
 			)
 			(justify left)
 		)
-		(uuid "ae5b98ad-86dc-56cc-9691-758fb853628a")
+		(uuid "81347c5a-e29f-52bd-915e-f0866bdfc9c6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -9641,331 +9259,7 @@
 	)
 	(symbol
 		(lib_id "board:LED")
-		(at 421.64 127 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "c22c2487-d114-55b0-b9f7-f33942600039")
-		(property "Reference" "D24"
-			(at 424.18 124.46 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "GREEN"
-			(at 424.18 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 424.18 129.54 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 424.18 130.81 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
-			(at 424.18 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Webcam bring-up LED 5/11: LID Faraday interlock J2 closed (0603 green, 0 uA when LED OFF)"
-			(at 424.18 133.35 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C72043"
-			(at 424.18 134.62 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "30583ff4-39b0-59c0-ba8d-c6e9934d92cd")
-		)
-		(pin "2"
-			(uuid "ac0cbd1e-8408-5230-9fe2-a557bef689e7")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "D24")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 306.07 133.35) (xy 303.53 133.35)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f160a493-dc8e-5f87-802d-d51f99460a33")
-	)
-	(global_label "CLK_LED"
-		(shape bidirectional)
-		(at 303.53 133.35 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "ed328096-9bda-5090-9a6a-a25cb2c126ca")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 313.69 133.35) (xy 316.23 133.35)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "60f41118-2950-5014-8a16-4cfcd4bef494")
-	)
-	(global_label "CLK_LED_A"
-		(shape bidirectional)
-		(at 316.23 133.35 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "c880a092-c22d-5dcb-a1b8-fcd81b4666d6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 309.88 133.35 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "d3ae24cf-1b80-5a5a-932f-bf14d7a64b7b")
-		(property "Reference" "R76"
-			(at 312.42 130.81 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "2.2k"
-			(at 312.42 133.35 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 312.42 135.89 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 312.42 137.16 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 312.42 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Current-limiting resistor for die CLK active LED (software-off during dark tests)"
-			(at 312.42 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C25879"
-			(at 312.42 140.97 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "b61ce3f4-4225-5f23-9ff0-70f1273e18ad")
-		)
-		(pin "2"
-			(uuid "3e58886e-39ca-54e7-93e3-7aca3d7119bf")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R76")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 82.55 134.62) (xy 80.01 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2e608577-8803-52fe-afd5-f6cb42ab3e45")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 80.01 134.62 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f5ec8e19-425d-5a48-81e6-9033773388b7")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 90.17 134.62) (xy 92.71 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "587d0b19-71cb-5abf-ad80-3e20cf428aa9")
-	)
-	(global_label "CLK_LED_A"
-		(shape bidirectional)
-		(at 92.71 134.62 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "c51fbb26-4252-5e48-970d-a4dc5bf66f06")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:LED")
-		(at 86.36 134.62 0)
+		(at 309.88 128.27 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -9974,7 +9268,7 @@
 		(fields_autoplaced yes)
 		(uuid "b3fb31e8-5211-5453-82b0-e35f11cc0a29")
 		(property "Reference" "D25"
-			(at 88.9 132.08 0)
+			(at 312.42 125.73 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9984,7 +9278,7 @@
 				(justify left)
 			)
 		)		(property "Value" "YELLOW"
-			(at 88.9 134.62 0)
+			(at 312.42 128.27 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9994,7 +9288,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 88.9 137.16 0)
+			(at 312.42 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10005,7 +9299,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 88.9 138.43 0)
+			(at 312.42 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10016,7 +9310,7 @@
 				(justify left)
 			)
 		)		(property "Description" "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)"
-			(at 88.9 139.7 0)
+			(at 312.42 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10027,7 +9321,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Webcam bring-up LED 6/11: CLK active on PA8 MCO/TIM1 (0603 yellow, 0 uA when LED OFF)"
-			(at 88.9 140.97 0)
+			(at 312.42 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10038,7 +9332,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C2287"
-			(at 88.9 142.24 0)
+			(at 312.42 135.89 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10065,15 +9359,339 @@
 	)
 	(wire
 		(pts
+			(xy 82.55 129.54) (xy 80.01 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1a6447ec-9d26-5a38-9eea-262133d5c413")
+	)
+	(global_label "SPI_LED"
+		(shape bidirectional)
+		(at 80.01 129.54 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "fa9a3edd-1a88-5374-81e5-94a59ab6f810")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 90.17 129.54) (xy 92.71 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b5c5be0-3235-578f-968f-0020d28736af")
+	)
+	(global_label "SPI_LED_A"
+		(shape bidirectional)
+		(at 92.71 129.54 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "43812a9b-c6f4-5822-8a27-fa313509aa44")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:R")
+		(at 86.36 129.54 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "507a46a7-9a77-5963-8751-d02912122f73")
+		(property "Reference" "R75"
+			(at 88.9 127 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "2.2k"
+			(at 88.9 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 88.9 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 88.9 133.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" ""
+			(at 88.9 134.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Current-limiting resistor for 50 ms stretched SPI activity LED (software-off during dark tests)"
+			(at 88.9 135.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C25879"
+			(at 88.9 137.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "60a7cb32-cde0-5f62-9ada-d5e4bc831a26")
+		)
+		(pin "2"
+			(uuid "a462b71d-bb3b-5190-a1a8-dcbfe5b77483")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "R75")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 417.83 133.35) (xy 415.29 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "01bb3647-046e-568f-ad82-ce8480c0645c")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 415.29 133.35 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d45d1175-3d31-56b7-948a-0ff506356773")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 425.45 133.35) (xy 427.99 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "34a066b6-72ca-52b6-bb15-5a52c5349c1e")
+	)
+	(global_label "SPI_LED_A"
+		(shape bidirectional)
+		(at 427.99 133.35 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e0df430e-c5eb-5b23-a7a7-206038b7daf2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "board:LED")
+		(at 421.64 133.35 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "a422b2ff-4809-52d0-9634-1adbe64515a2")
+		(property "Reference" "D26"
+			(at 424.18 130.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Value" "YELLOW"
+			(at 424.18 133.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 424.18 135.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Datasheet" ""
+			(at 424.18 137.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Description" "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)"
+			(at 424.18 138.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "Function" "Webcam bring-up LED 7/11: SPI XFER activity (50 ms stretch for 30 fps webcams; 0 uA immediately on LED OFF)"
+			(at 424.18 139.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C2287"
+			(at 424.18 140.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(pin "1"
+			(uuid "de5f91bd-31c4-55ac-8aea-c1ef2b7b9768")
+		)
+		(pin "2"
+			(uuid "d876d7f5-0eee-5f99-84eb-f69fb59f9974")
+		)
+		(instances
+			(project "board"
+				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
+					(reference "D26")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
 			(xy 194.31 134.62) (xy 191.77 134.62)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "08d45da9-8ce3-56ee-9be5-1f382c1c80cd")
+		(uuid "ffdc8a58-4b86-5d1b-b566-3ae7c2836df5")
 	)
-	(global_label "SPI_LED"
+	(global_label "FAULT_LED"
 		(shape bidirectional)
 		(at 191.77 134.62 180)
 		(fields_autoplaced yes)
@@ -10083,7 +9701,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1f642f75-c215-5d14-b38d-e709a8629d9a")
+		(uuid "68507e08-3611-5ae5-a559-8e4d53dd7caa")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -10102,9 +9720,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "507275a5-bb93-5c5c-9e19-31eee4ac456b")
+		(uuid "c1f704d0-cecf-5d92-b8c6-38019251f33a")
 	)
-	(global_label "SPI_LED_A"
+	(global_label "FAULT_LED_A"
 		(shape bidirectional)
 		(at 204.47 134.62 0)
 		(fields_autoplaced yes)
@@ -10114,7 +9732,7 @@
 			)
 			(justify left)
 		)
-		(uuid "0dd2862e-4bb9-5957-bea7-464af1e1b1ed")
+		(uuid "88fb6465-d3ca-565f-aea2-d2224cd6574e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -10134,8 +9752,8 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "aad11ad7-3e47-52d3-9ddb-f834e0ab5975")
-		(property "Reference" "R77"
+		(uuid "d3ae24cf-1b80-5a5a-932f-bf14d7a64b7b")
+		(property "Reference" "R76"
 			(at 200.66 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10188,7 +9806,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "Current-limiting resistor for 50 ms stretched SPI activity LED (software-off during dark tests)"
+		)		(property "Function" "Current-limiting resistor for latched POST / interlock fault LED (software-off during dark tests)"
 			(at 200.66 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10211,15 +9829,15 @@
 				(justify left)
 			)
 		)		(pin "1"
-			(uuid "57fad87d-caa8-52e5-8bfa-a91a7b72fda4")
+			(uuid "b61ce3f4-4225-5f23-9ff0-70f1273e18ad")
 		)
 		(pin "2"
-			(uuid "3b0e1916-9b93-5664-8b9d-e9d202e78b2c")
+			(uuid "3e58886e-39ca-54e7-93e3-7aca3d7119bf")
 		)
 		(instances
 			(project "board"
 				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R77")
+					(reference "R76")
 					(unit 1)
 				)
 			)
@@ -10227,17 +9845,17 @@
 	)
 	(wire
 		(pts
-			(xy 417.83 135.89) (xy 415.29 135.89)
+			(xy 306.07 135.89) (xy 303.53 135.89)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "bb0b68a1-35c2-5322-b890-2674fbc398f5")
+		(uuid "6ed996e6-090e-513c-a1d8-3c18866bb0a3")
 	)
 	(global_label "GND"
 		(shape bidirectional)
-		(at 415.29 135.89 180)
+		(at 303.53 135.89 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10245,7 +9863,7 @@
 			)
 			(justify left)
 		)
-		(uuid "eaa6cb30-9bc1-58cf-8044-17346dc743a4")
+		(uuid "ae5b98ad-86dc-56cc-9691-758fb853628a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -10258,17 +9876,17 @@
 	)
 	(wire
 		(pts
-			(xy 425.45 135.89) (xy 427.99 135.89)
+			(xy 313.69 135.89) (xy 316.23 135.89)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3096fbf2-bfba-59d1-84e5-72cb54ca9a27")
+		(uuid "53ece35e-6e6f-5875-9d1f-474c5837941d")
 	)
-	(global_label "SPI_LED_A"
+	(global_label "FAULT_LED_A"
 		(shape bidirectional)
-		(at 427.99 135.89 0)
+		(at 316.23 135.89 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10276,7 +9894,7 @@
 			)
 			(justify left)
 		)
-		(uuid "5375cf12-9c2c-5c8c-aa35-16c803b34788")
+		(uuid "0b65f1fb-6ac8-5d19-9562-888929f1d2ef")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -10289,331 +9907,7 @@
 	)
 	(symbol
 		(lib_id "board:LED")
-		(at 421.64 135.89 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "a422b2ff-4809-52d0-9634-1adbe64515a2")
-		(property "Reference" "D26"
-			(at 424.18 133.35 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "YELLOW"
-			(at 424.18 135.89 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 424.18 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 424.18 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" "0603 yellow SMD LED (Hubei KENTO KT-0603Y, LCSC C2287)"
-			(at 424.18 140.97 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Webcam bring-up LED 7/11: SPI XFER activity (50 ms stretch for 30 fps webcams; 0 uA immediately on LED OFF)"
-			(at 424.18 142.24 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C2287"
-			(at 424.18 143.51 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "de5f91bd-31c4-55ac-8aea-c1ef2b7b9768")
-		)
-		(pin "2"
-			(uuid "d876d7f5-0eee-5f99-84eb-f69fb59f9974")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "D26")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 306.07 140.97) (xy 303.53 140.97)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c892120e-2e17-53ad-8ae4-a9ff323b07ed")
-	)
-	(global_label "FAULT_LED"
-		(shape bidirectional)
-		(at 303.53 140.97 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "43b9bb68-4f30-5b0f-9357-21426b1629db")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 313.69 140.97) (xy 316.23 140.97)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ba065439-a8b5-5ad5-8701-a351dfbb716f")
-	)
-	(global_label "FAULT_LED_A"
-		(shape bidirectional)
-		(at 316.23 140.97 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "a046f3ce-055e-5286-a833-ae73953d9061")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:R")
-		(at 309.88 140.97 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "66767bf2-cb0e-512d-9a64-13823bc405a7")
-		(property "Reference" "R78"
-			(at 312.42 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Value" "2.2k"
-			(at 312.42 140.97 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 312.42 143.51 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Datasheet" ""
-			(at 312.42 144.78 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Description" ""
-			(at 312.42 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "Function" "Current-limiting resistor for latched POST / interlock fault LED (software-off during dark tests)"
-			(at 312.42 147.32 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(property "LCSC" "C25879"
-			(at 312.42 148.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)		(pin "1"
-			(uuid "b168c777-3692-520d-97f8-82220c46a851")
-		)
-		(pin "2"
-			(uuid "0c2ddea7-1d0b-570a-8718-ad7e2146bd23")
-		)
-		(instances
-			(project "board"
-				(path "/887e7fc2-a879-5798-8ff2-3ac8b53a2629/e9aa7ed6-9671-5a3c-9151-1b4356124dc2"
-					(reference "R78")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 82.55 142.24) (xy 80.01 142.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c0f143e2-258e-5b57-ba13-267f641cdadf")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 80.01 142.24 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "517edfca-25cd-5d6e-87d4-14532a3fec49")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 90.17 142.24) (xy 92.71 142.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "86edc8d7-836d-5653-8a17-f3c655cb7619")
-	)
-	(global_label "FAULT_LED_A"
-		(shape bidirectional)
-		(at 92.71 142.24 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f2ca59a4-88d1-50b8-8700-79c8d4c227bf")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "board:LED")
-		(at 86.36 142.24 0)
+		(at 309.88 135.89 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -10622,7 +9916,7 @@
 		(fields_autoplaced yes)
 		(uuid "7e9186f8-a589-5c1d-8f19-54b6643b20e6")
 		(property "Reference" "D27"
-			(at 88.9 139.7 0)
+			(at 312.42 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10632,7 +9926,7 @@
 				(justify left)
 			)
 		)		(property "Value" "RED"
-			(at 88.9 142.24 0)
+			(at 312.42 135.89 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10642,7 +9936,7 @@
 				(justify left)
 			)
 		)		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 88.9 144.78 0)
+			(at 312.42 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10653,7 +9947,7 @@
 				(justify left)
 			)
 		)		(property "Datasheet" ""
-			(at 88.9 146.05 0)
+			(at 312.42 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10664,7 +9958,7 @@
 				(justify left)
 			)
 		)		(property "Description" "0603 red SMD LED (Hubei KENTO KT-0603R, LCSC C2286)"
-			(at 88.9 147.32 0)
+			(at 312.42 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10675,7 +9969,7 @@
 				(justify left)
 			)
 		)		(property "Function" "Webcam bring-up LED 11/11: FLT latched POST/I2C/DIE_PG/lid-trip fault (0603 red, 0 uA when LED OFF)"
-			(at 88.9 148.59 0)
+			(at 312.42 142.24 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -10686,7 +9980,7 @@
 				(justify left)
 			)
 		)		(property "LCSC" "C2286"
-			(at 88.9 149.86 0)
+			(at 312.42 143.51 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)

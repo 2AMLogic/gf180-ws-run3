@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import board_3dmodels as b3d  # noqa: E402
-from kicad_sexp import find_all, parse_sexp  # noqa: E402
+from kicad_sexp import find_all, parse_sexp, value, values  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
 LIB_DIR = BOARD_DIR / "lib"
@@ -188,7 +188,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 63)
+        self.assertEqual(len(wrl_files), 64)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -217,6 +217,7 @@ class Board3DModelsTests(unittest.TestCase):
             "Teensy_4.1_Socket.wrl": (17.78, 62.33, -3.00, 15.35, 0.40),
             "LQFP-64_10x10mm_P0.5mm.wrl": (11.89, 11.89, 0.0, 1.52, 0.20),
             "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": (9.08, 8.30, -1.60, 3.26, 0.25),
+            "USB_A_Molex_105057_Vertical.wrl": (14.68, 7.25, -3.80, 10.50, 0.10),
             "Crystal_SMD_3225-4Pin_3.2x2.5mm.wrl": (3.20, 2.50, 0.0, 0.78, 0.15),
             "SOT-23-5.wrl": (2.62, 2.90, 0.0, 1.16, 0.15),
             "PinHeader_1x05_P2.54mm_Vertical.wrl": (2.50, 12.66, -3.00, 8.84, 0.20),
@@ -238,6 +239,25 @@ class Board3DModelsTests(unittest.TestCase):
             self.assertAlmostEqual(z0, exp_z0, delta=tol, msg=f"{fname} Z min")
             self.assertAlmostEqual(z1, exp_z1, delta=tol, msg=f"{fname} Z max")
 
+    def test_usb_a_courtyard_covers_the_guide_lips(self):
+        stem = "USB_A_Molex_105057_Vertical"
+        model_bounds, _, _ = _parse_wrl_bbox_and_faces(MODELS_DIR / f"{stem}.wrl")
+        footprint_file = LIB_DIR / "kicad" / "Connector_USB.pretty" / f"{stem}.kicad_mod"
+        footprint = parse_sexp(footprint_file.read_text(encoding="utf-8"), footprint_file)
+        courtyard_points = [
+            tuple(map(float, values(line, endpoint)))
+            for line in find_all(footprint, "fp_line")
+            if value(line, "layer") == "F.CrtYd"
+            for endpoint in ("start", "end")
+        ]
+        x_positions, y_positions = zip(*courtyard_points)
+        model_xmin, model_xmax, model_ymin, model_ymax, _, _ = model_bounds
+        # VRML Y coordinates have the opposite sign from footprint Y coordinates.
+        self.assertGreaterEqual(model_xmin - min(x_positions), 0.5)
+        self.assertGreaterEqual(max(x_positions) - model_xmax, 0.5)
+        self.assertGreaterEqual(-model_ymax - min(y_positions), 0.5)
+        self.assertGreaterEqual(max(y_positions) + model_ymin, 0.5)
+
     def test_sot23_6_u2_turnkey_cpl_rotation_is_270_deg(self):
         with (BOARD_DIR / "fab" / "board-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             rows = {r["Designator"]: r for r in csv.DictReader(f)}
@@ -249,8 +269,7 @@ class Board3DModelsTests(unittest.TestCase):
         self.assertEqual(rows["U7"]["Rotation"], "270.0")
         self.assertEqual(rows["U8"]["Package"], "SOT-23-6")
         self.assertEqual(rows["U8"]["Rotation"], "270.0")
-        self.assertEqual(rows["J18"]["Package"], "USB_C_Receptacle_HRO_TYPE-C-31-M-12")
-        self.assertEqual(rows["J18"]["Rotation"], "270.0")
+        self.assertNotIn("J18", rows)  # J18 is THT vertical USB Type-A (Molex 105057-0001)
         for q_ref in (f"Q{n}" for n in range(1, 13)):
             self.assertEqual(rows[q_ref]["Package"], "SOT-23")
             self.assertEqual(rows[q_ref]["Rotation"], "180.0")

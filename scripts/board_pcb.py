@@ -522,13 +522,14 @@ def place_components(
             raise PcbError(f"expected 1 CBJ70 triaxial jack on {gnet}, found {guarded_jacks}")
         assign(guarded_jacks[0], 89.0 + idx * 16.0, 16.5, 0.0)
 
-    # 3. West sector: STM32G431RBT6 low-noise controller, USB-C + ESD, 25 MHz crystal, SWD, lid interlock, status LED
+    # 3. West sector: STM32G431RBT6 low-noise controller, vertical THT USB Type-A (J18) + inline flow-through
+    #    USBLC6-2SC6 ESD array (U8), 25 MHz crystal, 0.1" THT SWD, lid interlock, and 11-LED dark-gated status bar
     for ref in nl.find(part="STM32G431RBT6"):
         assign(ref, 27.0, 62.0, 180.0)
-    for ref in nl.find(part="USB_C_Receptacle_USB2.0_16P"):
-        assign(ref, 6.5, 62.0, 270.0)
+    for ref in nl.find(part="USB_A"):
+        assign(ref, 5.0, 55.5, 270.0)
     for ref in nl.find(part="USBLC6-2SC6"):
-        assign(ref, 13.0, 77.0, 0.0)
+        assign(ref, 14.0, 64.5, 0.0)
     for ref in nl.find(part="Crystal_GND24"):
         assign(ref, 27.0, 35.0, 0.0)
     for ref in nl.find(part="Conn_01x05"):
@@ -537,6 +538,7 @@ def place_components(
         (gx, gy)
         for gy in (22.5, 29.0, 42.0, 81.5, 88.0, 94.5, 101.0, 107.5)
         for gx in (19.0, 27.0, 35.0)
+        if (gx, gy) != (35.0, 42.0)
     ]
     ctrl_slot_idx = 0
     xtal_cap_x = [19.5, 34.5]
@@ -582,6 +584,8 @@ def place_components(
             assign(ref, 25.0, 119.0, 0.0)
         elif m.part == "Jumper_2_Open" and "VUSB_RAW" in nets:
             assign(ref, 10.0, 45.0, 0.0)
+        elif m.part == "C" and m.value == "100n" and nets == {"VUSB_RAW", "GND"}:
+            assign(ref, 14.5, 68.5, 0.0)
         elif m.part == "Jumper_2_Open" and "MCU_BOOT0" in nets:
             assign(ref, 10.0, 106.5, 0.0)
         elif m.part == "C" and m.value == "18p" and xtal_cap_x:
@@ -1237,7 +1241,12 @@ def fanout_mezzanine_and_gnd(
         if pc.meta.fp_id != "Package_QFP:LQFP-64_10x10mm_P0.5mm":
             continue
         for pad in pc.pads:
-            if not pad.num or not pad.net or pad.net == "GND" or pad.net.startswith("unconnected-("):
+            if (
+                not pad.num
+                or not pad.net
+                or pad.net in ("GND", "USB_DM", "USB_DP")
+                or pad.net.startswith("unconnected-(")
+            ):
                 continue
             dx_p = round(pad.wx - pc.x, 3)
             dy_p = round(pad.wy - pc.y, 3)
@@ -1246,9 +1255,17 @@ def fanout_mezzanine_and_gnd(
                 sy = -1.0 if dy_p < 0 else 1.0
                 # k = 0 (outermost |dy|=3.75) .. 7 (innermost |dy|=0.25)
                 k = int(round((3.75 - abs(dy_p)) / 0.5))
-                turn_x = round(pc.x + sx * (6.80 + 0.38 * k), 4)
-                vy = round(pc.y + sy * (8.0 - 1.0 * k), 4)
-                vx = round(pc.x + sx * 10.0, 4)
+                if sx < 0 and sy > 0 and k in (6, 7):
+                    # Keep lower-west inner signals (pin 41 SDA0 wy=62.25, pin 42 T_CLK wy=62.75) >=0.84 mm north
+                    # of USB_DM (y=64.27) while maintaining >=0.35 mm clearance to pin 40 SCL0 (wy=61.75)!
+                    if k == 7:
+                        turn_x, vx, vy = 17.0, 17.0, 62.0
+                    else:
+                        turn_x, vx, vy = 18.5, 18.5, 63.0
+                else:
+                    turn_x = round(pc.x + sx * (6.80 + 0.38 * k), 4)
+                    vy = round(pc.y + sy * (8.0 - 1.0 * k), 4)
+                    vx = round(pc.x + sx * 10.0, 4)
                 segments.append(Segment(pad.wx, pad.wy, turn_x, pad.wy, 0.15, "F.Cu", pad.net))
                 segments.append(Segment(turn_x, pad.wy, turn_x, vy, 0.15, "F.Cu", pad.net))
                 segments.append(Segment(turn_x, vy, vx, vy, 0.15, "F.Cu", pad.net))
@@ -1267,48 +1284,81 @@ def fanout_mezzanine_and_gnd(
                 vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
                 anchors[(ref, pad.num)] = (vx, vy)
 
-    # C4. Planar zero-via D+/D- crossover & 0.50 mm grid escape for 16-pin USB-C receptacle (J18 at (6.5, 62.0, 270)):
+    # C4. Zero-via F.Cu differential flow-through routing for USB_DM / USB_DP:
+    #     J18 (Molex 105057-0001 vertical USB-A at (5.0, 55.5, 270.0), Pad 2 DM=(5.0, 58.0), Pad 3 DP=(5.0, 60.0))
+    #     -> inline flow-through U8 (USBLC6-2SC6 at (14.0, 64.5, 0.0): DM 1->6 at y=63.55, DP 3->4 at y=65.45, 0 stubs)
+    #     -> U1 (STM32G431RBT6 at (27.0, 62.0, 180.0): Pad 45 PA11/USB_DM=(21.325, 64.25), Pad 46 PA12/USB_DP=(21.325, 64.75)).
+    #     Microstrip geometry over continuous unbroken In1.Cu GND (h = 0.200 mm FR-4 prepreg, er = 4.5, 1 oz 35 um F.Cu):
+    #     w = 0.26 mm, edge-to-edge gap s = 0.20 mm (0.46 mm center pitch, nominal 90-ohm differential target), 45-deg bends,
+    #     length-matched to < 0.01 mm skew (L_DM = 20.342 mm, L_DP = 20.342 mm), 0 signal vias!
+    #     Coupled vs. uncoupled extent (measured by tests.test_board_pcb.UsbDifferentialPairTest): the pair is edge-coupled
+    #     at s = 0.20 mm only where the geometry allows (~44 % of the length: J18 -> U8 mid-run and U8 -> U1). It is NOT
+    #     coupled (a) at the J18 pad breakout (pads 2/3 are 2.0 mm apart) and (b) through U8, whose signal pads
+    #     1/3 (and 6/4) sit 1.90 mm apart (1.64 mm edge gap) with GND pin 2 and VUSB_RAW pin 5 (stub + via at x = 16.50)
+    #     between them, so the pair cannot converge between x = 11.27 and x = 17.10 mm. Evidence for the wide section:
+    #     uncoupled each trace is a 0.26 mm microstrip, Z0 ~ 57 ohm (IPC-2141, h = 0.200, er = 4.5, t = 35 um), so the
+    #     uncoupled differential impedance is ~ 2*Z0 = 114 ohm (rho ~ +0.12 vs 90 ohm). The 5.83 mm section is ~ 36 ps
+    #     long against a >= 4 ns full-speed (12 Mbps) edge. These are analytic estimates.
+    #     Confirm the actual dielectric, copper and solder mask parameters with the fab before release.
+    dm_pts = (
+        (5.00, 58.00),
+        (5.98, 58.00),
+        (7.16, 59.18),
+        (7.16, 61.59),
+        (7.85, 62.28),
+        (10.00, 62.28),
+        (11.27, 63.55),
+        (12.8625, 63.55),
+        (15.1375, 63.55),
+        (17.10, 63.55),
+        (17.82, 64.27),
+        (20.65, 64.27),
+        (20.67, 64.25),
+        (21.325, 64.25),
+    )
+    dp_pts = (
+        (5.00, 60.00),
+        (6.10, 60.00),
+        (6.70, 60.60),
+        (6.70, 61.78),
+        (7.66, 62.74),
+        (9.81, 62.74),
+        (10.30, 63.23),
+        (10.30, 64.53),
+        (11.22, 65.45),
+        (12.8625, 65.45),
+        (15.1375, 65.45),
+        (17.10, 65.45),
+        (17.82, 64.73),
+        (20.65, 64.73),
+        (20.67, 64.75),
+        (21.325, 64.75),
+    )
+    for net_usb, pts_usb in (("USB_DM", dm_pts), ("USB_DP", dp_pts)):
+        for idx_pt in range(len(pts_usb) - 1):
+            x1_u, y1_u = pts_usb[idx_pt]
+            x2_u, y2_u = pts_usb[idx_pt + 1]
+            # Taper from w=0.26 mm (coupled trunk) to w=0.24 mm for the final 0.675 mm entry into 0.50 mm LQFP-64 pads
+            w_u = 0.24 if idx_pt >= len(pts_usb) - 2 else 0.26
+            segments.append(Segment(x1_u, y1_u, x2_u, y2_u, w_u, "F.Cu", net_usb))
+
+    # U8 (USBLC6-2SC6 at (14.0, 64.5, 0.0)) symmetric center-pin breakouts:
+    #   Pin 2 (GND at (12.8625, 64.50)) -> dedicated GND stitch via at (11.55, 64.50) into solid In1.Cu GND
+    #   Pin 5 (VUSB_RAW at (15.1375, 64.50)) -> 0.50 mm grid via at (16.50, 64.50) to local 100 nF bypass cap & JP_USB
+    u8_pre_gnd_pads: set[tuple[str, str]] = set()
     for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
-        if pc.meta.fp_id != "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12":
+        if pc.meta.part != "USBLC6-2SC6":
             continue
-        p_map = {p.num: p for p in pc.pads if p.num and not p.is_tht}
-        # USB_DM (B7 at y-0.75, A7 at y+0.25): tie on West side (x = pc.x + 2.85 = 9.35) clear of A6, exit East from B7
-        pb7, pa7 = p_map["B7"], p_map["A7"]
-        west_x = round(pc.x + 2.85, 4)
-        segments.append(Segment(pa7.wx, pa7.wy, west_x, pa7.wy, 0.15, "F.Cu", "USB_DM"))
-        segments.append(Segment(west_x, pa7.wy, west_x, pb7.wy, 0.15, "F.Cu", "USB_DM"))
-        segments.append(Segment(west_x, pb7.wy, pb7.wx, pb7.wy, 0.15, "F.Cu", "USB_DM"))
-        dm_vx, dm_vy = round(pc.x + 6.0, 4), round(pc.y - 0.5, 4)
-        segments.append(Segment(pb7.wx, pb7.wy, dm_vx, pb7.wy, 0.15, "F.Cu", "USB_DM"))
-        segments.append(Segment(dm_vx, pb7.wy, dm_vx, dm_vy, 0.15, "F.Cu", "USB_DM"))
-        vias.append(Via(dm_vx, dm_vy, 0.60, 0.30, "USB_DM"))
-        anchors[(ref, "A7")] = anchors[(ref, "B7")] = (dm_vx, dm_vy)
-
-        # USB_DP (A6 at y-0.25, B6 at y+0.75): tie on East side (x = pc.x + 5.50 = 12.00), exit East from B6
-        pa6, pb6 = p_map["A6"], p_map["B6"]
-        east_x = round(pc.x + 5.50, 4)
-        dp_vx, dp_vy = round(pc.x + 6.0, 4), round(pc.y + 0.5, 4)
-        segments.append(Segment(pa6.wx, pa6.wy, east_x, pa6.wy, 0.15, "F.Cu", "USB_DP"))
-        segments.append(Segment(east_x, pa6.wy, east_x, pb6.wy, 0.15, "F.Cu", "USB_DP"))
-        segments.append(Segment(pb6.wx, pb6.wy, dp_vx, pb6.wy, 0.15, "F.Cu", "USB_DP"))
-        segments.append(Segment(dp_vx, pb6.wy, dp_vx, dp_vy, 0.15, "F.Cu", "USB_DP"))
-        vias.append(Via(dp_vx, dp_vy, 0.60, 0.30, "USB_DP"))
-        anchors[(ref, "A6")] = anchors[(ref, "B6")] = (dp_vx, dp_vy)
-
-        # VUSB_RAW pairs (A4/B9 North, A9/B4 South) & CC1 (A5) / CC2 (B5)
-        for pnums, net_u, vx_off, vy_off in (
-            (("A4", "B9"), "VUSB_RAW", 6.0, -3.0),
-            (("A9", "B4"), "VUSB_RAW", 6.0, 3.0),
-            (("A5",), "USB_CC1", 7.0, -1.5),
-            (("B5",), "USB_CC2", 7.0, 1.5),
-        ):
-            p0 = p_map[pnums[0]]
-            uvx, uvy = round(pc.x + vx_off, 4), round(pc.y + vy_off, 4)
-            segments.append(Segment(p0.wx, p0.wy, uvx, p0.wy, 0.15, "F.Cu", net_u))
-            segments.append(Segment(uvx, p0.wy, uvx, uvy, 0.15, "F.Cu", net_u))
-            vias.append(Via(uvx, uvy, 0.60, 0.30, net_u))
-            for pn in pnums:
-                anchors[(ref, pn)] = (uvx, uvy)
+        p_map = {p.num: p for p in pc.pads if p.num}
+        p2, p5 = p_map["2"], p_map["5"]
+        gvx = round(pc.x - 2.45, 4)  # 11.55
+        segments.append(Segment(p2.wx, p2.wy, gvx, p2.wy, 0.25, "F.Cu", "GND"))
+        vias.append(Via(gvx, p2.wy, 0.60, 0.30, "GND"))
+        u8_pre_gnd_pads.add((ref, "2"))
+        vvx = round((pc.x + 2.50) / 0.5) * 0.5  # 16.50 (exact 0.5 mm router grid)
+        segments.append(Segment(p5.wx, p5.wy, vvx, p5.wy, 0.25, "F.Cu", "VUSB_RAW"))
+        vias.append(Via(vvx, p5.wy, 0.60, 0.30, "VUSB_RAW"))
+        anchors[(ref, "5")] = (vvx, p5.wy)
 
     # C. Explicit grounded screen trace between J1's North/East guarded sector and South HV program paths!
     segments.append(Segment(106.0, 74.0, 119.0, 74.0, 0.30, "F.Cu", "GND"))
@@ -1450,7 +1500,7 @@ def fanout_mezzanine_and_gnd(
             continue
 
         for pad in pc.pads:
-            if pad.net != "GND" or pad.is_tht:
+            if pad.net != "GND" or pad.is_tht or (ref, pad.num) in u8_pre_gnd_pads:
                 continue
             placed_via = False
             for ox, oy in candidate_offsets:
@@ -1687,10 +1737,15 @@ class GridRouter:
     def register_segment(self, seg: Segment) -> None:
         nid = self._nid(seg.net)
         is_hv = seg.net in HV_ALL_NETS
-        std_r = seg.width / 2 + (0.60 if is_hv else 0.235) + 0.125
-        std_vr = seg.width / 2 + (0.60 if is_hv else 0.235) + 0.305
+        is_usb_diff = seg.net in ("USB_DM", "USB_DP")
+        # Enforce >=0.60 mm (3x prepreg height h=0.20 mm) lateral copper space and >=0.50 mm via anti-pad keepout
+        # around the USB_DM/USB_DP pair so In1.Cu GND remains 100% solid and unbroken underneath!
+        clr = 0.60 if (is_hv or is_usb_diff) else 0.235
+        v_clr = 0.50 if is_usb_diff else (0.60 if is_hv else 0.235)
+        std_r = seg.width / 2 + clr + 0.125
+        std_vr = seg.width / 2 + v_clr + 0.305
         hv_r = seg.width / 2 + 0.60 + 0.20
-        hv_vr = seg.width / 2 + 0.60 + 0.31
+        hv_vr = seg.width / 2 + max(0.60, v_clr) + 0.31
         if seg.layer in ROUTE_LAYERS:
             l = ROUTE_LAYERS.index(seg.layer)
             self._mark_seg(self.halo[l], seg.x1, seg.y1, seg.x2, seg.y2, std_r, nid)
@@ -2940,7 +2995,7 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
     router = GridRouter(placed, segments, vias)
     router.initialize_obstacles()
 
-    pre_routed = GUARDED_SET | SHIELD_NETS | {"GND", "VPP", "PUMP_OUT"}
+    pre_routed = GUARDED_SET | SHIELD_NETS | {"GND", "VPP", "PUMP_OUT", "USB_DM", "USB_DP"}
     to_route = [
         n
         for n in sorted(nl.nets.keys())

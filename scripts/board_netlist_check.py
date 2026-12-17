@@ -193,7 +193,7 @@ PART = {
     "ina": "INA228",
     "mcu": "STM32G431RBT6",
     "teensy": "STM32G431RBT6",
-    "usbc": "USB_C_Receptacle_USB2.0_16P",
+    "usba": "USB_A",
     "usb_esd": "USBLC6-2SC6",
     "xtal": "Crystal_GND24",
     "ldo_mcu": "AP2112K-3.3",
@@ -880,8 +880,8 @@ def check_power_stage(report, netlist):
 
 
 def check_board_input(report, netlist):
-    """USB-C power enters through JP_USB and one Schottky diode into 5V_RAIL; the rail has no path back into USB."""
-    usbc = netlist.find(part=PART["usbc"])
+    """Vertical USB Type-A power enters through JP_USB and one Schottky diode into 5V_RAIL; the rail has no path back into USB."""
+    usba = netlist.find(part=PART["usba"])
     usb_esd = netlist.find(part=PART["usb_esd"])
     usb_jmp = two_pin_between(netlist, PART["jumper2"], USB_RAW_NET, USB_NET)
     usb_diodes = [
@@ -889,15 +889,25 @@ def check_board_input(report, netlist):
         for ref in netlist.find(part=PART["d_schottky"])
         if netlist.net_of(ref, "2") == USB_NET and netlist.net_of(ref, "1") == RAIL_NET
     ]
-    usbc_ok = len(usbc) == 1 and (
-        all(netlist.net_of(usbc[0], p) == USB_RAW_NET for p in ("A4", "A9", "B4", "B9"))
-        and all(netlist.net_of(usbc[0], p) == GROUND_NET for p in ("A1", "A12", "B1", "B12", "SH"))
+    usba_ok = (
+        len(usba) == 1
+        and netlist.components[usba[0]].footprint == "Connector_USB:USB_A_Molex_105057_Vertical"
+        and netlist.net_of(usba[0], "1") == USB_RAW_NET
+        and netlist.net_of(usba[0], "2") == "USB_DM"
+        and netlist.net_of(usba[0], "3") == "USB_DP"
+        and all(netlist.net_of(usba[0], p) == GROUND_NET for p in ("4", "SH"))
         and len(usb_esd) == 1
+        and netlist.net_of(usb_esd[0], "1") == "USB_DM"
+        and netlist.net_of(usb_esd[0], "6") == "USB_DM"
+        and netlist.net_of(usb_esd[0], "3") == "USB_DP"
+        and netlist.net_of(usb_esd[0], "4") == "USB_DP"
+        and netlist.net_of(usb_esd[0], "2") == GROUND_NET
+        and netlist.net_of(usb_esd[0], "5") == USB_RAW_NET
         and len(usb_jmp) == 1
     )
     report.check(
-        len(usb_diodes) == 1 and usbc_ok,
-        f"{USB_NET}: USB-C VBUS reaches {RAIL_NET} through isolation jumper JP_USB and one Schottky diode, "
+        len(usb_diodes) == 1 and usba_ok,
+        f"{USB_NET}: vertical USB Type-A VBUS reaches {RAIL_NET} through isolation jumper JP_USB and one Schottky diode, "
         f"cathode on the rail, so bench power has no path back into the USB cable and VBUS ripple can be unlinked",
     )
     if not (usb_diodes and usb_jmp):

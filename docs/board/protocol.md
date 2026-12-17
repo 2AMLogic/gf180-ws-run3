@@ -4,7 +4,7 @@ Protocol version 1, as `firmware/` implements it and `host/` speaks it. The
 controller is the on-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`) on the
 test board ([requirements](requirements.md), [board](../../board/README.md));
 it is the only master of the die's serial bus, and a host reaches every block
-through it over one USB-C cable (`J18`).
+through it over one USB Type-A cable (`J18`, mating the `TOJOIN MS4345-C` `79PS` USB-A feedthrough).
 
 ## Link
 
@@ -140,9 +140,10 @@ What the commands do:
   connects its monitor divider; `PUMP SHORT` puts it back. Nothing on the board
   ever drives `PUMP_OUT`.
 - **`LID?`** reads the active-low Faraday enclosure lid interlock header (`J2`,
-  `LID_CLOSED_N` on `STM32G431RBT6` `PB12` / pin `34` with `10 kΩ` pull-up `R73`,
-  `100 Ω` series `R72` and `PESD5V0S1BA` `D22`) and answers `OK LID CLOSED` when `J2` is
-  shorted to `GND` or `OK LID OPEN` when open. `HV ARM` answers
+  `LID_CLOSED_N` on `STM32G431RBT6` `PB12` / pin `34`, with `10 kΩ` pull-up
+  `R71` to `3V3`, `100 Ω` series `R70` from `LID_SW_H`, and `PESD5V0S1BA`
+  `D22`). It answers `OK LID CLOSED` when `J2` is shorted to `GND` or
+  `OK LID OPEN` when open. `HV ARM` answers
   `ERR 5 NOT READY` while the sense contact is open. A main-loop poll that
   observes the contact open clears both controller enables. The separate
   `J19` dry contact removes `HV_COIL_5V` relay coil power even if the controller
