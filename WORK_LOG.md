@@ -10,6 +10,21 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-17
+
+- **PR #100**: Hardware & 3D: single-sided 66x57mm cal_cob, triax lid clearance, bulkhead GD&T & Run 3 Silicon COB preview
+- **PR #99**: fix: select cal_cob through-hole tail by pad type in prefab audit
+- **PR #98**: Bump Repo Skills 0.27.11 -> 0.29.20
+- **PR #97**: Docs: focus README & scientific-goals on Release A.5 tapeout die (drop A.4 fallback, mark B.0 omitted)
+- **PR #94**: Single-sided upside-down cal_cob (4.0mm J1) + interactive Three.js 3D hardware browsers
+- **PR #93**: perf(layout): omit committed record trees from Spot job archives
+- **PR #92**: refactor: share the COB precheck validator between release paths
+- **PR #87**: feat(board): switch J18 to vertical THT USB-A with zero-via routing
+- **Issue #96** (closed): Audit: select cal_cob through-hole protrusion by pad type, not by the J2 refdes
+- **Issue #95** (closed): Qualify cal_cob relay footprint and mated stack before fabrication
+- **Issue #90** (closed): Omit historical evidence bundles from Spot job archives
+- **Issue #88** (closed): Share the chip-on-board precheck validator between die promotion and version recording
+
 ### 2026-12-16
 
 - **PR #89**: fix(host): widen the reply wait to cover QUIET and RO gate windows
