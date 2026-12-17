@@ -6,6 +6,8 @@ from __future__ import annotations
 import base64
 import gzip
 import json
+from html import unescape
+from itertools import combinations, product
 import re
 import struct
 import sys
@@ -60,6 +62,7 @@ class TestBuild3DViewer(unittest.TestCase):
             "smu_triax.glb",
             "bulkhead.glb",
             "three_viewer_deps.min.js",
+            "LICENSE-three.txt",
             "index.html",
             "mated-3d-viewer.html",
             "test-pcb-3d-viewer.html",
@@ -177,7 +180,48 @@ class TestBuild3DViewer(unittest.TestCase):
             n for n in nodes if n["name"] == "comp_J2" and n.get("extras", {}).get("board") == "cal_cob"
         )
         self.assertEqual(cal_j2["extras"]["side"], "B.Cu")
-        self.assertAlmostEqual(ty - cal_j2["translation"][1], 0.0064, places=6)
+        qx, qy, qz, qw = cal_j2["rotation"]
+        self.assertAlmostEqual(1 - 2 * (qx**2 + qz**2), -1.0)
+        self.assertAlmostEqual(qy, 0.0)
+        self.assertAlmostEqual(qw, 0.0)
+        j2_seating_y = ty - cal_j2["translation"][1]
+        self.assertAlmostEqual(j2_seating_y, 0.0064, places=6)
+        j2_mesh = gltf["meshes"][cal_j2["mesh"]]
+        pin_tip_local_y = min(
+            gltf["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in j2_mesh["primitives"]
+        )
+        nominal_gap = j2_seating_y + pin_tip_local_y - by
+        self.assertAlmostEqual(nominal_gap, 0.00260, places=6)
+        self.assertAlmostEqual(nominal_gap - 0.00015, 0.00245, places=6)
+
+    def test_cal_cob_same_side_relay_body_clearance(self) -> None:
+        gltf, _ = parse_glb_container(self.written["cal_cob.glb"].read_bytes())
+        boxes = {}
+        for node in gltf["nodes"]:
+            extras = node.get("extras", {})
+            ref = extras.get("ref", "")
+            if not re.fullmatch(r"K\d+", ref):
+                continue
+            self.assertEqual(extras["side"], "B.Cu")
+            qx, qy, qz, qw = node["rotation"]
+            self.assertAlmostEqual(qy, 0.0)
+            self.assertAlmostEqual(qw, 0.0)
+            prims = gltf["meshes"][node["mesh"]]["primitives"]
+            bounds = [gltf["accessors"][p["attributes"]["POSITION"]] for p in prims]
+            tx, _, tz = node["translation"]
+            corners = [
+                (tx + (1 - 2 * qz**2) * x + 2 * qx * qz * z,
+                 tz + 2 * qx * qz * x + (1 - 2 * qx**2) * z)
+                for b in bounds
+                for x, z in product((b["min"][0], b["max"][0]), (b["min"][2], b["max"][2]))
+            ]
+            xs, zs = zip(*corners)
+            boxes[ref] = (min(xs), max(xs), min(zs), max(zs))
+
+        self.assertEqual(boxes.keys(), {f"K{i}" for i in range(1, 19)})
+        for (left, a), (right, b) in combinations(boxes.items(), 2):
+            clearance_m = max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3])
+            self.assertGreaterEqual(clearance_m, 0.00045 - 1e-8, f"{left}/{right} body gap")
 
     def test_board_dnp_smu_enclosure_and_bulkhead_nodes(self) -> None:
         board_gltf, _ = parse_glb_container(self.written["board.glb"].read_bytes())
@@ -214,6 +258,9 @@ class TestBuild3DViewer(unittest.TestCase):
 
         vendored_js = self.written["three_viewer_deps.min.js"].read_bytes()
         self.assertIn(b"__THREE_VIEWER_DEPS__", vendored_js)
+        page_license = self.out_dir / "vendor" / "LICENSE-three.txt"
+        self.assertEqual(page_license.read_bytes(), b3d.VENDOR_THREE_LICENSE.read_bytes())
+        self.assertIn("Permission is hereby granted", page_license.read_text(encoding="utf-8"))
 
         for model_meta in b3d.MODEL_CATALOG:
             self.assertIn(model_meta["glb"], index_html)
@@ -222,6 +269,10 @@ class TestBuild3DViewer(unittest.TestCase):
             # Zero external CDN script/importmap dependencies in offline HTML
             self.assertNotIn("cdn.jsdelivr.net", html_text)
             self.assertNotIn('type="importmap"', html_text)
+
+            notice = re.search(r'<template id="three-license"><pre>(.*?)</pre></template>', html_text, re.S)
+            self.assertIsNotNone(notice, f"Missing embedded Three.js license in {slug}.html")
+            self.assertEqual(unescape(notice.group(1)), page_license.read_text(encoding="utf-8"))
 
             m_three = re.search(
                 r'<script id="embedded-three-gz" type="application/gzip-base64">([A-Za-z0-9+/=]+)</script>',

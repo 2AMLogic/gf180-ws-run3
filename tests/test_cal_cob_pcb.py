@@ -6,7 +6,7 @@ Coaxial-Guarded Reed-Relay ``cal_cob`` v2 ("Surrogate Silicon Metrology Mezzanin
 and mathematically proves:
   1. 3D SO(3) upside-down Ry(180 deg) mated (x, y) pad alignment (< 1 um) and 1-to-1
      pin-71-minus-n electrical net parity against motherboard J1 on board/board.kicad_pcb.
-  2. 100% 3D Z-height mechanical clearance (>= 2.80 mm nominal, >= 2.65 mm at 3.85 mm
+  2. 3D Z-height mechanical clearance for F.Cu parts (>= 2.80 mm nominal, >= 2.65 mm at 3.85 mm
      minimum connector stack) over board/board.kicad_pcb's 0-component keepout, with
      all post-clean Bucket-3 relays K1..K18 and J2 SWD facing +Z upward on B.Cu.
   3. Strict coaxial-guarded metrology bay isolation (permanent unswitched S4 Open
@@ -460,7 +460,7 @@ class CalCobPcbTest(unittest.TestCase):
                 )
 
     def test_3d_mechanical_z_height_envelope_clearance_over_motherboard(self):
-        """Prove 0 motherboard components inside cal_cob XY shadow and >= 0.60 mm Z clearance at 4.00 mm stack."""
+        """Verify the motherboard keepout and the clearance to F.Cu component bodies."""
         j1_cob = self.pcb.footprints["J1"]
         j1_mb = self.mb_j1
 

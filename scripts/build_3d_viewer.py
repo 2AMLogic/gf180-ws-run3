@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import base64
 import gzip
+import html
 import json
 import math
 import re
@@ -50,6 +51,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BOARD_DIR = REPO_ROOT / "board"
 MODELS_WRL_DIR = BOARD_DIR / "lib" / "3dmodels"
 VENDOR_THREE_GZ = BOARD_DIR / "lib" / "viewer_vendor" / "three_viewer_deps.min.js.gz"
+VENDOR_THREE_LICENSE = VENDOR_THREE_GZ.with_name("LICENSE-three.txt")
 SMU_FAB_DIR = BOARD_DIR / "fab" / "smu_triax"
 BULKHEAD_FAB_DIR = BOARD_DIR / "fab" / "bulkhead"
 
@@ -1822,6 +1824,11 @@ def render_viewer_html(
         page_title = "gf180-ws-run3 — Interactive 3D PCB & Mechanical Fixture Browser"
         is_offline = False
 
+    three_license_tag = ""
+    if is_offline:
+        notice = html.escape(VENDOR_THREE_LICENSE.read_text(encoding="utf-8"))
+        three_license_tag = f'<template id="three-license"><pre>{notice}</pre></template>'
+
     catalog_json = json.dumps(catalog, ensure_ascii=False)
     vendor_head_script = (
         ""
@@ -2086,6 +2093,7 @@ def render_viewer_html(
     <span><b>Double-Click</b> Focus Point</span>
   </div>
 
+  {three_license_tag}
   {three_b64_tag}
   {b64_tag}
 
@@ -2586,18 +2594,31 @@ def render_viewer_html(
       downPos = {{ x: e.clientX, y: e.clientY }};
     }});
 
-    renderer.domElement.addEventListener("pointermove", e => {{
-      if (!currentRoot) return;
+    function isVisibleInScene(obj) {{
+      for (let cur = obj; cur; cur = cur.parent) {{
+        if (!cur.visible) return false;
+      }}
+      return true;
+    }}
+
+    function visibleHits(e) {{
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(currentRoot, true);
-      let comp = null;
-      for (const h of hits) {{
-        if (!h.object.visible) continue;
-        comp = findComponentAncestor(h.object);
-        if (comp && comp.visible) break;
+      return raycaster.intersectObject(currentRoot, true).filter(hit => isVisibleInScene(hit.object));
+    }}
+
+    function pickComponent(e) {{
+      for (const hit of visibleHits(e)) {{
+        const comp = findComponentAncestor(hit.object);
+        if (comp) return comp;
       }}
+      return null;
+    }}
+
+    renderer.domElement.addEventListener("pointermove", e => {{
+      if (!currentRoot) return;
+      const comp = pickComponent(e);
       if (comp) {{
         const i = comp.userData;
         hoverPill.style.display = "block";
@@ -2611,25 +2632,13 @@ def render_viewer_html(
 
     renderer.domElement.addEventListener("pointerup", e => {{
       if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 4 || !currentRoot) return;
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(currentRoot, true);
-      for (const h of hits) {{
-        const comp = findComponentAncestor(h.object);
-        if (comp && comp.visible) {{
-          renderInspector(comp.userData, comp);
-          return;
-        }}
-      }}
+      const comp = pickComponent(e);
+      if (comp) renderInspector(comp.userData, comp);
     }});
 
     renderer.domElement.addEventListener("dblclick", e => {{
       if (!currentRoot) return;
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(currentRoot, true);
+      const hits = visibleHits(e);
       if (hits.length) {{
         const pt = hits[0].point;
         const comp = findComponentAncestor(hits[0].object);
@@ -2708,6 +2717,10 @@ def build_all(output_dir: Path, *, include_offline: bool = True, quiet: bool = F
     vendor_js_path = vendor_out_dir / "three_viewer_deps.min.js"
     vendor_js_path.write_bytes(three_js_bytes)
     written["three_viewer_deps.min.js"] = vendor_js_path
+
+    vendor_license_path = vendor_out_dir / VENDOR_THREE_LICENSE.name
+    vendor_license_path.write_bytes(VENDOR_THREE_LICENSE.read_bytes())
+    written[vendor_license_path.name] = vendor_license_path
 
     index_path = output_dir / "index.html"
     index_path.write_text(render_viewer_html(), encoding="utf-8")

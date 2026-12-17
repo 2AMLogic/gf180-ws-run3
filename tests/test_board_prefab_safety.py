@@ -42,10 +42,10 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
         self.assertEqual(m["under_cal_cob_components"], [])
-        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 1.20)
-        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.80)
-        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.80)
-        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.65)
+        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 1.40)
+        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.60)
+        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.60)
+        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.45)
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

@@ -110,7 +110,9 @@ GUARD_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
     (22.10, 47.80),
     (17.10, 47.80),
     (17.10, 40.45),
-    (7.70, 40.45),
+    (13.40, 40.45),
+    (13.40, 46.40),
+    (7.70, 46.40),
 )
 
 FIDUCIALS: tuple[tuple[str, float, float], ...] = (
@@ -1188,17 +1190,18 @@ def generate() -> dict[str, str]:
         )
 
     # 3. Sector A — Coaxial-Guarded 10-Tohm SMD Reed-Relay Matrix (K1..K18) straddling GUARD walls
-    # West wall (x = 4.60, rot = 0.0): Pads 5/6 (Coil) at x=1.30 OUTSIDE; Pads 3/4 (Shield) at x=4.60 ON GUARD; Pads 1/2 (Switch) at x=7.90 INSIDE
+    # West wall (x = 7.85): Coil pads face out, shield pads sit on GUARD, and switch pads face in.
+    # Both rows use at least 4.85 mm pitch for the 4.40 mm relay bodies and their courtyards.
     west_relays = [
         ("K1", 5.35, "F1", "KELVIN_STAR", "COIL_DRV1", "F1 -> KELVIN_STAR force-HI reed"),
-        ("K2", 9.47, "S1", "KELVIN_STAR", "COIL_DRV1", "S1 -> KELVIN_STAR sense-HI reed"),
-        ("K3", 13.59, "S2", "KELVIN_STAR", "COIL_DRV2", "S2 -> KELVIN_STAR 4-wire Short sense-LO reed"),
-        ("K4", 17.71, "F2", "KELVIN_STAR", "COIL_DRV2", "F2 -> KELVIN_STAR 4-wire Short force-LO reed"),
-        ("K5", 21.83, "F2", "PORT2_STAR", "COIL_DRV3", "F2 -> PORT2_STAR force-LO reed"),
-        ("K6", 25.95, "S2", "PORT2_STAR", "COIL_DRV3", "S2 -> PORT2_STAR sense-LO reed"),
-        ("K7", 30.07, "F1", "KB_F1", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F1 force reed"),
-        ("K8", 34.19, "S1", "KB_S1", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge S1 sense reed"),
-        ("K9", 38.31, "S2", "KB_S2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge S2 sense reed"),
+        ("K2", 10.20, "S1", "KELVIN_STAR", "COIL_DRV1", "S1 -> KELVIN_STAR sense-HI reed"),
+        ("K3", 15.05, "S2", "KELVIN_STAR", "COIL_DRV2", "S2 -> KELVIN_STAR 4-wire Short sense-LO reed"),
+        ("K4", 19.90, "F2", "KELVIN_STAR", "COIL_DRV2", "F2 -> KELVIN_STAR 4-wire Short force-LO reed"),
+        ("K5", 24.75, "F2", "PORT2_STAR", "COIL_DRV3", "F2 -> PORT2_STAR force-LO reed"),
+        ("K6", 29.60, "S2", "PORT2_STAR", "COIL_DRV3", "S2 -> PORT2_STAR sense-LO reed"),
+        ("K7", 34.45, "F1", "KB_F1", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F1 force reed"),
+        ("K8", 39.30, "S1", "KB_S1", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge S1 sense reed"),
+        ("K9", 44.15, "S2", "KB_S2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge S2 sense reed"),
     ]
     for kref, ky, sw1, sw2, cdrv, desc in west_relays:
         parts.append(
@@ -1223,9 +1226,10 @@ def generate() -> dict[str, str]:
             )
         )
 
+    k10_x = 15.00
     # South wall (y = 40.30, rot = 90.0): Pads 1/2 (Switch) at y=37.00 INSIDE; Pads 3/4 (Shield) at y=40.30 ON GUARD; Pads 5/6 (Coil) at y=43.60 OUTSIDE
     south_relays = [
-        ("K10", 14.25, "F2", "KB_F2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F2 force reed"),
+        ("K10", k10_x, "F2", "KB_F2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F2 force reed"),
     ]
     for kref, kx, sw1, sw2, cdrv, desc in south_relays:
         parts.append(
@@ -1252,14 +1256,14 @@ def generate() -> dict[str, str]:
 
     # East wall (x = 22.15, rot = 180.0): Pads 1/2 (Switch) at x=18.85 INSIDE; Pads 3/4 (Shield) at x=22.15 ON GUARD; Pads 5/6 (Coil) at x=25.45 OUTSIDE
     east_relays = [
-        ("K11", 4.95, "N_100G", "KELVIN_STAR", "COIL_DRV5", "ADDR=2 100 Gohm electrometer standard reed"),
-        ("K12", 9.00, "N_1G", "KELVIN_STAR", "COIL_DRV6", "ADDR=3 1.00 Gohm high-Z standard reed"),
-        ("K13", 13.05, "C3_H", "KELVIN_STAR", "COIL_DRV7", "ADDR=452 10.0 pF 4TP HI plate reed"),
-        ("K14", 17.10, "C4_H", "KELVIN_STAR", "COIL_DRV8", "ADDR=454 100.0 pF 4TP HI plate reed"),
-        ("K15", 21.15, "Q1_D", "KELVIN_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Drain reed"),
-        ("K16", 29.65, "Q1_G", "PORT2_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Gate reed"),
-        ("K17", 33.90, "Q1_S", "F3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source force reed"),
-        ("K18", 38.05, "Q1_S", "S3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source sense reed"),
+        ("K11", 5.10, "N_100G", "KELVIN_STAR", "COIL_DRV5", "ADDR=2 100 Gohm electrometer standard reed"),
+        ("K12", 9.95, "N_1G", "KELVIN_STAR", "COIL_DRV6", "ADDR=3 1.00 Gohm high-Z standard reed"),
+        ("K13", 14.80, "C3_H", "KELVIN_STAR", "COIL_DRV7", "ADDR=452 10.0 pF 4TP HI plate reed"),
+        ("K14", 19.65, "C4_H", "KELVIN_STAR", "COIL_DRV8", "ADDR=454 100.0 pF 4TP HI plate reed"),
+        ("K15", 24.50, "Q1_D", "KELVIN_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Drain reed"),
+        ("K16", 29.35, "Q1_G", "PORT2_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Gate reed"),
+        ("K17", 34.20, "Q1_S", "F3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source force reed"),
+        ("K18", 39.05, "Q1_S", "S3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source sense reed"),
     ]
     for kref, ky, sw1, sw2, cdrv, desc in east_relays:
         parts.append(
@@ -1768,7 +1772,9 @@ def generate() -> dict[str, str]:
         (21.95, 47.65),
         (17.25, 47.65),
         (17.25, 40.30),
-        (7.85, 40.30),
+        (13.25, 40.30),
+        (13.25, 46.25),
+        (7.85, 46.25),
         (7.85, 3.20),
     ]
     for lyr in ("In1.Cu", "In2.Cu", "B.Cu"):
@@ -1784,11 +1790,14 @@ def generate() -> dict[str, str]:
         (gx_36, 48.50),
         (17.25, 48.50),
         (17.25, 40.30),
-        (7.85, 40.30),
+        (13.25, 40.30),
+        (13.25, 46.25),
+        (7.85, 46.25),
         (7.85, 3.20),
         (22.15, 3.20),
         (22.15, 40.30),
         (21.95, 40.30),
+        (21.95, 41.25),
     ]
     for i in range(len(f_guard_pts) - 1):
         ax, ay = f_guard_pts[i]
@@ -1799,30 +1808,32 @@ def generate() -> dict[str, str]:
         (7.85, 3.20),
         (9.80, 3.20),
         (21.15, 3.20),
-        (22.15, 7.00),
-        (22.15, 15.10),
-        (22.15, 23.28),
-        (22.15, 27.52),
-        (22.15, 31.78),
-        (22.15, 35.98),
-        (22.15, 40.30),
+        (22.15, 5.10),
+        (22.15, 14.80),
+        (22.15, 24.50),
+        (22.15, 29.35),
+        (22.15, 34.20),
+        (21.95, 41.25),
         (17.25, 40.30),
         (17.25, 46.25),
-        (11.60, 40.30),
-        (7.85, 40.30),
-        (7.85, 36.25),
-        (7.85, 28.00),
-        (7.85, 19.75),
-        (7.85, 11.55),
+        (13.25, 41.30),
+        (13.25, 46.25),
+        (7.85, 46.25),
+        (7.85, 39.30),
+        (7.85, 29.60),
+        (7.85, 19.90),
+        (7.85, 10.20),
     ]
     for gvx, gvy in guard_via_coords:
         vias.append(Via(gvx, gvy, 0.45, 0.25, "GUARD"))
 
     # Bare-ENIG F.Mask & B.Mask guard-ring openings (notched clear of R1/R5/C5 on F.Cu and relay B.SilkS outlines on B.Cu)
     f_mask_spans = [
-        (7.85, 3.20, 7.85, 40.30),
+        (7.85, 3.20, 7.85, 46.25),
         (22.15, 3.20, 22.15, 40.30),
-        (7.85, 40.30, 17.25, 40.30),
+        (13.25, 40.30, 17.25, 40.30),
+        (13.25, 40.30, 13.25, 46.25),
+        (7.85, 46.25, 13.25, 46.25),
         (9.30, 3.20, 10.30, 3.20),
         (12.95, 3.20, 13.59, 3.20),   # bare-ENIG guard under R1 (100G) body!
         (15.12, 3.20, 15.66, 3.20),   # bare-ENIG guard under R5 (1G) body!
@@ -1835,9 +1846,9 @@ def generate() -> dict[str, str]:
         )
     b_mask_spans = [
         (11.80, 3.20, 18.20, 3.20),
-        (11.80, 40.30, 12.60, 40.30),
+        (13.25, 40.30, 13.40, 40.30),
         (16.70, 40.30, 17.25, 40.30),
-        (22.15, 24.00, 22.15, 26.80),
+        (22.15, 26.65, 22.15, 27.10),
     ]
     for mi, (ax, ay, bx, by) in enumerate(b_mask_spans):
         graphics.append(
@@ -1911,8 +1922,8 @@ def generate() -> dict[str, str]:
     net_terminals: dict[str, list[tuple[int, float, float]]] = collections.defaultdict(list)
 
     # Connect shared B.Cu relay coil & VDD buses directly on B.Cu on opposite sides of coil pads (zero crossings!):
-    # 1) West relays K1..K9 VDD (pad 5, wx=4.55) step EAST to x = 5.75 -> VDD via (5.75, 42.00);
-    #    South relay K10 VDD (pad 5, wx=15.35) steps SOUTH-EAST into VDD via (16.00, 45.50) (zero crossing of COIL_DRV4!)
+    # 1) West relays K1..K9 VDD (pad 5, wx=4.55) step EAST to x = 5.75 -> VDD via (5.75, 46.00);
+    #    South relay K10 VDD (pad 5, wx=16.10) steps SOUTH-EAST into VDD via (16.00, 45.50) (zero crossing of COIL_DRV4!)
     west_k_vdd = sorted(
         [pd for pd in all_pads if str(pd["ref"]) in {f"K{i}" for i in range(1, 10)} and pd["net"] == "VDD"],
         key=lambda d: float(d["wy"]),
@@ -1921,11 +1932,11 @@ def generate() -> dict[str, str]:
         wx_v, wy_v = float(pd_v["wx"]), float(pd_v["wy"])
         segments.append(Segment(wx_v, wy_v, 5.75, wy_v, 0.20, "B.Cu", "VDD"))
         router.mark_via_forbid_seg(wx_v, wy_v, 5.75, wy_v, "VDD", 0.46)
-    segments.append(Segment(5.75, float(west_k_vdd[0]["wy"]), 5.75, 42.00, 0.20, "B.Cu", "VDD"))
-    router.mark_via_forbid_seg(5.75, float(west_k_vdd[0]["wy"]), 5.75, 42.00, "VDD", 0.46)
-    vias.append(Via(5.75, 42.00, 0.45, 0.25, "VDD"))
-    router.mark_via(5.75, 42.00, "VDD", 0.46)
-    net_terminals["VDD"].append((0, 5.75, 42.00))
+    segments.append(Segment(5.75, float(west_k_vdd[0]["wy"]), 5.75, 46.00, 0.20, "B.Cu", "VDD"))
+    router.mark_via_forbid_seg(5.75, float(west_k_vdd[0]["wy"]), 5.75, 46.00, "VDD", 0.46)
+    vias.append(Via(5.75, 46.00, 0.45, 0.25, "VDD"))
+    router.mark_via(5.75, 46.00, "VDD", 0.46)
+    net_terminals["VDD"].append((0, 5.75, 46.00))
     k10_vdd_pd = next(pd for pd in all_pads if pd["ref"] == "K10" and pd["net"] == "VDD")
     k10_vx, k10_vy = float(k10_vdd_pd["wx"]), float(k10_vdd_pd["wy"])
     segments.append(Segment(k10_vx, k10_vy, k10_vx, 45.50, 0.20, "B.Cu", "VDD"))
@@ -1947,13 +1958,13 @@ def generate() -> dict[str, str]:
     vias.append(Via(23.75, 39.25, 0.45, 0.25, "VDD"))
     router.mark_via(23.75, 39.25, "VDD", 0.46)
 
-    # 3) Shared B.Cu COIL_DRV1..4 (West/South stepping WEST to x = 3.00) & COIL_DRV9 (East K15..K18 stepping EAST to x = 26.75)
+    # 3) Shared B.Cu COIL_DRV1..4 (West/South stepping WEST to x = 3.00) & COIL_DRV9 (East K15..K18 stepping EAST to x = 26.50)
     for cnet, crefs, bx_rail, via_xy in (
         ("COIL_DRV1", ("K1", "K2"), 3.00, (3.00, 4.25)),
         ("COIL_DRV2", ("K3", "K4"), 3.00, (3.00, 12.50)),
         ("COIL_DRV3", ("K5", "K6"), 3.00, (3.00, 20.75)),
         ("COIL_DRV4", ("K7", "K8", "K9"), 3.00, (3.00, 29.00)),
-        ("COIL_DRV9", ("K15", "K16", "K17", "K18"), 26.50, (26.50, 22.25)),
+        ("COIL_DRV9", ("K15", "K16", "K17", "K18"), 26.50, (26.50, 25.50)),
     ):
         cpads = sorted(
             [pd for pd in all_pads if str(pd["ref"]) in crefs and pd["net"] == cnet],
@@ -1990,17 +2001,20 @@ def generate() -> dict[str, str]:
             wx, wy = float(pd["wx"]), float(pd["wy"])
             ref = str(pd["ref"])
             if ref == "K10":
-                vx, vy = (13.25, 35.75) if wx < 14.25 else (16.25, 37.00)
+                vx, vy = (13.25, 35.75) if wx < k10_x else (16.75, 37.00)
             elif wx < 14.00:
-                # West relay switch pads (wx = 11.15): top K1 pad steps WEST to x = 10.00 (clear of R1); others step EAST to 12.25
+                # Step into the guard bay, keeping the northmost K1 fanout clear of R1.
                 vx, vy = (10.00 if wy < 5.0 else 12.25), round(wy * 4.0) / 4.0
+            elif ref == "K18" and net == "S3":
+                vx, vy = 18.00, 39.75
             elif wx < 22.15:
                 # East relay switch pads (wx = 18.85): top K11 pad steps EAST to x = 20.00 (clear of C5); others step WEST to 17.75
                 vx, vy = (20.00 if wy < 4.5 else 17.75), round(wy * 4.0) / 4.0
             else:
-                # K11..K14 single-relay coil pads (COIL_DRV5..8, wx = 25.45, y = 6.05..18.20) step EAST to x = 26.50
+                # Escape the four local coil pads east of the VDD bus. K12's via
+                # sits north of its pad to clear the U2 output fanout on In2.Cu.
                 vx = 26.50
-                vy = 6.75 if wy < 7.0 else round(wy * 4.0) / 4.0
+                vy = {"K11": 6.75, "K12": 10.25}.get(ref, round(wy * 4.0) / 4.0)
             if abs(vx - wx) > 1e-4 and abs(vy - wy) > 1e-4:
                 segments.append(Segment(wx, wy, vx, wy, 0.16, "B.Cu", net))
                 segments.append(Segment(vx, wy, vx, vy, 0.16, "B.Cu", net))
@@ -2099,7 +2113,7 @@ def generate() -> dict[str, str]:
                     net_terminals[net].append((1, ex, ty))
                 continue
             elif ref == "R19" and pd["num"] == "1":
-                vx_r19, vy_r19 = 26.50, 15.50
+                vx_r19, vy_r19 = 27.50, 16.75
                 segments.append(Segment(wx, wy, vx_r19, wy, 0.16, "F.Cu", "DVDD"))
                 segments.append(Segment(vx_r19, wy, vx_r19, vy_r19, 0.16, "F.Cu", "DVDD"))
                 router.mark_seg(0, wx, wy, vx_r19, wy, "DVDD", 0.24, via_radius=0.38)
@@ -2397,7 +2411,7 @@ def generate() -> dict[str, str]:
                 "COIL_DRV6": 1,
                 "COIL_DRV7": 2,
                 "COIL_DRV8": 3,
-                "COIL_DRV9": 4,
+                "COIL_DRV9": -1,
                 "COIL_DRV4": 5,
                 "COIL_DRV3": 6,
                 "COIL_DRV2": 7,
@@ -2505,7 +2519,7 @@ def generate() -> dict[str, str]:
     # Prune any pre-placed dogbone fanout via where the router routed purely on F.Cu (connected on <2 layers)
     keep_pwr_vias = (
         (40.75, 48.75),
-        (26.50, 15.50),
+        (27.50, 16.75),
         (28.25, 19.00),
         (37.00, 29.50),
         (23.75, 45.50),
@@ -2515,7 +2529,7 @@ def generate() -> dict[str, str]:
         (41.25, 14.125),
         (37.00, 28.50),
         (27.50, 1.00),
-        (5.75, 42.00),
+        (5.75, 46.00),
         (16.00, 45.50),
         (23.75, k18_vy),
         (27.50, 45.50),
@@ -2688,7 +2702,7 @@ def generate() -> dict[str, str]:
     dvdd_live_main = [pt for pt in dvdd_main_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
     dvdd_live_j1 = [pt for pt in dvdd_j1_all_vias if any(abs(pt[0] - v.x) < 1e-3 and abs(pt[1] - v.y) < 1e-3 for v in vias)]
     dvdd_tree = list(dvdd_live_main)
-    for d_node in list(dvdd_live_j1) + [(28.25, 19.00), (26.50, 15.50), (40.75, 48.75)]:
+    for d_node in list(dvdd_live_j1) + [(28.25, 19.00), (27.50, 16.75), (40.75, 48.75)]:
         if any(abs(d_node[0] - v.x) < 1e-3 and abs(d_node[1] - v.y) < 1e-3 for v in vias):
             _route_bcu_bridge("DVDD", [d_node], dvdd_tree)
             dvdd_tree.append(d_node)

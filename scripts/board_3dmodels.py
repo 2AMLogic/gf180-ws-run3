@@ -32,6 +32,7 @@ MM_PER_WRL_UNIT = 2.54
 # Standex CRF series datasheet, version 03, page 2, Non-BGA drawing.
 CRF03_NOMINAL_HEIGHT_MM = 3.60
 CRF03_HEIGHT_TOLERANCE_MM = 0.10
+PIN_HEADER_254_TAIL_LENGTH_MM = 3.00
 
 
 @dataclass(frozen=True)
@@ -1081,7 +1082,7 @@ def build_pin_header_254(cols: int, rows: int, *, shunt_rows: tuple[int, int] | 
             m.add_chamfered_box(MAT_PLASTIC_BLK, 1.27, py, 0.0, 5.04, 2.50, 2.54, chamfer_xy=0.35, bevel_top=0.10)
         for c in range(cols):
             px = c * pitch
-            m.add_box(MAT_GOLD, px - 0.32, py - 0.32, -3.00, px + 0.32, py + 0.32, 8.54)
+            m.add_box(MAT_GOLD, px - 0.32, py - 0.32, -PIN_HEADER_254_TAIL_LENGTH_MM, px + 0.32, py + 0.32, 8.54)
             m.add_chamfered_box(MAT_GOLD, px, py, 8.54, 0.64, 0.64, 8.84, chamfer_xy=0.12, bevel_top=0.22)
     if shunt_rows is not None and cols == 1:
         y0 = shunt_rows[0] * pitch
