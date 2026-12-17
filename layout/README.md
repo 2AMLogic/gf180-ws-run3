@@ -69,6 +69,12 @@ earlier.
   at HEAD, adds the pinned precheck repository under `layout/vendor/precheck`
   (`git archive`, so git verifies it and the job clones nothing), and stages
   the GDS under test. `--dry-run` stages the tarball and touches no AWS.
+- No stage's tarball carries `layout/build/records/`,
+  `layout/precheck/records/` or `layout/lvs/records/` (#90): a job reads no
+  earlier record, and the trees grow with every one. The records stay
+  append-only in git; `record`, `is-die` and the release validator read them
+  from the checkout, and `submit` still refuses uncommitted changes under
+  them.
 - `collect` pulls the shard's outputs into `layout/_work/runs/GROUP/s00/`.
 - `record` verifies what came back and writes one record, or refuses to.
 
