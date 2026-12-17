@@ -3,10 +3,10 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Standex-Meder CRF03-1A / Coto 9900 coaxial-shielded 10-Tohm SMD instrumentation reed relay")
-	(tags "Relay Reed Coaxial Guarded Electrometer CRF03")
+	(descr "Standex Electronics CRF03-1A Non-BGA 10-terminal coaxial-shielded 10-Tohm 3.0V-coil SMD reed relay (8.60x4.40x3.60mm body, 9.60x4.40mm + coil-toe land pattern, Standex CRF Series Rev 03 pp. 2-3)")
+	(tags "Relay Reed Coaxial Guarded Electrometer Standex CRF03-1A Non-BGA 10-Pin")
 	(property "Reference" "REF**"
-		(at 0 -2.65 0)
+		(at 0 -2.95 0)
 		(layer "F.SilkS")
 		(effects
 			(font
@@ -16,7 +16,7 @@
 		)
 	)
 	(property "Value" "CRF03-1A"
-		(at 0 2.65 0)
+		(at 0 3.35 0)
 		(layer "F.Fab")
 		(effects
 			(font
@@ -27,8 +27,8 @@
 	)
 	(attr smd)
 	(fp_line
-		(start -2.4 -1.86)
-		(end -0.85 -1.86)
+		(start -2.75 -2.35)
+		(end 2.75 -2.35)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -36,8 +36,8 @@
 		(layer "F.SilkS")
 	)
 	(fp_line
-		(start 0.85 -1.86)
-		(end 2.4 -1.86)
+		(start -2.80 2.38)
+		(end -2.05 2.38)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -45,26 +45,32 @@
 		(layer "F.SilkS")
 	)
 	(fp_line
-		(start -2.4 1.86)
-		(end -0.85 1.86)
+		(start 2.05 2.38)
+		(end 2.80 2.38)
 		(stroke
 			(width 0.12)
 			(type solid)
 		)
 		(layer "F.SilkS")
 	)
-	(fp_line
-		(start 0.85 1.86)
-		(end 2.4 1.86)
+	(fp_circle
+		(center -2.55 2.68)
+		(end -2.43 2.68)
 		(stroke
 			(width 0.12)
 			(type solid)
 		)
+		(fill yes)
 		(layer "F.SilkS")
 	)
-	(fp_rect
-		(start -4.30 -2.20)
-		(end 4.30 2.20)
+	(fp_poly
+		(pts
+			(xy -4.30 -2.20)
+			(xy 4.30 -2.20)
+			(xy 4.30 2.20)
+			(xy -3.75 2.20)
+			(xy -4.30 1.65)
+		)
 		(stroke
 			(width 0.1)
 			(type solid)
@@ -73,8 +79,8 @@
 		(layer "F.Fab")
 	)
 	(fp_rect
-		(start -4.55 -2.40)
-		(end 4.55 2.40)
+		(start -5.05 -2.45)
+		(end 5.05 2.95)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -83,40 +89,62 @@
 		(layer "F.CrtYd")
 	)
 	(pad "1" smd roundrect
-		(at 3.3 -1.1)
-		(size 1.2 0.85)
+		(at -3.9625 1.64)
+		(size 1.675 1.12)
 		(layers "F.Cu" "F.Paste" "F.Mask")
-		(roundrect_rratio 0.2)
+		(roundrect_rratio 0.25)
 	)
 	(pad "2" smd roundrect
-		(at 3.3 1.1)
-		(size 1.2 0.85)
+		(at -1.20 1.85)
+		(size 0.95 1.70)
 		(layers "F.Cu" "F.Paste" "F.Mask")
-		(roundrect_rratio 0.2)
+		(roundrect_rratio 0.25)
 	)
 	(pad "3" smd roundrect
-		(at 0 -1.35)
-		(size 1.1 0.8)
+		(at 1.20 1.85)
+		(size 0.95 1.70)
 		(layers "F.Cu" "F.Paste" "F.Mask")
-		(roundrect_rratio 0.2)
+		(roundrect_rratio 0.25)
 	)
 	(pad "4" smd roundrect
-		(at 0 1.35)
-		(size 1.1 0.8)
+		(at 3.9625 1.64)
+		(size 1.675 1.12)
 		(layers "F.Cu" "F.Paste" "F.Mask")
-		(roundrect_rratio 0.2)
+		(roundrect_rratio 0.25)
 	)
 	(pad "5" smd roundrect
-		(at -3.3 -1.1)
-		(size 1.2 0.85)
+		(at 3.9125 0)
+		(size 1.775 1.24)
 		(layers "F.Cu" "F.Paste" "F.Mask")
-		(roundrect_rratio 0.2)
+		(roundrect_rratio 0.25)
 	)
 	(pad "6" smd roundrect
-		(at -3.3 1.1)
-		(size 1.2 0.85)
+		(at 3.9625 -1.64)
+		(size 1.675 1.12)
 		(layers "F.Cu" "F.Paste" "F.Mask")
-		(roundrect_rratio 0.2)
+		(roundrect_rratio 0.25)
+	)
+	(pad "7" smd circle
+		(at 1.20 -1.50)
+		(size 0.95 0.95)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+	)
+	(pad "8" smd circle
+		(at -1.20 -1.50)
+		(size 0.95 0.95)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+	)
+	(pad "9" smd roundrect
+		(at -3.9625 -1.64)
+		(size 1.675 1.12)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.25)
+	)
+	(pad "10" smd roundrect
+		(at -3.9125 0)
+		(size 1.775 1.24)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(roundrect_rratio 0.25)
 	)
 	(embedded_fonts no)
 	(model "${KIPRJMOD}/lib/3dmodels/Relay_Reed_Coaxial_CRF03-1A.wrl"

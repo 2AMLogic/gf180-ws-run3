@@ -44,10 +44,10 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
         self.assertEqual(m["under_cal_cob_components"], [])
-        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 1.40)
-        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.60)
-        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.60)
-        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.45)
+        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 3.70)
+        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 0.40)
+        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 0.30)
+        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 0.15)
 
     def test_opposing_components_must_clear_at_minimum_connector_stack(self) -> None:
         cases = (
@@ -69,21 +69,64 @@ class TestBoardPrefabSafety(unittest.TestCase):
             for cal_pkg, mb_pkg, nominal_gap, min_gap in cases:
                 with self.subTest(cal_pkg=cal_pkg):
                     add_footprints("cal_cob.kicad_pcb", f"""
-                        (footprint "{cal_pkg}" (layer "F.Cu") (at 21.5 52.5) (property "Reference" "CAL_TEST"))
+                        (footprint "{cal_pkg}" (layer "F.Cu") (at 30.5 54.5) (property "Reference" "CAL_TEST"))
                     """)
-                    # MB_TEST opposes CAL_TEST. WS_TEST lies only beneath the wafer.space COB.
+                    # MB_TEST at (120, 78) directly opposes CAL_TEST at Ry(180) of (30.5, 54.5).
+                    # WS_TEST at (120, 81) lies beneath wafer.space COB (outside cal_cob's Y<=80.5 keepout).
                     add_footprints("board.kicad_pcb", f"""
                         (footprint "{mb_pkg}" (layer "F.Cu") (at 120 78) (property "Reference" "MB_TEST"))
                         (footprint "Test:WS_Package" (layer "F.Cu") (at 120 81) (property "Reference" "WS_TEST"))
                     """)
                     with patch.dict(prefab.PACKAGE_MAX_HEIGHT_MM, {"WS_Package": 2.80}):
                         summary, findings = prefab.audit_cob_3d_mating_and_clearance(root)
-                    self.assertAlmostEqual(summary["nominal_cal_cob_z_clearance_mm"], nominal_gap)
-                    self.assertAlmostEqual(summary["min_stack_cal_cob_z_clearance_mm"], min_gap)
+                    opp_item = summary["under_cal_cob_components"][0]
+                    self.assertIn("CAL_TEST", opp_item["opposing_cal_cob_refs"])
+                    self.assertAlmostEqual(opp_item["nominal_clearance_mm"], nominal_gap)
+                    self.assertAlmostEqual(opp_item["min_stack_clearance_mm"], min_gap)
                     expected_codes = ["WS_COB_Z_COLLISION"]
                     if min_gap < 0.50:
                         expected_codes.append("CAL_COB_Z_COLLISION")
                     self.assertCountEqual([f.code for f in findings], expected_codes)
+
+    def test_non_j2_bcu_through_hole_protrusion_is_detected_by_pad_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").symlink_to(REPO_ROOT / "docs", target_is_directory=True)
+            board_dir = root / "board"
+            board_dir.mkdir()
+            (board_dir / "fab").symlink_to(REPO_ROOT / "board/fab", target_is_directory=True)
+            (board_dir / "board.kicad_pcb").symlink_to(REPO_ROOT / "board/board.kicad_pcb")
+
+            base_cc = (REPO_ROOT / "board/cal_cob.kicad_pcb").read_text().rstrip()
+            # 1. Unknown-package B.Cu thru_hole part J99 uses conservative UNKNOWN_THT_TAIL_LENGTH_MM (5.40 mm -> 3.80 mm protrusion)
+            (board_dir / "cal_cob.kicad_pcb").write_text(
+                base_cc.removesuffix(")")
+                + """
+                (footprint "Test:Custom_THT_Block" (layer "B.Cu") (at 50.0 40.0)
+                    (property "Reference" "J99")
+                    (pad "1" thru_hole circle (at 0 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
+                )
+                )\n"""
+            )
+            summary_unk, findings_unk = prefab.audit_cob_3d_mating_and_clearance(root)
+            self.assertAlmostEqual(summary_unk["max_cal_cob_downward_part_height_mm"], 3.80)
+            self.assertAlmostEqual(summary_unk["min_stack_cal_cob_z_clearance_mm"], 0.05)
+            self.assertIn("CAL_COB_FCU_PART_EXCEEDS_STACK", [f.code for f in findings_unk])
+
+            # 2. PinHeader_* B.Cu thru_hole part renamed to J99 with simulated 5.40 mm tail length
+            (board_dir / "cal_cob.kicad_pcb").write_text(
+                base_cc.removesuffix(")")
+                + """
+                (footprint "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical" (layer "B.Cu") (at 50.0 40.0)
+                    (property "Reference" "J99")
+                    (pad "1" thru_hole rect (at 0 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
+                )
+                )\n"""
+            )
+            with patch.object(prefab, "PIN_HEADER_254_TAIL_LENGTH_MM", 5.40):
+                summary_hdr, findings_hdr = prefab.audit_cob_3d_mating_and_clearance(root)
+            self.assertAlmostEqual(summary_hdr["max_cal_cob_downward_part_height_mm"], 3.80)
+            self.assertIn("CAL_COB_FCU_PART_EXCEEDS_STACK", [f.code for f in findings_hdr])
 
     def test_teensy_hiz_boot_passive_pull_tree(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

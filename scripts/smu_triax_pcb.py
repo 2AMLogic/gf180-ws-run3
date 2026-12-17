@@ -131,12 +131,12 @@ LINER_PCB_GAP_MM = 0.20           # Internal PCB-to-liner slip allowance
 SHELL_LINER_CLEARANCE_MM = 0.25   # Slip-fit air gap between conductive inner liner and outer shell
 SHELL_WALL_Y_MM = 2.60            # Thicker structural PETG / PC-Blend / ASA top & bottom walls
 SHELL_WALL_X_MM = 3.60            # Thicker left & right end walls housing 4 flush cantilever snap latches
-SHELL_FRONT_FACE_MM = 2.40        # Rigid front faceplate around the CBJ70 barrels & J5 screw heads
+SHELL_FRONT_FACE_MM = 2.20        # Rigid front faceplate sitting flush below CBJ70 +12.24 mm shoulders
 # Z in the assembled PCB frame, with B.Cu at zero and F.Cu at +1.60 mm.
 LINER_BASE_FLOOR_Z_MM = -5.75     # Inside floor at -5.00 mm leaves 1.60 mm (>= 1.50 mm 42 Vpk) below J5 -3.40 mm pins
-LINER_LID_FACE_Z_MM = 13.05       # Inside surface at +12.30 mm clears the CBJ70 shoulders; U-cutout clears J5
+LINER_LID_FACE_Z_MM = 9.75        # Inside surface at +9.00 mm leaves 5.40 mm above J1 F.Cu tails; U-cutout clears J5
 SHELL_BASE_FLOOR_Z_MM = -9.55
-SHELL_LID_FACE_Z_MM = 15.70       # Inside surface at +13.30 mm leaves 0.25 mm above the liner; J5 screws sit at +15.40 mm
+SHELL_LID_FACE_Z_MM = 12.20       # Flush below CBJ70 +12.24 mm shoulder: exposes 100% of 10.80 mm TRB barrel (5.62 mm below lugs!)
 SNAP_BEAM_THICK_MM = 1.35         # Cantilever snap-beam stem thickness (eps_max ~= 2.16% in PETG/PC-Blend)
 SNAP_BARB_ENGAGE_MM = 0.70        # Positive undercut snap engagement per latch (4 latches total)
 SNAP_WIDTH_MM = 5.60              # Width of each cantilever snap latch
@@ -871,9 +871,9 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
           - Inner XY cavity around PCB: [-0.20, 62.20] x [-0.20, 35.80]
           - Base cup covers B.Cu side (Z_pcb = -5.75..+0.80 mm; Z_print = 0..6.55 mm; inside floor at
             -5.00 mm leaves 1.60 mm >= 1.50 mm clearance below J5's -3.40 mm THT solder pins).
-          - Front lid covers F.Cu side (Z_pcb = +1.60..+13.05 mm), with a 13.60 mm-wide open +Y
+          - Front lid covers F.Cu side (Z_pcb = +1.60..+9.75 mm), with a 13.60 mm-wide open +Y
             U-cutout (X = 24.20..37.80, Y >= 22.80) clearing J5 and its insulating PETG U-collar.
-      * Thicker Snap-Fit Outer Structural Housing (2.60 mm Y-wall / 3.60 mm X-wall / 2.40 mm faceplate,
+      * Thicker Snap-Fit Outer Structural Housing (2.60 mm Y-wall / 3.60 mm X-wall / 2.20 mm faceplate,
         sized for PETG, Prusament PC Blend, ASA, or Tough PLA):
           - Inner XY pocket around Faraday liner: [-1.20, 63.20] x [-1.20, 36.80] (0.25 mm slip-fit clearance)
           - Outer XY envelope:                    [-4.80, 66.80] x [-3.80, 39.40] (71.60 x 43.20 mm flush brick)
@@ -882,13 +882,14 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
             and 4 upward cantilever snap beams (`L_eff = 8.10 mm`, `t = 1.35 mm`, `b = 5.60 mm`, `0.70 mm` undercut
             engagement -> `eps_max ~= 2.16%` bending strain during snap-in, `0.00%` locked strain, `1.00 mm`
             inward deflection gap clearing the inner conductive liner).
-          - Lid (`Z_pcb = +15.70..-5.31 mm`) features a 2.40 mm front faceplate above the CBJ70 shoulders
-            (with 3 radial bayonet-lug keyways), a 11.00 x 10.70 mm top screw-access window
-            (`X = 25.50..36.50`, `Y = 24.10..34.80`) over J5, a solid 1.05 mm insulating PETG U-collar
-            (`X = 24.45..37.55`, `Y = 23.05..36.80`, `Z_pcb = +1.85..+15.70 mm`) walling J5 off from the
-            inner Faraday liner, an overhang-free +Y wire & EBP 2-5 comb-bridge portal (`Z_pcb <= +11.80 mm`),
-            4 corner clamping pillars pressing the Faraday liner onto bare-ENIG CHASSIS_GND, and a
-            full-depth outer shroud with 4 internal latch guide channels + through-wall keeper/squeeze-release windows.
+          - Lid (`Z_pcb = +12.20..-5.31 mm`) sits flush below the CBJ70 +12.24 mm shoulders so 100% of the
+            10.80 mm 3-lug TRB barrel stands proud above the front deck (5.62 mm clear below the bayonet lugs
+            for full PL75 / 4200-TRX spring-compression coupling travel), with a 11.00 x 10.70 mm top window
+            (`X = 25.50..36.50`, `Y = 24.10..34.80`) over J5's self-insulated polyamide crown, a solid 1.05 mm
+            insulating PETG U-collar (`X = 24.45..37.55`, `Y = 23.05..36.80`, `Z_pcb = +1.85..+12.20 mm`) walling
+            J5 off from the inner Faraday liner, an overhang-free +Y wire & EBP 2-5 comb-bridge portal
+            (`Z_pcb <= +9.50 mm`), 4 corner clamping pillars pressing the Faraday liner onto bare-ENIG CHASSIS_GND,
+            and a full-depth outer shroud with 4 internal latch guide channels + through-wall keeper/squeeze-release windows.
     """
     w, h = SMU_ADAPTER_WIDTH_MM, SMU_ADAPTER_HEIGHT_MM
     triax_xs = (TRIAX_SENSE_LO_X_MM, TRIAX_HI_X_MM, TRIAX_SENSE_HI_X_MM)
@@ -1055,7 +1056,7 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
     def solid_liner_lid(x: float, y: float, z: float) -> bool:
         if not (lox0 <= x <= lox1 and loy0 <= y <= loy1 and 0.0 <= z <= liner_lid_depth):
             return False
-        if in_m3_hole(x, y) or in_j5_liner_cutout(x, y) or in_cbj70_bore(x, y, 6.65):
+        if in_m3_hole(x, y) or in_j5_liner_cutout(x, y) or in_cbj70_bore(x, y, 7.25):
             return False
         if z <= LINER_WALL_MM:
             return True
@@ -1093,10 +1094,11 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
         return dx_stem0 <= dx <= dx_stem1
 
     # 4. Outer Shell Lid. Keep the keeper window at the same height relative to the PCB and latch,
-    #    frame J5 with a 1.05 mm insulating PETG U-collar (down to Z_pcb = +1.85 mm), and open
-    #    a top screw-access window + overhang-free +Y wire/comb-bridge slot (Z_pcb <= +11.80 mm).
+    #    set the front deck at Z_pcb = +12.20 mm (flush below CBJ70 +12.24 mm shoulders for full 10.80 mm
+    #    3-lug TRB barrel & PL75 coupling clearance), frame J5 with a 1.05 mm insulating PETG U-collar
+    #    (down to Z_pcb = +1.85 mm), and open a top window + overhang-free +Y wire/comb-bridge slot (Z_pcb <= +9.50 mm).
     lid_pillar_depth, j5_arch_depth, guide_start, keeper_top, j5_collar_depth, keeper_bottom, shell_lid_depth = (
-        round(SHELL_LID_FACE_Z_MM - z, 4) for z in (LINER_LID_FACE_Z_MM, 11.80, 4.44, 3.69, 1.85, 1.29, -5.31)
+        round(SHELL_LID_FACE_Z_MM - z, 4) for z in (LINER_LID_FACE_Z_MM, 9.50, 4.44, 3.69, 1.85, 1.29, -5.31)
     )
     sl_zs = [
         0.0,
@@ -1120,7 +1122,7 @@ def _enclosure_csg_definitions() -> dict[str, tuple[str, list[float], list[float
         if z <= j5_collar_depth and in_j5_petg_collar(x, y):
             return True
         if z <= SHELL_FRONT_FACE_MM:
-            return not in_cbj70_bore(x, y, 5.60, with_lug_keyways=True)
+            return not in_cbj70_bore(x, y, 7.25, with_lug_keyways=False)
         if z <= lid_pillar_depth:
             # Internal cavity above Faraday liner lid + 4 corner clamping pillars pressing liner onto F.Cu
             if six0 <= x <= six1 and siy0 <= y <= siy1:

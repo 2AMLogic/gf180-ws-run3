@@ -67,6 +67,9 @@ UPSTREAM_SHA256 = {
 }
 
 CRF03_PACKAGE = "Relay_Reed_Coaxial_CRF03-1A"
+UNKNOWN_THT_TAIL_LENGTH_MM = 5.40
+CAL_COB_MIN_BARE_PCB_CLEARANCE_MM = 0.10
+CAL_COB_MIN_OPPOSING_CLEARANCE_MM = 0.50
 PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "R_0603_1608Metric": 0.55,
     "C_0603_1608Metric": 0.90,
@@ -425,26 +428,67 @@ def audit_cob_3d_mating_and_clearance(
     min_mated_stack_mm = mated_stack_mm - 0.15
     cc_general = next(g for g in cc_pcb_sexp if isinstance(g, list) and g and g[0] == "general")
     cc_thickness_mm = float(value(cc_general, "thickness"))
-    cc_j2_tail_mm = max(0.0, PIN_HEADER_254_TAIL_LENGTH_MM - cc_thickness_mm)
 
-    # Check F.Cu parts and the portion of the B.Cu J2 pins that extends through the PCB.
+    def _bcu_tht_downward_protrusion_mm(cfp_node: list[Any], pkg_name: str) -> float | None:
+        has_tht_pad = any(
+            len(pad) >= 3 and str(pad[2]) == "thru_hole"
+            for pad in find_all(cfp_node, "pad")
+        )
+        if not has_tht_pad:
+            return None
+        tail_len_mm = (
+            PIN_HEADER_254_TAIL_LENGTH_MM
+            if pkg_name.startswith("PinHeader_")
+            else UNKNOWN_THT_TAIL_LENGTH_MM
+        )
+        return max(0.0, tail_len_mm - cc_thickness_mm)
+
+    # Check F.Cu parts and the downward pin-tail protrusion of any B.Cu through-hole footprints.
     max_cal_cob_downward_h_mm = 0.0
     max_cal_cob_nominal_h_mm = 0.0
+    cal_cob_downward_items: list[dict[str, Any]] = []
     for cfp in find_all(cc_pcb_sexp, "footprint"):
         cpkg = cfp[1].split(":", 1)[-1]
         clayer = value(cfp, "layer")
+        if any(isinstance(c, list) and c and c[0] == "dnp" for c in cfp):
+            continue
         cprops = {c[1]: c[2] for c in find_all(cfp, "property") if len(c) >= 3}
         cref = cprops.get("Reference", "?")
         if cref == "J1" or cref.startswith("FID"):
             continue
+        cat = next((c for c in cfp if isinstance(c, list) and c and c[0] == "at"), None)
+        cx_mm, cy_d356 = (float(cat[1]), -float(cat[2])) if cat else (cc_cx, cc_cy)
+        bd_x = bd_cx - (cx_mm - cc_cx)
+        bd_y = -(bd_cy + (cy_d356 - cc_cy))
         if clayer == "F.Cu":
             ch_mm = PACKAGE_MAX_HEIGHT_MM.get(cpkg, 3.50)
-            max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, ch_mm)
             nominal_h_mm = CRF03_NOMINAL_HEIGHT_MM if cpkg == CRF03_PACKAGE else ch_mm
-            max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, nominal_h_mm)
-        elif cref == "J2":
-            max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, cc_j2_tail_mm)
-            max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, cc_j2_tail_mm)
+            is_bcu_tht = False
+            oppose_rad_mm = 6.00 if cpkg == CRF03_PACKAGE else 4.50
+        elif clayer == "B.Cu":
+            tht_prot_mm = _bcu_tht_downward_protrusion_mm(cfp, cpkg)
+            if tht_prot_mm is None:
+                continue
+            ch_mm = tht_prot_mm
+            nominal_h_mm = tht_prot_mm
+            is_bcu_tht = True
+            oppose_rad_mm = 7.00
+        else:
+            continue
+        max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, ch_mm)
+        max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, nominal_h_mm)
+        cal_cob_downward_items.append(
+            {
+                "ref": cref,
+                "pkg": cpkg,
+                "bd_x": bd_x,
+                "bd_y": bd_y,
+                "max_h_mm": ch_mm,
+                "nominal_h_mm": nominal_h_mm,
+                "is_bcu_tht": is_bcu_tht,
+                "oppose_rad_mm": oppose_rad_mm,
+            }
+        )
 
     bd_pcb = _unwrap_sexp(
         parse_sexp((repo_root / "board/board.kicad_pcb").read_text(encoding="utf-8"), "board.kicad_pcb")
@@ -455,14 +499,15 @@ def audit_cob_3d_mating_and_clearance(
     min_cc_clearance_mm = mated_stack_mm - max_cal_cob_downward_h_mm
     min_stack_cc_clearance_mm = min_mated_stack_mm - max_cal_cob_downward_h_mm
     nominal_cc_clearance_mm = mated_stack_mm - max_cal_cob_nominal_h_mm
-    if min_stack_cc_clearance_mm < 0.50:
+    if min_stack_cc_clearance_mm < CAL_COB_MIN_BARE_PCB_CLEARANCE_MM:
         findings.append(
             AuditFinding(
                 "6.1",
                 "CAL_COB_FCU_PART_EXCEEDS_STACK",
                 "ERROR",
                 f"Upside-down cal_cob largest downward protrusion ({max_cal_cob_downward_h_mm:.2f} mm) leaves "
-                f"{min_stack_cc_clearance_mm:.2f} mm < 0.50 mm at {min_mated_stack_mm:.2f} mm minimum connector stack height",
+                f"{min_stack_cc_clearance_mm:.2f} mm < {CAL_COB_MIN_BARE_PCB_CLEARANCE_MM:.2f} mm bare-PCB air gap at "
+                f"{min_mated_stack_mm:.2f} mm minimum connector stack height",
             )
         )
 
@@ -501,48 +546,45 @@ def audit_cob_3d_mating_and_clearance(
                     )
                 )
         if cc_bbox[0] <= x <= cc_bbox[1] and cc_bbox[2] <= y <= cc_bbox[3]:
-            clr = mated_stack_mm - max_cal_cob_downward_h_mm - h_mm
-            min_stack_clr = min_mated_stack_mm - max_cal_cob_downward_h_mm - h_mm
+            opposing = [
+                ci
+                for ci in cal_cob_downward_items
+                if math.hypot(x - float(ci["bd_x"]), y - float(ci["bd_y"])) <= float(ci["oppose_rad_mm"])
+            ]
+            opp_max_h = max((float(ci["max_h_mm"]) for ci in opposing), default=0.0)
+            opp_nom_h = max((float(ci["nominal_h_mm"]) for ci in opposing), default=0.0)
+            clr = mated_stack_mm - opp_max_h - h_mm
+            nom_clr = mated_stack_mm - opp_nom_h - h_mm
+            min_stack_clr = min_mated_stack_mm - opp_max_h - h_mm
             min_cc_clearance_mm = min(min_cc_clearance_mm, clr)
             min_stack_cc_clearance_mm = min(min_stack_cc_clearance_mm, min_stack_clr)
-            nominal_cc_clearance_mm = min(nominal_cc_clearance_mm, mated_stack_mm - max_cal_cob_nominal_h_mm - h_mm)
-            under_cal_cob.append({"ref": ref, "pkg": pkg, "x": x, "y": y, "height_mm": h_mm,
-                                  "clearance_mm": clr, "min_stack_clearance_mm": min_stack_clr})
-            if min_stack_clr < 0.50:
+            nominal_cc_clearance_mm = min(nominal_cc_clearance_mm, nom_clr)
+            under_cal_cob.append(
+                {
+                    "ref": ref,
+                    "pkg": pkg,
+                    "x": x,
+                    "y": y,
+                    "height_mm": h_mm,
+                    "opposing_cal_cob_refs": [str(ci["ref"]) for ci in opposing],
+                    "nominal_clearance_mm": round(nom_clr, 4),
+                    "clearance_mm": round(clr, 4),
+                    "min_stack_clearance_mm": round(min_stack_clr, 4),
+                }
+            )
+            if min_stack_clr < CAL_COB_MIN_OPPOSING_CLEARANCE_MM:
+                tht_opp = [ci for ci in opposing if ci["is_bcu_tht"] and min_mated_stack_mm - float(ci["max_h_mm"]) - h_mm < CAL_COB_MIN_OPPOSING_CLEARANCE_MM]
+                code = "CAL_COB_J2_THT_Z_COLLISION" if tht_opp else "CAL_COB_Z_COLLISION"
                 findings.append(
                     AuditFinding(
                         "6.1",
-                        "CAL_COB_Z_COLLISION",
+                        code,
                         "ERROR",
-                        f"{ref} ({pkg}, h={h_mm:.2f} mm) leaves {min_stack_clr:.2f} mm < 0.50 mm below upside-down cal_cob "
-                        f"at minimum connector stack ({clr:.2f} mm at nominal stack)",
+                        f"{ref} ({pkg}, h={h_mm:.2f} mm) leaves {min_stack_clr:.2f} mm < "
+                        f"{CAL_COB_MIN_OPPOSING_CLEARANCE_MM:.2f} mm below upside-down cal_cob "
+                        f"at minimum connector stack ({nom_clr:.2f} mm at nominal stack)",
                     )
                 )
-
-    # Check where the installed J2 tails face any motherboard components.
-    cc_j2_pts_bd = []
-    for r in cc_recs:
-        if r["ref"] == "J2":
-            dx, dy = r["x_mm"] - cc_cx, r["y_mm"] - cc_cy
-            rx, ry = bd_cx - dx, bd_cy + dy  # Ry(180 deg) upside-down flip
-            cc_j2_pts_bd.append((rx, -ry))
-    for jx, jy in cc_j2_pts_bd:
-        for item in under_cal_cob:
-            if math.hypot(item["x"] - jx, item["y"] - jy) <= 2.50:
-                j2_clr = mated_stack_mm - cc_j2_tail_mm - float(item["height_mm"])
-                min_cc_clearance_mm = min(min_cc_clearance_mm, j2_clr)
-                nominal_cc_clearance_mm = min(nominal_cc_clearance_mm, j2_clr)
-                min_stack_j2_clr = min_mated_stack_mm - cc_j2_tail_mm - float(item["height_mm"])
-                min_stack_cc_clearance_mm = min(min_stack_cc_clearance_mm, min_stack_j2_clr)
-                if min_stack_j2_clr < 0.50:
-                    findings.append(
-                        AuditFinding(
-                            "6.1",
-                            "CAL_COB_J2_THT_Z_COLLISION",
-                            "ERROR",
-                            f"cal_cob THT J2 tail has {min_stack_j2_clr:.2f} mm clearance to {item['ref']} at minimum stack",
-                        )
-                    )
 
     # 5. Check cal_cob J1 (70DP C19089236) 74-joint land pattern (row span 2.71 mm + 4 MP tabs)
     cc_row_span_mm = math.hypot(

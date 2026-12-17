@@ -761,13 +761,29 @@ def build_gullwing_ic(
 
 
 def build_relay_crf03_1a() -> str:
-    """Nominal 8.60 x 4.40 x 3.60 mm envelope of the non-BGA Standex CRF03-1A."""
+    """Nominal 8.60 x 4.40 x 3.60 mm 10-terminal Non-BGA Standex CRF03-1A."""
     m = VrmlModelBuilder("Relay_Reed_Coaxial_CRF03-1A")
-    # Model the ceramic base and overmold to the drawing's nominal envelope.
-    m.add_box(MAT_NICKEL, -4.30, -2.20, 0.0, 4.30, 2.20, 1.80)
+    # Alumina ceramic base (0..1.75 mm) recessed 0.015 mm behind gold wrap-around castellations
+    m.add_box(MAT_ALUMINA, -4.285, -2.185, 0.01, 4.285, 2.185, 1.75)
+    # 10 gold wrap-around castellations / bottom pads matching Standex CRF Rev 03 pp. 2-3:
+    # End faces (+/-4.30 mm): corner shields (1, 4, 6, 9) and center switch contacts (10, 5)
+    for sx in (-1.0, 1.0):
+        x0, x1 = (sx * 3.35, sx * 4.30) if sx > 0 else (sx * 4.30, sx * 3.35)
+        m.add_box(MAT_GOLD, x0, -2.20, 0.0, x1, -1.24, 1.74)
+        m.add_box(MAT_GOLD, x0, -0.68, 0.0, x1, 0.68, 1.74)
+        m.add_box(MAT_GOLD, x0, 1.24, 0.0, x1, 2.20, 1.74)
+    # +y_fp (South) side face: non-polarized 3.0 V coil castellations (Pins 2 & 3 at x = -/+1.20 mm)
+    for cx in (-1.20, 1.20):
+        m.add_box(MAT_GOLD, cx - 0.44, 1.15, 0.0, cx + 0.44, 2.20, 1.74)
+        # -y_fp (North) underside coaxial shield contacts (Pins 8 & 7 at x = -/+1.20, y = -1.50 mm)
+        m.add_cylinder_z(MAT_GOLD, cx, -1.50, 0.0, 0.08, 0.44, segments=16)
+    # Dark thermoset overmold cap (1.75..3.595 mm) + Pin-1 top laser mark at (-3.55, +1.45)
     m.add_chamfered_box(
-        MAT_IC_BODY, 0.0, 0.0, 1.80, 8.60, 4.40, CRF03_NOMINAL_HEIGHT_MM,
+        MAT_IC_BODY, 0.0, 0.0, 1.75, 8.60, 4.40, CRF03_NOMINAL_HEIGHT_MM - 0.004,
         chamfer_xy=0.08, bevel_top=0.06,
+    )
+    m.add_cylinder_z(
+        MAT_IC_MARK, -3.55, 1.45, CRF03_NOMINAL_HEIGHT_MM - 0.004, CRF03_NOMINAL_HEIGHT_MM, 0.28, segments=16
     )
     return m.to_wrl()
 

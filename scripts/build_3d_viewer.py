@@ -11,7 +11,7 @@ Builds interactive 3D hardware browsers for every PCB and mechanical assembly in
                                  motherboard (all 4 copper layers, buried ``In1.Cu``
                                  coaxial guard tunnels + ``GND`` zone, bare-ENIG guard
                                  rings, silkscreen text, and instanced 3D packages).
-  3. ``models/cal_cob.glb``    — 45.0 x 54.5 mm single-sided (``F.Cu``-only SMT)
+  3. ``models/cal_cob.glb``    — 66.0 x 57.0 mm true single-sided (50/50 ``F.Cu`` SMD)
                                  upside-down calibration & HIL surrogate mezzanine
                                  with ``B.Cu``-inserted vertical ``J2`` SWD header and
                                  ``D1`` translucent FR-4 optical glow window.
@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import gzip
 import html
 import json
@@ -52,6 +53,9 @@ BOARD_DIR = REPO_ROOT / "board"
 MODELS_WRL_DIR = BOARD_DIR / "lib" / "3dmodels"
 VENDOR_THREE_GZ = BOARD_DIR / "lib" / "viewer_vendor" / "three_viewer_deps.min.js.gz"
 VENDOR_THREE_LICENSE = VENDOR_THREE_GZ.with_name("LICENSE-three.txt")
+A5_DIE_TEXTURE_PNG = BOARD_DIR / "lib" / "viewer_vendor" / "a5_silicon_die_1024.png"
+UPSTREAM_COB_PCB = REPO_ROOT / "docs" / "board" / "upstream" / "1x1-mezzanine.kicad_pcb"
+PINMAP_CSV = REPO_ROOT / "docs" / "board" / "pinmap.csv"
 SMU_FAB_DIR = BOARD_DIR / "fab" / "smu_triax"
 BULKHEAD_FAB_DIR = BOARD_DIR / "fab" / "bulkhead"
 
@@ -239,15 +243,24 @@ class PbrMaterial:
     emissive: tuple[float, float, float] = (0.0, 0.0, 0.0)
     double_sided: bool = False
     alpha_blend: bool = False
+    base_color_texture: int | None = None
 
 
 MAT_FR4_MASK = PbrMaterial("SolderMaskGreen", (0.042, 0.255, 0.132, 1.0), metallic=0.04, roughness=0.38, double_sided=True)
 MAT_FR4_EDGE = PbrMaterial("Fr4CoreEdge", (0.640, 0.550, 0.330, 1.0), metallic=0.00, roughness=0.68, double_sided=True)
 MAT_FR4_WINDOW = PbrMaterial("Fr4OpticalWindow", (0.520, 0.790, 0.420, 1.0), metallic=0.02, roughness=0.32, emissive=(0.06, 0.18, 0.05), double_sided=True)
+MAT_FR4_CAVITY = PbrMaterial("Fr4WirebondBareCavity", (0.115, 0.108, 0.082, 1.0), metallic=0.02, roughness=0.72, double_sided=True)
 MAT_ALU_PLATE = PbrMaterial("Aluminum6061ClearChromate", (0.790, 0.820, 0.855, 1.0), metallic=0.86, roughness=0.25, double_sided=True)
 MAT_ALU_ETCH = PbrMaterial("AluminumLaserEtch", (0.130, 0.155, 0.195, 1.0), metallic=0.20, roughness=0.55, double_sided=True)
 MAT_CU_MASKED = PbrMaterial("MaskedOuterCopper", (0.115, 0.455, 0.230, 1.0), metallic=0.22, roughness=0.28, double_sided=True)
 MAT_ENIG_GOLD = PbrMaterial("EnigGold", (0.945, 0.775, 0.235, 1.0), metallic=0.88, roughness=0.20, double_sided=True)
+MAT_WIREBOND_GOLD = PbrMaterial("GoldWirebond25um", (0.985, 0.835, 0.310, 1.0), metallic=0.94, roughness=0.14, double_sided=True)
+MAT_AG_EPOXY = PbrMaterial("SilverDieAttachEpoxy", (0.760, 0.785, 0.815, 1.0), metallic=0.78, roughness=0.34, double_sided=True)
+MAT_SI_CRYSTAL = PbrMaterial("MonocrystallineSiliconSide", (0.165, 0.195, 0.245, 1.0), metallic=0.65, roughness=0.18, double_sided=True)
+MAT_MACRO_HITBOX = PbrMaterial("SiliconMacroHighlight", (0.220, 0.740, 0.970, 0.0), metallic=0.10, roughness=0.30, double_sided=True, alpha_blend=True)
+MAT_EPOXY_GLOBTOP = PbrMaterial("EpoxyGlobTopEncapsulant", (0.055, 0.062, 0.076, 0.28), metallic=0.04, roughness=0.20, double_sided=False, alpha_blend=True)
+MAT_CAP_CERAMIC = PbrMaterial("Mlcc0201Ceramic", (0.545, 0.365, 0.215, 1.0), metallic=0.04, roughness=0.46, double_sided=True)
+MAT_CAP_TIN = PbrMaterial("Mlcc0201TinEndcap", (0.815, 0.835, 0.860, 1.0), metallic=0.84, roughness=0.24, double_sided=True)
 MAT_IN1_ZONE = PbrMaterial("In1GroundPlane", (0.580, 0.330, 0.165, 1.0), metallic=0.72, roughness=0.36, double_sided=True)
 MAT_IN1_TRACE = PbrMaterial("In1CoaxCopper", (0.920, 0.540, 0.220, 1.0), metallic=0.78, roughness=0.26, double_sided=True)
 MAT_IN2_TRACE = PbrMaterial("In2InnerCopper", (0.780, 0.410, 0.640, 1.0), metallic=0.68, roughness=0.30, double_sided=True)
@@ -264,6 +277,7 @@ class TriMeshBuilder:
     def __init__(self) -> None:
         self.positions: list[float] = []
         self.normals: list[float] = []
+        self.uvs: list[float] = []
         self.indices: list[int] = []
         self._vcount = 0
 
@@ -271,10 +285,21 @@ class TriMeshBuilder:
     def empty(self) -> bool:
         return len(self.indices) == 0
 
-    def add_vertex(self, x: float, y: float, z: float, nx: float, ny: float, nz: float) -> int:
+    def add_vertex(
+        self,
+        x: float,
+        y: float,
+        z: float,
+        nx: float,
+        ny: float,
+        nz: float,
+        uv: tuple[float, float] | None = None,
+    ) -> int:
         idx = self._vcount
         self.positions.extend((x, y, z))
         self.normals.extend((nx, ny, nz))
+        if uv is not None:
+            self.uvs.extend((uv[0], uv[1]))
         self._vcount += 1
         return idx
 
@@ -328,6 +353,66 @@ class TriMeshBuilder:
             self.add_quad((xa, y, za), (xa, y, zb), (xb, y, zb), (xb, y, za), (0.0, 1.0, 0.0))
         else:
             self.add_quad((xa, y, za), (xb, y, za), (xb, y, zb), (xa, y, zb), (0.0, -1.0, 0.0))
+
+    def add_textured_top_rect_xz(self, x0: float, z0: float, x1: float, z1: float, y: float) -> None:
+        """Add a +Y horizontal rectangle mapped 1:1 to glTF UV [0..1]x[0..1] (top-left=(x0,z0), bottom-right=(x1,z1))."""
+        xa, xb = (x0, x1) if x0 <= x1 else (x1, x0)
+        za, zb = (z0, z1) if z0 <= z1 else (z1, z0)
+        i0 = self.add_vertex(xa, y, za, 0.0, 1.0, 0.0, (0.0, 0.0))
+        i1 = self.add_vertex(xa, y, zb, 0.0, 1.0, 0.0, (0.0, 1.0))
+        i2 = self.add_vertex(xb, y, zb, 0.0, 1.0, 0.0, (1.0, 1.0))
+        i3 = self.add_vertex(xb, y, za, 0.0, 1.0, 0.0, (1.0, 0.0))
+        self.indices.extend((i0, i1, i2, i0, i2, i3))
+
+    def add_box(self, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, *, include_bottom: bool = True) -> None:
+        """Add an axis-aligned 3D box [x0..x1] x [y0..y1] x [z0..z1] with outward normals."""
+        xa, xb = (x0, x1) if x0 <= x1 else (x1, x0)
+        ya, yb = (y0, y1) if y0 <= y1 else (y1, y0)
+        za, zb = (z0, z1) if z0 <= z1 else (z1, z0)
+        self.add_flat_rect_xz(xa, za, xb, zb, yb, up=True)
+        if include_bottom:
+            self.add_flat_rect_xz(xa, za, xb, zb, ya, up=False)
+        self.add_quad((xa, ya, za), (xa, yb, za), (xb, yb, za), (xb, ya, za), (0.0, 0.0, -1.0))
+        self.add_quad((xb, ya, zb), (xb, yb, zb), (xa, yb, zb), (xa, ya, zb), (0.0, 0.0, 1.0))
+        self.add_quad((xa, ya, zb), (xa, yb, zb), (xa, yb, za), (xa, ya, za), (-1.0, 0.0, 0.0))
+        self.add_quad((xb, ya, za), (xb, yb, za), (xb, yb, zb), (xb, ya, zb), (1.0, 0.0, 0.0))
+
+    def add_tube_3d(self, centerline: list[tuple[float, float, float]], radius: float, sides: int = 6) -> None:
+        """Sweep a smooth 3D cylindrical wire tube along a 3D polyline (for Ø25 µm gold wirebonds)."""
+        if len(centerline) < 2 or radius <= 1e-5:
+            return
+        rings: list[list[int]] = []
+        for idx, pt in enumerate(centerline):
+            p_prev = centerline[max(0, idx - 1)]
+            p_next = centerline[min(len(centerline) - 1, idx + 1)]
+            tx, ty, tz = p_next[0] - p_prev[0], p_next[1] - p_prev[1], p_next[2] - p_prev[2]
+            tln = math.sqrt(tx * tx + ty * ty + tz * tz) or 1.0
+            tx, ty, tz = tx / tln, ty / tln, tz / tln
+            # Stable Frenet-free frame using horizontal radial perpendicular in XZ plane
+            hx, hz = -tz, tx
+            hln = math.hypot(hx, hz)
+            if hln < 1e-4:
+                ux, uy, uz = 1.0, 0.0, 0.0
+            else:
+                ux, uy, uz = hx / hln, 0.0, hz / hln
+            vx = ty * uz - tz * uy
+            vy = tz * ux - tx * uz
+            vz = tx * uy - ty * ux
+            vln = math.sqrt(vx * vx + vy * vy + vz * vz) or 1.0
+            vx, vy, vz = vx / vln, vy / vln, vz / vln
+            ring: list[int] = []
+            for k in range(sides):
+                ang = 2.0 * math.pi * k / sides
+                ca, sa = math.cos(ang), math.sin(ang)
+                nx = ux * ca + vx * sa
+                ny = uy * ca + vy * sa
+                nz = uz * ca + vz * sa
+                ring.append(self.add_vertex(pt[0] + radius * nx, pt[1] + radius * ny, pt[2] + radius * nz, nx, ny, nz))
+            rings.append(ring)
+        for r0, r1 in zip(rings, rings[1:]):
+            for k in range(sides):
+                kn = (k + 1) % sides
+                self.indices.extend((r0[k], r0[kn], r1[kn], r0[k], r1[kn], r1[k]))
 
     def add_flat_disk_xz(self, cx: float, cz: float, r: float, y: float, up: bool = True, segs: int = 16) -> None:
         if r < 1e-5:
@@ -599,6 +684,11 @@ def rasterize_filled_polygon_xz(
     y_gltf: float,
     mesh: TriMeshBuilder,
     dy: float = 0.28,
+    *,
+    gold_cavity_xz: tuple[float, float, float, float] | None = None,
+    gold_mesh: TriMeshBuilder | None = None,
+    y_gold: float | None = None,
+    single_face_up: bool | None = None,
 ) -> None:
     """Convert a KiCad keyhole filled_polygon into merged horizontal RLE quads in <15 ms."""
     if len(pts_xy) < 3:
@@ -606,7 +696,7 @@ def rasterize_filled_polygon_xz(
     ys_all = [p[1] for p in pts_xy]
     y_min = min(ys_all)
     y_max = max(ys_all)
-    if y_max - y_min < dy:
+    if y_max - y_min < dy * 0.35:
         return
 
     nrows = max(1, int(math.ceil((y_max - y_min) / dy)))
@@ -630,23 +720,53 @@ def rasterize_filled_polygon_xz(
 
     # Merge matching spans vertically across rows to keep triangle count compact
     active: dict[tuple[float, float], tuple[float, float, float]] = {}
+    quant_digits = 2 if dy < 0.12 else 1
+    min_span = 0.018 if dy < 0.12 else 0.05
+
+    def emit_rect(target: TriMeshBuilder, xa_g: float, za_g: float, xb_g: float, zb_g: float, yp: float) -> None:
+        if xb_g - xa_g < 1e-5 or zb_g - za_g < 1e-5:
+            return
+        if single_face_up is not None:
+            target.add_flat_rect_xz(xa_g, za_g, xb_g, zb_g, yp, up=single_face_up)
+        else:
+            target.add_flat_rect_xz(xa_g, za_g, xb_g, zb_g, yp, up=True)
+            target.add_flat_rect_xz(xa_g, za_g, xb_g, zb_g, yp - 0.004, up=False)
 
     def flush_span(x_a: float, x_b: float, z_a: float, z_b: float) -> None:
-        mesh.add_flat_rect_xz(x_a - cx_mid, z_a - cy_mid, x_b - cx_mid, z_b - cy_mid, y_gltf, up=True)
-        mesh.add_flat_rect_xz(x_a - cx_mid, z_a - cy_mid, x_b - cx_mid, z_b - cy_mid, y_gltf - 0.004, up=False)
+        xa_g, xb_g = x_a - cx_mid, x_b - cx_mid
+        za_g, zb_g = z_a - cy_mid, z_b - cy_mid
+        if gold_cavity_xz is not None and gold_mesh is not None:
+            gx0, gz0, gx1, gz1 = gold_cavity_xz
+            yp_gold = y_gold if y_gold is not None else y_gltf
+            if zb_g > gz0 and za_g < gz1 and xb_g > gx0 and xa_g < gx1:
+                # Split Z and X against bare-ENIG F.Mask cavity rectangle
+                if za_g < gz0:
+                    emit_rect(mesh, xa_g, za_g, xb_g, min(zb_g, gz0), y_gltf)
+                if zb_g > gz1:
+                    emit_rect(mesh, xa_g, max(za_g, gz1), xb_g, zb_g, y_gltf)
+                z_in0, z_in1 = max(za_g, gz0), min(zb_g, gz1)
+                if z_in1 > z_in0:
+                    if xa_g < gx0:
+                        emit_rect(mesh, xa_g, z_in0, min(xb_g, gx0), z_in1, y_gltf)
+                    if xb_g > gx1:
+                        emit_rect(mesh, max(xa_g, gx1), z_in0, xb_g, z_in1, y_gltf)
+                    x_in0, x_in1 = max(xa_g, gx0), min(xb_g, gx1)
+                    if x_in1 > x_in0:
+                        emit_rect(gold_mesh, x_in0, z_in0, x_in1, z_in1, yp_gold)
+                return
+        emit_rect(mesh, xa_g, za_g, xb_g, zb_g, y_gltf)
 
     for r, xlist in enumerate(row_xints):
         z0 = y_min + r * dy
-        z1 = z0 + dy
         next_keys: set[tuple[float, float]] = set()
         if len(xlist) >= 2:
             xlist.sort()
             for j in range(0, len(xlist) - 1, 2):
                 xa = xlist[j]
                 xb = xlist[j + 1]
-                if xb - xa < 0.05:
+                if xb - xa < min_span:
                     continue
-                key = (round(xa, 1), round(xb, 1))
+                key = (round(xa, quant_digits), round(xb, quant_digits))
                 next_keys.add(key)
                 if key in active:
                     ax0, ax1, az0 = active[key]
@@ -801,6 +921,9 @@ class GlbDocument:
         self.bin_buf = bytearray()
         self.buffer_views: list[dict[str, Any]] = []
         self.accessors: list[dict[str, Any]] = []
+        self.images: list[dict[str, Any]] = []
+        self.samplers: list[dict[str, Any]] = []
+        self.textures: list[dict[str, Any]] = []
         self.materials: list[dict[str, Any]] = []
         self._mat_index: dict[PbrMaterial, int] = {}
         self.meshes: list[dict[str, Any]] = []
@@ -812,16 +935,35 @@ class GlbDocument:
         if rem:
             self.bin_buf.extend(b"\x00" * (4 - rem))
 
+    def add_png_texture(self, name: str, png_bytes: bytes) -> int:
+        """Embed a PNG image into the binary chunk and return its glTF texture index."""
+        self._align4()
+        img_off = len(self.bin_buf)
+        self.bin_buf.extend(png_bytes)
+        img_bv = len(self.buffer_views)
+        # Per glTF 2.0 spec, image bufferViews MUST NOT set 'target'
+        self.buffer_views.append({"buffer": 0, "byteOffset": img_off, "byteLength": len(png_bytes)})
+        img_idx = len(self.images)
+        self.images.append({"name": name, "bufferView": img_bv, "mimeType": "image/png"})
+        if not self.samplers:
+            self.samplers.append({"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071})
+        tex_idx = len(self.textures)
+        self.textures.append({"sampler": 0, "source": img_idx})
+        return tex_idx
+
     def get_material(self, mat: PbrMaterial) -> int:
         if mat in self._mat_index:
             return self._mat_index[mat]
+        pbr_obj: dict[str, Any] = {
+            "baseColorFactor": list(mat.base_color),
+            "metallicFactor": mat.metallic,
+            "roughnessFactor": mat.roughness,
+        }
+        if mat.base_color_texture is not None:
+            pbr_obj["baseColorTexture"] = {"index": mat.base_color_texture}
         m_obj: dict[str, Any] = {
             "name": mat.name,
-            "pbrMetallicRoughness": {
-                "baseColorFactor": list(mat.base_color),
-                "metallicFactor": mat.metallic,
-                "roughnessFactor": mat.roughness,
-            },
+            "pbrMetallicRoughness": pbr_obj,
             "doubleSided": mat.double_sided,
         }
         if any(c > 0.0 for c in mat.emissive):
@@ -913,8 +1055,24 @@ class GlbDocument:
             {"bufferView": idx_bv, "componentType": comp_type, "count": icount, "type": "SCALAR"}
         )
 
+        attrs: dict[str, int] = {"POSITION": pos_acc, "NORMAL": nrm_acc}
+        if mat.base_color_texture is not None and len(builder.uvs) == vcount * 2:
+            uv_bytes = struct.pack(f"<{len(builder.uvs)}f", *builder.uvs)
+            self._align4()
+            uv_off = len(self.bin_buf)
+            self.bin_buf.extend(uv_bytes)
+            uv_bv = len(self.buffer_views)
+            self.buffer_views.append(
+                {"buffer": 0, "byteOffset": uv_off, "byteLength": len(uv_bytes), "target": 34962}
+            )
+            uv_acc = len(self.accessors)
+            self.accessors.append(
+                {"bufferView": uv_bv, "componentType": 5126, "count": vcount, "type": "VEC2"}
+            )
+            attrs["TEXCOORD_0"] = uv_acc
+
         return {
-            "attributes": {"POSITION": pos_acc, "NORMAL": nrm_acc},
+            "attributes": attrs,
             "indices": idx_acc,
             "material": self.get_material(mat),
         }
@@ -973,6 +1131,10 @@ class GlbDocument:
             "bufferViews": self.buffer_views,
             "buffers": [{"byteLength": len(self.bin_buf)}],
         }
+        if self.textures:
+            gltf["images"] = self.images
+            gltf["samplers"] = self.samplers
+            gltf["textures"] = self.textures
         json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
         j_pad = (4 - (len(json_bytes) % 4)) % 4
         if j_pad:
@@ -1043,6 +1205,7 @@ def add_kicad_pcb_to_glb(
     sub_face = TriMeshBuilder()
     sub_wall = TriMeshBuilder()
     sub_win = TriMeshBuilder()
+    sub_cavity = TriMeshBuilder()
 
     f_cu = TriMeshBuilder()
     f_gold = TriMeshBuilder()
@@ -1053,10 +1216,44 @@ def add_kicad_pcb_to_glb(
     b_gold = TriMeshBuilder()
     drill_dark = TriMeshBuilder()
     silk = TriMeshBuilder()
+    silk_dark = TriMeshBuilder()
 
     large_holes: list[tuple[float, float, float, float | None]] = []
     comp_nodes: list[int] = []
     dnp_nodes: list[int] = []
+    extra_group_children: list[int] = []
+
+    # Pre-scan footprints for large bare F.Mask wirebonding cavities (e.g. wafer.space 1x1 COB U102)
+    fmask_cavity_xz: tuple[float, float, float, float] | None = None
+    for item in tree[1:]:
+        if not isinstance(item, list) or not item or item[0] != "footprint":
+            continue
+        at = _find_child(item, "at")
+        if not at:
+            continue
+        fx, fy = float(at[1]), float(at[2])
+        frot = float(at[3]) if len(at) > 3 else 0.0
+        fct, fst = math.cos(math.radians(frot)), math.sin(math.radians(frot))
+        for fpoly in _find_children(item, "fp_poly"):
+            flay = _find_child(fpoly, "layer")
+            if not (flay and len(flay) > 1 and flay[1] == "F.Mask"):
+                continue
+            pts_node = _find_child(fpoly, "pts")
+            if not pts_node:
+                continue
+            wpts = [
+                ((fx + float(xy[1]) * fct + float(xy[2]) * fst) - cx, (fy - float(xy[1]) * fst + float(xy[2]) * fct) - cy)
+                for xy in pts_node[1:]
+                if isinstance(xy, list) and xy and xy[0] == "xy"
+            ]
+            if len(wpts) >= 3:
+                xs_c = [p[0] for p in wpts]
+                zs_c = [p[1] for p in wpts]
+                if (max(xs_c) - min(xs_c)) > 4.0 and (max(zs_c) - min(zs_c)) > 4.0:
+                    fmask_cavity_xz = (min(xs_c), min(zs_c), max(xs_c), max(zs_c))
+                    sub_cavity.add_flat_rect_xz(min(xs_c), min(zs_c), max(xs_c), max(zs_c), Y_TOP_FACE + 0.004, up=True)
+
+    zone_dy = 0.065 if max(width_mm, height_mm) <= 25.0 else 0.28
 
     def add_pad_shape(
         builder: TriMeshBuilder,
@@ -1103,7 +1300,14 @@ def add_kicad_pcb_to_glb(
             w = float(wd[1])
             lname = lay[1]
             if lname == "F.Cu":
-                f_cu.add_stroke_xz(x0, z0, x1, z1, w, Y_F_CU, up=True)
+                if fmask_cavity_xz is not None:
+                    mx, mz = 0.5 * (x0 + x1), 0.5 * (z0 + z1)
+                    if fmask_cavity_xz[0] <= mx <= fmask_cavity_xz[2] and fmask_cavity_xz[1] <= mz <= fmask_cavity_xz[3]:
+                        f_gold.add_stroke_xz(x0, z0, x1, z1, w, Y_F_ENIG, up=True)
+                    else:
+                        f_cu.add_stroke_xz(x0, z0, x1, z1, w, Y_F_CU, up=True)
+                else:
+                    f_cu.add_stroke_xz(x0, z0, x1, z1, w, Y_F_CU, up=True)
             elif lname == "B.Cu":
                 b_cu.add_stroke_xz(x0, z0, x1, z1, w, Y_B_CU, up=False)
             elif lname == "In1.Cu":
@@ -1132,8 +1336,10 @@ def add_kicad_pcb_to_glb(
             if _find_child(item, "keepout") is not None:
                 continue
             lay = _find_child(item, "layer")
-            zone_layer = lay[1] if lay and len(lay) > 1 else ""
+            default_zone_layer = lay[1] if lay and len(lay) > 1 else ""
             for fp_poly in _find_children(item, "filled_polygon"):
+                fp_lay = _find_child(fp_poly, "layer")
+                zone_layer = fp_lay[1] if fp_lay and len(fp_lay) > 1 else default_zone_layer
                 pts_node = _find_child(fp_poly, "pts")
                 if not pts_node:
                     continue
@@ -1143,7 +1349,49 @@ def add_kicad_pcb_to_glb(
                     if isinstance(xy, list) and xy and xy[0] == "xy"
                 ]
                 if zone_layer == "In1.Cu":
-                    rasterize_filled_polygon_xz(pts_xy, cx, cy, Y_IN1_ZONE, in1_zone)
+                    rasterize_filled_polygon_xz(pts_xy, cx, cy, Y_IN1_ZONE, in1_zone, dy=zone_dy)
+                elif zone_layer == "In2.Cu" and max(width_mm, height_mm) <= 25.0:
+                    rasterize_filled_polygon_xz(pts_xy, cx, cy, Y_IN2_TRACE, in2_trace, dy=zone_dy)
+                elif zone_layer == "F.Cu" and max(width_mm, height_mm) <= 25.0:
+                    rasterize_filled_polygon_xz(
+                        pts_xy,
+                        cx,
+                        cy,
+                        Y_F_CU,
+                        f_cu,
+                        dy=zone_dy,
+                        gold_cavity_xz=fmask_cavity_xz,
+                        gold_mesh=f_gold,
+                        y_gold=Y_F_ENIG,
+                        single_face_up=True,
+                    )
+                elif zone_layer == "B.Cu" and max(width_mm, height_mm) <= 25.0:
+                    rasterize_filled_polygon_xz(
+                        pts_xy, cx, cy, Y_B_CU, b_cu, dy=zone_dy, single_face_up=False
+                    )
+
+        elif tag == "gr_poly":
+            lay = _find_child(item, "layer")
+            pts_node = _find_child(item, "pts")
+            fill = _find_child(item, "fill")
+            if not (lay and len(lay) > 1 and pts_node):
+                continue
+            lname = lay[1]
+            if lname not in ("F.SilkS", "B.SilkS"):
+                continue
+            pts_xy = [
+                (float(xy[1]), float(xy[2]))
+                for xy in pts_node[1:]
+                if isinstance(xy, list) and xy and xy[0] == "xy"
+            ]
+            is_filled = fill is None or (len(fill) > 1 and fill[1] in ("solid", "yes"))
+            yp = Y_F_SILK if lname == "F.SilkS" else Y_B_SILK
+            up = lname == "F.SilkS"
+            if is_filled:
+                rasterize_filled_polygon_xz(pts_xy, cx, cy, yp, silk, dy=0.05, single_face_up=up)
+            else:
+                for p_a, p_b in zip(pts_xy, pts_xy[1:] + pts_xy[:1]):
+                    silk.add_stroke_xz(p_a[0] - cx, p_a[1] - cy, p_b[0] - cx, p_b[1] - cy, 0.10, yp, up=up)
 
         elif tag == "gr_line":
             st = _find_child(item, "start")
@@ -1249,6 +1497,14 @@ def add_kicad_pcb_to_glb(
                 just = _find_child(eff, "justify")
                 if just and "mirror" in just[1:]:
                     mirror = True
+            if board_tag == "silicon_cob" and lname == "B.SilkS" and "wafer.space" in txt.lower():
+                # Upgrade Run 2 upstream silkscreen legend to Run 3 and include right-side padring legend
+                silk.add_text_xz("WAFER.SPACE", -3.95, 0.0, 270.0, 0.92, 0.72, 0.14, Y_B_SILK, up=False, mirror_x=True)
+                silk.add_text_xz("GF180MCU RUN 3", -2.65, 0.0, 270.0, 0.92, 0.72, 0.14, Y_B_SILK, up=False, mirror_x=True)
+                silk.add_text_xz("70 PIN MEZZANINE", 2.45, 0.0, 270.0, 0.78, 0.60, 0.12, Y_B_SILK, up=False, mirror_x=True)
+                silk.add_text_xz("74 PIN PADRING", 3.60, 0.0, 270.0, 0.78, 0.60, 0.12, Y_B_SILK, up=False, mirror_x=True)
+                silk.add_text_xz("VERSION: 1X1", 4.75, 0.0, 270.0, 0.78, 0.60, 0.12, Y_B_SILK, up=False, mirror_x=True)
+                continue
             silk.add_text_xz(
                 txt,
                 tx,
@@ -1357,6 +1613,49 @@ def add_kicad_pcb_to_glb(
                     up=(lname == "F.SilkS"),
                 )
 
+            # Footprint silkscreen / bare-copper polygons & circles (e.g. wafer.space rocket logo, pin-1 dot & wirebond crosses)
+            for fc in _find_children(item, "fp_circle"):
+                flay = _find_child(fc, "layer")
+                lname = flay[1] if flay and len(flay) > 1 else ""
+                ce = _find_child(fc, "center")
+                en = _find_child(fc, "end")
+                fill = _find_child(fc, "fill")
+                if not (ce and en):
+                    continue
+                ccx = (fx + float(ce[1]) * fct + float(ce[2]) * fst) - cx
+                ccz = (fy - float(ce[1]) * fst + float(ce[2]) * fct) - cy
+                rr = math.hypot(float(en[1]) - float(ce[1]), float(en[2]) - float(ce[2]))
+                is_filled = fill is not None and len(fill) > 1 and fill[1] in ("solid", "yes")
+                if lname == "F.Cu" and is_filled:
+                    f_gold.add_flat_disk_xz(ccx, ccz, rr, Y_F_PAD, up=True, segs=18)
+                elif lname in ("F.SilkS", "B.SilkS"):
+                    yp = Y_F_SILK if lname == "F.SilkS" else Y_B_SILK
+                    if is_filled:
+                        silk.add_flat_disk_xz(ccx, ccz, rr, yp, up=(lname == "F.SilkS"), segs=18)
+                    else:
+                        silk.add_flat_annulus_xz(ccx, ccz, max(0.02, rr - 0.06), rr + 0.06, yp, up=(lname == "F.SilkS"), segs=20)
+
+            for fpoly in _find_children(item, "fp_poly"):
+                flay = _find_child(fpoly, "layer")
+                lname = flay[1] if flay and len(flay) > 1 else ""
+                if lname not in ("F.Cu", "F.SilkS", "B.SilkS"):
+                    continue
+                pts_node = _find_child(fpoly, "pts")
+                if not pts_node:
+                    continue
+                pts_board = [
+                    (fx + float(xy[1]) * fct + float(xy[2]) * fst, fy - float(xy[1]) * fst + float(xy[2]) * fct)
+                    for xy in pts_node[1:]
+                    if isinstance(xy, list) and xy and xy[0] == "xy"
+                ]
+                if lname == "F.Cu":
+                    rasterize_filled_polygon_xz(pts_board, cx, cy, Y_F_PAD, f_gold, dy=0.035, single_face_up=True)
+                else:
+                    yp = Y_F_SILK if lname == "F.SilkS" else Y_B_SILK
+                    rasterize_filled_polygon_xz(
+                        pts_board, cx, cy, yp, silk, dy=0.035, single_face_up=(lname == "F.SilkS")
+                    )
+
             # Pads (ENIG gold pads + large mounting hole bores)
             for pad in _find_children(item, "pad"):
                 if len(pad) < 4:
@@ -1407,57 +1706,98 @@ def add_kicad_pcb_to_glb(
                     if has_bot:
                         add_pad_shape(b_gold, px, pz, sx, sz, prot, pshape, Y_B_PAD, False)
 
-            # 3D VRML model node instancing
+            # 3D VRML model node instancing (with built-in 0201 & 70DP fallbacks for upstream wafer.space COB)
             mod_node = _find_child(item, "model")
+            mesh_idx: int | None = None
             if mod_node and len(mod_node) > 1:
-                wrl_name = Path(str(mod_node[1])).name
-                wrl_file = MODELS_WRL_DIR / wrl_name
+                raw_mod = Path(str(mod_node[1])).name
+                wrl_file = MODELS_WRL_DIR / raw_mod
+                if not wrl_file.is_file() and ("70DP-0.4V-02" in fp_short or "70pin_0-4mm_mezzanine" in raw_mod):
+                    wrl_file = MODELS_WRL_DIR / "CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02.wrl"
+                    raw_mod = wrl_file.name
                 if wrl_file.is_file():
-                    if wrl_name not in wrl_cache:
+                    if raw_mod not in wrl_cache:
                         prims = parse_wrl_primitives(wrl_file)
-                        wrl_cache[wrl_name] = doc.add_mesh(f"pkg_{wrl_file.stem}", prims)
-                    mesh_idx = wrl_cache[wrl_name]
-                    if mesh_idx is not None:
-                        half = 0.5 * fth
-                        if side == "B.Cu":
-                            # Ry(fth) * Rx(180 deg)
-                            quat = (math.cos(half), 0.0, -math.sin(half), 0.0)
-                            ty = Y_BOT_FACE
-                        else:
-                            quat = (0.0, math.sin(half), 0.0, math.cos(half))
-                            ty = Y_TOP_FACE
-                        c_idx = doc.add_node(
-                            f"comp_{ref or len(comp_nodes)}",
-                            mesh=mesh_idx,
-                            translation=(fx - cx, ty, fy - cy),
-                            rotation=quat,
-                            extras={
-                                "kind": "component",
-                                "board": board_tag,
-                                "ref": ref,
-                                "value": val,
-                                "pkg": fp_short,
-                                "lcsc": lcsc,
-                                "side": side,
-                                "x": round(fx, 2),
-                                "y": round(fy, 2),
-                                "rot": round(frot, 1),
-                                "dnp": is_dnp,
-                                "desc": desc,
-                            },
+                        wrl_cache[raw_mod] = doc.add_mesh(f"pkg_{wrl_file.stem}", prims)
+                    mesh_idx = wrl_cache[raw_mod]
+                elif "C_0201_0603Metric" in fp_short or "C_0201_0603Metric" in raw_mod:
+                    cache_key = "__proc_C_0201_0603Metric__"
+                    if cache_key not in wrl_cache:
+                        b_cer = TriMeshBuilder()
+                        b_tin = TriMeshBuilder()
+                        b_cer.add_box(-0.18, 0.0, -0.15, 0.18, 0.30, 0.15)
+                        b_tin.add_box(-0.30, 0.0, -0.155, -0.17, 0.305, 0.155)
+                        b_tin.add_box(0.17, 0.0, -0.155, 0.30, 0.305, 0.155)
+                        wrl_cache[cache_key] = doc.add_mesh(
+                            "pkg_C_0201_0603Metric", [(MAT_CAP_CERAMIC, b_cer), (MAT_CAP_TIN, b_tin)]
                         )
-                        if is_dnp:
-                            dnp_nodes.append(c_idx)
-                        else:
-                            comp_nodes.append(c_idx)
+                    mesh_idx = wrl_cache[cache_key]
+                    if not desc:
+                        desc = "1 uF 0201 X5R decoupling capacitor on wafer.space 1x1 COB supply pad (B.Cu)"
+
+            if board_tag == "silicon_cob" and ref == "U101":
+                lcsc = lcsc or "C19089236"
+                val = "HC-PBB40C-70DP-0.4V-02"
+                desc = "70-pin 0.40 mm pitch wafer.space COB mezzanine plug on B.Cu (mates right-side-up onto motherboard 4.0 mm J1 C19089322)"
+
+            if mesh_idx is not None:
+                half = 0.5 * fth
+                if side == "B.Cu":
+                    # Ry(fth) * Rx(180 deg)
+                    quat = (math.cos(half), 0.0, -math.sin(half), 0.0)
+                    ty = Y_BOT_FACE
+                else:
+                    quat = (0.0, math.sin(half), 0.0, math.cos(half))
+                    ty = Y_TOP_FACE
+                c_idx = doc.add_node(
+                    f"comp_{ref or len(comp_nodes)}",
+                    mesh=mesh_idx,
+                    translation=(fx - cx, ty, fy - cy),
+                    rotation=quat,
+                    extras={
+                        "kind": "component",
+                        "board": board_tag,
+                        "ref": ref,
+                        "value": val,
+                        "pkg": fp_short,
+                        "lcsc": lcsc,
+                        "side": side,
+                        "x": round(fx - x_min, 2) if board_tag == "silicon_cob" else round(fx, 2),
+                        "y": round(fy - y_min, 2) if board_tag == "silicon_cob" else round(fy, 2),
+                        "rot": round(frot, 1),
+                        "dnp": is_dnp,
+                        "desc": desc,
+                    },
+                )
+                if is_dnp:
+                    dnp_nodes.append(c_idx)
+                else:
+                    comp_nodes.append(c_idx)
+
+    prefix = f"{board_tag}_" if wrap_group_name else ""
+    layer_nodes: dict[str, int] = {}
+
+    if board_tag == "silicon_cob":
+        # Serialization laser mark centered inside the [164.95..174.95] x [86.96..88.96] front white silkscreen block
+        silk_dark.add_text_xz("RUN 3 - A.5", 1.81, 6.48, 0.0, 0.62, 0.38, 0.085, Y_F_SILK + 0.004, up=True)
+        die_nodes, die_comps, glob_node = _build_silicon_die_wirebonds_and_globtop(
+            doc,
+            tree,
+            cx,
+            cy,
+            prefix=prefix,
+            root_layers=(wrap_group_name is None),
+            include_wirebonds_in_search=(wrap_group_name is None),
+        )
+        comp_nodes.extend(die_comps)
+        layer_nodes.update(die_nodes)
+        if glob_node is not None:
+            extra_group_children.append(glob_node)
 
     # 3. Build perforated 1.60 mm FR-4 substrate
     build_perforated_slab(width_mm, height_mm, Y_BOT_FACE, Y_TOP_FACE, large_holes, sub_face, sub_wall)
 
     # 4. Assemble named glTF layer nodes
-    prefix = f"{board_tag}_" if wrap_group_name else ""
-    layer_nodes: dict[str, int] = {}
-
     def emit_layer(key: str, prims: list[tuple[PbrMaterial, TriMeshBuilder]]) -> None:
         midx = doc.add_mesh(f"{prefix}{key}_mesh", prims)
         if midx is not None:
@@ -1471,13 +1811,13 @@ def add_kicad_pcb_to_glb(
 
     emit_layer(
         "layer_substrate",
-        [(MAT_FR4_MASK, sub_face), (MAT_FR4_EDGE, sub_wall), (MAT_FR4_WINDOW, sub_win)],
+        [(MAT_FR4_MASK, sub_face), (MAT_FR4_EDGE, sub_wall), (MAT_FR4_WINDOW, sub_win), (MAT_FR4_CAVITY, sub_cavity)],
     )
     emit_layer("layer_f_cu", [(MAT_CU_MASKED, f_cu), (MAT_ENIG_GOLD, f_gold), (MAT_DRILL_DARK, drill_dark)])
     emit_layer("layer_in1_cu", [(MAT_IN1_ZONE, in1_zone), (MAT_IN1_TRACE, in1_trace)])
     emit_layer("layer_in2_cu", [(MAT_IN2_TRACE, in2_trace)])
     emit_layer("layer_b_cu", [(MAT_CU_MASKED, b_cu), (MAT_ENIG_GOLD, b_gold)])
-    emit_layer("layer_silk", [(MAT_SILK_WHITE, silk)])
+    emit_layer("layer_silk", [(MAT_SILK_WHITE, silk), (MAT_ALU_ETCH, silk_dark)])
 
     if comp_nodes:
         layer_nodes["layer_components"] = doc.add_node(
@@ -1497,7 +1837,7 @@ def add_kicad_pcb_to_glb(
     if wrap_group_name:
         g_idx = doc.add_node(
             wrap_group_name,
-            children=list(layer_nodes.values()),
+            children=list(layer_nodes.values()) + extra_group_children,
             translation=group_translation,
             rotation=group_rotation,
             extras=group_extras,
@@ -1517,7 +1857,359 @@ def add_kicad_pcb_to_glb(
 
 
 # ---------------------------------------------------------------------------
-# Individual Model Builders (5 .glb Assemblies)
+# Run 3 Silicon Die (Release A.5), 74 Gold Wirebonds & Epoxy Glob-Top Builder
+# ---------------------------------------------------------------------------
+def _load_pinmap_by_bond_pad() -> dict[int, dict[str, str]]:
+    if not PINMAP_CSV.is_file():
+        return {}
+    with PINMAP_CSV.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    return {int(r["bond_pad"]): r for r in rows if r.get("bond_pad", "").strip().isdigit()}
+
+
+def _build_silicon_die_wirebonds_and_globtop(
+    doc: GlbDocument,
+    cob_tree: list[Any],
+    cx: float,
+    cy: float,
+    *,
+    prefix: str,
+    root_layers: bool,
+    include_wirebonds_in_search: bool,
+) -> tuple[dict[str, int], list[int], int | None]:
+    """Build the 3.932 x 5.122 mm Release A.5 silicon die, 74 Ø25 µm gold wirebonds, and glob-top dome."""
+    layer_nodes: dict[str, int] = {}
+    comp_nodes: list[int] = []
+
+    # 1. Locate U102 (waferspace_default_padring_v0.2)
+    u102 = next(
+        (
+            fp
+            for fp in cob_tree[1:]
+            if isinstance(fp, list)
+            and fp[:1] == ["footprint"]
+            and any(isinstance(c, list) and c[:3] == ["property", "Reference", "U102"] for c in fp)
+        ),
+        None,
+    )
+    if u102 is None:
+        return layer_nodes, comp_nodes, None
+
+    at = _find_child(u102, "at")
+    assert at is not None
+    fx, fy = float(at[1]), float(at[2])
+    frot = float(at[3]) if len(at) > 3 else 0.0
+    fct, fst = math.cos(math.radians(frot)), math.sin(math.radians(frot))
+
+    def to_xz(dx: float, dy: float) -> tuple[float, float]:
+        return (fx + dx * fct + dy * fst) - cx, (fy - dx * fst + dy * fct) - cy
+
+    # Exact symmetric center of U102's 74 Dwgs.User silicon die bond pads in glTF XZ (mm)
+    die_cx, die_cz = 0.025, -0.055
+    die_w, die_h = 3.932, 5.122
+    dx0, dx1 = die_cx - 0.5 * die_w, die_cx + 0.5 * die_w
+    dz0, dz1 = die_cz - 0.5 * die_h, die_cz + 0.5 * die_h
+
+    y_ag_bot, y_ag_top = Y_F_ENIG + 0.002, Y_F_ENIG + 0.030
+    y_si_bot, y_si_top = y_ag_top, y_ag_top + 0.300  # 300 µm thinned GF180MCU CMOS die -> +1.147 mm
+
+    ag_mesh = TriMeshBuilder()
+    ag_mesh.add_box(dx0 - 0.11, y_ag_bot, dz0 - 0.11, dx1 + 0.11, y_ag_top, dz1 + 0.11, include_bottom=False)
+
+    si_side = TriMeshBuilder()
+    si_side.add_quad((dx0, y_si_bot, dz0), (dx0, y_si_top, dz0), (dx1, y_si_top, dz0), (dx1, y_si_bot, dz0), (0.0, 0.0, -1.0))
+    si_side.add_quad((dx1, y_si_bot, dz1), (dx1, y_si_top, dz1), (dx0, y_si_top, dz1), (dx0, y_si_bot, dz1), (0.0, 0.0, 1.0))
+    si_side.add_quad((dx0, y_si_bot, dz1), (dx0, y_si_top, dz1), (dx0, y_si_top, dz0), (dx0, y_si_bot, dz0), (-1.0, 0.0, 0.0))
+    si_side.add_quad((dx1, y_si_bot, dz0), (dx1, y_si_top, dz0), (dx1, y_si_top, dz1), (dx1, y_si_bot, dz1), (1.0, 0.0, 0.0))
+
+    die_prims: list[tuple[PbrMaterial, TriMeshBuilder]] = [(MAT_AG_EPOXY, ag_mesh), (MAT_SI_CRYSTAL, si_side)]
+    if A5_DIE_TEXTURE_PNG.is_file():
+        tex_idx = doc.add_png_texture("release_a5_silicon_die", A5_DIE_TEXTURE_PNG.read_bytes())
+        mat_die_top = PbrMaterial(
+            "ReleaseA5SiliconDieTop",
+            (1.0, 1.0, 1.0, 1.0),
+            metallic=0.16,
+            roughness=0.30,
+            double_sided=True,
+            base_color_texture=tex_idx,
+        )
+        si_top = TriMeshBuilder()
+        si_top.add_textured_top_rect_xz(dx0, dz0, dx1, dz1, y_si_top)
+        die_prims.append((mat_die_top, si_top))
+    else:
+        si_top_plain = TriMeshBuilder()
+        si_top_plain.add_flat_rect_xz(dx0, dz0, dx1, dz1, y_si_top, up=True)
+        die_prims.append((MAT_SI_CRYSTAL, si_top_plain))
+
+    # Subtle 3D raised Metal5 sealring rim around die perimeter
+    seal_rim = TriMeshBuilder()
+    sr = 0.026
+    for sx0, sz0, sx1, sz1 in (
+        (dx0 + sr, dz0 + sr, dx1 - sr, dz0 + sr),
+        (dx1 - sr, dz0 + sr, dx1 - sr, dz1 - sr),
+        (dx1 - sr, dz1 - sr, dx0 + sr, dz1 - sr),
+        (dx0 + sr, dz1 - sr, dx0 + sr, dz0 + sr),
+    ):
+        seal_rim.add_stroke_xz(sx0, sz0, sx1, sz1, 0.018, y_si_top + 0.002, up=True, round_caps=False)
+    die_prims.append((MAT_ENIG_GOLD, seal_rim))
+
+    die_mesh_idx = doc.add_mesh(f"{prefix}silicon_die_a5_mesh", die_prims)
+    if die_mesh_idx is not None:
+        layer_nodes["layer_die"] = doc.add_node(
+            f"{prefix}layer_die" if prefix else "layer_die",
+            mesh=die_mesh_idx,
+            extras={"layerRole": "layer_die", "board": "silicon_cob"},
+            root=root_layers,
+        )
+
+    # 2. Clickable 3D inspection volumes for each certified Release A.5 silicon macro
+    # GDS (x_um in [0..3932], y_um in [0..5122]) -> glTF (X = dx0 + x_um/1000, Z = dz1 - y_um/1000)
+    macro_specs = [
+        (
+            "DIE_A5",
+            "Slot A Release A.5 (534,904 LVS Devices)",
+            "GF180MCU_1x1_3932x5122um",
+            (0.0, 0.0, 3932.0, 5122.0),
+            0.001,
+            "Triple-certified Run 3 tapeout die (90.31% core util, 0/0/0/0/0 --cob precheck, 250/250 Foundry LVS circuits, +4.023 ns setup / +0.076 ns hold)",
+        ),
+        (
+            "CRYO_V2",
+            "cryo_char_block v2.2 (386 Kelvin DUTs, 6 FET Flavors)",
+            "3048 x 1700 µm Hard Macro",
+            (442.4, 2980.5, 3490.4, 4680.5),
+            0.005,
+            "45/45 device tiles: 373 PDK-modeled FET/resistor/MIM/diode DUTs + 13 DRC-legal 3.3V thin-oxide native-VT NMOS DUTs (codes 368–373, 387–393) + code-511 4-wire Kelvin star short",
+        ),
+        (
+            "RF_V2",
+            "rf_char_block v2.2 (34 GHz RF Osc Channels)",
+            "1400 x 2200 µm Hard Macro",
+            (464.8, 482.2, 1864.8, 2682.2),
+            0.005,
+            "7 Metal5 LC spiral VCOs with switched +ΔC_ref MIM calibration, 15 poly gate-Rg rings, 9 1-mm T-line delay rings, and Option-B MIM AC-coupled TSPC /2../32 dividers",
+        ),
+        (
+            "ANTIFUSE_1K",
+            "antifuse_macro 32×32 (1,024 Gate-Oxide OTP Cells)",
+            "896 x 1274 µm Hard Macro",
+            (2564.8, 482.2, 3460.8, 1756.2),
+            0.005,
+            "Priority-1 1,024-cell gate-oxide breakdown array across 12 geometry/isolation splits with 7.5 kΩ ppolyf_u_1k_6p0 ballast resistors (CS_N_AF + VPP)",
+        ),
+        (
+            "CHARGE_PUMP",
+            "charge_pump_5v_compact (10v0 Dickson HV Pump)",
+            "558 x 978 µm Hard Macro",
+            (1949.5, 495.2, 2508.0, 1473.3),
+            0.005,
+            "On-chip 10 V asymmetric Dickson charge pump with Option-B MIM flying capacitors and PUMP_PGOOD window comparator (monitored via PUMP_OUT)",
+        ),
+        (
+            "EFUSE_64B",
+            "efuse_otp 8×8 (64-Bit Poly-Silicide OTP)",
+            "1131 x 572 µm Macro Pair",
+            (2192.4, 2073.7, 3323.6, 2645.4),
+            0.005,
+            "64-bit poly-silicide electromigration eFuse array & controller fed by an 11.20 µm 81-cut low-IR-drop VPROG strap (CS_N_EF)",
+        ),
+        (
+            "TRNG_90B",
+            "trng_entropy_macro (NIST SP 800-90B Stochastic Source)",
+            "246 x 196 µm Hard Macro",
+            (1953.3, 1850.2, 2199.7, 2046.2),
+            0.006,
+            "Coprime 11/13-stage current-starved 06v0 ring oscillators inside a 360° p+ guard ring feeding the Lean-4-proven 2-block FIPS 180-4 SHA-256 conditioner (CS_N_AUX 0x70..0x7F)",
+        ),
+        (
+            "CURR_ADC",
+            "current_adc_macro (10 fA..1 µA Sub-nA I→f Digitizer)",
+            "224 x 196 µm Hard Macro",
+            (1953.3, 1599.4, 2177.3, 1795.4),
+            0.006,
+            "Dual-range R1/R2 current-to-frequency converter digitizing sub-nanoamp currents into 15-bit pulse counts on freq_counter Ch 3",
+        ),
+        (
+            "ART_OWL",
+            "gf180_chip_art__owl_166 (+55% SE 2AM Owl)",
+            "166 x 122 µm Padring Art",
+            (3737.0, 29.0, 3903.0, 151.0),
+            0.006,
+            "Zero-core-area bevel-safe padring-corner optical artwork in the South-East corner (paired with NW wafer.space rocket & NE 118-tile marker swatch)",
+        ),
+    ]
+    for m_ref, m_val, m_pkg, (gx0, gy0, gx1, gy1), dy_hit, m_desc in macro_specs:
+        mx0, mx1 = dx0 + gx0 * 0.001, dx0 + gx1 * 0.001
+        mz0, mz1 = dz1 - gy1 * 0.001, dz1 - gy0 * 0.001
+        b_hit = TriMeshBuilder()
+        b_hit.add_flat_rect_xz(mx0, mz0, mx1, mz1, y_si_top + dy_hit, up=True)
+        hit_midx = doc.add_mesh(f"{prefix}macro_{m_ref}_mesh", [(MAT_MACRO_HITBOX, b_hit)])
+        if hit_midx is not None:
+            comp_nodes.append(
+                doc.add_node(
+                    f"{prefix}comp_{m_ref}",
+                    mesh=hit_midx,
+                    extras={
+                        "kind": "component",
+                        "board": "silicon_cob",
+                        "ref": m_ref,
+                        "value": m_val,
+                        "pkg": m_pkg,
+                        "lcsc": "",
+                        "side": "Die Top (Metal5)",
+                        "x": round(7.00 + 0.5 * (mx0 + mx1), 2),
+                        "y": round(8.00 + 0.5 * (mz0 + mz1), 2),
+                        "rot": 0.0,
+                        "dnp": False,
+                        "desc": m_desc,
+                    },
+                )
+            )
+
+    # 3. All 74 Ø25 µm 3D parabolic gold ultrasonic wirebonds (U102 Cmts.User <-> docs/board/pinmap.csv)
+    pinmap_by_bp = _load_pinmap_by_bond_pad()
+    raw_wires: list[tuple[tuple[int, float], tuple[float, float], tuple[float, float]]] = []
+    for ln in _find_children(u102, "fp_line"):
+        lay = _find_child(ln, "layer")
+        if not (lay and len(lay) > 1 and lay[1] == "Cmts.User"):
+            continue
+        st = _find_child(ln, "start")
+        en = _find_child(ln, "end")
+        if not (st and en):
+            continue
+        p0 = to_xz(float(st[1]), float(st[2]))
+        p1 = to_xz(float(en[1]), float(en[2]))
+        d0 = max(abs(p0[0] - die_cx) / 2.0, abs(p0[1] - die_cz) / 2.6)
+        d1 = max(abs(p1[0] - die_cx) / 2.0, abs(p1[1] - die_cz) / 2.6)
+        p_die, p_pcb = (p0, p1) if d0 < d1 else (p1, p0)
+        ddx, ddz = p_die[0] - die_cx, p_die[1] - die_cz
+        if abs(ddz) / 2.53 > abs(ddx) / 1.925:
+            skey = (0, ddx) if ddz > 0 else (2, -ddx)
+        else:
+            skey = (1, -ddz) if ddx > 0 else (3, ddx)
+        raw_wires.append((skey, p_die, p_pcb))
+
+    raw_wires.sort(key=lambda w: w[0])
+    wb_children: list[int] = []
+    for idx, (_, (x_d, z_d), (x_p, z_p)) in enumerate(raw_wires, start=1):
+        wb_b = TriMeshBuilder()
+        # Gold ball bond on 60x60 µm aluminum silicon pad
+        wb_b.add_cylinder_wall_y(x_d, z_d, 0.036, y_si_top, y_si_top + 0.028, segs=8)
+        wb_b.add_flat_disk_xz(x_d, z_d, 0.036, y_si_top + 0.028, up=True, segs=8)
+
+        # JEDEC parabolic gold bond-wire loop (Kink-1 rise over die sealring + smooth descent to PCB ENIG finger)
+        span_mm = math.hypot(x_p - x_d, z_p - z_d)
+        y_start = y_si_top + 0.024
+        y_end = Y_F_PAD + 0.004
+        loop_arch = 0.21 + 0.055 * span_mm
+        pts_3d: list[tuple[float, float, float]] = []
+        n_segs = 9
+        for step in range(n_segs + 1):
+            u = step / n_segs
+            # Slight initial steep rise near die (u^0.72) so wire clears silicon sealring cleanly
+            uh = u ** 0.86
+            px = x_d + (x_p - x_d) * uh
+            pz = z_d + (z_p - z_d) * uh
+            base_y = y_start + (y_end - y_start) * u
+            arch_y = loop_arch * math.sin(math.pi * (u ** 0.68))
+            pts_3d.append((px, base_y + arch_y, pz))
+        wb_b.add_tube_3d(pts_3d, radius=0.017, sides=6)
+
+        # Wedge bond foot on PCB ENIG finger / GND down-bond ring
+        wb_b.add_flat_disk_xz(x_p, z_p, 0.038, y_end + 0.008, up=True, segs=8)
+
+        wb_midx = doc.add_mesh(f"{prefix}wb_{idx:02d}_mesh", [(MAT_WIREBOND_GOLD, wb_b)])
+        if wb_midx is None:
+            continue
+        pm = pinmap_by_bp.get(idx, {})
+        net_name = pm.get("net") or pm.get("cob_net") or "GND"
+        die_pad_lbl = pm.get("die_pad", f"pad {idx}")
+        b_pin = pm.get("board_mezzanine_pin", "")
+        c_pin = pm.get("cob_mezzanine_pin", "")
+        owner = pm.get("owner", "frame")
+        pin_str = f"COB U101.{c_pin} → Board J1.{b_pin}" if b_pin else "COB GND Down-Bond Ring (shared 6× J1 GND)"
+        wb_extras: dict[str, Any] = {
+            "kind": "component" if include_wirebonds_in_search else "wirebond",
+            "board": "silicon_cob",
+            "ref": f"WB{idx:02d}",
+            "value": f"{net_name} ({die_pad_lbl})",
+            "pkg": f"Au/Al_25um_Wirebond (L={span_mm:.2f} mm)",
+            "lcsc": "",
+            "side": "Top Wirebond",
+            "x": round(7.00 + 0.5 * (x_d + x_p), 2),
+            "y": round(8.00 + 0.5 * (z_d + z_p), 2),
+            "rot": 0.0,
+            "dnp": False,
+            "desc": f"Bond pad #{idx} ({die_pad_lbl}, {pm.get('template_type', 'io')}, owner: {owner}) → {pin_str}; note: {pm.get('note', '74-pad COB bond ring')}",
+        }
+        wb_children.append(doc.add_node(f"{prefix}wb_{idx:02d}", mesh=wb_midx, extras=wb_extras))
+
+    if wb_children:
+        layer_nodes["layer_wirebonds"] = doc.add_node(
+            f"{prefix}layer_wirebonds" if prefix else "layer_wirebonds",
+            children=wb_children,
+            extras={"layerRole": "layer_wirebonds", "board": "silicon_cob"},
+            root=root_layers,
+        )
+
+    # 4. Protective smooth rounded-rectangle meniscus black epoxy Glob-Top dome
+    glob_b = TriMeshBuilder()
+    gx_half, gz_half = 4.42, 4.82
+    y_glob_base = Y_TOP_FACE + 0.010
+    y_glob_peak = Y_TOP_FACE + 1.260  # +2.06 mm glTF Y (clears all wirebonds <= +1.55 mm and 4.0 mm J1 stack)
+    n_az, n_rad = 36, 10
+    rings_g: list[list[int]] = []
+
+    def dome_pt_and_normal(s: float, ang: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+        ca, sa = math.cos(ang), math.sin(ang)
+        # Rounded-square superellipse (exponent p=4 -> L4 norm) matching rectangular wirebond cavity
+        l4 = (abs(ca) ** 4 + abs(sa) ** 4) ** 0.25
+        rx = gx_half * ca / l4
+        rz = gz_half * sa / l4
+        px = die_cx + s * rx
+        pz = die_cz + s * rz
+        # Smooth flat-topped meniscus profile: plateau over die (s < 0.45), smooth cosine fillet to dam edge
+        profile = math.cos(0.5 * math.pi * (s ** 1.65)) ** 0.62 if s < 1.0 else 0.0
+        py = y_glob_base + (y_glob_peak - y_glob_base) * profile
+        slope = 0.75 * (s ** 1.1)
+        nx, ny, nz = ca * slope, 1.0, sa * slope
+        nln = math.sqrt(nx * nx + ny * ny + nz * nz)
+        return (px, py, pz), (nx / nln, ny / nln, nz / nln)
+
+    c_v = glob_b.add_vertex(die_cx, y_glob_peak, die_cz, 0.0, 1.0, 0.0)
+    for r_i in range(1, n_rad + 1):
+        s = r_i / n_rad
+        ring_idx: list[int] = []
+        for a_i in range(n_az):
+            ang = 2.0 * math.pi * a_i / n_az
+            (px, py, pz), (nx, ny, nz) = dome_pt_and_normal(s, ang)
+            ring_idx.append(glob_b.add_vertex(px, py, pz, nx, ny, nz))
+        rings_g.append(ring_idx)
+
+    first_ring = rings_g[0]
+    for a_i in range(n_az):
+        an = (a_i + 1) % n_az
+        glob_b.indices.extend((c_v, first_ring[an], first_ring[a_i]))
+    for r0, r1 in zip(rings_g, rings_g[1:]):
+        for a_i in range(n_az):
+            an = (a_i + 1) % n_az
+            glob_b.indices.extend((r0[a_i], r0[an], r1[an], r0[a_i], r1[an], r1[a_i]))
+
+    glob_midx = doc.add_mesh(f"{prefix}globtop_dome_mesh", [(MAT_EPOXY_GLOBTOP, glob_b)])
+    glob_node: int | None = None
+    if glob_midx is not None:
+        glob_node = doc.add_node(
+            f"{prefix}globtop_dome" if prefix else "globtop_dome",
+            mesh=glob_midx,
+            extras={"enclosurePart": "shell_globtop", "board": "silicon_cob"},
+            root=root_layers,
+        )
+
+    return layer_nodes, comp_nodes, glob_node
+
+
+# ---------------------------------------------------------------------------
+# Individual Model Builders (6 .glb Assemblies)
 # ---------------------------------------------------------------------------
 def build_board_glb() -> bytes:
     doc = GlbDocument()
@@ -1531,8 +2223,17 @@ def build_cal_cob_glb() -> bytes:
     return doc.to_glb_bytes({"modelId": "cal_cob", "title": "Single-Sided Calibration & HIL Surrogate (cal_cob)"})
 
 
+def build_silicon_cob_glb() -> bytes:
+    """Predicted Run 3 wafer.space 1x1 COB: Run 2 14x16 mm 70DP PCB + Release A.5 die + 74 wirebonds + glob-top."""
+    doc = GlbDocument()
+    add_kicad_pcb_to_glb(doc, UPSTREAM_COB_PCB, "silicon_cob", {})
+    return doc.to_glb_bytes(
+        {"modelId": "silicon_cob", "title": "Predicted Run 3 wafer.space 1x1 Silicon COB (Release A.5 + 74 Wirebonds)"}
+    )
+
+
 def build_mated_glb() -> bytes:
-    """Motherboard + upside-down single-sided cal_cob mated at 4.0 mm stack height on J1."""
+    """Motherboard + switchable upside-down cal_cob surrogate AND right-side-up Run 3 Silicon COB on 4.0 mm J1."""
     doc = GlbDocument()
     wrl_cache: dict[str, int | None] = {}
     add_kicad_pcb_to_glb(
@@ -1543,19 +2244,19 @@ def build_mated_glb() -> bytes:
         wrap_group_name="board_assembly",
         group_extras={"assemblyRole": "motherboard"},
     )
-    # Exact SO(3) upside-down mating transform:
+    # 1. Exact SO(3) upside-down mating transform for 66.0 x 57.0 mm cal_cob:
     # board centered at (120.0, 90.0), board J1 at (116.0, 74.0), board F.Cu at Y = +0.80 mm.
-    # cal_cob centered at (22.5, 27.25), cal_cob J1 at (25.50, 48.50) -> local (+3.00, +0.80, +21.25).
-    # Rz_gltf(180 deg) quat=[0,0,1,0] maps (X,Y,Z)->(-X,-Y,+Z), sending J1 to (-3.00, -0.80, +21.25).
+    # cal_cob centered at (33.0, 28.50), cal_cob J1 at (34.50, 50.50) -> local (+1.50, +0.80, +22.00).
+    # Rz_gltf(180 deg) quat=[0,0,1,0] maps (X,Y,Z)->(-X,-Y,+Z), sending J1 to (-1.50, -0.80, +22.00).
     # Mated target on board J1 at 4.00 mm stack height is (-4.00, +4.80, -16.00) ->
-    # translation = [-1.00, +5.60, -37.25].
+    # translation = [-2.50, +5.60, -38.00].
     add_kicad_pcb_to_glb(
         doc,
         BOARD_DIR / "cal_cob.kicad_pcb",
         "cal_cob",
         wrl_cache,
         wrap_group_name="mated_cal_cob",
-        group_translation=(-1.00, +5.60, -37.25),
+        group_translation=(-2.50, +5.60, -38.00),
         group_rotation=(0.0, 0.0, 1.0, 0.0),
         group_extras={
             "assemblyRole": "mated_surrogate",
@@ -1563,7 +2264,28 @@ def build_mated_glb() -> bytes:
             "matedStackHeightMm": 4.00,
         },
     )
-    return doc.to_glb_bytes({"modelId": "mated", "title": "Mated Motherboard + Upside-Down Single-Sided cal_cob"})
+    # 2. Exact SO(3) right-side-up mating transform for 14.0 x 16.0 mm Run 3 Silicon COB (U101 on B.Cu):
+    # COB centered at (169.14, 81.46), U101 at (169.13, 81.455, 90 deg) -> local (-0.010, -0.800, -0.005).
+    # Ry_gltf(-90 deg / 270 deg) quat=[0, -sqrt(1/2), 0, sqrt(1/2)] maps (X,Y,Z)->(-Z,+Y,+X),
+    # sending U101 to (+0.005, -0.800, -0.010) and matching all 70 pins (71 - n <-> board J1 pin n)
+    # onto board J1 (-4.000, +4.800, -16.000) via translation = [-4.005, +5.600, -15.990].
+    s2 = math.sqrt(0.5)
+    add_kicad_pcb_to_glb(
+        doc,
+        UPSTREAM_COB_PCB,
+        "silicon_cob",
+        wrl_cache,
+        wrap_group_name="mated_silicon_cob",
+        group_translation=(-4.005, +5.60, -15.990),
+        group_rotation=(0.0, -s2, 0.0, s2),
+        group_extras={
+            "assemblyRole": "mated_silicon_cob",
+            "baseYM": 5.60 * MM_TO_M,
+            "matedStackHeightMm": 4.00,
+            "defaultHidden": True,
+        },
+    )
+    return doc.to_glb_bytes({"modelId": "mated", "title": "Mated Motherboard + Run 3 Silicon COB / cal_cob Surrogate"})
 
 
 def build_smu_triax_glb() -> bytes:
@@ -1647,9 +2369,9 @@ def build_bulkhead_glb() -> bytes:
     for p_a, p_b in (((ax0, az0), (ax1, az0)), ((ax1, az0), (ax1, az1)), ((ax1, az1), (ax0, az1)), ((ax0, az1), (ax0, az0))):
         etch.add_stroke_xz(p_a[0], p_a[1], p_b[0], p_b[1], 0.22, Y_BOT_FACE - 0.012, up=False)
     etch.add_text_xz(
-        "TOJOIN MS4345-C 5-CH PASSIVE BJ78 TRIAX BULKHEAD (1.6mm Al 6061-T6)",
+        bp.ETCH_TITLE_TEXT,
         0.0,
-        -24.2,
+        bp.ETCH_TITLE_Y_MM - cy,
         0.0,
         1.45,
         1.10,
@@ -1724,19 +2446,44 @@ MODEL_CATALOG: list[dict[str, Any]] = [
     {
         "id": "mated",
         "offline_slug": "mated-3d-viewer",
-        "tab": "Mated Board + Surrogate",
-        "title": "Main Motherboard + Upside-Down Single-Sided cal_cob (4.0 mm J1 Stack)",
-        "dims": "240.0 × 180.0 mm + 45.0 × 54.5 mm mated @ 4.0 mm",
+        "tab": "Mated Board + COB",
+        "title": "Main Motherboard + Swap-able Run 3 Silicon COB (14×16 mm) & cal_cob Surrogate",
+        "dims": "240.0 × 180.0 mm + 66×57 mm Surrogate OR 14×16 mm Silicon COB @ 4.0 mm J1",
         "glb": "models/mated.glb",
+        "defaultShellAlpha": 0.28,
+        "shellLabel": "Glob-Top Epoxy Opacity",
         "cam": [18.0, 95.0, 128.0],
-        "target": [-1.0, 4.0, -28.0],
+        "target": [-2.5, 4.0, -30.0],
         "presets": [
-            {"id": "overview", "label": "Full Mated Overview", "cam": [24.0, 145.0, 178.0], "target": [0.0, 2.0, 0.0], "xray": False, "lift": 0.0},
-            {"id": "j1-clearance", "label": "4.0mm J1 (+2.8mm Air Gap)", "cam": [36.0, 9.5, -6.0], "target": [-2.0, 3.2, -26.0], "xray": False, "lift": 0.0},
-            {"id": "exploded-mate", "label": "Exploded Mating Stack (+18mm)", "cam": [42.0, 34.0, 22.0], "target": [-2.0, 11.0, -32.0], "xray": False, "lift": 18.0},
-            {"id": "swd-led", "label": "Upward J2 SWD & D1 Glow Window", "cam": [-54.0, 34.0, -10.0], "target": [-20.0, 6.5, -36.0], "xray": False, "lift": 0.0},
+            {"id": "overview", "label": "Mated cal_cob Surrogate Overview", "cam": [24.0, 145.0, 178.0], "target": [0.0, 2.0, 0.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
+            {"id": "silicon-cob", "label": "Swap to Run 3 Silicon COB (14×16mm)", "cam": [16.0, 32.0, 16.0], "target": [-4.0, 6.2, -16.0], "xray": False, "lift": 0.0, "mezzanine": "silicon_cob", "shellAlpha": 0.28},
+            {"id": "silicon-die-j1", "label": "Zoom: Silicon Die & Wirebonds on J1", "cam": [3.5, 16.5, -5.5], "target": [-4.0, 6.6, -16.0], "xray": False, "lift": 0.0, "mezzanine": "silicon_cob", "shellAlpha": 0.0},
+            {"id": "j1-clearance", "label": "4.0mm J1 (+0.4mm Relay Air Gap)", "cam": [42.0, 9.5, -6.0], "target": [-2.5, 3.0, -28.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
+            {"id": "exploded-mate", "label": "Exploded Mating Stack (+18mm)", "cam": [48.0, 36.0, 24.0], "target": [-2.5, 11.0, -32.0], "xray": False, "lift": 18.0},
+            {"id": "swd-led", "label": "Upward J2 SWD & D1 Glow Window", "cam": [-64.0, 34.0, -10.0], "target": [-32.0, 6.5, -36.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
             {"id": "coax-xray", "label": "3-Layer Coaxial Guard Bus (X-Ray)", "cam": [18.0, 58.0, -36.0], "target": [18.0, 0.6, -54.0], "xray": True, "lift": 0.0},
             {"id": "usb-a", "label": "Vertical USB-A J18 90Ω Diff Pair", "cam": [-138.0, 28.0, -8.0], "target": [-112.0, 4.0, -31.0], "xray": False, "lift": 0.0},
+        ],
+    },
+    {
+        "id": "silicon_cob",
+        "offline_slug": "silicon-cob-3d-viewer",
+        "tab": "Run 3 Silicon COB (A.5)",
+        "title": "Predicted Run 3 wafer.space 1x1 Chip-on-Board — Release A.5 Die & 74 Wirebonds",
+        "dims": "14.0 × 16.0 mm 4-Layer COB (Run 2 Baseline) + 3.93 × 5.12 mm A.5 Die + 74× Ø25µm Au Wires",
+        "glb": "models/silicon_cob.glb",
+        "defaultShellAlpha": 0.28,
+        "shellLabel": "Glob-Top Epoxy Opacity",
+        "cam": [9.5, 15.5, 15.0],
+        "target": [0.0, 1.0, 0.2],
+        "presets": [
+            {"id": "cutaway", "label": "Smoked Glob-Top + 74 Gold Wirebonds", "cam": [9.5, 15.5, 15.0], "target": [0.0, 1.0, 0.2], "xray": False, "shellAlpha": 0.28},
+            {"id": "opaque-glob", "label": "Factory Encapsulated Glob-Top COB", "cam": [11.0, 16.5, 16.5], "target": [0.0, 1.0, 0.3], "xray": False, "shellAlpha": 1.0},
+            {"id": "open-cavity", "label": "Open-Cavity Die & Wirebond Ring", "cam": [5.8, 11.2, 9.8], "target": [0.0, 1.1, -0.1], "xray": False, "shellAlpha": 0.0},
+            {"id": "die-microscope", "label": "Microscope: Release A.5 Die & RF Spirals", "cam": [0.05, 7.6, 1.4], "target": [0.02, 1.15, -0.05], "xray": False, "shellAlpha": 0.0},
+            {"id": "owl-art", "label": "SE Corner 2AM Owl & Bond Ball Pads", "cam": [2.2, 3.6, 3.8], "target": [1.55, 1.15, 2.15], "xray": False, "shellAlpha": 0.0},
+            {"id": "bottom-70dp", "label": "Bottom 70DP Plug & 8× 0201 1µF Caps", "cam": [9.0, -16.5, 12.5], "target": [0.0, -1.2, 0.0], "xray": False, "shellAlpha": 0.28},
+            {"id": "cob-xray", "label": "4-Layer Teardrop Escape Routing (X-Ray)", "cam": [0.0, 18.0, 4.0], "target": [0.0, 0.2, 0.0], "xray": True, "shellAlpha": 0.0},
         ],
     },
     {
@@ -1760,17 +2507,17 @@ MODEL_CATALOG: list[dict[str, Any]] = [
         "id": "cal_cob",
         "offline_slug": "cal-cob-3d-viewer",
         "tab": "cal_cob Surrogate",
-        "title": "Single-Sided (28/28 Top PCBA) Calibration & HIL Surrogate Mezzanine",
-        "dims": "45.0 × 54.5 × 1.6 mm • 28/28 Top PCBA + Upward B.Cu Relays/SWD",
+        "title": "True Single-Sided (50/50 F.Cu SMD) Calibration & HIL Surrogate Mezzanine",
+        "dims": "66.0 × 57.0 × 1.6 mm • 50/50 Top F.Cu SMD + Upward B.Cu THT SWD",
         "glb": "models/cal_cob.glb",
-        "cam": [18.0, 56.0, 54.0],
-        "target": [0.0, 1.0, 0.0],
+        "cam": [22.0, 68.0, 64.0],
+        "target": [0.0, 1.5, 0.0],
         "presets": [
-            {"id": "top-smt", "label": "Top Single-Sided SMT Assembly", "cam": [14.0, 54.0, 50.0], "target": [0.0, 1.5, 0.0], "xray": False},
-            {"id": "j1-south", "label": "Top-Side J1 70DP Plug & Bare S4 Pad", "cam": [6.0, 24.0, 38.0], "target": [3.0, 1.2, 20.0], "xray": False},
-            {"id": "reed-matrix", "label": "18× 10-TΩ Reed Relays (Upward B.Cu)", "cam": [-16.0, -42.0, 22.0], "target": [-4.0, -2.0, -2.0], "xray": False},
-            {"id": "bottom-up", "label": "Mated-Upward Face (J2 SWD & D1 Glow)", "cam": [12.0, -52.0, 38.0], "target": [0.0, -1.0, 0.0], "xray": False},
-            {"id": "guard-xray", "label": "Guarded Keepout Cavity (X-Ray)", "cam": [0.0, 58.0, 12.0], "target": [-2.0, 0.4, 2.0], "xray": True},
+            {"id": "top-smt", "label": "100% Top F.Cu SMD Assembly (50/50)", "cam": [18.0, 66.0, 60.0], "target": [0.0, 1.8, 0.0], "xray": False},
+            {"id": "j1-south", "label": "Top-Side J1 70DP Plug & Bare S4 Pad", "cam": [6.0, 26.0, 42.0], "target": [1.5, 1.2, 22.0], "xray": False},
+            {"id": "reed-matrix", "label": "18× Non-BGA CRF03-1A Coax Relays", "cam": [-16.0, 52.0, 32.0], "target": [-8.0, 2.0, 0.0], "xray": False},
+            {"id": "bottom-up", "label": "Mated-Upward Face (J2 SWD & D1 Glow)", "cam": [16.0, -60.0, 44.0], "target": [0.0, -1.0, 0.0], "xray": False},
+            {"id": "guard-xray", "label": "2-Bay Guarded Keepout (X-Ray)", "cam": [0.0, 68.0, 14.0], "target": [-6.0, 0.4, 0.0], "xray": True},
         ],
     },
     {
@@ -2056,7 +2803,7 @@ def render_viewer_html(
       </div>
 
       <div class="slider-row" id="row-lift" style="display:none;">
-        <div class="slider-hdr"><span>Lift Upside-Down cal_cob</span><span id="lbl-lift">0.0 mm (Mated 4.0mm)</span></div>
+        <div class="slider-hdr"><span id="title-lift">Lift Mated Mezzanine</span><span id="lbl-lift">0.0 mm (Mated 4.0mm)</span></div>
         <input type="range" id="rng-lift" min="0" max="35" step="0.5" value="0" />
       </div>
 
@@ -2066,7 +2813,7 @@ def render_viewer_html(
       </div>
 
       <div class="slider-row" id="row-shell-alpha" style="display:none;">
-        <div class="slider-hdr"><span>Outer PETG Shell Opacity</span><span id="lbl-shell-alpha">100%</span></div>
+        <div class="slider-hdr"><span id="title-shell-alpha">Outer PETG Shell Opacity</span><span id="lbl-shell-alpha">100%</span></div>
         <input type="range" id="rng-shell-alpha" min="0" max="100" value="100" />
       </div>
     </div>
@@ -2174,7 +2921,11 @@ def render_viewer_html(
     let roleGroups = {{}};
     let enclosureNodes = [];
     let matedSurrogateNode = null;
+    let matedSiliconCobNode = null;
+    let chkSurrogateEl = null;
+    let chkSiliconCobEl = null;
     let matedBaseYM = 0.0056;
+    let matedCobBaseYM = 0.0056;
     let substrateMaterials = [];
     let shellMaterials = [];
     let compEntries = [];
@@ -2236,6 +2987,21 @@ def render_viewer_html(
       if (matedSurrogateNode) {{
         matedSurrogateNode.position.y = matedBaseYM + mm * MM;
       }}
+      if (matedSiliconCobNode) {{
+        matedSiliconCobNode.position.y = matedCobBaseYM + mm * MM;
+      }}
+    }}
+
+    function setActiveMezzanine(which) {{
+      if (which === "silicon_cob") {{
+        if (matedSurrogateNode) matedSurrogateNode.visible = false;
+        if (matedSiliconCobNode) matedSiliconCobNode.visible = true;
+      }} else if (which === "cal_cob") {{
+        if (matedSurrogateNode) matedSurrogateNode.visible = true;
+        if (matedSiliconCobNode) matedSiliconCobNode.visible = false;
+      }}
+      if (chkSurrogateEl && matedSurrogateNode) chkSurrogateEl.checked = matedSurrogateNode.visible;
+      if (chkSiliconCobEl && matedSiliconCobNode) chkSiliconCobEl.checked = matedSiliconCobNode.visible;
     }}
 
     function setEnclosureExplode(mm) {{
@@ -2279,11 +3045,12 @@ def render_viewer_html(
       if (box.isEmpty()) return;
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
-      const span = Math.max(size.x, size.y, size.z, 0.0035);
+      const span = Math.max(size.x, size.y, size.z, 0.0010);
       const dir = camera.position.clone().sub(controls.target);
       if (dir.lengthSq() < 1e-10) dir.set(0.4, 0.8, 0.7);
       dir.normalize();
-      const newCam = center.clone().addScaledVector(dir, span * 2.8 + 0.007);
+      const pad = Math.min(0.007, span * 1.4 + 0.0014);
+      const newCam = center.clone().addScaledVector(dir, span * 2.5 + pad);
       animateCameraToMeters(newCam, center);
     }}
 
@@ -2306,7 +3073,15 @@ def render_viewer_html(
       for (const entry of filtered.slice(0, 60)) {{
         const row = document.createElement("div");
         row.className = "res-item";
-        row.innerHTML = `<span class="res-ref">${{entry.info.board === "cal_cob" && currentMeta.id === "mated" ? "cal:" : ""}}${{entry.info.ref}}</span><span class="res-val">${{entry.info.value}}</span>`;
+        const prefixLbl =
+          currentMeta.id === "mated"
+            ? entry.info.board === "cal_cob"
+              ? "cal:"
+              : entry.info.board === "silicon_cob"
+                ? "cob:"
+                : ""
+            : "";
+        row.innerHTML = `<span class="res-ref">${{prefixLbl}}${{entry.info.ref}}</span><span class="res-val">${{entry.info.value}}</span>`;
         row.onclick = () => {{
           renderInspector(entry.info, entry.node);
           focusObject3D(entry.node);
@@ -2328,6 +3103,9 @@ def render_viewer_html(
       roleGroups = {{}};
       enclosureNodes = [];
       matedSurrogateNode = null;
+      matedSiliconCobNode = null;
+      chkSurrogateEl = null;
+      chkSiliconCobEl = null;
       substrateMaterials = [];
       shellMaterials = [];
       compEntries = [];
@@ -2342,6 +3120,12 @@ def render_viewer_html(
         if (ud.assemblyRole === "mated_surrogate") {{
           matedSurrogateNode = obj;
           matedBaseYM = typeof ud.baseYM === "number" ? ud.baseYM : obj.position.y;
+          if (ud.defaultHidden) obj.visible = false;
+        }}
+        if (ud.assemblyRole === "mated_silicon_cob") {{
+          matedSiliconCobNode = obj;
+          matedCobBaseYM = typeof ud.baseYM === "number" ? ud.baseYM : obj.position.y;
+          if (ud.defaultHidden) obj.visible = false;
         }}
         if (ud.layerRole) {{
           addRole(ud.layerRole, obj);
@@ -2390,7 +3174,9 @@ def render_viewer_html(
 
       // Populate layer checkboxes
       const layerDefs = [
-        ["layer_components", "3D Components", "#38bdf8"],
+        ["layer_die", "Release A.5 Silicon Die (3.93×5.12 mm)", "#818cf8"],
+        ["layer_wirebonds", "74× Gold Wirebonds (Ø25 µm)", "#fde047"],
+        ["layer_components", "3D Components & Macros", "#38bdf8"],
         ["layer_substrate", meta.id === "bulkhead" ? "Aluminum 6061 Plate" : "FR-4 Solder-Mask Substrate", "#0f7a3a"],
         ["layer_f_cu", "F.Cu Top Copper & ENIG", "#eab308"],
         ["layer_in1_cu", "In1.Cu Buried Coax Guard / GND", "#ea580c"],
@@ -2405,8 +3191,30 @@ def render_viewer_html(
       if (matedSurrogateNode) {{
         const lbl = document.createElement("label");
         lbl.className = "layer-row";
-        lbl.innerHTML = `<input type="checkbox" checked /><span class="swatch" style="background:#34d399"></span><span>Mated Upside-Down cal_cob</span>`;
-        lbl.querySelector("input").onchange = e => {{ matedSurrogateNode.visible = e.target.checked; }};
+        lbl.innerHTML = `<input type="checkbox" ${{matedSurrogateNode.visible ? "checked" : ""}} /><span class="swatch" style="background:#34d399"></span><span>Mated Upside-Down cal_cob (66×57)</span>`;
+        chkSurrogateEl = lbl.querySelector("input");
+        chkSurrogateEl.onchange = e => {{
+          matedSurrogateNode.visible = e.target.checked;
+          if (e.target.checked && matedSiliconCobNode) {{
+            matedSiliconCobNode.visible = false;
+            if (chkSiliconCobEl) chkSiliconCobEl.checked = false;
+          }}
+        }};
+        ltog.appendChild(lbl);
+      }}
+
+      if (matedSiliconCobNode) {{
+        const lbl = document.createElement("label");
+        lbl.className = "layer-row";
+        lbl.innerHTML = `<input type="checkbox" ${{matedSiliconCobNode.visible ? "checked" : ""}} /><span class="swatch" style="background:#fde047"></span><span>Mated Run 3 Silicon COB (14×16 A.5)</span>`;
+        chkSiliconCobEl = lbl.querySelector("input");
+        chkSiliconCobEl.onchange = e => {{
+          matedSiliconCobNode.visible = e.target.checked;
+          if (e.target.checked && matedSurrogateNode) {{
+            matedSurrogateNode.visible = false;
+            if (chkSurrogateEl) chkSurrogateEl.checked = false;
+          }}
+        }};
         ltog.appendChild(lbl);
       }}
 
@@ -2439,14 +3247,17 @@ def render_viewer_html(
         ltog.appendChild(lbl);
       }}
 
-      document.getElementById("row-lift").style.display = matedSurrogateNode ? "block" : "none";
+      document.getElementById("row-lift").style.display = (matedSurrogateNode || matedSiliconCobNode) ? "block" : "none";
       document.getElementById("row-explode").style.display = linerParts.length ? "block" : "none";
       document.getElementById("row-shell-alpha").style.display = shellMaterials.length ? "block" : "none";
+      document.getElementById("title-shell-alpha").textContent = meta.shellLabel || "Outer PETG Shell Opacity";
 
       setSubstrateOpacity(1.0);
-      if (matedSurrogateNode) setSurrogateLift(0.0);
+      if (matedSurrogateNode || matedSiliconCobNode) setSurrogateLift(0.0);
       if (linerParts.length) setEnclosureExplode(0.0);
-      if (shellMaterials.length) setShellOpacity(1.0);
+      if (shellMaterials.length) {{
+        setShellOpacity(typeof meta.defaultShellAlpha === "number" ? meta.defaultShellAlpha : 1.0);
+      }}
 
       // Adjust background floor grid below lowest bounding point (in meters)
       const bbox = new THREE.Box3().setFromObject(currentRoot);
@@ -2458,7 +3269,7 @@ def render_viewer_html(
 
       if (initialPresetId) {{
         const found = (meta.presets || []).find(p => p.id === initialPresetId);
-        if (found) applyPreset(found);
+        if (found) applyPreset(found, true);
       }}
 
       renderInspector(null, null);
@@ -2466,14 +3277,22 @@ def render_viewer_html(
       loaderEl.style.display = "none";
     }}
 
-    function applyPreset(p) {{
+    function applyPreset(p, instant = false) {{
+      if (typeof p.mezzanine === "string") setActiveMezzanine(p.mezzanine);
       if (typeof p.xray === "boolean") {{
         setSubstrateOpacity(p.xray ? 0.16 : 1.0);
       }}
       if (typeof p.lift === "number") setSurrogateLift(p.lift);
       if (typeof p.explode === "number") setEnclosureExplode(p.explode);
       if (typeof p.shellAlpha === "number") setShellOpacity(p.shellAlpha);
-      animateCameraToMm(p.cam, p.target);
+      if (instant) {{
+        animTarget = null;
+        camera.position.set(p.cam[0] * MM, p.cam[1] * MM, p.cam[2] * MM);
+        controls.target.set(p.target[0] * MM, p.target[1] * MM, p.target[2] * MM);
+        controls.update();
+      }} else {{
+        animateCameraToMm(p.cam, p.target);
+      }}
     }}
 
     function loadModel(modelId, presetId = null) {{
@@ -2553,20 +3372,20 @@ def render_viewer_html(
     document.getElementById("btn-view-top").onclick = () => {{
       if (!currentRoot) return;
       const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
-      const h = Math.max(sz.x, sz.z) * 1.18 + 0.020;
+      const h = Math.max(sz.x, sz.z) * 1.42 + 0.004;
       animateCameraToMeters(new THREE.Vector3(0, h, 0.00001), new THREE.Vector3(0, 0, 0));
     }};
     document.getElementById("btn-view-bot").onclick = () => {{
       if (!currentRoot) return;
       const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
-      const h = Math.max(sz.x, sz.z) * 1.18 + 0.020;
+      const h = Math.max(sz.x, sz.z) * 1.42 + 0.004;
       animateCameraToMeters(new THREE.Vector3(0, -h, 0.00001), new THREE.Vector3(0, 0, 0));
     }};
     document.getElementById("btn-view-side").onclick = () => {{
       if (!currentRoot) return;
       const sz = new THREE.Box3().setFromObject(currentRoot).getSize(new THREE.Vector3());
-      const d = Math.max(sz.x, sz.z) * 0.95 + 0.024;
-      animateCameraToMeters(new THREE.Vector3(0, 0.006, d), new THREE.Vector3(0, 0.002, 0));
+      const d = Math.max(sz.x, sz.z) * 1.15 + 0.005;
+      animateCameraToMeters(new THREE.Vector3(0, 0.004, d), new THREE.Vector3(0, 0.001, 0));
     }};
     document.getElementById("btn-snap").onclick = () => {{
       renderer.render(scene, camera);
@@ -2584,7 +3403,7 @@ def render_viewer_html(
     function findComponentAncestor(obj) {{
       let cur = obj;
       while (cur) {{
-        if (cur.userData && cur.userData.kind === "component") return cur;
+        if (cur.userData && (cur.userData.kind === "component" || cur.userData.kind === "wirebond")) return cur;
         cur = cur.parent;
       }}
       return null;
@@ -2670,7 +3489,7 @@ def render_viewer_html(
     function tick(now) {{
       requestAnimationFrame(tick);
       if (animTarget) {{
-        const u = Math.min(1, (now - animTarget.t0) / animTarget.dur);
+        const u = Math.max(0, Math.min(1, (now - animTarget.t0) / animTarget.dur));
         const s = u * u * (3 - 2 * u);
         camera.position.lerpVectors(animTarget.camStart, animTarget.camEnd, s);
         controls.target.lerpVectors(animTarget.tgtStart, animTarget.tgtEnd, s);
@@ -2693,6 +3512,7 @@ def build_all(output_dir: Path, *, include_offline: bool = True, quiet: bool = F
 
     builders = {
         "mated": build_mated_glb,
+        "silicon_cob": build_silicon_cob_glb,
         "board": build_board_glb,
         "cal_cob": build_cal_cob_glb,
         "smu_triax": build_smu_triax_glb,
