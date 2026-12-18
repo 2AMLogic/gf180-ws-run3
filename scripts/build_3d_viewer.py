@@ -2555,6 +2555,11 @@ MODEL_CATALOG: list[dict[str, Any]] = [
 ]
 
 
+# Shared by the viewer's CSS and its matchMedia() check: phones and small tablets in
+# portrait, plus phones held sideways (short viewport).
+MOBILE_MEDIA_QUERY = "(max-width: 900px), (max-height: 520px)"
+
+
 def render_viewer_html(
     *,
     offline_model_id: str | None = None,
@@ -2597,7 +2602,8 @@ def render_viewer_html(
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
   <title>{page_title}</title>
   <style>
     :root {{
@@ -2618,10 +2624,13 @@ def render_viewer_html(
       overflow: hidden; background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       font-size: 13px;
-      user-select: none;
+      user-select: none; -webkit-user-select: none;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     }}
     #canvas-wrap {{ position: fixed; inset: 0; }}
-    canvas {{ display: block; width: 100%; height: 100%; outline: none; }}
+    canvas {{ display: block; width: 100%; height: 100%; outline: none; touch-action: none; }}
 
     /* Top Navigation Bar */
     .topbar {{
@@ -2753,10 +2762,123 @@ def render_viewer_html(
       background: rgba(11, 15, 23, 0.72); backdrop-filter: blur(4px);
       font-weight: 600; font-size: 14px; color: var(--accent);
     }}
-    @media (max-width: 900px) {{
-      .topbar {{ right: 12px; }}
-      .sidebar {{ top: auto; left: 12px; right: 12px; width: auto; max-height: 44vh; }}
+
+    /* Mobile-only chrome (hidden on desktop; .sidebar-body is layout-transparent there) */
+    .sheet-handle, .panel-fab, #sel-toast {{ display: none; }}
+    .sidebar-body {{ display: contents; }}
+
+    /* Touch devices: larger tap targets, no iOS focus-zoom on the search field */
+    @media (pointer: coarse) {{
+      .tab-btn {{ padding: 9px 12px; }}
+      .chip-btn {{ padding: 8px 11px; font-size: 12.5px; }}
+      .preset-grid {{ gap: 7px; }}
+      .layer-row {{ padding: 8px 0; font-size: 13px; }}
+      .layer-row input {{ width: 18px; height: 18px; }}
+      .res-item {{ padding: 9px; font-size: 12.5px; }}
+      .search-results {{ max-height: 180px; }}
+      .search-input {{ font-size: 16px; padding: 9px 10px; }}
+      .slider-row input[type=range] {{ height: 28px; }}
+      .repo-link {{ padding: 8px 10px; }}
       .hud-bottom {{ display: none; }}
+    }}
+
+    /* Phones & small tablets: one-row scrolling tab bar + collapsible bottom sheet */
+    @media {MOBILE_MEDIA_QUERY} {{
+      .topbar {{
+        top: calc(8px + env(safe-area-inset-top));
+        left: calc(8px + env(safe-area-inset-left));
+        right: calc(8px + env(safe-area-inset-right));
+        flex-wrap: nowrap; gap: 8px; padding: 6px 8px;
+      }}
+      .brand-sub, .model-heading {{ display: none; }}
+      .model-dims {{ margin-top: 0; }}
+      .tabs {{
+        flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto;
+        scrollbar-width: none; padding: 0 22px 0 6px;
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 26px), transparent);
+        mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 26px), transparent);
+      }}
+      .tabs::-webkit-scrollbar {{ display: none; }}
+      .tab-btn {{ white-space: nowrap; flex-shrink: 0; }}
+      .repo-link {{ margin-left: 0; flex-shrink: 0; }}
+      .repo-long {{ display: none; }}
+      .hud-bottom {{ display: none; }}
+
+      .sidebar {{
+        top: auto; bottom: 0; width: auto;
+        left: calc(8px + env(safe-area-inset-left));
+        right: calc(8px + env(safe-area-inset-right));
+        max-height: min(62vh, 560px); max-height: min(62dvh, 560px);
+        padding: 0; gap: 0; overflow: hidden;
+        border-radius: 14px 14px 0 0; border-bottom: none;
+      }}
+      .sheet-handle {{
+        display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+        width: 100%; min-height: 48px; padding: 8px 14px;
+        background: none; border: 0; color: var(--text);
+        font: inherit; text-align: left; cursor: pointer;
+      }}
+      .sidebar:not(.open) .sheet-handle {{ padding-bottom: calc(8px + env(safe-area-inset-bottom)); }}
+      .sheet-title {{
+        flex: 1; min-width: 0; font-weight: 700; color: #f8fafc;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }}
+      .sheet-cta {{
+        flex-shrink: 0; color: var(--accent); font-weight: 600; font-size: 12px;
+        border: 1px solid var(--accent); background: var(--accent-soft);
+        border-radius: 999px; padding: 5px 11px;
+      }}
+      .sidebar-body {{
+        display: none; flex-direction: column; gap: 10px; min-height: 0;
+        padding: 2px 10px calc(12px + env(safe-area-inset-bottom));
+        overflow-y: auto; overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }}
+      .sidebar.open .sidebar-body {{ display: flex; }}
+      .sidebar-body > .sec {{ flex-shrink: 0; }}
+
+      #sel-toast {{
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 21;
+        max-width: calc(100vw - 32px); align-items: center; gap: 8px;
+        background: rgba(2, 6, 23, 0.94); border: 1px solid var(--accent);
+        color: #f8fafc; padding: 9px 13px; border-radius: 999px;
+        font: inherit; font-size: 12.5px; cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      }}
+      #sel-toast-text {{
+        font-family: ui-monospace, monospace; min-width: 0;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }}
+      #sel-toast b {{ color: var(--accent); flex-shrink: 0; }}
+      body.has-sel:not(.panel-open) #sel-toast {{ display: flex; }}
+    }}
+    @media (max-width: 599px) {{
+      .brand {{ display: none; }}
+    }}
+
+    /* Phones held sideways: the sheet becomes a right-hand drawer so the model stays visible */
+    @media (max-height: 520px) and (orientation: landscape) {{
+      .sidebar {{
+        display: none; z-index: 50;
+        top: calc(8px + env(safe-area-inset-top)); bottom: 8px; left: auto;
+        right: calc(8px + env(safe-area-inset-right));
+        width: min(330px, 50vw); max-height: none;
+        border-radius: 12px; border-bottom: 1px solid var(--border);
+      }}
+      .sidebar.open {{ display: flex; }}
+      .sidebar-body {{ padding-bottom: 12px; }}
+      .panel-fab {{
+        display: block; position: fixed; z-index: 19;
+        right: calc(10px + env(safe-area-inset-right));
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        color: var(--accent); font: inherit; font-weight: 600; font-size: 12.5px;
+        border: 1px solid var(--accent); background: rgba(2, 6, 23, 0.9);
+        border-radius: 999px; padding: 9px 15px; cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      }}
+      body.panel-open .panel-fab {{ display: none; }}
+      #sel-toast {{ bottom: calc(10px + env(safe-area-inset-bottom)); }}
     }}
   </style>
 {vendor_head_script}
@@ -2772,10 +2894,15 @@ def render_viewer_html(
       <span class="brand-sub">{'Offline Release Bundle' if is_offline else 'Interactive Three.js WebGL CAD Inspector'}</span>
     </div>
     <div class="tabs" id="model-tabs"></div>
-    <a class="repo-link" href="https://github.com/2AMLogic/gf180-ws-run3/releases/tag/layout-latest" target="_blank" rel="noopener">Release &amp; Fab Assets ↗</a>
+    <a class="repo-link" href="https://github.com/2AMLogic/gf180-ws-run3/releases/tag/layout-latest" target="_blank" rel="noopener" aria-label="Release and fab assets"><span class="repo-long">Release &amp; Fab Assets </span>↗</a>
   </div>
 
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <button class="sheet-handle" id="sheet-handle" type="button" aria-expanded="false" aria-controls="sidebar-body">
+      <span class="sheet-title" id="sheet-title"></span>
+      <span class="sheet-cta" id="sheet-cta">Controls ▴</span>
+    </button>
+    <div class="sidebar-body" id="sidebar-body">
     <div class="sec">
       <div class="model-heading" id="info-title"></div>
       <div class="model-dims" id="info-dims"></div>
@@ -2827,10 +2954,14 @@ def render_viewer_html(
     <div class="sec">
       <div class="sec-title"><span>Selected Component</span></div>
       <div class="insp-card" id="insp-card">
-        <span style="color:var(--muted);">Click any 3D component (or double-click anywhere to focus orbit target).</span>
+        <span style="color:var(--muted);">Click or tap any 3D component (double-click / double-tap anywhere to focus the orbit target).</span>
       </div>
     </div>
+    </div>
   </aside>
+
+  <button class="panel-fab" id="panel-fab" type="button">Controls</button>
+  <button id="sel-toast" type="button"><span id="sel-toast-text"></span><b>Details ›</b></button>
 
   <div class="hud-bottom">
     <span><b>Left-Drag</b> Orbit</span>
@@ -2884,7 +3015,9 @@ def render_viewer_html(
       logarithmicDepthBuffer: true
     }});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const viewW = () => wrap.clientWidth || window.innerWidth;
+    const viewH = () => wrap.clientHeight || window.innerHeight;
+    renderer.setSize(viewW(), viewH());
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     wrap.appendChild(renderer.domElement);
@@ -2908,7 +3041,7 @@ def render_viewer_html(
     grid.position.y = -0.012;
     scene.add(grid);
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.00012, 3.5);
+    const camera = new THREE.PerspectiveCamera(40, viewW() / viewH(), 0.00012, 3.5);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
@@ -2932,10 +3065,39 @@ def render_viewer_html(
     let animTarget = null;
     let activeLoadSeq = 0;
 
+    // Mobile layout: collapsible bottom sheet (portrait) / right drawer (landscape phone)
+    const mobileMq = window.matchMedia("{MOBILE_MEDIA_QUERY}");
+    const sidebarEl = document.getElementById("sidebar");
+    const sheetHandleEl = document.getElementById("sheet-handle");
+    function setPanelOpen(open) {{
+      sidebarEl.classList.toggle("open", open);
+      document.body.classList.toggle("panel-open", open);
+      sheetHandleEl.setAttribute("aria-expanded", open ? "true" : "false");
+      document.getElementById("sheet-cta").textContent = open ? "Close ▾" : "Controls ▴";
+    }}
+    function closePanelIfMobile() {{
+      if (mobileMq.matches) setPanelOpen(false);
+    }}
+    sheetHandleEl.onclick = () => setPanelOpen(!sidebarEl.classList.contains("open"));
+    document.getElementById("panel-fab").onclick = () => setPanelOpen(true);
+    document.getElementById("sel-toast").onclick = () => {{
+      setPanelOpen(true);
+      document.getElementById("insp-card").scrollIntoView({{ block: "nearest" }});
+    }};
+
+    // Camera poses are authored for landscape screens (40° vertical FOV). On a narrow
+    // portrait viewport, dolly back along the view ray so the same width stays in frame.
+    const PORTRAIT_REF_ASPECT = 1.4;
+    function fitCamForAspect(camVec, tgtVec) {{
+      const k = Math.min(3.2, Math.max(1, PORTRAIT_REF_ASPECT / camera.aspect));
+      if (k === 1) return camVec.clone();
+      return tgtVec.clone().add(camVec.clone().sub(tgtVec).multiplyScalar(k));
+    }}
+
     function animateCameraToMeters(camVec, tgtVec) {{
       animTarget = {{
         camStart: camera.position.clone(),
-        camEnd: camVec.clone(),
+        camEnd: fitCamForAspect(camVec, tgtVec),
         tgtStart: controls.target.clone(),
         tgtEnd: tgtVec.clone(),
         t0: performance.now(),
@@ -3015,10 +3177,13 @@ def render_viewer_html(
 
     function renderInspector(info, focusObj) {{
       const el = document.getElementById("insp-card");
+      document.body.classList.toggle("has-sel", !!info);
       if (!info) {{
-        el.innerHTML = '<span style="color:var(--muted);">Click any 3D component to inspect its BOM &amp; placement.</span>';
+        el.innerHTML = '<span style="color:var(--muted);">Click or tap any 3D component to inspect its BOM &amp; placement.</span>';
         return;
       }}
+      document.getElementById("sel-toast-text").textContent =
+        `${{info.ref}}${{info.dnp ? " (DNP)" : ""}} • ${{info.value || info.pkg || "—"}}`;
       const lcscHtml = info.lcsc
         ? `<a href="https://www.lcsc.com/search?q=${{encodeURIComponent(info.lcsc)}}" target="_blank" rel="noopener">${{info.lcsc}} ↗</a>`
         : "— (Manual / THT / Mech)";
@@ -3036,7 +3201,10 @@ def render_viewer_html(
       `;
       const btn = document.getElementById("btn-focus-sel");
       if (btn && focusObj) {{
-        btn.onclick = () => focusObject3D(focusObj);
+        btn.onclick = () => {{
+          closePanelIfMobile();
+          focusObject3D(focusObj);
+        }};
       }}
     }}
 
@@ -3084,6 +3252,8 @@ def render_viewer_html(
         row.innerHTML = `<span class="res-ref">${{prefixLbl}}${{entry.info.ref}}</span><span class="res-val">${{entry.info.value}}</span>`;
         row.onclick = () => {{
           renderInspector(entry.info, entry.node);
+          document.getElementById("comp-search").blur();
+          closePanelIfMobile();
           focusObject3D(entry.node);
         }};
         box.appendChild(row);
@@ -3160,6 +3330,7 @@ def render_viewer_html(
 
       // Populate header & presets
       document.getElementById("info-title").textContent = meta.title;
+      document.getElementById("sheet-title").textContent = meta.title;
       document.getElementById("info-dims").textContent = meta.dims;
 
       const pgrid = document.getElementById("preset-grid");
@@ -3263,8 +3434,10 @@ def render_viewer_html(
       const bbox = new THREE.Box3().setFromObject(currentRoot);
       grid.position.y = Math.min(-0.006, bbox.min.y - 0.004);
 
-      camera.position.set(meta.cam[0] * MM, meta.cam[1] * MM, meta.cam[2] * MM);
       controls.target.set(meta.target[0] * MM, meta.target[1] * MM, meta.target[2] * MM);
+      camera.position.copy(
+        fitCamForAspect(new THREE.Vector3(meta.cam[0] * MM, meta.cam[1] * MM, meta.cam[2] * MM), controls.target)
+      );
       controls.update();
 
       if (initialPresetId) {{
@@ -3287,10 +3460,13 @@ def render_viewer_html(
       if (typeof p.shellAlpha === "number") setShellOpacity(p.shellAlpha);
       if (instant) {{
         animTarget = null;
-        camera.position.set(p.cam[0] * MM, p.cam[1] * MM, p.cam[2] * MM);
         controls.target.set(p.target[0] * MM, p.target[1] * MM, p.target[2] * MM);
+        camera.position.copy(
+          fitCamForAspect(new THREE.Vector3(p.cam[0] * MM, p.cam[1] * MM, p.cam[2] * MM), controls.target)
+        );
         controls.update();
       }} else {{
+        closePanelIfMobile();
         animateCameraToMm(p.cam, p.target);
       }}
     }}
@@ -3301,7 +3477,10 @@ def render_viewer_html(
       loaderEl.textContent = "Loading 3D hardware model…";
       loaderEl.style.display = "flex";
       document.querySelectorAll(".tab-btn").forEach(b => {{
-        b.classList.toggle("active", b.dataset.id === meta.id);
+        const isActive = b.dataset.id === meta.id;
+        b.classList.toggle("active", isActive);
+        // Keep the active tab visible in the horizontally scrolling mobile tab bar
+        if (isActive && b.scrollIntoView) b.scrollIntoView({{ block: "nearest", inline: "center" }});
       }});
       if (!IS_OFFLINE && history.replaceState) {{
         const url = new URL(window.location.href);
@@ -3366,6 +3545,9 @@ def render_viewer_html(
     document.getElementById("rng-explode").oninput = e => setEnclosureExplode(Number(e.target.value));
     document.getElementById("rng-shell-alpha").oninput = e => setShellOpacity(Number(e.target.value) / 100);
 
+    for (const id of ["btn-view-iso", "btn-view-top", "btn-view-bot", "btn-view-side"]) {{
+      document.getElementById(id).addEventListener("click", closePanelIfMobile);
+    }}
     document.getElementById("btn-view-iso").onclick = () => {{
       if (currentMeta) animateCameraToMm(currentMeta.cam, currentMeta.target);
     }};
@@ -3399,6 +3581,8 @@ def render_viewer_html(
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = {{ x: 0, y: 0 }};
+    const activePointers = new Set();
+    let multiTouchGesture = false;
 
     function findComponentAncestor(obj) {{
       let cur = obj;
@@ -3410,7 +3594,16 @@ def render_viewer_html(
     }}
 
     renderer.domElement.addEventListener("pointerdown", e => {{
-      downPos = {{ x: e.clientX, y: e.clientY }};
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) {{
+        multiTouchGesture = true; // pinch-zoom / two-finger pan must never select a part
+      }} else {{
+        multiTouchGesture = false;
+        downPos = {{ x: e.clientX, y: e.clientY }};
+      }}
+    }});
+    renderer.domElement.addEventListener("pointercancel", e => {{
+      activePointers.delete(e.pointerId);
     }});
 
     function isVisibleInScene(obj) {{
@@ -3421,8 +3614,9 @@ def render_viewer_html(
     }}
 
     function visibleHits(e) {{
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       return raycaster.intersectObject(currentRoot, true).filter(hit => isVisibleInScene(hit.object));
     }}
@@ -3436,6 +3630,12 @@ def render_viewer_html(
     }}
 
     renderer.domElement.addEventListener("pointermove", e => {{
+      // Hover tooltips are mouse-only: on touch they sit under the finger and the
+      // per-move raycast costs frames during orbit / pinch gestures.
+      if (e.pointerType !== "mouse") {{
+        hoverPill.style.display = "none";
+        return;
+      }}
       if (!currentRoot) return;
       const comp = pickComponent(e);
       if (comp) {{
@@ -3450,9 +3650,14 @@ def render_viewer_html(
     }});
 
     renderer.domElement.addEventListener("pointerup", e => {{
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 4 || !currentRoot) return;
+      activePointers.delete(e.pointerId);
+      if (multiTouchGesture || !currentRoot) return;
+      const isTouch = e.pointerType !== "mouse";
+      const slop = isTouch ? 10 : 4;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > slop) return;
       const comp = pickComponent(e);
       if (comp) renderInspector(comp.userData, comp);
+      else if (isTouch) document.body.classList.remove("has-sel"); // tap empty space dismisses the chip
     }});
 
     renderer.domElement.addEventListener("dblclick", e => {{
@@ -3477,11 +3682,14 @@ def render_viewer_html(
       loadModel
     }};
 
-    window.addEventListener("resize", () => {{
-      camera.aspect = window.innerWidth / window.innerHeight;
+    function handleResize() {{
+      camera.aspect = viewW() / viewH();
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    }});
+      renderer.setSize(viewW(), viewH());
+    }}
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(handleResize).observe(wrap);
 
     const params = new URLSearchParams(window.location.search);
     loadModel(params.get("model") || CATALOG[0].id, params.get("preset"));
