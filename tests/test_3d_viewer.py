@@ -385,6 +385,13 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertIn("const reqId = ++activeLoadSeq;", index_html)
         self.assertIn("if (reqId !== activeLoadSeq) return;", index_html)
 
+        # Mobile layout: scrolling tab bar, collapsible control sheet, touch-safe picking
+        self.assertIn("viewport-fit=cover", index_html)
+        self.assertIn(f"@media {b3d.MOBILE_MEDIA_QUERY} {{", index_html)
+        self.assertIn(f'window.matchMedia("{b3d.MOBILE_MEDIA_QUERY}")', index_html)
+        for needle in ('id="sheet-handle"', 'id="panel-fab"', 'id="sel-toast"', "fitCamForAspect(", "multiTouchGesture"):
+            self.assertIn(needle, index_html)
+
         vendored_js = self.written["three_viewer_deps.min.js"].read_bytes()
         self.assertIn(b"__THREE_VIEWER_DEPS__", vendored_js)
         page_license = self.out_dir / "vendor" / "LICENSE-three.txt"
