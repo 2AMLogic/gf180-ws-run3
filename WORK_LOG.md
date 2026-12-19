@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-18
+
+- **PR #102**: Make the 3D hardware browser usable on phones
+
 ### 2026-12-17
 
 - **PR #100**: Hardware & 3D: single-sided 66x57mm cal_cob, triax lid clearance, bulkhead GD&T & Run 3 Silicon COB preview
