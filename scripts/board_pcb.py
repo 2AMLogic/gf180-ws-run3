@@ -51,8 +51,6 @@ import heapq
 import io
 import math
 import re
-import shutil
-import subprocess
 import sys
 import uuid
 from dataclasses import dataclass, field
@@ -61,6 +59,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
 from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
@@ -3196,105 +3195,11 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
 
 
 def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = False) -> None:
-    kicad_cli = shutil.which("kicad-cli")
-    if not kicad_cli:
-        raise PcbError("kicad-cli not found on PATH; cannot run --fab")
-
-    pcb_path = board_dir / "board.kicad_pcb"
     sch_path = board_dir / "board.kicad_sch"
-    gerber_dir = fab_dir / "gerbers"
-    fab_dir.mkdir(parents=True, exist_ok=True)
-    gerber_dir.mkdir(parents=True, exist_ok=True)
 
-    def run_cli(cmd: list[str]) -> None:
-        res = subprocess.run(cmd, cwd=board_dir, capture_output=True, text=True, check=False)
-        if res.returncode != 0:
-            raise PcbError(
-                f"command failed (exit {res.returncode}): {' '.join(cmd)}\n"
-                f"stdout:\n{res.stdout}\nstderr:\n{res.stderr}"
-            )
-        if not quiet and res.stdout.strip():
-            print(res.stdout.strip())
-
-    # 1. DRC report (--severity-all --exit-code-violations ensures 0 errors and 0 warnings!)
-    drc_rpt = fab_dir / "board-drc.rpt"
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "drc",
-            "--format",
-            "report",
-            "--severity-all",
-            "--exit-code-violations",
-            "-o",
-            str(drc_rpt),
-            str(pcb_path),
-        ]
-    )
-
-    # 2. Gerbers + Gerber job file
-    layers = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "gerbers",
-            "--layers",
-            layers,
-            "--subtract-soldermask",
-            "-o",
-            str(gerber_dir) + "/",
-            str(pcb_path),
-        ]
-    )
-
-    # 3. Excellon drill + drill map PDF
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "drill",
-            "--format",
-            "excellon",
-            "--excellon-units",
-            "mm",
-            "--excellon-separate-th",
-            "--generate-map",
-            "--map-format",
-            "pdf",
-            "-o",
-            str(fab_dir) + "/",
-            str(pcb_path),
-        ]
-    )
-
-    # 4. Pick-and-place component placement (CPL / POS)
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "pos",
-            "--format",
-            "csv",
-            "--units",
-            "mm",
-            "--side",
-            "both",
-            "--exclude-dnp",
-            "-o",
-            str(fab_dir / "board-pos.csv"),
-            str(pcb_path),
-        ]
-    )
-
-    # 5. Bill of Materials (BOM) from schematic (includes verified LCSC column)
-    run_cli(
-        [
-            kicad_cli,
+    def bill_of_materials(cli: KicadCliRunner) -> None:
+        # 5. Bill of Materials (BOM) from schematic (includes verified LCSC column)
+        cli.run(
             "sch",
             "export",
             "bom",
@@ -3308,80 +3213,19 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
             "-o",
             str(fab_dir / "board-bom.csv"),
             str(sch_path),
-        ]
+        )
+
+        # 5b. Turnkey JLCPCB SMT BOM + CPL (matched 1:1 SMT designators with JLCPCB rotation offsets)
+        export_jlcpcb_assembly_files(board_dir / "build/board.net", board_dir / "lib", fab_dir)
+
+    export_pcb_fabrication(
+        KicadCliRunner(board_dir, quiet=quiet, error_type=PcbError),
+        fab_dir,
+        stem="board",
+        pdf_layers="F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,F.Mask,B.Mask,F.Fab,Edge.Cuts",
+        date="2026-12-07",
+        assembly_step=bill_of_materials,
     )
-
-    # 5b. Turnkey JLCPCB SMT BOM + CPL (matched 1:1 SMT designators with JLCPCB rotation offsets)
-    export_jlcpcb_assembly_files(board_dir / "build/board.net", board_dir / "lib", fab_dir)
-
-    # 6. Multi-page PCB layers PDF
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "pdf",
-            "--layers",
-            "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,F.Mask,B.Mask,F.Fab,Edge.Cuts",
-            "--mode-multipage",
-            "--include-border-title",
-            "-o",
-            str(fab_dir / "board-pcb.pdf"),
-            str(pcb_path),
-        ]
-    )
-
-    # 7. Re-exported PCB netlist (IPC-D-356A) for schematic-to-PCB connectivity parity verification
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "ipcd356",
-            "-o",
-            str(fab_dir / "board.d356"),
-            str(pcb_path),
-        ]
-    )
-
-    # Normalize wall-clock timestamps in text fabrication outputs so re-running --fab is git-clean!
-    for rpt in [drc_rpt, fab_dir / "gerbers/board-job.gbrjob"] + sorted(gerber_dir.glob("*.g*")) + sorted(
-        fab_dir.glob("*.drl")
-    ):
-        if rpt.is_file():
-            txt = rpt.read_text(encoding="utf-8")
-            txt_norm = re.sub(
-                r"\*\* Created on [0-9T:\-+.]+\s*\*\*",
-                "** Created on 2026-12-07T00:00:00Z **",
-                txt,
-            )
-            txt_norm = re.sub(
-                r'"CreationDate":\s*"[^"]+"',
-                '"CreationDate": "2026-12-07T00:00:00+00:00"',
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"%TF\.CreationDate,[^*]+\*%",
-                "%TF.CreationDate,2026-12-07T00:00:00+00:00*%",
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"G04 Created by KiCad[^*]*\*",
-                "G04 Created by KiCad 10.0 * ",
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"; DRILL file [^\n]+",
-                "; DRILL file KiCad 10.0 date 2026-12-07T00:00:00Z",
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"; #@! TF\.CreationDate,[^\n]+",
-                "; #@! TF.CreationDate,2026-12-07T00:00:00+00:00",
-                txt_norm,
-            )
-            if txt_norm != txt:
-                rpt.write_text(txt_norm, encoding="utf-8", newline="\n")
 
     # Strip any machine-local absolute directory prefix from board/build/board.net (source ...)
     net_path = board_dir / "build/board.net"

@@ -67,8 +67,6 @@ import io
 import json
 import math
 import re
-import shutil
-import subprocess
 import sys
 import uuid
 from dataclasses import dataclass
@@ -77,6 +75,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
 from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
@@ -3116,174 +3115,26 @@ def export_jlcpcb_assembly_files(pcb_path: Path, fab_dir: Path) -> None:
 
 
 def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = False) -> None:
-    kicad_cli = shutil.which("kicad-cli")
-    if not kicad_cli:
-        raise CalCobError("kicad-cli not found on PATH; cannot run --fab")
-
-    pcb_path = board_dir / "cal_cob.kicad_pcb"
-    gerber_dir = fab_dir / "gerbers"
-    fab_dir.mkdir(parents=True, exist_ok=True)
-    gerber_dir.mkdir(parents=True, exist_ok=True)
-
-    def run_cli(cmd: list[str]) -> None:
-        res = subprocess.run(cmd, cwd=board_dir, capture_output=True, text=True, check=False)
-        if res.returncode != 0:
-            raise CalCobError(
-                f"command failed (exit {res.returncode}): {' '.join(cmd)}\n"
-                f"stdout:\n{res.stdout}\nstderr:\n{res.stderr}"
+    def bill_of_materials(cli: KicadCliRunner) -> None:
+        bom_path = fab_dir / "cal_cob-bom.csv"
+        fieldnames = ["Refs", "Value", "Footprint", "Qty", "DNP", "Datasheet", "Description"]
+        with bom_path.open("w", encoding="utf-8", newline="\n") as f:
+            writer = csv.DictWriter(
+                f, fieldnames=fieldnames, quoting=csv.QUOTE_ALL, lineterminator="\n"
             )
-        if not quiet and res.stdout.strip():
-            print(res.stdout.strip())
+            writer.writeheader()
+            writer.writerows(build_bom_rows())
 
-    drc_rpt = fab_dir / "cal_cob-drc.rpt"
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "drc",
-            "--format",
-            "report",
-            "--severity-all",
-            "--exit-code-violations",
-            "-o",
-            str(drc_rpt),
-            str(pcb_path),
-        ]
+        export_jlcpcb_assembly_files(board_dir / "cal_cob.kicad_pcb", fab_dir)
+
+    export_pcb_fabrication(
+        KicadCliRunner(board_dir, quiet=quiet, error_type=CalCobError),
+        fab_dir,
+        stem="cal_cob",
+        pdf_layers="F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Fab,B.Fab,Edge.Cuts",
+        date="2026-12-08",
+        assembly_step=bill_of_materials,
     )
-
-    layers = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "gerbers",
-            "--layers",
-            layers,
-            "--subtract-soldermask",
-            "-o",
-            str(gerber_dir) + "/",
-            str(pcb_path),
-        ]
-    )
-
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "drill",
-            "--format",
-            "excellon",
-            "--excellon-units",
-            "mm",
-            "--excellon-separate-th",
-            "--generate-map",
-            "--map-format",
-            "pdf",
-            "-o",
-            str(fab_dir) + "/",
-            str(pcb_path),
-        ]
-    )
-
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "pos",
-            "--format",
-            "csv",
-            "--units",
-            "mm",
-            "--side",
-            "both",
-            "--exclude-dnp",
-            "-o",
-            str(fab_dir / "cal_cob-pos.csv"),
-            str(pcb_path),
-        ]
-    )
-
-    bom_path = fab_dir / "cal_cob-bom.csv"
-    fieldnames = ["Refs", "Value", "Footprint", "Qty", "DNP", "Datasheet", "Description"]
-    with bom_path.open("w", encoding="utf-8", newline="\n") as f:
-        writer = csv.DictWriter(
-            f, fieldnames=fieldnames, quoting=csv.QUOTE_ALL, lineterminator="\n"
-        )
-        writer.writeheader()
-        writer.writerows(build_bom_rows())
-
-    export_jlcpcb_assembly_files(pcb_path, fab_dir)
-
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "pdf",
-            "--layers",
-            "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Fab,B.Fab,Edge.Cuts",
-            "--mode-multipage",
-            "--include-border-title",
-            "-o",
-            str(fab_dir / "cal_cob-pcb.pdf"),
-            str(pcb_path),
-        ]
-    )
-
-    run_cli(
-        [
-            kicad_cli,
-            "pcb",
-            "export",
-            "ipcd356",
-            "-o",
-            str(fab_dir / "cal_cob.d356"),
-            str(pcb_path),
-        ]
-    )
-
-    for rpt in (
-        [drc_rpt, gerber_dir / "cal_cob-job.gbrjob"]
-        + sorted(gerber_dir.glob("*.g*"))
-        + sorted(fab_dir.glob("*.drl"))
-    ):
-        if rpt.is_file():
-            txt = rpt.read_text(encoding="utf-8")
-            txt_norm = re.sub(
-                r"\*\* Created on [0-9T:\-+.]+\s*\*\*",
-                "** Created on 2026-12-08T00:00:00Z **",
-                txt,
-            )
-            txt_norm = re.sub(
-                r'"CreationDate":\s*"[^"]+"',
-                '"CreationDate": "2026-12-08T00:00:00+00:00"',
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"%TF\.CreationDate,[^*]+\*%",
-                "%TF.CreationDate,2026-12-08T00:00:00+00:00*%",
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"G04 Created by KiCad[^*]*\*",
-                "G04 Created by KiCad 10.0 * ",
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"; DRILL file [^\n]+",
-                "; DRILL file KiCad 10.0 date 2026-12-08T00:00:00Z",
-                txt_norm,
-            )
-            txt_norm = re.sub(
-                r"; #@! TF\.CreationDate,[^\n]+",
-                "; #@! TF.CreationDate,2026-12-08T00:00:00+00:00",
-                txt_norm,
-            )
-            if txt_norm != txt:
-                rpt.write_text(txt_norm, encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
