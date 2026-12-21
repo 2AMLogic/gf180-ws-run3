@@ -42,6 +42,7 @@ from wsboard import (
     Board,
     ColdCobSafetySequencer,
     DutDescriptor,
+    DutSweepResult,
     GuardedDutSweepRunner,
     HotSwitchError,
     MosfetDutModel,
@@ -52,6 +53,8 @@ from wsboard import (
     ScpiListSmuEndpoint,
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
+    SweepPoint1D,
+    SweepPoint2D,
     cli,
     default_silicon_dut_models,
 )
@@ -722,6 +725,123 @@ def test_slot_auto_identification_tags_json_and_csv_exports(raw_id: int, expecte
         assert all(r["slot_id_hex"] == f"0x{raw_id:02X}" for r in rows)
     finally:
         board.transport.close()
+
+
+_CSV_1D_GOLDEN = (
+    "slot,slot_id_hex,dut_name,mux_addr,voltage_domain,index,forced_v,sensed_v,v_corr_v,"
+    "i_raw_a,i_open_a,i_corr_a,r_corr_ohms,f95_a,resolved\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,0,-0.500000,-0.499500,-0.499512,'
+    "-1.234567890e-03,-1.000000000e-12,-1.233567890e-03,,2.000000000e-09,false\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,1,1.000000,0.999000,0.999000,'
+    "1.234567890e-03,1.000000000e-12,1.233567890e-03,809.585015,2.000000000e-09,true\n"
+)
+_CSV_2D_GOLDEN = (
+    "slot,slot_id_hex,dut_name,mux_addr,voltage_domain,index,step_forced_v,step_sensed_v,"
+    "step_i_raw_a,step_i_corr_a,sweep_forced_v,sweep_sensed_v,v_ds_corr_v,i_raw_a,i_open_a,"
+    "i_corr_a,f95_a,resolved\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,0,0.000000,-0.000000,1.000000000e-13,'
+    "5.000000000e-14,-0.600000,-0.599000,-0.599012,-1.500000000e-12,-1.000000000e-13,"
+    "-1.400000000e-12,2.000000000e-09,false\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,1,1.800000,1.799000,3.000000000e-09,'
+    "2.500000000e-09,1.200000,1.199000,1.199000,1.234567890e-03,1.000000000e-12,"
+    "1.233567890e-03,2.000000000e-09,true\n"
+)
+
+
+def _csv_export_result(mode: str, points: tuple = ()) -> DutSweepResult:
+    return DutSweepResult(
+        dut=DutDescriptor(name='dut "a,b"', mux_addr=7, voltage_domain="03v3", gate_channel="F3"),
+        mode=mode,
+        slot="slot_a",
+        slot_id_raw=0xA0,
+        smu_dialect="tsp",
+        dvdd_v=3.3,
+        quiet_digital=True,
+        clock_stopped_during_sweep=True,
+        ro_disabled_during_sweep=True,
+        f95_a=2e-9,
+        r_short_ohms=12.3,
+        deembedded_open=True,
+        deembedded_short=True,
+        **{f"points_{mode}": points},
+    )
+
+
+@pytest.mark.parametrize(("mode", "golden"), [("1d", _CSV_1D_GOLDEN), ("2d", _CSV_2D_GOLDEN)])
+def test_sweep_result_csv_header_only_layout(mode: str, golden: str):
+    """Verify an empty 1D or 2D result exports as the bare LF-terminated header line."""
+    header, _, _ = golden.partition("\n")
+    assert _csv_export_result(mode).to_csv() == header + "\n"
+
+
+def test_sweep_result_csv_1d_and_2d_byte_layout():
+    """Verify the 1D/2D CSV byte layout: quoted DUT, negative bias, 6dp volts, sci amps, bools, blank R."""
+    res_1d = _csv_export_result(
+        "1d",
+        (
+            SweepPoint1D(
+                index=0,
+                forced_v=-0.5,
+                sensed_v=-0.4995,
+                v_corr_v=-0.4995123456,
+                i_raw_a=-1.23456789e-3,
+                i_open_a=-1e-12,
+                i_corr_a=-1.23356789e-3,
+                r_corr_ohms=None,
+                f95_a=2e-9,
+                resolved=False,
+            ),
+            SweepPoint1D(
+                index=1,
+                forced_v=1.0000004999,
+                sensed_v=0.999,
+                v_corr_v=0.9990005,
+                i_raw_a=1.23456789e-3,
+                i_open_a=1e-12,
+                i_corr_a=1.23356789e-3,
+                r_corr_ohms=809.5850148012345,
+                f95_a=2e-9,
+                resolved=True,
+            ),
+        ),
+    )
+    res_2d = _csv_export_result(
+        "2d",
+        (
+            SweepPoint2D(
+                index=0,
+                step_forced_v=0.0,
+                step_sensed_v=-0.0000004,
+                step_i_raw_a=1e-13,
+                step_i_corr_a=0.5e-13,
+                sweep_forced_v=-0.6,
+                sweep_sensed_v=-0.599,
+                v_ds_corr_v=-0.5990123,
+                i_raw_a=-1.5e-12,
+                i_open_a=-1e-13,
+                i_corr_a=-1.4e-12,
+                f95_a=2e-9,
+                resolved=False,
+            ),
+            SweepPoint2D(
+                index=1,
+                step_forced_v=1.8,
+                step_sensed_v=1.799,
+                step_i_raw_a=3e-9,
+                step_i_corr_a=2.5e-9,
+                sweep_forced_v=1.2,
+                sweep_sensed_v=1.199,
+                v_ds_corr_v=1.199,
+                i_raw_a=1.23456789e-3,
+                i_open_a=1e-12,
+                i_corr_a=1.23356789e-3,
+                f95_a=2e-9,
+                resolved=True,
+            ),
+        ),
+    )
+    assert res_1d.to_csv() == _CSV_1D_GOLDEN
+    assert res_2d.to_csv() == _CSV_2D_GOLDEN
 
 
 def test_mux_readback_mismatch_and_not_ready_abort_before_smu_sweep():
