@@ -57,7 +57,6 @@ import argparse
 import csv
 import json
 import math
-import os
 import re
 import shutil
 import struct
@@ -70,6 +69,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
@@ -196,32 +196,16 @@ class PlacedPart:
     bridged_model: bool = False
 
 
-def resolve_footprint_path(fp_id: str, lib_dir: Path = LIB_DIR) -> Path:
-    lib, name = fp_id.split(":", 1)
-    candidates = [
-        lib_dir / f"{lib}.pretty" / f"{name}.kicad_mod",
-        lib_dir / "kicad" / f"{lib}.pretty" / f"{name}.kicad_mod",
-    ]
-    env_dir = os.environ.get("KICAD10_FOOTPRINT_DIR") or os.environ.get("KICAD_FOOTPRINT_DIR")
-    if env_dir:
-        candidates.append(Path(env_dir) / f"{lib}.pretty" / f"{name}.kicad_mod")
-    candidates.extend(
-        [
-            Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints")
-            / f"{lib}.pretty"
-            / f"{name}.kicad_mod",
-            Path("/usr/share/kicad/footprints") / f"{lib}.pretty" / f"{name}.kicad_mod",
-        ]
-    )
-    for path in candidates:
-        if path.is_file():
-            return path
-    raise SmuTriaxError(f"footprint not found: {fp_id}")
+def footprint_path(fp_id: str, lib_dir: Path = LIB_DIR) -> Path:
+    try:
+        return resolve_footprint_path(fp_id, lib_dir)
+    except FileNotFoundError as error:
+        raise SmuTriaxError(f"footprint not found: {fp_id}") from error
 
 
 def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str, str]) -> str:
     if part.fp_id not in cache:
-        cache[part.fp_id] = resolve_footprint_path(part.fp_id).read_text(encoding="utf-8")
+        cache[part.fp_id] = footprint_path(part.fp_id).read_text(encoding="utf-8")
     raw = cache[part.fp_id]
 
     raw = re.sub(r'^\(footprint\s+"[^"]+"', f'(footprint "{part.fp_id}"', raw, count=1)
