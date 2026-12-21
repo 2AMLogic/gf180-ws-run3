@@ -8,6 +8,10 @@ Covers:
   * Byte-exact per-channel list-setup transcripts shared by the 1D and 2D paths in
     each dialect (unnumbered SCPI commands in 1D, numbered in 2D; the gate channel
     always local sense), including 1D return-channel setup and query-failure cleanup
+  * Stale `:INST:NSEL` routing on the SCPI SMU: after a channel-2 sweep, a channel-1
+    1D sweep selects channel 1 itself and the single-channel helpers (`set_channel`,
+    `measure_channel`, `cold_probe`) and `park_all` address channel 1 by explicit
+    number, including cleanup on query failure
   * Zero-hot-switching break-before-make ordering (`CS_N_SEL` never switches while
     any guarded SMU is active) and `try ... finally:` `0 V / OUTPUT_OFF` unwind
     on mid-sweep socket exceptions
@@ -199,6 +203,10 @@ class _RecordingScpiSmu:
         self.trig_count: dict[int, int] = {1: 0, 2: 0}
         self.output_on: dict[int, bool] = {1: False, 2: False}
         self.levelv: dict[int, float] = {1: 0.0, 2: 0.0}
+        self.remote_sense: dict[int, bool] = {1: False, 2: False}
+        self.compliance_a: dict[int, float] = {1: 0.0, 2: 0.0}
+        self.off_mode: dict[int, str] = {1: "NORM", 2: "NORM"}
+        self.trip: dict[int, bool] = {1: False, 2: False}
         self.active_ch: int = 1
 
     def write(self, cmd: str) -> None:
@@ -222,6 +230,18 @@ class _RecordingScpiSmu:
             if m_volt:
                 ch = int(m_volt.group(1)) if m_volt.group(1) else self.active_ch
                 self.levelv[ch] = float(m_volt.group(2))
+            m_rem = re.match(r":SENS([12]?):REM\s+(ON|OFF)$", sub)
+            if m_rem:
+                ch = int(m_rem.group(1)) if m_rem.group(1) else self.active_ch
+                self.remote_sense[ch] = m_rem.group(2) == "ON"
+            m_prot = re.match(r":SENS([12]?):CURR:PROT\s+([-+0-9.eE]+)$", sub)
+            if m_prot:
+                ch = int(m_prot.group(1)) if m_prot.group(1) else self.active_ch
+                self.compliance_a[ch] = float(m_prot.group(2))
+            m_off = re.match(r":OUTP([12]?):OFF:MODE\s+(HIMP|NORM)$", sub)
+            if m_off:
+                ch = int(m_off.group(1)) if m_off.group(1) else self.active_ch
+                self.off_mode[ch] = m_off.group(2)
 
     def query(self, cmd: str) -> str:
         self.queries.append(cmd)
@@ -254,6 +274,18 @@ class _RecordingScpiSmu:
                     else:
                         arrays.append(",".join(f"{1.0e-15 * vg:.9e}" for vg in vg_list))
             return ";".join(arrays)
+        m_meas = re.match(
+            r":MEAS:VOLT\? \(@([12])\); :MEAS:CURR\? \(@\1\)(; :SENS([12]?):CURR:PROT:TRIP\?)?$",
+            cmd,
+        )
+        if m_meas:
+            ch = int(m_meas.group(1))
+            v = self.levelv[ch] if self.output_on[ch] else 0.0
+            reply = f"{v:.6f};{v / 500.0:.9e}"
+            if m_meas.group(2):
+                trip_ch = int(m_meas.group(3)) if m_meas.group(3) else self.active_ch
+                reply += f";{int(self.trip[trip_ch])}"
+            return reply
         raise AssertionError(f"unexpected SCPI SMU query {cmd!r}")
 
 
@@ -436,7 +468,7 @@ _SETUP_QUERY = pytest.mark.parametrize("fail_on_query", [False, True], ids=["ok"
 @pytest.mark.parametrize(
     ("channel", "return_channel", "select", "ret_tag"),
     [
-        ("F2", "F3", [], "2"),
+        ("F2", "F3", [":INST:NSEL 1"], "2"),
         ("F3", "F1", [":INST:NSEL 2"], ""),
         ("F3", None, [":INST:NSEL 2"], None),
     ],
@@ -580,6 +612,148 @@ def test_scpi_list_sweep_2d_setup_transcript(
     assert scpi_raw.levelv == {1: 0.0, 2: 0.0}
     assert adapter.active_guarded_smus() == {}
     assert adapter._last_forced_v == {step_channel: 0.0, sweep_channel: 0.0}
+
+
+def _scpi_adapter_after_channel2_sweep(smu: _RecordingScpiSmu) -> ScpiTspBenchAdapter:
+    """SCPI adapter whose last SMU operation was a channel-2 sweep (``:INST:NSEL 2`` in effect)."""
+    adapter = ScpiTspBenchAdapter(
+        _RecordingScpiSupply(), ScpiListSmuEndpoint(smu), smu_dialect="scpi"
+    )
+    adapter.list_sweep_guarded_smu(
+        "F3", [0.0, 0.25], current_limit_a=2.5e-3, nplc=0.5, settling_delay_s=0.001
+    )
+    assert smu.active_ch == 2
+    smu.writes.clear()
+    smu.queries.clear()
+    return adapter
+
+
+@pytest.mark.parametrize("fail_on_query", [False, True], ids=["ok", "query-fails"])
+def test_scpi_1d_sweep_selects_channel1_after_channel2_sweep(fail_on_query):
+    """A channel-1 1D sweep selects channel 1 itself; the channel-2 list is left intact (#119)."""
+    smu = _RecordingScpiSmu()
+    adapter = _scpi_adapter_after_channel2_sweep(smu)
+    smu.fail_on_query = fail_on_query
+    volts = [0.0, 0.5, 1.0]
+    if fail_on_query:
+        with pytest.raises(OSError, match="socket timeout"):
+            adapter.list_sweep_guarded_smu(
+                "F1", volts, current_limit_a=2.5e-3, nplc=0.5, settling_delay_s=0.001
+            )
+    else:
+        samples = adapter.list_sweep_guarded_smu(
+            "F1", volts, current_limit_a=2.5e-3, nplc=0.5, settling_delay_s=0.001
+        )
+        assert [s.sensed_v for s in samples] == pytest.approx([0.0, 0.49, 0.98])
+    assert smu.writes[0] == ":INST:NSEL 1"
+    assert smu.queries == [":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?"]
+    assert smu.active_ch == 1
+    assert smu.list_volts == {1: [0.0, 0.5, 1.0], 2: [0.0, 0.25]}
+    assert smu.trig_count == {1: 3, 2: 2}
+    assert smu.output_on == {1: False, 2: False}
+    assert smu.levelv == {1: 0.0, 2: 0.0}
+    assert adapter.active_guarded_smus() == {}
+
+
+@pytest.mark.parametrize("four_wire_sense", [False, True], ids=["local-sense", "remote-sense"])
+def test_scpi_set_and_measure_channel1_after_channel2_sweep(four_wire_sense):
+    """Channel-1 set, sense configuration, measurement and disable reach channel 1 only (#119)."""
+    smu = _RecordingScpiSmu()
+    adapter = _scpi_adapter_after_channel2_sweep(smu)
+    rem = "ON" if four_wire_sense else "OFF"
+    adapter.set_guarded_smu(
+        "F1", 1.5, 1.0e-3, True, guard_enabled=False, four_wire_sense=four_wire_sense
+    )
+    assert smu.writes == [
+        ":SOUR1:FUNC VOLT",
+        ":SOUR1:VOLT:MODE FIX",
+        f":SENS1:REM {rem}",
+        ":OUTP1:OFF:MODE NORM",
+        ":SENS1:CURR:PROT 1.000000e-03",
+        ":SOUR1:VOLT 1.500000",
+        ":OUTP1 ON",
+    ]
+    assert smu.levelv == {1: 1.5, 2: 0.0}
+    assert smu.output_on == {1: True, 2: False}
+    assert smu.remote_sense == {1: four_wire_sense, 2: False}
+    assert smu.compliance_a == {1: 1.0e-3, 2: 2.5e-3}
+    assert smu.off_mode == {1: "NORM", 2: "HIMP"}
+
+    smu.writes.clear()
+    sample = adapter.measure_guarded_smu("F1", four_wire_sense=four_wire_sense)
+    assert (sample.sensed_v, sample.current_a) == pytest.approx((1.5, 1.5 / 500.0))
+    assert smu.writes == [f":SENS1:REM {rem}"]
+    assert smu.queries == [":MEAS:VOLT? (@1); :MEAS:CURR? (@1)"]
+    assert smu.levelv == {1: 1.5, 2: 0.0}
+    assert smu.output_on == {1: True, 2: False}
+    assert smu.remote_sense == {1: four_wire_sense, 2: False}
+
+    adapter.set_hv_channel("VPP", 0.0, 1.0e-3, False)
+    assert smu.writes[-2:] == [":SOUR1:VOLT 0.000000", ":OUTP1 OFF"]
+    assert smu.levelv == {1: 0.0, 2: 0.0}
+    assert smu.output_on == {1: False, 2: False}
+    assert smu.compliance_a == {1: 1.0e-3, 2: 2.5e-3}
+    assert smu.list_volts[2] == [0.0, 0.25]
+    assert smu.active_ch == 2
+
+
+@pytest.mark.parametrize("fail_on_query", [False, True], ids=["ok", "query-fails"])
+@pytest.mark.parametrize(
+    ("tripped_channel", "expect_tripped"),
+    [(2, False), (1, True)],
+    ids=["channel2-tripped", "channel1-tripped"],
+)
+def test_scpi_cold_probe_channel1_after_channel2_sweep(
+    fail_on_query, tripped_channel, expect_tripped
+):
+    """A channel-1 cold probe configures, measures, reads its trip flag and parks on channel 1
+    (#119)."""
+    smu = _RecordingScpiSmu()
+    adapter = _scpi_adapter_after_channel2_sweep(smu)
+    smu.trip[tripped_channel] = True
+    smu.fail_on_query = fail_on_query
+    if fail_on_query:
+        with pytest.raises(OSError, match="socket timeout"):
+            adapter.cold_probe_rail("VPP", 0.02, 1.0e-3)
+    else:
+        meas_v, meas_i, tripped = adapter.cold_probe_rail("VPP", 0.02, 1.0e-3)
+        assert (meas_v, meas_i) == pytest.approx((0.02, 0.02 / 500.0))
+        assert tripped is expect_tripped
+    assert smu.writes == [
+        ":OUTP1 OFF",
+        ":SOUR1:FUNC VOLT",
+        ":SOUR1:VOLT:MODE FIX",
+        ":SENS1:REM OFF",
+        ":SENS1:CURR:PROT 1.000000e-03",
+        ":SOUR1:VOLT 0.020000",
+        ":OUTP1 ON",
+        ":SOUR1:VOLT 0; :OUTP1 OFF",
+    ]
+    assert smu.queries == [":MEAS:VOLT? (@1); :MEAS:CURR? (@1); :SENS1:CURR:PROT:TRIP?"]
+    assert smu.remote_sense == {1: False, 2: False}
+    assert smu.compliance_a == {1: 1.0e-3, 2: 2.5e-3}
+    assert smu.levelv == {1: 0.0, 2: 0.0}
+    assert smu.output_on == {1: False, 2: False}
+    assert smu.list_volts[2] == [0.0, 0.25]
+    assert smu.active_ch == 2
+
+
+def test_scpi_park_all_reaches_channel1_with_channel2_selected():
+    """`park_all` fixes, zeroes and disables both channels while channel 2 is selected (#119)."""
+    smu = _RecordingScpiSmu()
+    adapter = _scpi_adapter_after_channel2_sweep(smu)
+    smu.levelv = {1: 2.0, 2: 3.3}
+    smu.output_on = {1: True, 2: True}
+    adapter.park_guarded_smus()
+    assert smu.writes == [
+        ":SOUR1:VOLT:MODE FIX",
+        ":SOUR1:VOLT 0; :OUTP1 OFF",
+        ":SOUR2:VOLT:MODE FIX",
+        ":SOUR2:VOLT 0; :OUTP2 OFF",
+    ]
+    assert smu.levelv == {1: 0.0, 2: 0.0}
+    assert smu.output_on == {1: False, 2: False}
+    assert smu.active_ch == 2
 
 
 @_SETUP_QUERY

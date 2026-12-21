@@ -637,7 +637,7 @@ class ScpiListSmuEndpoint:
         self, smu: str, rail: str, voltage_v: float, compliance_a: float
     ) -> tuple[float, float, bool]:
         ch = self._ch_num(smu)
-        tag = "" if ch == 1 else str(ch)
+        tag = str(ch)
         try:
             self.write(f":OUTP{tag} OFF")
             self.write(f":SOUR{tag}:FUNC VOLT")
@@ -668,7 +668,7 @@ class ScpiListSmuEndpoint:
         four_wire_sense: bool = False,
     ) -> None:
         ch = self._ch_num(smu)
-        tag = "" if ch == 1 else str(ch)
+        tag = str(ch)
         self.write(f":SOUR{tag}:FUNC VOLT")
         self.write(f":SOUR{tag}:VOLT:MODE FIX")
         self.write(f":SENS{tag}:REM {'ON' if four_wire_sense else 'OFF'}")
@@ -679,7 +679,7 @@ class ScpiListSmuEndpoint:
 
     def measure_channel(self, smu: str, *, four_wire_sense: bool = False) -> tuple[float, float]:
         ch = self._ch_num(smu)
-        tag = "" if ch == 1 else str(ch)
+        tag = str(ch)
         self.write(f":SENS{tag}:REM {'ON' if four_wire_sense else 'OFF'}")
         reply = self.query(f":MEAS:VOLT? (@{ch}); :MEAS:CURR? (@{ch})")
         parts = [p.strip() for p in reply.replace(";", ",").split(",") if p.strip()]
@@ -688,8 +688,8 @@ class ScpiListSmuEndpoint:
         return float(parts[0]), float(parts[1])
 
     def park_all(self) -> None:
-        self.write(":SOUR:VOLT:MODE FIX")
-        self.write(":SOUR:VOLT 0; :OUTP OFF")
+        self.write(":SOUR1:VOLT:MODE FIX")
+        self.write(":SOUR1:VOLT 0; :OUTP1 OFF")
         self.write(":SOUR2:VOLT:MODE FIX")
         self.write(":SOUR2:VOLT 0; :OUTP2 OFF")
 
@@ -736,8 +736,7 @@ class ScpiListSmuEndpoint:
         ret_ch = self._ch_num(return_smu) if return_smu is not None else None
         csv_volts = ",".join(f"{float(v):.6f}" for v in voltages_v)
         try:
-            if ch != 1:
-                self.write(f":INST:NSEL {ch}")
+            self.write(f":INST:NSEL {ch}")
             if ret_ch is not None and ret_ch != ch:
                 rtag = "" if ret_ch == 1 else str(ret_ch)
                 self.write(f":SOUR{rtag}:FUNC VOLT")
