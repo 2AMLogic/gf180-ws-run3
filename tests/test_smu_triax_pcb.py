@@ -205,9 +205,9 @@ class SmuTriaxPcbTest(unittest.TestCase):
             try:
                 os.chdir(project)
                 with (
-                    patch.object(st.shutil, "which", return_value="/usr/bin/kicad-cli"),
+                    patch("shutil.which", return_value="/usr/bin/kicad-cli"),
                     patch.object(st, "build_enclosure_stls", return_value={}),
-                    patch.object(st.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "")) as run,
+                    patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, "")) as run,
                 ):
                     result = st.main(["--write", "--fab", "--output", "board", "--fab-dir", "fab", "--quiet"])
             finally:
