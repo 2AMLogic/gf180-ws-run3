@@ -59,7 +59,8 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
 ## 2. Measurement Side (Frozen)
 
 * **Envelope.** Every Kelvin pair is held within $0$–$3.3$ V ($\le V_{DD} + 0.30$ V) with
-  $V_{DD} = D_{VDD} = 3.3$ V nominal. No terminal goes negative. The thin-oxide native codes
+  $V_{DD} = D_{VDD} = 3.3$ V nominal. No terminal goes negative. The limits bound the *instantaneous* terminal voltage, so an
+  AC excitation is added to a DC setpoint that leaves room for its peak (§8.2). The thin-oxide native codes
   `368–373, 387–393` are clamped by `wsboard` regardless of the caller.
 * **Terminals.** Array FET: pair 1 drain, 2 gate, 3 source. An n-channel array body is the
   p-substrate at VSS and has no pin; a p-channel array body is its own N-well on pair 4.
@@ -77,6 +78,19 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
   the derivative is unavailable (§3). Each point carries the corrected current, the
   corrected $V_{DS}$, the resolved flag $|I_{\text{corr}}| > F_{95}$, the expanded uncertainty
   $U_{95}$ and the `LM75B` temperature.
+* **Symmetry qualification sweep.** The main grid is forward-only in polarity-normalized
+  coordinates ($v\ge 0$), so it cannot test behavior through $V_{DS}=0$. Each FET code gets a
+  separate in-rail sweep with signed $V_{DS}$: raise the common mode of drain and source to
+  $V_{cm}=0.25$ V (n-channel; $3.3-0.25$ V for p-channel, so the polarity-normalized
+  coordinates are identical), with drain $=V_{cm}+V_{DS}/2$ and source $=V_{cm}-V_{DS}/2$ in
+  n-channel coordinates, so both stay within $[0.15, 0.35]$ V. $V_{DS}$ takes the
+  values $-0.20,-0.10,-0.05,0,+0.05,+0.10,+0.20$ V at two gate settings, $V_G=1.5$ V and $3.0$ V
+  (polarity-normalized), with the body at its usual supply (substrate VSS, or the N-well at
+  $3.3$ V; independent body pins at the same values). The source offset is the only
+  body-bias departure, and the same rail limits apply. Pass criterion (a proposal): for every
+  $\pm v$ pair at both gates, $|I(+v)+I(-v)|\le\max(U_{95,\text{pair}},\,0.02\,|I(+v)|)$,
+  and the $V_{DS}=0$ current is within $U_{95}$ of zero. Use the same de-embedded,
+  corrected currents as the main grid.
 * **Temperature.** Upstream's reference is `25 °C`. Run 3 compares at the `LM75B` temperature
   recorded with each point: the card is evaluated at that temperature (its supported range is
   $-40$ to $+125$ °C), and the temperature uncertainty enters $U_{95}$.
@@ -338,8 +352,10 @@ and the measurement that would discriminate them.
 | `unresolved` | evidence inconclusive | candidate tags listed with the discriminating measurement |
 
 Acceptance checks that must pass before a comparison counts (upstream's prerequisites, adapted):
-the $510$/$511$ brackets close within $U_{95}$; the de-embedded $I_D$-$V_{DS}$ curve is smooth
-through $V_{DS} = 0$ (Gummel symmetry); the extracted $g_m/I_D$ is continuous in $V_{GS}$; and
+the $510$/$511$ brackets close within $U_{95}$; the code passes the §2 symmetry
+qualification sweep (Gummel symmetry, evidence on signed $V_{DS}$ taken from that sweep,
+not from the forward-only main grid; a code that fails or lacks it has its voting I-V
+metrics reported as `unqualified` and excluded from the verdict); the extracted $g_m/I_D$ is continuous in $V_{GS}$; and
 the card simulation converged at every compared point.
 
 ## 8. C(V): Reference Curve per MOScap-Bank Code
@@ -363,7 +379,10 @@ model capacitances can actually be compared (§8.2–§8.3).
 
 The LCR meter drives the gate on pair 1 (`HCUR/HPOT`) and senses the return current at AC
 ground on pair 2 (`LCUR/LPOT`). The primary capture uses `10 kHz` and `10 mV` RMS, with
-`100 kHz` and `1 MHz` dispersion captures where the meter allows.
+`100 kHz` and `1 MHz` dispersion captures where the meter allows. A `10 mV` RMS sinusoid
+peaks at $0.01\sqrt{2}=14.14$ mV, so gate DC setpoints are limited to $[0.02, 3.28]$ V,
+which keeps the instantaneous gate voltage inside $[0.006, 3.294]$ V and within the §2
+envelope. Pair 2 and body supplies carry no excitation and stay at $0$ or $3.3$ V.
 The [pinned socket](https://github.com/2AMLogic/gf180-cryo-char/blob/e1da1b4cdc6bb19ebc96f4bbb734d8672e587768/design/moscap/moscap_bank.socket.json)
 and the integrated [netlist](../ip/cryo_char_block/spice/cryo_char_block.spice) expose 20 gates
 but only 17 pair-2 returns. On `417`, `421` and `423`, S/D/B are strapped to the shared VSS node,
@@ -371,23 +390,26 @@ which bypasses pair 2. Both captures are unavailable with the specified hookup. 
 model would be `Cgg` with S/D/B at VSS; a DUT measurement requires a separately qualified
 VSS-return hookup.
 
-For each of the 17 codes with a pair-2 return, capture two DC gate sweeps (`0 → 3.3` V);
+For each of the 17 codes with a pair-2 return, capture two DC gate sweeps (`0.02 → 3.28` V);
 $V_{DS}=0$. With $u=p V_{GS}$ as in §3, the trajectories are:
 
 | Capture | Pair 2 (n / p) | $u$ domain | Body following pair 2 | Body fixed at VSS (n overlap) |
 |---|---|---|---|---|
-| A (inversion side) | 0 / 3.3 V | $0$ to $+3.3$ V | $V_{BS}=0$ | $V_{BS}=0$ |
-| B (accumulation side) | 3.3 / 0 V | $-3.3$ to $0$ V | $V_{BS}=0$ | $V_{BS}=-3.3$ V |
+| A (inversion side) | 0 / 3.3 V | $+0.02$ to $+3.28$ V | $V_{BS}=0$ | $V_{BS}=0$ |
+| B (accumulation side) | 3.3 / 0 V | $-3.28$ to $-0.02$ V | $V_{BS}=0$ | $V_{BS}=-3.3$ V |
 
 Where a body is on pair 3, it is held at the same DC potential as pair 2 and is
 AC-grounded through its supply. Code `418` has all non-gate terminals tied to pair 2.
-These eight p-channel codes can be stitched at $u=0$, at equal frequency and temperature,
-with the two zero-bias measurements required to agree within their combined $U_{95}$.
-Use Capture A's zero point in the stitched curve. If the closure check fails, the
-stitched metrics are unavailable and the two raw captures are reported.
+These eight p-channel codes can be stitched across the $0.04$ V gap between
+$u=-0.02$ V (Capture B) and $u=+0.02$ V (Capture A), at equal frequency and temperature.
+No sample exists at $u=0$. Closure requires the measured step
+$C_A(+0.02)-C_B(-0.02)$ to agree with the TT step between the same two points within the
+combined $U_{95}$ of the two measurements. The stitched curve joins the two captures by
+linear interpolation across the gap. If the closure check fails, the stitched metrics
+are unavailable and the two raw captures are reported.
 
 For `424–426`, `436–438` and `442–444`, the shared substrate fixes the body at VSS.
-At $u=0$ the two captures have different $V_{BS}$, so retain two curves at the two stated
+At $u=\pm 0.02$ V the two captures have different $V_{BS}$, so retain two curves at the two stated
 body biases, each compared with its matching five-corner reference. Capture A can vote
 on the inversion-side plateau and Capture B on the accumulation-side plateau, when
 defined on its own trajectory (§8.4). Neither votes on a two-sided midpoint crossing.
@@ -435,7 +457,9 @@ model inputs ($W \times L$, µm), listed by code.
 `429` `30 × 0.28`, `436` `0.42 × 1.08`, `437` `30 × 1.08`, `438` `30 × 0.78`, `439` `0.42 × 0.93`,
 `440` `30 × 0.93`, `441` `30 × 0.63`, `442` `0.80 × 2.18`, `443` `30 × 2.18`, `444` `30 × 1.88`.
 
-Two TT checks reproduce the hookup at 25 °C, 10 kHz and 10 mV gate drive on the
+Two TT model checks reproduce the hookup as small-signal AC analyses (the 10 mV is the
+analysis amplitude, not an applied waveform, so the DC points are model evaluations and not
+measurement setpoints; the gate point $3.30$ V is outside the §8.2 measurement range) at 25 °C, 10 kHz on the
 `f6eeac7d` replay card. With $(V_G,V_2,V_B)$ denoting the gate, tied S/D node and
 body potentials relative to ground, code `425` at $(3.30,0,0)$ V gives 576.38 fF.
 Code `422` at $(2.80,3.30,3.30)$ V gives 81.37 fF with its body supply AC-grounded.
@@ -444,11 +468,12 @@ Code `422` at $(2.80,3.30,3.30)$ V gives 81.37 fF with its body supply AC-ground
 
 Use capacitance in fF against $u=p V_{GS}$ in V, at the recorded temperature and frequency
 (§2, §8.1–§8.3). The following adaptation of upstream's C(V) regions uses reachable
-endpoints at $\pm 3.3$ V in place of its $\pm 5$ V endpoints. Use a $50$ mV nominal gate
-step including both capture endpoints and evaluate the references on the same voltage
+endpoints at $\pm 3.28$ V in place of its $\pm 5$ V endpoints. Use a gate step of at
+most $50$ mV (66 equal intervals of $49.39$ mV per capture between $0.02$ and $3.28$ V in magnitude),
+including both capture endpoints and evaluate the references on the same voltage
 grid as the measurements. Crossings are linearly interpolated between adjacent samples.
 
-* For a stitched curve, let $C_{acc}=C(-3.3\,\mathrm{V})$, $C_{inv}=C(+3.3\,\mathrm{V})$
+* For a stitched curve, let $C_{acc}=C(-3.28\,\mathrm{V})$, $C_{inv}=C(+3.28\,\mathrm{V})$
   and $C_{min}$ be the minimum on that curve. The TT reference sets $u_{fb}$ at the fall
   to $0.9 C_{acc}$ before its minimum and $u_t$ at the rise to $(C_{min}+C_{inv})/2$
   after its minimum. If there are multiple crossings on one branch, use the one nearest
@@ -456,9 +481,9 @@ grid as the measurements. Crossings are linearly interpolated between adjacent s
 * **Accumulation plateau** $u \le u_{fb}-1$ V and **inversion plateau**
   $u \ge u_t+1$ V: at every measured bias in each TT-defined plateau, compare the measured
   capacitance with TT (relative tolerance 5 %). For the nine fixed-body overlap codes,
-  define only $u_t$ from TT Capture A using its own minimum on $[0,3.3]$ V and
-  $C_{inv}=C_A(+3.3\,\mathrm{V})$, and only $u_{fb}$ from TT Capture B using its own
-  minimum on $[-3.3,0]$ V and $C_{acc}=C_B(-3.3\,\mathrm{V})$. Each eligible plateau
+  define only $u_t$ from TT Capture A using its own minimum on $[0.02,3.28]$ V and
+  $C_{inv}=C_A(+3.28\,\mathrm{V})$, and only $u_{fb}$ from TT Capture B using its own
+  minimum on $[-3.28,-0.02]$ V and $C_{acc}=C_B(-3.28\,\mathrm{V})$. Each eligible plateau
   is compared against the five corners at that capture's $V_{BS}$. A plateau requires
   the defining endpoint and crossing, plus at least one measured sample in the
   resulting plateau region.
@@ -504,7 +529,7 @@ These point examples assume negligible measurement uncertainty. Run 3 applies §
 reachable bias and takes the worst point on each plateau.
 
 For illustration of the endpoint change, truncating the same upstream typical `10/0.6`
-`cv.csv` to $[-3.3,3.3]$ V gives $C_{acc}=14.30293$ fF and crossings at
+`cv.csv` to $[-3.3,3.3]$ V (the nominal rail range; the in-rail Run 3 endpoints are $\pm 3.28$ V) gives $C_{acc}=14.30293$ fF and crossings at
 $-0.75789$ and $+0.69495$ V, using the curve's own reachable minimum and midpoint.
 The original $-5$ V endpoint gives $14.33169$ fF and crossings at $-0.75981$ and
 $+0.69561$ V. The first calculation illustrates the Run 3 extraction rule on a
