@@ -5,6 +5,9 @@ Covers:
   * O(1) bulk query count (1 query for 101-point 1D and 1 query for 5x41=205-point
     2D MOSFET sweeps) across BOTH Keithley TSP (`nvbuffer` / `printbuffer`) and
     standard SCPI (`SOUR:LIST:VOLT` / `:FETCh:ARR:...`) dialects
+  * Byte-exact per-channel list-setup transcripts shared by the 1D and 2D paths in
+    each dialect (unnumbered SCPI commands in 1D, numbered in 2D; the gate channel
+    always local sense), including 1D return-channel setup and query-failure cleanup
   * Zero-hot-switching break-before-make ordering (`CS_N_SEL` never switches while
     any guarded SMU is active) and `try ... finally:` `0 V / OUTPUT_OFF` unwind
     on mid-sweep socket exceptions
@@ -42,6 +45,7 @@ from wsboard import (
     Board,
     ColdCobSafetySequencer,
     DutDescriptor,
+    DutSweepResult,
     GuardedDutSweepRunner,
     HotSwitchError,
     MosfetDutModel,
@@ -52,6 +56,8 @@ from wsboard import (
     ScpiListSmuEndpoint,
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
+    SweepPoint1D,
+    SweepPoint2D,
     cli,
     default_silicon_dut_models,
 )
@@ -391,6 +397,336 @@ def test_scpi_list_sweep_o1_single_bulk_query_for_101pt_1d_and_205pt_2d():
     assert adapter.active_guarded_smus() == {}
 
 
+def _scpi_list_setup_writes(tag, csv_volts, *, remote, guard, ilim, nplc, delay, count):
+    return [
+        f":SOUR{tag}:FUNC VOLT",
+        f":SOUR{tag}:VOLT:MODE LIST",
+        f":SOUR{tag}:LIST:VOLT {csv_volts}",
+        f":SENS{tag}:REM {'ON' if remote else 'OFF'}",
+        f":OUTP{tag}:OFF:MODE {'HIMP' if guard else 'NORM'}",
+        f":SENS{tag}:CURR:PROT {ilim:.6e}",
+        f":SENS{tag}:CURR:NPLC {nplc:.4f}",
+        f":TRIG{tag}:DEL {delay:.6f}",
+        f":TRIG{tag}:COUN {count}",
+        f":OUTP{tag} ON",
+    ]
+
+
+def _tsp_list_setup_writes(smu, *, remote, guard, ilim, nplc):
+    return [
+        f"{smu}.nvbuffer1.clear(); {smu}.nvbuffer1.appendmode = 1",
+        f"{smu}.nvbuffer2.clear(); {smu}.nvbuffer2.appendmode = 1",
+        f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS",
+        f"{smu}.sense = {smu}.{'SENSE_REMOTE' if remote else 'SENSE_LOCAL'}",
+        f"{smu}.source.offmode = {smu}.{'OUTPUT_HIGH_Z' if guard else 'OUTPUT_NORMAL'}",
+        f"{smu}.source.limiti = {ilim:.6e}",
+        f"{smu}.measure.nplc = {nplc:.4f}",
+        f"{smu}.source.levelv = 0.000000",
+    ]
+
+
+_SETUP_SENSE_GUARD = pytest.mark.parametrize(
+    ("remote", "guard"), [(True, False), (False, True)], ids=["remote-nonguard", "local-guard"]
+)
+_SETUP_QUERY = pytest.mark.parametrize("fail_on_query", [False, True], ids=["ok", "query-fails"])
+
+
+@_SETUP_QUERY
+@_SETUP_SENSE_GUARD
+@pytest.mark.parametrize(
+    ("channel", "return_channel", "select", "ret_tag"),
+    [
+        ("F2", "F3", [], "2"),
+        ("F3", "F1", [":INST:NSEL 2"], ""),
+        ("F3", None, [":INST:NSEL 2"], None),
+    ],
+    ids=["sweep-smua-return-smub", "sweep-smub-return-smua", "sweep-smub-no-return"],
+)
+def test_scpi_list_sweep_1d_setup_transcript(
+    channel, return_channel, select, ret_tag, remote, guard, fail_on_query
+):
+    """SCPI 1D: the sweep channel is configured by the shared block with unnumbered commands."""
+    scpi_raw = _RecordingScpiSmu(fail_on_query=fail_on_query)
+    adapter = ScpiTspBenchAdapter(
+        _RecordingScpiSupply(), ScpiListSmuEndpoint(scpi_raw), smu_dialect="scpi"
+    )
+    volts = [0.0, 0.25, 0.5, 0.75, 1.0]
+    sweep = dict(
+        current_limit_a=2.5e-3,
+        nplc=0.5,
+        settling_delay_s=0.001,
+        guard_enabled=guard,
+        four_wire_sense=remote,
+        return_channel=return_channel,
+    )
+    if fail_on_query:
+        with pytest.raises(OSError, match="socket timeout"):
+            adapter.list_sweep_guarded_smu(channel, volts, **sweep)
+    else:
+        samples = adapter.list_sweep_guarded_smu(channel, volts, **sweep)
+        assert [s.forced_v for s in samples] == volts
+        assert samples[4].sensed_v == pytest.approx(0.98)
+        assert samples[4].current_a == pytest.approx(1.0 / 500.0)
+        assert samples[4].guard_enabled is guard
+        assert samples[4].four_wire_sense is remote
+
+    expected = list(select)
+    if ret_tag is not None:
+        expected += [
+            f":SOUR{ret_tag}:FUNC VOLT",
+            f":SOUR{ret_tag}:VOLT:MODE FIX",
+            f":SENS{ret_tag}:CURR:PROT 2.500000e-03",
+            f":SOUR{ret_tag}:VOLT 0.000000",
+            f":OUTP{ret_tag} ON",
+        ]
+    expected += _scpi_list_setup_writes(
+        "",
+        "0.000000,0.250000,0.500000,0.750000,1.000000",
+        remote=remote,
+        guard=guard,
+        ilim=2.5e-3,
+        nplc=0.5,
+        delay=0.001,
+        count=5,
+    )
+    expected += [":INIT", ":SOUR:VOLT:MODE FIX", ":SOUR:VOLT 0; :OUTP OFF"]
+    if ret_tag is not None:
+        expected.append(f":SOUR{ret_tag}:VOLT 0; :OUTP{ret_tag} OFF")
+    assert scpi_raw.writes == expected
+    assert scpi_raw.queries == [":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?"]
+    assert scpi_raw.output_on == {1: False, 2: False}
+    assert scpi_raw.levelv == {1: 0.0, 2: 0.0}
+    assert adapter.active_guarded_smus() == {}
+    assert adapter._last_forced_v == {channel: 0.0}
+
+
+@_SETUP_QUERY
+@_SETUP_SENSE_GUARD
+@pytest.mark.parametrize(
+    ("step_channel", "sweep_channel", "step_ch", "sweep_ch"),
+    [("F3", "F1", 2, 1), ("F1", "F3", 1, 2)],
+    ids=["step-smub-sweep-smua", "step-smua-sweep-smub"],
+)
+def test_scpi_list_sweep_2d_setup_transcript(
+    step_channel, sweep_channel, step_ch, sweep_ch, remote, guard, fail_on_query
+):
+    """SCPI 2D: the sweep channel is configured first, then the gate channel, both numbered."""
+    scpi_raw = _RecordingScpiSmu(fail_on_query=fail_on_query)
+    adapter = ScpiTspBenchAdapter(
+        _RecordingScpiSupply(), ScpiListSmuEndpoint(scpi_raw), smu_dialect="scpi"
+    )
+    vg = [0.0, 0.8, 1.6]
+    vd = [0.0, 0.3, 0.6, 0.9]
+    sweep = dict(
+        step_current_limit_a=1.0e-4,
+        sweep_current_limit_a=5.0e-3,
+        nplc=0.5,
+        settling_delay_s=0.001,
+        guard_enabled=guard,
+        four_wire_sense=remote,
+    )
+    if fail_on_query:
+        with pytest.raises(OSError, match="socket timeout"):
+            adapter.list_sweep_2d_guarded_smu(step_channel, vg, sweep_channel, vd, **sweep)
+    else:
+        samples = adapter.list_sweep_2d_guarded_smu(step_channel, vg, sweep_channel, vd, **sweep)
+        assert len(samples) == 12
+        assert samples[-1].step_forced_v == pytest.approx(1.6)
+        assert samples[-1].sweep_forced_v == pytest.approx(0.9)
+        assert samples[-1].guard_enabled is guard
+        assert samples[-1].four_wire_sense is remote
+
+    vd_csv = (
+        "0.000000,0.300000,0.600000,0.900000,"
+        "0.000000,0.300000,0.600000,0.900000,"
+        "0.000000,0.300000,0.600000,0.900000"
+    )
+    vg_csv = (
+        "0.000000,0.000000,0.000000,0.000000,"
+        "0.800000,0.800000,0.800000,0.800000,"
+        "1.600000,1.600000,1.600000,1.600000"
+    )
+    expected = _scpi_list_setup_writes(
+        str(sweep_ch),
+        vd_csv,
+        remote=remote,
+        guard=guard,
+        ilim=5.0e-3,
+        nplc=0.5,
+        delay=0.001,
+        count=12,
+    )
+    expected += _scpi_list_setup_writes(
+        str(step_ch),
+        vg_csv,
+        remote=False,
+        guard=guard,
+        ilim=1.0e-4,
+        nplc=0.5,
+        delay=0.001,
+        count=12,
+    )
+    expected.append(f":INIT (@{sweep_ch},{step_ch})")
+    expected.append(f":SOUR{sweep_ch}:VOLT:MODE FIX; :SOUR{step_ch}:VOLT:MODE FIX")
+    expected.append(
+        f":SOUR{sweep_ch}:VOLT 0; :OUTP{sweep_ch} OFF; :SOUR{step_ch}:VOLT 0; :OUTP{step_ch} OFF"
+    )
+    assert scpi_raw.writes == expected
+    assert scpi_raw.queries == [
+        f":FETCh:ARR:VOLT? (@{sweep_ch}); :FETCh:ARR:CURR? (@{sweep_ch}); "
+        f":FETCh:ARR:VOLT? (@{step_ch}); :FETCh:ARR:CURR? (@{step_ch})"
+    ]
+    assert scpi_raw.output_on == {1: False, 2: False}
+    assert scpi_raw.levelv == {1: 0.0, 2: 0.0}
+    assert adapter.active_guarded_smus() == {}
+    assert adapter._last_forced_v == {step_channel: 0.0, sweep_channel: 0.0}
+
+
+@_SETUP_QUERY
+@_SETUP_SENSE_GUARD
+@pytest.mark.parametrize(
+    ("channel", "return_channel", "smu", "ret_smu"),
+    [
+        ("F2", "F3", "smua", "smub"),
+        ("F3", "F1", "smub", "smua"),
+        ("F3", None, "smub", None),
+    ],
+    ids=["sweep-smua-return-smub", "sweep-smub-return-smua", "sweep-smub-no-return"],
+)
+def test_tsp_list_sweep_1d_setup_transcript(
+    channel, return_channel, smu, ret_smu, remote, guard, fail_on_query
+):
+    """TSP 1D: the sweep channel is configured by the shared block before the return channel."""
+    tsp = _RecordingTspSmu(fail_on_query=fail_on_query)
+    adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), tsp, smu_dialect="tsp")
+    volts = [0.0, 0.25, 0.5, 0.75, 1.0]
+    sweep = dict(
+        current_limit_a=2.5e-3,
+        nplc=0.5,
+        settling_delay_s=0.001,
+        guard_enabled=guard,
+        four_wire_sense=remote,
+        return_channel=return_channel,
+    )
+    if fail_on_query:
+        with pytest.raises(OSError, match="socket timeout"):
+            adapter.list_sweep_guarded_smu(channel, volts, **sweep)
+    else:
+        samples = adapter.list_sweep_guarded_smu(channel, volts, **sweep)
+        assert [s.forced_v for s in samples] == volts
+        assert samples[4].sensed_v == pytest.approx(0.96)
+        assert samples[4].current_a == pytest.approx(1.0e-3)
+        assert samples[4].guard_enabled is guard
+        assert samples[4].four_wire_sense is remote
+
+    expected = [f"-- list_sweep_1d {channel} (5 pts)"]
+    expected += _tsp_list_setup_writes(smu, remote=remote, guard=guard, ilim=2.5e-3, nplc=0.5)
+    if ret_smu is not None:
+        expected += [
+            f"{ret_smu}.source.func = {ret_smu}.OUTPUT_DCVOLTS",
+            f"{ret_smu}.source.limiti = 2.500000e-03",
+            f"{ret_smu}.source.levelv = 0.000000",
+            f"{ret_smu}.source.output = {ret_smu}.OUTPUT_ON",
+        ]
+    ret_park = (
+        f"; {ret_smu}.source.levelv = 0; {ret_smu}.source.output = {ret_smu}.OUTPUT_OFF"
+        if ret_smu is not None
+        else ""
+    )
+    expected.append(
+        f"do local vlist = {{0.000000, 0.250000, 0.500000, 0.750000, 1.000000}}; "
+        f"{smu}.source.output = {smu}.OUTPUT_ON; "
+        f"for i = 1, #vlist do "
+        f"{smu}.source.levelv = vlist[i]; "
+        f"delay(0.001000); "
+        f"{smu}.measure.iv({smu}.nvbuffer1, {smu}.nvbuffer2) "
+        f"end; "
+        f"{smu}.source.levelv = 0; {smu}.source.output = {smu}.OUTPUT_OFF{ret_park} end"
+    )
+    expected.append(f"{smu}.source.levelv = 0; {smu}.source.output = {smu}.OUTPUT_OFF")
+    if ret_smu is not None:
+        expected.append(
+            f"{ret_smu}.source.levelv = 0; {ret_smu}.source.output = {ret_smu}.OUTPUT_OFF"
+        )
+    assert tsp.writes == expected
+    assert tsp.queries == [f"printbuffer(1, 5, {smu}.nvbuffer2, {smu}.nvbuffer1)"]
+    assert tsp.output_on == {"smua": False, "smub": False}
+    assert tsp.levelv == {"smua": 0.0, "smub": 0.0}
+    assert adapter.active_guarded_smus() == {}
+    assert adapter._last_forced_v == {channel: 0.0}
+
+
+@_SETUP_QUERY
+@_SETUP_SENSE_GUARD
+@pytest.mark.parametrize(
+    ("step_channel", "sweep_channel", "step_smu", "sweep_smu"),
+    [("F3", "F1", "smub", "smua"), ("F1", "F3", "smua", "smub")],
+    ids=["step-smub-sweep-smua", "step-smua-sweep-smub"],
+)
+def test_tsp_list_sweep_2d_setup_transcript(
+    step_channel, sweep_channel, step_smu, sweep_smu, remote, guard, fail_on_query
+):
+    """TSP 2D: the sweep channel is configured first, the gate channel always with local sense."""
+    tsp = _RecordingTspSmu(fail_on_query=fail_on_query)
+    adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), tsp, smu_dialect="tsp")
+    vg = [0.0, 0.8, 1.6]
+    vd = [0.0, 0.3, 0.6, 0.9]
+    sweep = dict(
+        step_current_limit_a=1.0e-4,
+        sweep_current_limit_a=5.0e-3,
+        nplc=0.5,
+        settling_delay_s=0.001,
+        guard_enabled=guard,
+        four_wire_sense=remote,
+    )
+    if fail_on_query:
+        with pytest.raises(OSError, match="socket timeout"):
+            adapter.list_sweep_2d_guarded_smu(step_channel, vg, sweep_channel, vd, **sweep)
+    else:
+        samples = adapter.list_sweep_2d_guarded_smu(step_channel, vg, sweep_channel, vd, **sweep)
+        assert len(samples) == 12
+        assert samples[-1].step_forced_v == pytest.approx(1.6)
+        assert samples[-1].sweep_forced_v == pytest.approx(0.9)
+        assert samples[-1].guard_enabled is guard
+        assert samples[-1].four_wire_sense is remote
+
+    expected = [f"-- list_sweep_2d {step_channel}(3) x {sweep_channel}(4) = 12 pts"]
+    expected += _tsp_list_setup_writes(sweep_smu, remote=remote, guard=guard, ilim=5.0e-3, nplc=0.5)
+    expected += _tsp_list_setup_writes(step_smu, remote=False, guard=guard, ilim=1.0e-4, nplc=0.5)
+    expected.append(
+        f"do local vg_list = {{0.000000, 0.800000, 1.600000}}; "
+        f"local vd_list = {{0.000000, 0.300000, 0.600000, 0.900000}}; "
+        f"{step_smu}.source.output = {step_smu}.OUTPUT_ON; "
+        f"{sweep_smu}.source.output = {sweep_smu}.OUTPUT_ON; "
+        f"for ig = 1, #vg_list do "
+        f"{step_smu}.source.levelv = vg_list[ig]; "
+        f"for id = 1, #vd_list do "
+        f"{sweep_smu}.source.levelv = vd_list[id]; "
+        f"delay(0.001000); "
+        f"{sweep_smu}.measure.iv({sweep_smu}.nvbuffer1, {sweep_smu}.nvbuffer2); "
+        f"{step_smu}.measure.iv({step_smu}.nvbuffer1, {step_smu}.nvbuffer2) "
+        f"end end; "
+        f"{sweep_smu}.source.levelv = 0; {step_smu}.source.levelv = 0; "
+        f"{sweep_smu}.source.output = {sweep_smu}.OUTPUT_OFF; "
+        f"{step_smu}.source.output = {step_smu}.OUTPUT_OFF end"
+    )
+    expected.append(
+        f"{sweep_smu}.source.levelv = 0; {sweep_smu}.source.output = {sweep_smu}.OUTPUT_OFF"
+    )
+    expected.append(
+        f"{step_smu}.source.levelv = 0; {step_smu}.source.output = {step_smu}.OUTPUT_OFF"
+    )
+    assert tsp.writes == expected
+    assert tsp.queries == [
+        f"printbuffer(1, 12, {sweep_smu}.nvbuffer2, {sweep_smu}.nvbuffer1, "
+        f"{step_smu}.nvbuffer2, {step_smu}.nvbuffer1)"
+    ]
+    assert tsp.output_on == {"smua": False, "smub": False}
+    assert tsp.levelv == {"smua": 0.0, "smub": 0.0}
+    assert adapter.active_guarded_smus() == {}
+    assert adapter._last_forced_v == {step_channel: 0.0, sweep_channel: 0.0}
+
+
 def test_break_before_make_prevents_hot_switching_and_unwinds_on_mid_sweep_exception():
     """Verify SMUs are parked 0 V / OFF before CS_N_SEL changes and on mid-sweep error."""
     bench, board = _make_powered_silicon_session(slot_id=0xA0, enforce_break_before_make=True)
@@ -722,6 +1058,123 @@ def test_slot_auto_identification_tags_json_and_csv_exports(raw_id: int, expecte
         assert all(r["slot_id_hex"] == f"0x{raw_id:02X}" for r in rows)
     finally:
         board.transport.close()
+
+
+_CSV_1D_GOLDEN = (
+    "slot,slot_id_hex,dut_name,mux_addr,voltage_domain,index,forced_v,sensed_v,v_corr_v,"
+    "i_raw_a,i_open_a,i_corr_a,r_corr_ohms,f95_a,resolved\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,0,-0.500000,-0.499500,-0.499512,'
+    "-1.234567890e-03,-1.000000000e-12,-1.233567890e-03,,2.000000000e-09,false\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,1,1.000000,0.999000,0.999000,'
+    "1.234567890e-03,1.000000000e-12,1.233567890e-03,809.585015,2.000000000e-09,true\n"
+)
+_CSV_2D_GOLDEN = (
+    "slot,slot_id_hex,dut_name,mux_addr,voltage_domain,index,step_forced_v,step_sensed_v,"
+    "step_i_raw_a,step_i_corr_a,sweep_forced_v,sweep_sensed_v,v_ds_corr_v,i_raw_a,i_open_a,"
+    "i_corr_a,f95_a,resolved\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,0,0.000000,-0.000000,1.000000000e-13,'
+    "5.000000000e-14,-0.600000,-0.599000,-0.599012,-1.500000000e-12,-1.000000000e-13,"
+    "-1.400000000e-12,2.000000000e-09,false\n"
+    'slot_a,0xA0,"dut ""a,b""",7,03v3,1,1.800000,1.799000,3.000000000e-09,'
+    "2.500000000e-09,1.200000,1.199000,1.199000,1.234567890e-03,1.000000000e-12,"
+    "1.233567890e-03,2.000000000e-09,true\n"
+)
+
+
+def _csv_export_result(mode: str, points: tuple = ()) -> DutSweepResult:
+    return DutSweepResult(
+        dut=DutDescriptor(name='dut "a,b"', mux_addr=7, voltage_domain="03v3", gate_channel="F3"),
+        mode=mode,
+        slot="slot_a",
+        slot_id_raw=0xA0,
+        smu_dialect="tsp",
+        dvdd_v=3.3,
+        quiet_digital=True,
+        clock_stopped_during_sweep=True,
+        ro_disabled_during_sweep=True,
+        f95_a=2e-9,
+        r_short_ohms=12.3,
+        deembedded_open=True,
+        deembedded_short=True,
+        **{f"points_{mode}": points},
+    )
+
+
+@pytest.mark.parametrize(("mode", "golden"), [("1d", _CSV_1D_GOLDEN), ("2d", _CSV_2D_GOLDEN)])
+def test_sweep_result_csv_header_only_layout(mode: str, golden: str):
+    """Verify an empty 1D or 2D result exports as the bare LF-terminated header line."""
+    header, _, _ = golden.partition("\n")
+    assert _csv_export_result(mode).to_csv() == header + "\n"
+
+
+def test_sweep_result_csv_1d_and_2d_byte_layout():
+    """Verify the 1D/2D CSV byte layout: quoted DUT, negative bias, 6dp volts, sci amps, bools, blank R."""
+    res_1d = _csv_export_result(
+        "1d",
+        (
+            SweepPoint1D(
+                index=0,
+                forced_v=-0.5,
+                sensed_v=-0.4995,
+                v_corr_v=-0.4995123456,
+                i_raw_a=-1.23456789e-3,
+                i_open_a=-1e-12,
+                i_corr_a=-1.23356789e-3,
+                r_corr_ohms=None,
+                f95_a=2e-9,
+                resolved=False,
+            ),
+            SweepPoint1D(
+                index=1,
+                forced_v=1.0000004999,
+                sensed_v=0.999,
+                v_corr_v=0.9990005,
+                i_raw_a=1.23456789e-3,
+                i_open_a=1e-12,
+                i_corr_a=1.23356789e-3,
+                r_corr_ohms=809.5850148012345,
+                f95_a=2e-9,
+                resolved=True,
+            ),
+        ),
+    )
+    res_2d = _csv_export_result(
+        "2d",
+        (
+            SweepPoint2D(
+                index=0,
+                step_forced_v=0.0,
+                step_sensed_v=-0.0000004,
+                step_i_raw_a=1e-13,
+                step_i_corr_a=0.5e-13,
+                sweep_forced_v=-0.6,
+                sweep_sensed_v=-0.599,
+                v_ds_corr_v=-0.5990123,
+                i_raw_a=-1.5e-12,
+                i_open_a=-1e-13,
+                i_corr_a=-1.4e-12,
+                f95_a=2e-9,
+                resolved=False,
+            ),
+            SweepPoint2D(
+                index=1,
+                step_forced_v=1.8,
+                step_sensed_v=1.799,
+                step_i_raw_a=3e-9,
+                step_i_corr_a=2.5e-9,
+                sweep_forced_v=1.2,
+                sweep_sensed_v=1.199,
+                v_ds_corr_v=1.199,
+                i_raw_a=1.23456789e-3,
+                i_open_a=1e-12,
+                i_corr_a=1.23356789e-3,
+                f95_a=2e-9,
+                resolved=True,
+            ),
+        ),
+    )
+    assert res_1d.to_csv() == _CSV_1D_GOLDEN
+    assert res_2d.to_csv() == _CSV_2D_GOLDEN
 
 
 def test_mux_readback_mismatch_and_not_ready_abort_before_smu_sweep():

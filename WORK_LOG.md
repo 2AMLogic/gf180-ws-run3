@@ -10,6 +10,23 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-21
+
+- **PR #115**: refactor: share CSV column table for 1D and 2D sweep exports
+- **PR #108**: docs: add pre-measurement silicon-vs-model analysis plan for Q2
+- **PR #111**: refactor: share footprint lookup across board generators
+- **PR #110**: docs: correct the Q2 FET census and sweep budget
+- **Issue #112** (closed): Share CSV serialization for 1D and 2D sweep results
+- **Issue #105** (closed): Silicon-vs-model analysis: fix verdict classes, held-out geometries, cause tags and the C(V) reference curve before data arrives
+- **Issue #107** (closed): Deduplicate resolve_footprint_path across three board generators (copies have drifted)
+- **Issue #72** (closed): Cut shared-die release tag with final GDS, SHA-256, and clean Spot-pool precheck log after #4 disclosure sign-off
+- **Issue #4** (closed): Freeze, disclosure review and release tag for the shared die
+- **Issue #109** (closed): docs: reconcile Q2 isolated-FET counts in scientific-goals.md against the pinned structure map
+
+### 2026-12-19
+
+- **Issue #73** (closed): Cut the release tag with the final GDS, sha256 and precheck log after the #4 sign-off
+
 ### 2026-12-18
 
 - **PR #102**: Make the 3D hardware browser usable on phones

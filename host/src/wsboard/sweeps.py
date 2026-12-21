@@ -548,6 +548,64 @@ class SweepPoint2D:
         }
 
 
+_CsvColumn = tuple[str, str | None]
+
+_CSV_FIXED_6 = ".6f"
+_CSV_SCI_9 = ".9e"
+
+_CSV_PROVENANCE_COLUMNS: tuple[_CsvColumn, ...] = (
+    ("slot", None),
+    ("slot_id_hex", None),
+    ("dut_name", None),
+    ("mux_addr", None),
+    ("voltage_domain", None),
+)
+_CSV_INDEX_COLUMN: _CsvColumn = ("index", None)
+_CSV_DUT_CURRENT_COLUMNS: tuple[_CsvColumn, ...] = (
+    ("i_raw_a", _CSV_SCI_9),
+    ("i_open_a", _CSV_SCI_9),
+    ("i_corr_a", _CSV_SCI_9),
+)
+_CSV_RESOLUTION_COLUMNS: tuple[_CsvColumn, ...] = (
+    ("f95_a", _CSV_SCI_9),
+    ("resolved", None),
+)
+_CSV_COLUMNS_1D: tuple[_CsvColumn, ...] = (
+    *_CSV_PROVENANCE_COLUMNS,
+    _CSV_INDEX_COLUMN,
+    ("forced_v", _CSV_FIXED_6),
+    ("sensed_v", _CSV_FIXED_6),
+    ("v_corr_v", _CSV_FIXED_6),
+    *_CSV_DUT_CURRENT_COLUMNS,
+    ("r_corr_ohms", _CSV_FIXED_6),
+    *_CSV_RESOLUTION_COLUMNS,
+)
+_CSV_COLUMNS_2D: tuple[_CsvColumn, ...] = (
+    *_CSV_PROVENANCE_COLUMNS,
+    _CSV_INDEX_COLUMN,
+    ("step_forced_v", _CSV_FIXED_6),
+    ("step_sensed_v", _CSV_FIXED_6),
+    ("step_i_raw_a", _CSV_SCI_9),
+    ("step_i_corr_a", _CSV_SCI_9),
+    ("sweep_forced_v", _CSV_FIXED_6),
+    ("sweep_sensed_v", _CSV_FIXED_6),
+    ("v_ds_corr_v", _CSV_FIXED_6),
+    *_CSV_DUT_CURRENT_COLUMNS,
+    *_CSV_RESOLUTION_COLUMNS,
+)
+
+
+def _csv_cell(value: object, fmt: str | None) -> object:
+    """Render one CSV cell: blank for ``None``, lowercase booleans, ``format(value, fmt)``, else raw."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return str(value).lower()
+    if fmt is None:
+        return value
+    return format(value, fmt)
+
+
 @dataclass(frozen=True)
 class DutSweepResult:
     """Complete dataset + provenance metadata from one guarded 1D or 2D DUT sweep."""
@@ -603,93 +661,22 @@ class DutSweepResult:
         return json.dumps(self.to_dict(), indent=indent)
 
     def to_csv(self) -> str:
+        columns, points = (
+            (_CSV_COLUMNS_1D, self.points_1d) if self.mode == "1d" else (_CSV_COLUMNS_2D, self.points_2d)
+        )
+        provenance = {
+            "slot": self.slot,
+            "slot_id_hex": self.slot_id_hex,
+            "dut_name": self.dut.name,
+            "mux_addr": self.dut.mux_addr,
+            "voltage_domain": self.dut.voltage_domain,
+        }
         buf = io.StringIO()
-        if self.mode == "1d":
-            fields = [
-                "slot",
-                "slot_id_hex",
-                "dut_name",
-                "mux_addr",
-                "voltage_domain",
-                "index",
-                "forced_v",
-                "sensed_v",
-                "v_corr_v",
-                "i_raw_a",
-                "i_open_a",
-                "i_corr_a",
-                "r_corr_ohms",
-                "f95_a",
-                "resolved",
-            ]
-            writer = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
-            writer.writeheader()
-            for p in self.points_1d:
-                writer.writerow(
-                    {
-                        "slot": self.slot,
-                        "slot_id_hex": self.slot_id_hex,
-                        "dut_name": self.dut.name,
-                        "mux_addr": self.dut.mux_addr,
-                        "voltage_domain": self.dut.voltage_domain,
-                        "index": p.index,
-                        "forced_v": f"{p.forced_v:.6f}",
-                        "sensed_v": f"{p.sensed_v:.6f}",
-                        "v_corr_v": f"{p.v_corr_v:.6f}",
-                        "i_raw_a": f"{p.i_raw_a:.9e}",
-                        "i_open_a": f"{p.i_open_a:.9e}",
-                        "i_corr_a": f"{p.i_corr_a:.9e}",
-                        "r_corr_ohms": "" if p.r_corr_ohms is None else f"{p.r_corr_ohms:.6f}",
-                        "f95_a": f"{p.f95_a:.9e}",
-                        "resolved": str(p.resolved).lower(),
-                    }
-                )
-        else:
-            fields = [
-                "slot",
-                "slot_id_hex",
-                "dut_name",
-                "mux_addr",
-                "voltage_domain",
-                "index",
-                "step_forced_v",
-                "step_sensed_v",
-                "step_i_raw_a",
-                "step_i_corr_a",
-                "sweep_forced_v",
-                "sweep_sensed_v",
-                "v_ds_corr_v",
-                "i_raw_a",
-                "i_open_a",
-                "i_corr_a",
-                "f95_a",
-                "resolved",
-            ]
-            writer = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
-            writer.writeheader()
-            for p in self.points_2d:
-                writer.writerow(
-                    {
-                        "slot": self.slot,
-                        "slot_id_hex": self.slot_id_hex,
-                        "dut_name": self.dut.name,
-                        "mux_addr": self.dut.mux_addr,
-                        "voltage_domain": self.dut.voltage_domain,
-                        "index": p.index,
-                        "step_forced_v": f"{p.step_forced_v:.6f}",
-                        "step_sensed_v": f"{p.step_sensed_v:.6f}",
-                        "step_i_raw_a": f"{p.step_i_raw_a:.9e}",
-                        "step_i_corr_a": f"{p.step_i_corr_a:.9e}",
-                        "sweep_forced_v": f"{p.sweep_forced_v:.6f}",
-                        "sweep_sensed_v": f"{p.sweep_sensed_v:.6f}",
-                        "v_ds_corr_v": f"{p.v_ds_corr_v:.6f}",
-                        "i_raw_a": f"{p.i_raw_a:.9e}",
-                        "i_open_a": f"{p.i_open_a:.9e}",
-                        "i_corr_a": f"{p.i_corr_a:.9e}",
-                        "f95_a": f"{p.f95_a:.9e}",
-                        "resolved": str(p.resolved).lower(),
-                    }
-                )
+        writer = csv.DictWriter(buf, fieldnames=[name for name, _ in columns], lineterminator="\n")
+        writer.writeheader()
+        for p in points:
+            values = {**p.to_dict(), **provenance}
+            writer.writerow({name: _csv_cell(values[name], fmt) for name, fmt in columns})
         return buf.getvalue()
 
 
