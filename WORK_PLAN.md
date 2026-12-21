@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-21T04:43:50Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T05:58:36Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -42,8 +42,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#113**: Share per-channel list sweep setup within each SMU dialect
-- **#114**: Share the common KiCad fabrication export sequence across board generators
+_None._
 
 ## PRs Awaiting Review
 
@@ -55,7 +54,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#116**: refactor: deduplicate SMU list-sweep channel setup per dialect — closes #113
+_None._
 
 ## Proposed
 
@@ -79,10 +78,10 @@ _None._
 | Very important | 0 |
 | Important | 0 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
-| Held, no other bucket | 1 |
+| In Progress (`loom:building`) | 0 |
+| Held, no other bucket | 2 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
+| Approved PRs awaiting merge | 0 |
 | Curated | 0 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
