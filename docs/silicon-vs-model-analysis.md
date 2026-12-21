@@ -120,8 +120,9 @@ class: a value outside tolerance is *Disagree*.
 **Which bounds apply.** The PDK publishes `VT0`, `Idsat`, `Ioff` only for the spec devices
 (`NE2` n `10/0.6`, `PE2` p `10/0.5`) at $5$ V bias. Those windows bound a metric only at that
 geometry and bias, which the die does not contain (§5), and at the Run 3 bias points they are not
-applicable. Every Run 3 metric is therefore bounded by the corner envelope alone, generated from
-the five card sections at each Run 3 geometry and bias point and published with the analysis.
+applicable. Run 3 I-V metrics use the corner envelope generated from the five card sections at
+each specimen's geometry and bias. C(V) plateaus also use the oxide-capacitance spec where it
+applies (§8.4). The analysis publishes the bounds used for each metric.
 The spec windows are kept as a reference column: `VT0` $0.58/0.70/0.82$ V (n),
 $-0.96/-0.83/-0.70$ V (p); `Idsat` $400/500/600$ µA/µm (n), $-280/-240/-200$ (p); `Ioff`
 $\le 10$ pA/µm; `COX (Poly) 6V` $1.8/2.3/2.8$ fF/µm².
@@ -220,8 +221,9 @@ blended thin-oxide native model) is fitted on the **calibration** set only. The 
 set is every other specimen of the device; it is not looked at until the fit and any model
 selection are frozen, and it is the evidence. The two sets are disjoint and named by code here.
 
-For the modeled flavors the calibration set is the widest ladder's mid and long channel
-specimens (the upstream calibration roles $L \approx 2$–$3$ and $\approx 10$ µm). Every specimen
+For each modeled flavor, the two calibration specimens share a width and cover the mid- and
+long-channel lengths listed below. For both `06v0` flavors, the `8 µm` ladder is the widest
+with lengths near both `3 µm` and `10 µm` (§5.1). Every specimen
 with $L \le 1.3\;\mu\text{m}$ is validation for all devices, which holds the bin edge and the short-channel
 roll-off out of every fit.
 
@@ -347,11 +349,23 @@ native device has none, so for `417`, `418`, `424–429` (until the `3.3 V` page
 the same provenance) and `423`, `442–444` the window is the envelope alone. A crossing's window
 is the five-corner min–max of that crossing voltage; no spec publishes one.
 
-Worked example, same convention as §4.4 (upstream `nfet_05v0` `10/10`, `cgg_inv`): typical
-`16.70` fF, envelope `16.04`–`17.88` fF, tolerance band `15.87`–`17.54` fF. Measured `17.30` fF
-($3.6$ %) is **Agree**; `17.60` fF ($5.4$ %, inside the envelope) is **Same process**; `18.00` fF
-($7.8$ %) is **Disagree**. A measured `15.50` fF is **Disagree**: the envelope's low side lies
-inside the tolerance band, so *Same process* is empty there.
+**Worked example.** At the upstream inversion endpoint ($V_{GS}=+5$ V, $V_{DS}=V_{BS}=0$ V,
+`1 MHz`, `25 °C`), the `nfet_05v0` from §4.4 (drawn $W=10$ µm, $L=0.6$ µm) has typical
+`cgg_inv_ff` of `16.70` fF. The 5 % tolerance band is `15.87–17.54` fF and the five-corner
+envelope is `16.04–17.88` fF. Upstream's 1D mapping uses an effective C(V) area of
+$0.492 \times 10 = 4.92$ µm² and a parasitic capacitance of `6.4542` fF at this bias.
+Multiplying the Cox limits (`1.8` and `2.8` fF/µm²) by that area and adding the parasitic
+capacitance gives `15.31–20.23` fF. The spec therefore sets both ends of the combined range.
+
+| Hypothetical $C_{gg}$ at this bias | Verdict | Bound that decides it |
+|---|---|---|
+| 17.30 fF | **Agree** | Within 5 % of typical |
+| 17.60 fF | **Same process** | Above tolerance, inside the corner envelope |
+| 18.00 fF or 15.50 fF | **Same process** | Outside tolerance and the envelope, inside the mapped spec |
+| 20.50 fF | **Disagree** | Above the combined upper bound of 20.23 fF |
+
+These point examples assume negligible measurement uncertainty. Run 3 applies §4.2 at each
+reachable bias and takes the worst point on each plateau.
 
 ### 8.5 Partial references
 
@@ -379,8 +393,9 @@ fit on the §6 calibration codes and is judged by cross-validation on the §6 va
 Its errors are reported against the §3 tolerances for information; they are never a verdict
 against a foundry model.
 
-**Spec windows at other geometries.** Where a Run 3 specimen is not the spec device, the spec
-window is shown as a reference column and the verdict uses the envelope alone (§4.1).
+**Spec windows at other geometries.** The I-V windows for the spec devices appear as a
+reference column at other geometries (§4.1). The per-area Cox window applies to the C(V)
+plateaus identified in §8.4.
 
 **Reporting.** A table row per code and metric: value, $U_{95}$, typical, tolerance, window with
 its setting side, verdict, tags, `reference_status`, reason. `No reference` and `partial` rows are
@@ -397,6 +412,10 @@ git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:layout/block/v2/manifest.json 
 git show 22ca66f:docs/comparison/agreement.md
 git show 22ca66f:docs/comparison/pdk-spec-check.md
 git show 22ca66f:results/spice/envelope.json
+# Inversion endpoint and inputs to the Cox mapping in §8.4
+git show 22ca66f:results/spice/ngspice/typical/nfet_05v0/w10p0_l0p60/metrics.json
+git show 22ca66f:data/process/nfet_05v0.toml
+git show 22ca66f:src/gf180tcad/tcad/moscap1d.py  # cv_geometry_um and parasitic_ff
 # Card bins and corners at the die's PDK revision (record the hash before any verdict)
 grep -n '^\.model nfet_06v0\|^\.model pfet_06v0\|^\.lib ' "$PDK_ROOT/gf180mcuD/libs.tech/ngspice/sm141064.ngspice"
 ```
