@@ -739,7 +739,7 @@ class ScpiListSmuEndpoint:
             if ch != 1:
                 self.write(f":INST:NSEL {ch}")
             if ret_ch is not None and ret_ch != ch:
-                rtag = "" if ret_ch == 1 else str(ret_ch)
+                rtag = str(ret_ch)
                 self.write(f":SOUR{rtag}:FUNC VOLT")
                 self.write(f":SOUR{rtag}:VOLT:MODE FIX")
                 self.write(f":SENS{rtag}:CURR:PROT {current_limit_a:.6e}")
@@ -763,7 +763,7 @@ class ScpiListSmuEndpoint:
                 self.write(":SOUR:VOLT 0; :OUTP OFF")
             finally:
                 if ret_ch is not None and ret_ch != ch:
-                    rtag = "" if ret_ch == 1 else str(ret_ch)
+                    rtag = str(ret_ch)
                     self.write(f":SOUR{rtag}:VOLT 0; :OUTP{rtag} OFF")
 
         if ";" in raw:

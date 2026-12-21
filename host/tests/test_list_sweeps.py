@@ -199,13 +199,19 @@ class _RecordingScpiSmu:
         self.trig_count: dict[int, int] = {1: 0, 2: 0}
         self.output_on: dict[int, bool] = {1: False, 2: False}
         self.levelv: dict[int, float] = {1: 0.0, 2: 0.0}
+        self.volt_mode: dict[int, str] = {1: "FIX", 2: "FIX"}
         self.active_ch: int = 1
+        self.state_at_query: list[dict] = []
 
     def write(self, cmd: str) -> None:
         self.writes.append(cmd)
         for sub in [s.strip() for s in cmd.split(";") if s.strip()]:
             if sub.startswith(":INST:NSEL"):
                 self.active_ch = int(sub.split()[-1])
+            m_mode = re.match(r":SOUR([12]?):VOLT:MODE\s+(FIX|LIST)$", sub)
+            if m_mode:
+                ch = int(m_mode.group(1)) if m_mode.group(1) else self.active_ch
+                self.volt_mode[ch] = m_mode.group(2)
             m_list = re.match(r":SOUR([12]?):LIST:VOLT\s+(.+)$", sub)
             if m_list:
                 ch = int(m_list.group(1)) if m_list.group(1) else self.active_ch
@@ -225,6 +231,13 @@ class _RecordingScpiSmu:
 
     def query(self, cmd: str) -> str:
         self.queries.append(cmd)
+        self.state_at_query.append(
+            {
+                "active_ch": self.active_ch,
+                "output_on": dict(self.output_on),
+                "volt_mode": dict(self.volt_mode),
+            }
+        )
         if self.fail_on_query:
             raise OSError("simulated SCPI socket timeout during :FETCh:ARR")
         if cmd == ":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?":
@@ -434,18 +447,53 @@ _SETUP_QUERY = pytest.mark.parametrize("fail_on_query", [False, True], ids=["ok"
 @_SETUP_QUERY
 @_SETUP_SENSE_GUARD
 @pytest.mark.parametrize(
-    ("channel", "return_channel", "select", "ret_tag"),
+    ("channel", "return_channel", "select", "ret_tag", "state_at_fetch"),
     [
-        ("F2", "F3", [], "2"),
-        ("F3", "F1", [":INST:NSEL 2"], ""),
-        ("F3", None, [":INST:NSEL 2"], None),
+        (
+            "F2",
+            "F3",
+            [],
+            "2",
+            {"active_ch": 1, "output_on": {1: True, 2: True}, "volt_mode": {1: "LIST", 2: "FIX"}},
+        ),
+        (
+            "F3",
+            "F1",
+            [":INST:NSEL 2"],
+            "1",
+            {"active_ch": 2, "output_on": {1: True, 2: True}, "volt_mode": {1: "FIX", 2: "LIST"}},
+        ),
+        (
+            "F3",
+            "S3",
+            [":INST:NSEL 2"],
+            None,
+            {"active_ch": 2, "output_on": {1: False, 2: True}, "volt_mode": {1: "FIX", 2: "LIST"}},
+        ),
+        (
+            "F3",
+            None,
+            [":INST:NSEL 2"],
+            None,
+            {"active_ch": 2, "output_on": {1: False, 2: True}, "volt_mode": {1: "FIX", 2: "LIST"}},
+        ),
     ],
-    ids=["sweep-smua-return-smub", "sweep-smub-return-smua", "sweep-smub-no-return"],
+    ids=[
+        "sweep-smua-return-smub",
+        "sweep-smub-return-smua",
+        "sweep-smub-return-same-smu",
+        "sweep-smub-no-return",
+    ],
 )
 def test_scpi_list_sweep_1d_setup_transcript(
-    channel, return_channel, select, ret_tag, remote, guard, fail_on_query
+    channel, return_channel, select, ret_tag, state_at_fetch, remote, guard, fail_on_query
 ):
-    """SCPI 1D: the sweep channel is configured by the shared block with unnumbered commands."""
+    """SCPI 1D: the sweep channel is configured by the shared block with unnumbered commands.
+
+    Unnumbered commands follow ``:INST:NSEL``, so a return channel that is channel 1 must be
+    addressed by its explicit number; the fetch-time snapshot shows it on in FIX mode while
+    the selected sweep channel runs its LIST (#117).
+    """
     scpi_raw = _RecordingScpiSmu(fail_on_query=fail_on_query)
     adapter = ScpiTspBenchAdapter(
         _RecordingScpiSupply(), ScpiListSmuEndpoint(scpi_raw), smu_dialect="scpi"
@@ -494,8 +542,10 @@ def test_scpi_list_sweep_1d_setup_transcript(
         expected.append(f":SOUR{ret_tag}:VOLT 0; :OUTP{ret_tag} OFF")
     assert scpi_raw.writes == expected
     assert scpi_raw.queries == [":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?"]
+    assert scpi_raw.state_at_query == [state_at_fetch]
     assert scpi_raw.output_on == {1: False, 2: False}
     assert scpi_raw.levelv == {1: 0.0, 2: 0.0}
+    assert scpi_raw.volt_mode == {1: "FIX", 2: "FIX"}
     assert adapter.active_guarded_smus() == {}
     assert adapter._last_forced_v == {channel: 0.0}
 
