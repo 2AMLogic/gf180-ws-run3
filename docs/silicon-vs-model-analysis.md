@@ -63,9 +63,13 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
 * **Sweep.** 2D $(V_G \times V_D)$ hardware `LIST` sweeps at about `21 ms` per point, de-embedded
   against the on-die `510` Open and `511` Short brackets and the `cal_cob` Open, in the dark,
   LEDs off, `CLK` at `0 Hz`. So that every §3 metric is extractable, the grid must contain a
-  $V_{DS} = 0.10$ V row and the $3.3$ V rail row (intermediate rows as the point budget allows),
-  and must resolve $V_G$ to $50$ mV or better across $V_T \pm 0.3$ V, with linear interpolation
-  between points (upstream's grid and extraction). Each point carries the corrected current, the
+  $|V_{DS}| = 0.10$ V row and the $3.3$ V rail row at zero body bias, and must resolve $V_G$
+  to $50$ mV or better across $V_T \pm 0.3$ V. For local drain derivatives, include a row
+  within $50$ mV on each side of the $0.10$ V target and two successive rows below the
+  $3.3$ V target, each spaced by at most $50$ mV (e.g. $0.05, 0.10, 0.15$ and
+  $3.20, 3.25, 3.30$ V in polarity-normalized coordinates). Derivative stencils use corrected
+  voltages at fixed gate and body bias. If any required neighbor is missing or unresolved,
+  the derivative is unavailable (§3). Each point carries the corrected current, the
   corrected $V_{DS}$, the resolved flag $|I_{\text{corr}}| > F_{95}$, the expanded uncertainty
   $U_{95}$ and the `LM75B` temperature.
 * **Temperature.** Upstream's reference is `25 °C`. Run 3 compares at the `LM75B` temperature
@@ -74,30 +78,48 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
 
 ## 3. Metric Definitions
 
-Each metric is extracted from the measured surface and from the card simulated at the same
-geometry, bias and temperature. "Upstream" marks a definition reused unchanged; "Run 3" marks a
-definition changed because the upstream bias is outside the envelope. Units are as upstream:
-volts, A, S, and per-micrometre currents for spec comparison.
+Each metric is extracted from the measured surface and the card at the same geometry, bias
+and temperature. Definitions follow the [pinned upstream extractor](https://github.com/mithro/gf180-tcad/blob/22ca66f/src/gf180tcad/metrics.py)
+where implemented. Upstream proposals absent from that extractor and Run 3 changes are identified.
+
+Let $p = +1$ for n-channel and $-1$ for p-channel, $u = p V_{GS}$, $v = p V_{DS}$ and
+$j = p I_D$ (drain current positive into the drain in the n-channel convention). Extract on
+increasing normalized voltage axes using corrected, resolved current samples. Threshold
+voltages are reported with their device sign, $V_T = p u_T$. Body effect and DIBL use
+$u_T = p V_T$ (magnitudes for enhancement devices, retaining negative normalized thresholds
+for native devices). Current densities use drawn $W$ in µm and are converted from A/µm
+to the listed units. Both data sources use the same
+definitions and sampled grid. Threshold-relative biases use each curve's own linear max-$g_m$
+threshold at zero body bias.
 
 | Metric | Definition | Bias | Tolerance | Upstream / Run 3 |
 |---|---|---|---|---|
-| `vt_lin_maxgm` | $V_{GS}$ at the extrapolated peak-$g_m$ intercept, $V_{DS} = 0.10$ V | $V_{SB} = 0$ | 10 mV (stretch 7) | Upstream |
-| `vt_lin_cc` | $V_{GS}$ at $I_D = 100$ nA·$W/L$, $V_{DS} = 0.10$ V | $V_{SB} = 0$ | reported with `vt_lin_maxgm` | Upstream |
-| `vt_sat_cc` | $V_{GS}$ at $I_D = 100$ nA·$W/L$, $V_{DS} = 3.3$ V | — | reported | Run 3 (upstream `5 V`) |
-| `vt_rolloff` | $\text{vt\_lin\_maxgm}(L_{\min}) - \text{vt\_lin\_maxgm}(L \approx 10\;\mu\text{m}$) at one $W$ | $V_{DS} = 0.10$ V | 10 mV | Run 3 ($L_{\min}$ is `0.70/0.55`, §5) |
-| `body_effect` | $\Delta V_T$ (`vt_lin_cc`, as upstream extracts it) under reverse body bias | $\|V_{SB}\| = 1.0$ V (primary) and $2.0$ V (upstream point, clipped §5) | 10 mV | Run 3 adds the `1.0 V` point |
-| `id_lin` | $I_D/W$ at $V_{GS} = V_T + 0.5$ V, $V_{DS} = 0.10$ V | $V_{SB} = 0$ | 3 % | Upstream |
-| `idsat` | $I_D/W$ at $\|V_{GS}\| = \|V_{DS}\| = 3.3$ V | $V_{SB} = 0$ | 5 % (stretch 3) | Run 3 (upstream `5 V`; the PDK `Idsat` spec does **not** bound it) |
-| `gm_vt`, `gds_vt`, `gm_id` | $g_m$, $g_{ds}$, $g_m/I_D$ at $V_{GS} = V_T + 0.15$ V | $V_{DS} = 0.10$ V and $3.3$ V | 10 % | Upstream |
-| `gm_peak` | peak $g_m$ on the linear $I_D$-$V_G$ curve | $V_{DS} = 0.10$ V | 10 % | Upstream (as extracted) |
-| `gds_sat` | $g_{ds}$ at $\|V_{GS}\| = 3.3$ V | $\|V_{DS}\| = 3.3$ V | 10 % | Run 3 (upstream `5 V`) |
-| `ioff` | $I_D/W$ at $V_{GS} = 0$ | $\|V_{DS}\| = 3.3$ V | 30 % | Run 3 (upstream `5.5 V`; the PDK `Ioff` spec does **not** bound it) |
-| `ss` | subthreshold slope, minimum over the sub-threshold $V_G$ range | $V_{DS} = 0.10$ V and $3.3$ V | 5 % | Upstream (proposal) |
-| `rms_log_id` | RMS error of $\log_{10} I_D$ for $I_D > 10$ pA/µm | $V_{DS} = 0.10$ V | 0.05 decade | Upstream (proposal) |
-| `dibl` | $[\text{vt\_sat\_cc} - \text{vt\_lin\_cc}]/\Delta V_{DS}$ in mV/V | $0.10 \to 3.3$ V | reported | Run 3 (upstream normalises to `5 V`) |
-| `rsd_eff` | intercept of $1/I_D$ versus $L$ at fixed $W$ | $V_{GS} = 3.3$ V, $V_{DS} = 0.10$ V | 10 % | Run 3 (upstream `5 V`) |
-| `isub` | peak body current versus $V_G$ | $\|V_{DS}\| = 3.3$ V | factor 2 | Run 3 (upstream `5 V`); only where the body has a pin (§9) |
-| C(V) metrics | §8 | — | §8 | Upstream |
+| `vt_lin_maxgm` | $p(u_* - j_*/g_{m,*} - v/2)$ in V at the first maximum of $g_m = dj/du$ | $v = 0.10$ V, $V_{BS} = 0$ | 10 mV (stretch 7) | Upstream |
+| `vt_lin_cc` | signed threshold at the first rising crossing of $j = 100$ nA·$W/L$, log-linear interpolation in current | $v = 0.10$ V, $V_{BS} = 0$ | report only | Upstream |
+| `vt_sat_cc` | same signed constant-current threshold as `vt_lin_cc` | $v = 3.3$ V, $V_{BS} = 0$ | report only | Run 3 (upstream `5 V`) |
+| `vt_rolloff` | $\text{vt\_lin\_maxgm}(L_{\min}) - \text{vt\_lin\_maxgm}(L \approx 10\;\mu\text{m})$ at one $W$ (V) | $v = 0.10$ V, $V_{BS} = 0$ | 10 mV | Run 3 ($L_{\min}$ is `0.70/0.55`, §5) |
+| `body_effect` | $u_T(\text{reverse bias}) - u_T(0)$ in V, from `vt_lin_cc` | $v = 0.10$ V, $\|V_{BS}\| = 1.0$ V (primary) and $2.0$ V (upstream point, clipped §5) | 10 mV | Run 3 adds the `1.0 V` point |
+| `id_lin` | $j/W$ (µA/µm) at $u = u_T + 0.5$ V, linearly interpolated | $v = 0.10$ V, $V_{BS} = 0$ | 3 % | Run 3 divides upstream total `id_lin_a` (A) by drawn $W$ and converts to µA for both datasets |
+| `idsat` | $j/W$ (µA/µm) at $u = v = 3.3$ V | $V_{BS} = 0$ | 5 % (stretch 3) | Run 3 (upstream `5 V`; the PDK `Idsat` spec does **not** bound it) |
+| `gm_vt`, `gds_vt`, `gm_id` | $dj/du$ (S), $dj/dv$ (S), $(dj/du)/j$ (1/V) at $u = u_T + 0.15$ V | $v = 0.10$ V and $3.3$ V, $V_{BS} = 0$ | 10 % | Upstream proposal, absent from extractor; Run 3 fixes drain biases |
+| `gm_peak` | peak $dj/du$ (S) on the linear $I_D$-$V_G$ curve | $v = 0.10$ V, $V_{BS} = 0$ | 10 % | Upstream (as extracted; tolerance from its $g_m$ proposal) |
+| `gds_sat` | $dj/dv$ (S) at $u = v = 3.3$ V | $V_{BS} = 0$ | 10 % | Run 3 (upstream `5 V`) |
+| `ioff` | $j/W$ (pA/µm) at $u = 0$ | $v = 3.3$ V, $V_{BS} = 0$ | 30 % | Run 3 (upstream `5.5 V`; the PDK `Ioff` spec does **not** bound it) |
+| `ss` | inverse least-squares slope of $\log_{10}(j/\mathrm{A})$ versus $u$ (mV/dec), using $10^{-11} \le j/W \le 10^{-8}$ A/µm | $v = 0.10$ V and $3.3$ V, $V_{BS} = 0$ | 5 % | Upstream estimator (proposal); Run 3 adds high-drain row |
+| `rms_log_id` | RMS log-current difference (decade) on common gate grid where silicon and all five corner current densities exceed $10$ pA/µm | $v = 0.10$ V, $V_{BS} = 0$ | 0.05 decade | Upstream proposal, absent from extractor |
+| `dibl` | $1000(p\,\text{vt\_lin\_cc} - p\,\text{vt\_sat\_cc})/(3.3 - 0.10)$ in mV/V | $V_{BS} = 0$ | report only | Run 3 (upstream denominator $5.0 - 0.10$ V; same sign convention) |
+| `rsd_eff` | least-squares intercept of $1/j$ (1/A) versus drawn $L$ (µm) at fixed $W$ | $u = 3.3$ V, $v = 0.10$ V, $V_{BS} = 0$ | 10 % | Upstream proposal, absent from extractor; Run 3 fixes bias |
+| `isub` | peak magnitude of body current (A) versus gate voltage | $v = 3.3$ V, $V_{BS} = 0$ | factor 2 | Run 3 (upstream proposal at `5 V`); only where body has a pin (§9) |
+| C(V) metrics | §8 | — | §8 | Run 3 (reachable domains and terminal pairs) |
+
+Use the upstream second-order, three-sample derivative (central inside the grid, one-sided
+at an endpoint) for $g_m$ and $g_{ds}$. Interpolate linearly between computed $g_m$ samples
+at threshold-relative bias, and interpolate current at the specified gate bias on each
+of the three local drain rows before computing $g_{ds}$ (§2). Constant-current thresholds
+require two positive, resolved currents bracketing the criterion. Subthreshold fits require
+at least three resolved samples in the stated window and a positive fitted slope.
+Missing, unresolved or out-of-domain inputs make the affected metric unavailable.
+Extrapolation and sign reversal of erroneous drain current are excluded.
 
 Gate leakage is not compared (the card has `IGCMOD = 0`).
 
@@ -117,11 +139,13 @@ For each metric, with the measured value $x$ and the typical-card value $x_{TT}$
 A metric whose combined range lies entirely inside its tolerance band has an empty *Same process*
 class: a value outside tolerance is *Disagree*.
 
-**Which bounds apply.** The PDK publishes `VT0`, `Idsat`, `Ioff` only for the spec devices
-(`NE2` n `10/0.6`, `PE2` p `10/0.5`) at $5$ V bias. Those windows bound a metric only at that
-geometry and bias, which the die does not contain (§5), and at the Run 3 bias points they are not
-applicable. Run 3 I-V metrics use the corner envelope generated from the five card sections at
-each specimen's geometry and bias. C(V) plateaus also use the oxide-capacitance spec where it
+**Which bounds apply.** The PDK publishes `VT0`, `Idsat`, `Ioff` for the spec devices
+(`NE2` n `10/0.6`, `PE2` p `10/0.5`). `Idsat` is specified at $|V_{GS}| = |V_{DS}| = 5$ V and
+`Ioff` at $V_{GS} = 0$, $|V_{DS}| = 5.5$ V and $25$ °C. The published `VT0` definition has no
+bias or current criterion; upstream uses `vt_lin_maxgm` at $|V_{DS}| = 0.10$ V as a proxy.
+The die contains neither spec geometry (§5), and the Run 3 `Idsat` and `Ioff` biases differ.
+Run 3 I-V metrics use the corner envelope generated from the five card sections at each
+specimen's geometry and bias. C(V) plateaus also use the oxide-capacitance spec where it
 applies (§8.4). The analysis publishes the bounds used for each metric.
 The spec windows are kept as a reference column: `VT0` $0.58/0.70/0.82$ V (n),
 $-0.96/-0.83/-0.70$ V (p); `Idsat` $400/500/600$ µA/µm (n), $-280/-240/-200$ (p); `Ioff`
@@ -136,18 +160,29 @@ agreement is over-claimed.
 
 ### 4.3 Roll-up
 
+Metrics with numerical tolerances vote. `vt_lin_cc`, `vt_sat_cc` and `dibl` are
+report-only diagnostics with no pass/fail tolerance. Their values and available corner bounds
+are reported. The constant-current thresholds remain inputs to the voting `body_effect` metric.
+
+For relative tolerances use $|x_{TT}|$ as the denominator (zero reference implies zero-width
+tolerance); for `isub` the tolerance band is $[x_{TT}/2, 2x_{TT}]$. For `rms_log_id`, $x$ is
+the RMS log difference from TT, $x_{TT} = 0$, and the corner range is the min–max of the
+five curves' RMS log differences from TT on the identical resolved gate samples selected
+for the measured comparison. If none qualify, this metric is unavailable.
+
 Metric verdicts roll up to a **curve** verdict (one $I_D$-$V_G$ or C(V) curve: the worst of its
-metrics), then to a **geometry** verdict (the worst of its curves). Metrics with an unavailable
-reference (§9) do not vote but are counted and reported next to the verdict. A specimen with no
-reference for any metric is reported as `No reference`, which is a reporting state and not a
-verdict class.
+eligible voting metrics), then to a **geometry** verdict (the worst of its curves).
+Unavailable metrics and report-only diagnostics (§9) are counted and reported beside the
+verdict, without votes. A partial curve can vote on fully defined metrics in its reachable
+domain (§8.5). If no voting metric has a usable comparison, report `No reference` with
+the reason recorded. This reporting state has no rank among the three verdict classes.
 
 ### 4.4 Worked examples
 
 Reference values are upstream's committed typical and five-corner results for the spec device
-`nfet_05v0` `10/0.6` (`vt_lin_maxgm`, $V_{DS} = 0.10$ V), so the `VT0` spec window applies; the
-spec is $0.58$–$0.82$ V, the typical is $0.7184$ V and the envelope is $0.5849$–$0.8446$ V, so
-the combined range is $[0.58, 0.8446]$ V (the spec sets the lower side, the envelope the upper).
+`nfet_05v0` `10/0.6` (`vt_lin_maxgm`, $V_{DS} = 0.10$ V, $25$ °C), using upstream's
+`VT0` proxy convention in §4.1. The spec is $0.58$–$0.82$ V, the typical is $0.7184$ V and
+the envelope is $0.5849$–$0.8446$ V, so the combined range is $[0.58, 0.8446]$ V (the spec sets the lower side, the envelope the upper).
 Measured values are hypothetical.
 
 | Case | Measured `vt_lin_maxgm` | From typical | In combined range | Verdict |
@@ -281,48 +316,67 @@ structure whose source and drain supply the inversion charge follows the quasi-s
 upstream confirms this at `1 MHz` in 2D. Upstream's own conclusion is that a measured test
 structure must be compared with the curve of its own contacts.
 
-**Every active MOScap-bank code has source and drain.** None is body-only, so the quasi-static
-card curve is the reference for all of them and the high-frequency reference is needed by none.
-The card's quasi-static capacitance is frequency-independent, so the reference needs no
-frequency conversion. A measured difference between `10 kHz` and `1 MHz` on these
-source/drain-fed structures is reported as dispersion, never absorbed into the reference.
+**Every active MOScap-bank code has source and drain.** Their physical model reference is
+the quasi-static card curve; none requires the body-only high-frequency reference. The card's
+quasi-static capacitance is frequency-independent. A measured difference between `10 kHz` and
+`1 MHz` is reported as dispersion. The available measurement return determines which of those
+model capacitances can actually be compared (§8.2–§8.3).
 
 ### 8.2 Measurement
 
 The LCR meter connects `HCUR/HPOT` to pair 1 (gate) and `LCUR/LPOT` to pair 2 (return node), so
-it measures only the current returning through pair 2. Primary frequency `10 kHz`, amplitude
-`10 mV` RMS, with `100 kHz` and `1 MHz` dispersion captures where the meter allows. Each code is
-captured over two DC sweeps of the gate (`0 → 3.3` V), because no terminal may go negative:
+it measures current returning through pair 2. Primary frequency `10 kHz`, amplitude
+`10 mV` RMS, with `100 kHz` and `1 MHz` dispersion captures where the meter allows.
+The [pinned socket](https://github.com/2AMLogic/gf180-cryo-char/blob/e1da1b4cdc6bb19ebc96f4bbb734d8672e587768/design/moscap/moscap_bank.socket.json)
+and the integrated [netlist](../ip/cryo_char_block/spice/cryo_char_block.spice) expose 20 gates
+but only 17 pair-2 returns. On `417`, `421` and `423`, S/D/B are strapped to the shared VSS node,
+which bypasses pair 2. Both captures are unavailable with the specified hookup. Their physical
+model would be `Cgg` with S/D/B at VSS; a DUT measurement requires a separately qualified
+VSS-return hookup.
 
-* **Capture A (inversion side):** return node at `0 V` (n-channel) or `3.3 V` (p-channel), so
-  $V_{GS}$ runs `0 → +3.3` V (n) or `0 → −3.3` V (p).
-* **Capture B (accumulation side):** return node at the opposite rail, so $V_{GS}$ runs the other
-  way. The two captures share the $V_{GS} = 0$ point and are stitched there.
+For each of the 17 codes with a pair-2 return, capture two DC gate sweeps (`0 → 3.3` V);
+$V_{DS}=0$. With $u=p V_{GS}$ as in §3, the trajectories are:
 
-Where a body is on pair 3, it is held at the same DC potential as pair 2 ($V_{BS} = 0$) and is
-AC-grounded through its supply.
+| Capture | Pair 2 (n / p) | $u$ domain | Body following pair 2 | Body fixed at VSS (n overlap) |
+|---|---|---|---|---|
+| A (inversion side) | 0 / 3.3 V | $0$ to $+3.3$ V | $V_{BS}=0$ | $V_{BS}=0$ |
+| B (accumulation side) | 3.3 / 0 V | $-3.3$ to $0$ V | $V_{BS}=0$ | $V_{BS}=-3.3$ V |
+
+Where a body is on pair 3, it is held at the same DC potential as pair 2 and is
+AC-grounded through its supply. Code `418` has all non-gate terminals tied to pair 2.
+These eight p-channel codes can be stitched at $u=0$, at equal frequency and temperature,
+with the two zero-bias measurements required to agree within their combined $U_{95}$.
+Use Capture A's zero point in the stitched curve. If the closure check fails, the
+stitched metrics are unavailable and the two raw captures are reported.
+
+For `424–426`, `436–438` and `442–444`, the shared substrate fixes the body at VSS.
+At $u=0$ the two captures have different $V_{BS}$, so retain two curves at the two stated
+body biases, each compared with its matching five-corner reference. Capture A can vote
+on the inversion-side plateau and Capture B on the accumulation-side plateau, when
+defined on its own trajectory (§8.4). Neither votes on a two-sided midpoint crossing.
 
 ### 8.3 Terminal table and reference
 
 Geometry is per plate or per finger; MOS capacitors are five parallel `40 × 40` plates
 (`nf = 1` each, `m = 5`), overlap cells one ten-finger device (`nf = 10`). "Reference" is the
-card's quasi-static capacitance for the **measured terminal pair** at the code's own geometry:
-`Cgg` where every non-gate terminal is on the return node, otherwise `Cgs + Cgd` with the body
-AC-grounded at its DC bias.
+card's quasi-static capacitance at the code's own geometry. For the available pair-2
+measurements, use `Cgg` where every non-gate terminal is on the return node, or
+`Cgs + Cgd` with the separate body AC-grounded at its DC bias. The substrate-tied plates
+list their physical reference even though the pair-2 measurement is unavailable.
 
 | Code | Device | Physical contacts | Internal ties | Bank pins (pair) | Captures | Reference | Unavailable |
 |---|---|---|---|---|---|---|---|
-| `417` | `nfet_03v3` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s417_g` (1), `s417_sdb → sub` (2) | A only | `Cgg`, `nfet_03v3`, `m = 5` | accumulation side: the return node is the substrate at VSS and cannot be raised |
+| `417` | `nfet_03v3` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s417_g` (1), `s417_sdb → sub` (VSS) | neither | physical `Cgg`, `nfet_03v3`, `m = 5`, S/D/B at VSS | both captures: no pair-2 return |
 | `418` | `pfet_03v3` | G, S, D, B | S/D/B strapped at cell on its own N-well | `s418_g` (1), `s418_sdb` (2) | A + B | `Cgg`, `pfet_03v3`, `m = 5` | — |
-| `421` | `nfet_06v0` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s421_g` (1), `s421_sdb → sub` (2) | A only | `Cgg`, `nfet_06v0`, `m = 5` | accumulation side, as `417` |
+| `421` | `nfet_06v0` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s421_g` (1), `s421_sdb → sub` (VSS) | neither | physical `Cgg`, `nfet_06v0`, `m = 5`, S/D/B at VSS | both captures: no pair-2 return |
 | `422` | `pfet_06v0` | G, S, D, B | S/D tied; body separate on its own N-well | `s422_g` (1), `s422_sd` (2), `s422_b` (3) | A + B | `Cgs + Cgd`, `pfet_06v0`, `m = 5`, body at pair-2 potential | full `Cgg` (the body is not on the return node) |
-| `423` | `nfet_06v0_nvt` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s423_g` (1), `s423_sdb → sub` (2) | A only | `Cgg`, `nfet_06v0_nvt`, `m = 5` | accumulation side, as `417`; with $V_T \approx 0$ the depletion-side crossing is also expected below `0 V` (decided from the typical curve, §8.5) |
-| `424` | `nfet_03v3` | G, S, D, B (guard ring) | S/D tied; body on the substrate | `s424_g` (1), `s424_sd` (2), `s424_b → sub` | A + B (S/D raised) | `Cgs + Cgd`, `nf = 10`, body at VSS | — |
-| `425`, `426` | `nfet_03v3` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A + B | `Cgs + Cgd`, `nf = 10` | — |
+| `423` | `nfet_06v0_nvt` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s423_g` (1), `s423_sdb → sub` (VSS) | neither | physical `Cgg`, `nfet_06v0_nvt`, `m = 5`, S/D/B at VSS | both captures: no pair-2 return |
+| `424` | `nfet_03v3` | G, S, D, B (guard ring) | S/D tied; body on the substrate | `s424_g` (1), `s424_sd` (2), `s424_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
+| `425`, `426` | `nfet_03v3` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
 | `427–429` | `pfet_03v3` | G, S, D, B | S/D tied; body separate on its own N-well | `*_g` (1), `*_sd` (2), `*_b` (3) | A + B | `Cgs + Cgd`, `nf = 10`, body at pair-2 potential | full `Cgg` |
-| `436–438` | `nfet_06v0` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A + B | `Cgs + Cgd`, `nf = 10` | — |
+| `436–438` | `nfet_06v0` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
 | `439–441` | `pfet_06v0` | G, S, D, B | S/D tied; body separate on its own N-well | `*_g` (1), `*_sd` (2), `*_b` (3) | A + B | `Cgs + Cgd`, `nf = 10`, body at pair-2 potential | full `Cgg` |
-| `442–444` | `nfet_06v0_nvt` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A + B | `Cgs + Cgd`, `nf = 10` | — |
+| `442–444` | `nfet_06v0_nvt` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
 
 Codes `419`, `420` and `430–435` are dropped in the structure map (no matching threshold implant)
 and are not on the die. The drawn finger geometries are in the pinned per-code table
@@ -333,21 +387,48 @@ all µm).
 
 ### 8.4 C(V) metric and bounds
 
-Upstream's metric is reused on the reference curve of each code, in $u = \text{polarity} \times V_{GS}$:
+Use capacitance in fF against $u=p V_{GS}$ in V, at the recorded temperature and frequency
+(§2, §8.1–§8.3). The following adaptation of upstream's C(V) regions uses reachable
+endpoints at $\pm 3.3$ V in place of its $\pm 5$ V endpoints. Use a $50$ mV nominal gate
+step including both capture endpoints and evaluate the references on the same voltage
+grid as the measurements. Crossings are linearly interpolated between adjacent samples.
 
-* $u_{fb}$ is where the card's $C$ falls to $0.9\,C_{acc}$, $C_{acc} = C(u = -5\,\text{V})$ on the card; $u_t$ is where it rises from its minimum to $(C_{\min} + C_{inv})/2$.
-* **Accumulation plateau** $u \le u_{fb} - 1$ V and **inversion plateau** $u \ge u_t + 1$ V: maximum $|\Delta C|/C$ over the measured part of each plateau $\le 5$ %.
-* **Mid-capacitance crossings**: each curve crosses its own $C_{mid} = (C_{\min} + C_{acc})/2$ on the depletion side ($u_{dep}$) and the inversion side ($u_{inv}$); $|\Delta u_{dep}|, |\Delta u_{inv}| \le 50$ mV (a proposal with no published standard).
-* The depletion-region error is reported, not judged. A code's C(V) verdict is the worst of its four.
+* For a stitched curve, let $C_{acc}=C(-3.3\,\mathrm{V})$, $C_{inv}=C(+3.3\,\mathrm{V})$
+  and $C_{min}$ be the minimum on that curve. The TT reference sets $u_{fb}$ at the fall
+  to $0.9 C_{acc}$ before its minimum and $u_t$ at the rise to $(C_{min}+C_{inv})/2$
+  after its minimum. If there are multiple crossings on one branch, use the one nearest
+  the minimum.
+* **Accumulation plateau** $u \le u_{fb}-1$ V and **inversion plateau**
+  $u \ge u_t+1$ V: at every measured bias in each TT-defined plateau, compare the measured
+  capacitance with TT (relative tolerance 5 %). For the nine fixed-body overlap codes,
+  define only $u_t$ from TT Capture A using its own minimum on $[0,3.3]$ V and
+  $C_{inv}=C_A(+3.3\,\mathrm{V})$, and only $u_{fb}$ from TT Capture B using its own
+  minimum on $[-3.3,0]$ V and $C_{acc}=C_B(-3.3\,\mathrm{V})$. Each eligible plateau
+  is compared against the five corners at that capture's $V_{BS}$. A plateau requires
+  the defining endpoint and crossing, plus at least one measured sample in the
+  resulting plateau region.
+* **Mid-capacitance crossings** use only the stitched curves. Each measured curve and
+  each corner reference uses its own $C_{mid}=(C_{min}+C_{acc})/2$, with both endpoints
+  present and the minimum inside the reachable interval. Find the crossing nearest the
+  minimum on the depletion side ($u_{dep}$) and inversion side ($u_{inv}$).
+  The tolerance on each is 50 mV (a proposal with no published standard). The endpoint,
+  minimum and bracketing samples must exist for each compared curve and all five
+  corners; otherwise the affected crossing is unavailable. This definition does not
+  infer a measured $C_{acc}$ at $-5$ V from the model.
+* Report the maximum relative error over the depletion region
+  ($u_{fb}-1 < u < u_t+1$ V) as a diagnostic, where both limits exist. For a split
+  trajectory, use the sampled region on the transition side of that capture's
+  plateau boundary if defined. Diagnostics carry no voting tolerance.
 
-The *Same process* window of a plateau is the combined range of the five-corner envelope of the
-terminal-specific capacitance at that bias and the published `COX (Poly) 6V` window
-(`1.8/2.3/2.8` fF/µm²) mapped by the card's own bookkeeping (channel area plus the card's
-overlap and fringe term for the measured pair). The Cox spec bounds the `06v0` codes
-(`421`, `422`, `436–441`) only: the `3.3 V` Cox window is not in the upstream source and the
-native device has none, so for `417`, `418`, `424–429` (until the `3.3 V` page is transcribed with
-the same provenance) and `423`, `442–444` the window is the envelope alone. A crossing's window
-is the five-corner min–max of that crossing voltage; no spec publishes one.
+The *Same process* window of a plateau is the combined range of the five-corner envelope
+of terminal-specific capacitance at that bias and the published `COX (Poly) 6V` window
+(`1.8/2.3/2.8` fF/µm²), mapped by the card's own bookkeeping (channel area plus overlap
+and fringe for the measured pair). Apply the mapped spec only to measurable `06v0`
+plateaus (`422`, `436–441`) where that terminal-specific mapping is defined. Where it
+cannot be made, record the reason and use the envelope. The `3.3 V` Cox window is absent
+from the pinned upstream source and the native device has none, so `418`, `424–429`
+and `442–444` use the envelope alone. A crossing's window is the five-corner min–max
+of that crossing voltage with the same reachable endpoint rule; no spec publishes one.
 
 **Worked example.** At the upstream inversion endpoint ($V_{GS}=+5$ V, $V_{DS}=V_{BS}=0$ V,
 `1 MHz`, `25 °C`), the `nfet_05v0` from §4.4 (drawn $W=10$ µm, $L=0.6$ µm) has typical
@@ -367,23 +448,36 @@ capacitance gives `15.31–20.23` fF. The spec therefore sets both ends of the c
 These point examples assume negligible measurement uncertainty. Run 3 applies §4.2 at each
 reachable bias and takes the worst point on each plateau.
 
+For illustration of the endpoint change, truncating the same upstream typical `10/0.6`
+`cv.csv` to $[-3.3,3.3]$ V gives $C_{acc}=14.30293$ fF and crossings at
+$-0.75789$ and $+0.69495$ V, using the curve's own reachable minimum and midpoint.
+The original $-5$ V endpoint gives $14.33169$ fF and crossings at $-0.75981$ and
+$+0.69561$ V. The first calculation illustrates the Run 3 extraction rule on a
+committed reference curve; actual silicon and each of the five reference corners
+will supply their own reachable endpoints.
+
 ### 8.5 Partial references
 
-Before measurement, the typical card curve of each code is computed over the full $-5$ to $+5$ V
-axis and the metric regions located on it. Any region or crossing that falls outside the
-captures reachable for that code is reported `partial` (§9) with the unreachable part named;
-it is not moved, redefined or extrapolated to fit the window.
+Before measurement, compute the TT and five-corner reference curves on each code's
+reachable trajectory and locate the eligible metric regions using §8.4. When a required
+endpoint, minimum, crossing, measurement connection or local sample is absent, record
+the affected metric as `unavailable` with its reason. A curve with some available voting
+metrics and others unavailable is `partial`; the verdict covers only the fully defined
+metrics. A plateau's verdict is the worst of its eligible points. Keep separate verdicts
+for the two fixed-body trajectories, then take the worst available verdict for that
+code (§4.3). Report the missing full Cgg and two-sided crossings without votes.
+For `417`, `421` and `423`, all DUT C(V) metrics are unavailable with this hookup.
 
 ## 9. Unavailable and Noncomparable References
 
-Every metric record carries a `reference_status`:
+Every metric record carries a `reference_status` and a voting or report-only designation:
 
 | Status | Meaning | Run 3 cases |
 |---|---|---|
-| `available` | typical value, tolerance and window all exist at the compared bias | all §3 metrics at Run 3 bias on modeled devices; §8 where the region is reachable |
-| `partial` | a reference exists but part of the definition is unreachable | `body_effect` at $2.0$ V (clipped domain); C(V) accumulation side of `417`, `421`, `423`; the native depletion side of `423` |
-| `noncomparable` | an upstream metric exists but its bias is outside the envelope; the Run 3 substitute is a different point | `idsat` (upstream `5 V`), `ioff` (`5.5 V`), `gds_sat`, `gm` at `5 V`, `Cgd` at `5 V`, `isub` at `5 V`; the PDK `Idsat` and `Ioff` windows |
-| `unavailable` | no reference of any kind | thin-oxide native codes `368–373`, `387–393` (no card, no envelope); `isub` on n-channel array codes (body is the substrate, no pin); `vt_rolloff` at upstream $L_{\min}$ (bin `.1` unsampled); upstream $L_{\min}$ geometries |
+| `available` | typical value and bounds exist at the compared bias, all needed inputs are present; voting metrics also have a tolerance | eligible §3 and §8 metrics; report-only diagnostic values with usable references |
+| `partial` | some metrics of a curve or bias sweep are available but part of the comparison is unreachable | clipped `body_effect` sweep at $2.0$ V; nine split fixed-body overlap cells, with separate matched plateau comparisons where defined |
+| `noncomparable` | an upstream metric exists but its definition differs at Run 3 bias or domain | `idsat` (upstream `5 V`), `ioff` (`5.5 V`), `gds_sat`, `gm` at `5 V`, `Cgd` at `5 V`, `isub` at `5 V`; PDK `Idsat` and `Ioff` windows; C(V) crossings using upstream's ±5 V endpoints |
+| `unavailable` | no usable measurement/reference pair or required extraction inputs | thin-oxide native codes `368–373`, `387–393` (no card, no envelope); `isub` on n-channel array codes (no body pin); upstream $L_{\min}$ geometries and roll-off; all C(V) metrics on `417`, `421`, `423` (no pair-2 return); full Cgg with a separate body return; two-sided crossings on split trajectories; missing derivative neighbors or missing crossing/fit inputs |
 | `not_applicable` | the metric is not defined for the structure | gate leakage (`IGCMOD = 0`); `BVDSS` (not swept) |
 
 **Thin-oxide native NMOS (`368–373`, `387–393`).** `nfet_03v3_nvt_unofficial` is not a PDK
@@ -397,9 +491,11 @@ against a foundry model.
 reference column at other geometries (§4.1). The per-area Cox window applies to the C(V)
 plateaus identified in §8.4.
 
-**Reporting.** A table row per code and metric: value, $U_{95}$, typical, tolerance, window with
-its setting side, verdict, tags, `reference_status`, reason. `No reference` and `partial` rows are
-counted in every summary so that an absent reference is never read as agreement.
+**Reporting.** A table row per code, metric, bias trajectory, temperature and frequency where
+applicable: value, $U_{95}$, typical, tolerance, window with its setting side, verdict (if
+voting and defined), tags, voting/report-only designation, `reference_status`, reason.
+Unavailable metrics, diagnostics, `No reference` and `partial` rows are counted in every
+summary alongside the voting results.
 
 ## 10. Reproduction of the Source Tables
 
@@ -407,13 +503,17 @@ counted in every summary so that an absent reference is never read as agreement.
 # Frozen geometries and terminal table (macro repository at the pinned revision)
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:spec/structure-map.md
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:design/moscap/README.md
+git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:design/moscap/moscap_bank.socket.json
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:layout/block/v2/manifest.json   # 386 active codes, cut_codes []
 # Upstream method, tolerances, windows and committed reference values
 git show 22ca66f:docs/comparison/agreement.md
+git show 22ca66f:docs/comparison/cv-agreement.md
+git show 22ca66f:src/gf180tcad/metrics.py
 git show 22ca66f:docs/comparison/pdk-spec-check.md
 git show 22ca66f:results/spice/envelope.json
 # Inversion endpoint and inputs to the Cox mapping in §8.4
 git show 22ca66f:results/spice/ngspice/typical/nfet_05v0/w10p0_l0p60/metrics.json
+git show 22ca66f:results/spice/ngspice/typical/nfet_05v0/w10p0_l0p60/cv.csv
 git show 22ca66f:data/process/nfet_05v0.toml
 git show 22ca66f:src/gf180tcad/tcad/moscap1d.py  # cv_geometry_um and parasitic_ff
 # Card bins and corners at the die's PDK revision (record the hash before any verdict)
