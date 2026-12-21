@@ -26,12 +26,17 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
 ### 1.1 Reference model
 
 * **Card.** `libs.tech/ngspice/sm141064.ngspice` (BSIM4). `nfet_05v0` and `pfet_05v0` are
-  `.subckt` wrappers around the `nfet_06v0` and `pfet_06v0` `.model` cards that differ only in
-  the mismatch parameter, so one comparison covers both names. Upstream compares `05v0`; the Run 3
-  specimens are `06v0` PCells. The mismatch coefficients are `par_vth = 0.01155` V·µm (n) and
-  `0.01051` V·µm (p); errors are also reported divided by
-  $\sigma_{\Delta V_T} = A_{V_T}/\sqrt{W L}$ with $W_{\text{eff}} = W + 0.5\;\mu\text{m}$ and
-  $L_{\text{eff}} = L - 0.4\;\mu\text{m}$, as the card draws them.
+  `.subckt` wrappers around the n- and p-channel `06v0` model cards, respectively. The upstream
+  `05v0` and Run 3 `06v0` wrappers therefore use the same underlying model for each polarity
+  at matched geometry with mismatch disabled.
+* **Threshold mismatch.** For single-finger `06v0` specimens (`par = 1`), also report the
+  threshold error divided by the pair-mismatch scale
+  $\sigma_{\Delta V_T}=A_{V_T}/\sqrt{W_{\rm eff} L_{\rm eff}}$. With drawn $W,L$ in µm,
+  the n-channel wrapper uses $A_{V_T}=0.01155$ V·µm and $(W_{\rm eff},L_{\rm eff})=(W+0.5,L-0.4)$.
+  The p-channel wrapper uses $0.01051$ V·µm and $(W+0.4,L-0.3)$. For p-channel code
+  `305` ($0.5 \times 0.55$ µm), the scale is $0.01051/\sqrt{0.90 \times 0.25}=0.02216$ V.
+  The wrapper's single-device standard deviation is $0.7071$ times the pair scale. The
+  normalized error is a diagnostic. The voting tolerance in §3 stays in mV.
 * **Bins.** `nfet_06v0.0` covers $L \in [0.70, 50.001]\;\mu\text{m}$ and $W \in [0.30, 100.001]\;\mu\text{m}$;
   `nfet_06v0.1` covers $L \in [0.60, 0.70]\;\mu\text{m}$. `pfet_06v0.0` is a single bin from
   $L = 0.50\;\mu\text{m}$. The n-channel bin edge at $L = 0.70\;\mu\text{m}$ is sampled by the die (§5) and is
@@ -39,10 +44,10 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
 * **Corners.** Five card sections: `typical`, `ff`, `ss`, `fs`, `sf`. `nfet_06v0_nvt` carries
   the same five.
 * **Instance parameters.** The primary reference is the card with the PDK default instance
-  parameters at the specimen's drawn `W`, `L`, `nf` and `m`, which is upstream's only reference
-  and the condition the committed macro netlists use. An optional secondary reference with
-  source/drain areas and perimeters taken from the PCell layout may be added; its difference from
-  the primary is attributed to `stress` or `rsd` and is never a verdict on its own.
+  parameters and the drawn width, length and parallel instance count in the frozen netlist.
+  For the MOScap bank, §8.3 gives the width supplied to each model instance. An optional
+  secondary reference uses source/drain areas and perimeters from the PCell layout. Attribute
+  its difference from the primary reference to `stress` or `rsd`. Only the primary reference votes.
 * **Revision check.** The bin limits and wrapper lines above were read from the `gf180mcuD`
   card at open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, the revision the macro
   repository pins for its replay, because that is the copy cached on the analysis host. Upstream
@@ -78,8 +83,9 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
 
 ## 3. Metric Definitions
 
-Each metric is extracted from the measured surface and the card at the same geometry, bias
-and temperature. Definitions follow the [pinned upstream extractor](https://github.com/mithro/gf180-tcad/blob/22ca66f/src/gf180tcad/metrics.py)
+Extract each metric from silicon and the card at matching geometry, bias and temperature.
+For `vt_rolloff` and `rsd_eff`, combine the specimens selected in §6 within each dataset.
+Definitions follow the [pinned upstream extractor](https://github.com/mithro/gf180-tcad/blob/22ca66f/src/gf180tcad/metrics.py)
 where implemented. Upstream proposals absent from that extractor and Run 3 changes are identified.
 
 Let $p = +1$ for n-channel and $-1$ for p-channel, $u = p V_{GS}$, $v = p V_{DS}$ and
@@ -97,7 +103,7 @@ threshold at zero body bias.
 | `vt_lin_maxgm` | $p(u_* - j_*/g_{m,*} - v/2)$ in V at the first maximum of $g_m = dj/du$ | $v = 0.10$ V, $V_{BS} = 0$ | 10 mV (stretch 7) | Upstream |
 | `vt_lin_cc` | signed threshold at the first rising crossing of $j = 100$ nA·$W/L$, log-linear interpolation in current | $v = 0.10$ V, $V_{BS} = 0$ | report only | Upstream |
 | `vt_sat_cc` | same signed constant-current threshold as `vt_lin_cc` | $v = 3.3$ V, $V_{BS} = 0$ | report only | Run 3 (upstream `5 V`) |
-| `vt_rolloff` | $\text{vt\_lin\_maxgm}(L_{\min}) - \text{vt\_lin\_maxgm}(L \approx 10\;\mu\text{m})$ at one $W$ (V) | $v = 0.10$ V, $V_{BS} = 0$ | 10 mV | Run 3 ($L_{\min}$ is `0.70/0.55`, §5) |
+| `vt_rolloff` | $\text{vt\_lin\_maxgm}(L_{\min}) - \text{vt\_lin\_maxgm}(L \approx 10\;\mu\text{m})$ at one $W$ (V) | $v = 0.10$ V, $V_{BS} = 0$ | 10 mV | Run 3 width ladder (§6) |
 | `body_effect` | $u_T(\text{reverse bias}) - u_T(0)$ in V, from `vt_lin_cc` | $v = 0.10$ V, $\|V_{BS}\| = 1.0$ V (primary) and $2.0$ V (upstream point, clipped §5) | 10 mV | Run 3 adds the `1.0 V` point |
 | `id_lin` | $j/W$ (µA/µm) at $u = u_T + 0.5$ V, linearly interpolated | $v = 0.10$ V, $V_{BS} = 0$ | 3 % | Run 3 divides upstream total `id_lin_a` (A) by drawn $W$ and converts to µA for both datasets |
 | `idsat` | $j/W$ (µA/µm) at $u = v = 3.3$ V | $V_{BS} = 0$ | 5 % (stretch 3) | Run 3 (upstream `5 V`; the PDK `Idsat` spec does **not** bound it) |
@@ -108,7 +114,7 @@ threshold at zero body bias.
 | `ss` | inverse least-squares slope of $\log_{10}(j/\mathrm{A})$ versus $u$ (mV/dec), using $10^{-11} \le j/W \le 10^{-8}$ A/µm | $v = 0.10$ V and $3.3$ V, $V_{BS} = 0$ | 5 % | Upstream estimator (proposal); Run 3 adds high-drain row |
 | `rms_log_id` | RMS log-current difference (decade) on common gate grid where silicon and all five corner current densities exceed $10$ pA/µm | $v = 0.10$ V, $V_{BS} = 0$ | 0.05 decade | Upstream proposal, absent from extractor |
 | `dibl` | $1000(p\,\text{vt\_lin\_cc} - p\,\text{vt\_sat\_cc})/(3.3 - 0.10)$ in mV/V | $V_{BS} = 0$ | report only | Run 3 (upstream denominator $5.0 - 0.10$ V; same sign convention) |
-| `rsd_eff` | least-squares intercept of $1/j$ (1/A) versus drawn $L$ (µm) at fixed $W$ | $u = 3.3$ V, $v = 0.10$ V, $V_{BS} = 0$ | 10 % | Upstream proposal, absent from extractor; Run 3 fixes bias |
+| `rsd_eff` | least-squares intercept of $1/j$ (1/A) versus drawn $L$ (µm) at fixed $W$ | $u = 3.3$ V, $v = 0.10$ V, $V_{BS} = 0$ | 10 % | Upstream proposal, absent from extractor. Run 3 fixes bias and width-ladder membership (§6) |
 | `isub` | peak magnitude of body current (A) versus gate voltage | $v = 3.3$ V, $V_{BS} = 0$ | factor 2 | Run 3 (upstream proposal at `5 V`); only where body has a pin (§9) |
 | C(V) metrics | §8 | — | §8 | Run 3 (reachable domains and terminal pairs) |
 
@@ -160,7 +166,11 @@ agreement is over-claimed.
 
 ### 4.3 Roll-up
 
-Metrics with numerical tolerances vote. `vt_lin_cc`, `vt_sat_cc` and `dibl` are
+Metrics with numerical tolerances vote at the level where they are extracted. Each
+`vt_rolloff` or `rsd_eff` result gets one verdict on its width ladder (§6). Count each such
+result once in the ladder summary and exclude it from all curve and geometry verdicts.
+
+`vt_lin_cc`, `vt_sat_cc` and `dibl` are
 report-only diagnostics with no pass/fail tolerance. Their values and available corner bounds
 are reported. The constant-current thresholds remain inputs to the voting `body_effect` metric.
 
@@ -170,7 +180,7 @@ the RMS log difference from TT, $x_{TT} = 0$, and the corner range is the min–
 five curves' RMS log differences from TT on the identical resolved gate samples selected
 for the measured comparison. If none qualify, this metric is unavailable.
 
-Metric verdicts roll up to a **curve** verdict (one $I_D$-$V_G$ or C(V) curve: the worst of its
+Single-specimen metric verdicts roll up to a **curve** verdict (one $I_D$-$V_G$ or C(V) curve: the worst of its
 eligible voting metrics), then to a **geometry** verdict (the worst of its curves).
 Unavailable metrics and report-only diagnostics (§9) are counted and reported beside the
 verdict, without votes. A partial curve can vote on fully defined metrics in its reachable
@@ -276,6 +286,33 @@ no Run 3 counterpart because the die's shortest $L$ is the n-channel bin edge (`
 is held out here as it is upstream. The upstream mid calibration length (`2 µm`) is represented
 by `3.28`/`3.13` µm. The upstream long calibration length (`10 µm`) is `10.28`/`10.13` µm drawn.
 
+### Width-ladder metrics after the fit is frozen
+
+On each die, group the active **array** codes in §6 by device flavor and exact drawn $W$
+in the pinned structure map. Isolated FETs have a different layout (§5.2). Use the
+following membership for silicon, TT and each of the other four corners. Evaluate each
+corner across the whole ladder at the contributing specimens' recorded temperatures,
+then take the min–max of the five resulting metric values (§4.1).
+
+* For `vt_rolloff`, use the two codes at the flavor's shortest length and its available
+  length nearest 10 µm, in that order. The drawn length pairs in µm are 0.28 and 8.13
+  for both `03v3` enhancement flavors, 0.70 and 10.28 for `nfet_06v0`, 0.55 and 10.13
+  for `pfet_06v0`, and 1.80 and 9.38 for the two native flavors. Both lengths must
+  exist at the selected width and yield a resolved threshold.
+* For `rsd_eff`, fit one unweighted straight line to $1/j$ versus $L$ using **every**
+  code in the ladder at the §3 bias. Require at least three distinct lengths and a
+  positive, resolved current at every selected length.
+* If any required input is absent, report the ladder metric as unavailable. Propagate
+  the contributing measurements' uncertainties through the difference or intercept
+  for §4.2, retaining shared calibration uncertainties. The thin-oxide native ladder
+  has no foundry reference (§9).
+
+For the 8 µm `nfet_06v0` ladder, `vt_rolloff` uses codes `294` and `299`, and
+`rsd_eff` uses `294–300`. Both results mix calibration and held-out specimens.
+Compute all ladder results only after fitting and model selection are frozen. Record
+the split of each contributing code. Only results whose inputs are all held out count
+as independent validation evidence.
+
 ## 7. Mismatch Tags
 
 Every *Same process* or *Disagree* metric carries one or more cause tags with the evidence.
@@ -324,9 +361,9 @@ model capacitances can actually be compared (§8.2–§8.3).
 
 ### 8.2 Measurement
 
-The LCR meter connects `HCUR/HPOT` to pair 1 (gate) and `LCUR/LPOT` to pair 2 (return node), so
-it measures current returning through pair 2. Primary frequency `10 kHz`, amplitude
-`10 mV` RMS, with `100 kHz` and `1 MHz` dispersion captures where the meter allows.
+The LCR meter drives the gate on pair 1 (`HCUR/HPOT`) and senses the return current at AC
+ground on pair 2 (`LCUR/LPOT`). The primary capture uses `10 kHz` and `10 mV` RMS, with
+`100 kHz` and `1 MHz` dispersion captures where the meter allows.
 The [pinned socket](https://github.com/2AMLogic/gf180-cryo-char/blob/e1da1b4cdc6bb19ebc96f4bbb734d8672e587768/design/moscap/moscap_bank.socket.json)
 and the integrated [netlist](../ip/cryo_char_block/spice/cryo_char_block.spice) expose 20 gates
 but only 17 pair-2 returns. On `417`, `421` and `423`, S/D/B are strapped to the shared VSS node,
@@ -357,33 +394,51 @@ defined on its own trajectory (§8.4). Neither votes on a two-sided midpoint cro
 
 ### 8.3 Terminal table and reference
 
-Geometry is per plate or per finger; MOS capacitors are five parallel `40 × 40` plates
-(`nf = 1` each, `m = 5`), overlap cells one ten-finger device (`nf = 10`). "Reference" is the
-card's quasi-static capacitance at the code's own geometry. For the available pair-2
-measurements, use `Cgg` where every non-gate terminal is on the return node, or
-`Cgs + Cgd` with the separate body AC-grounded at its DC bias. The substrate-tied plates
-list their physical reference even though the pair-2 measurement is unavailable.
+Model the five `40 × 40` µm MOS plates in parallel (one `nf = 1, m = 5` instance).
+For every overlap code (`424–429`, `436–444`), instantiate ten parallel devices, each
+with `nf = 1, m = 1` and the per-instance drawn $W,L$ listed below. For example,
+`425` uses ten instances each of width 30 µm and length 0.38 µm, for 300 µm total
+width. [Frozen bank netlist](https://github.com/2AMLogic/gf180-cryo-char/blob/e1da1b4cdc6bb19ebc96f4bbb734d8672e587768/design/moscap/moscap_bank.spice)
+
+At each DC bias, apply the gate AC drive on pair 1. Set all other bias sources to AC
+zero. Connect the positive terminal of the pair-2 sense voltage source to the DUT
+return and its negative terminal to ground (`V2 return 0 DC <pair-2 bias> AC 0`).
+Then $I_2=I(\mathrm{V2})$ is positive from the DUT into the sense source.
+For the complex gate-to-return drive $v_{12}$ at frequency $f$, the reference in
+farads is $C_{2\leftarrow1}=\operatorname{Im}(I_2/v_{12})/(2\pi f)$.
+This sign gives positive capacitance for a capacitor between gate and return.
+
+On `422` and all 15 overlap cells, pair 2 senses S/D only. Body current returns
+through its own AC ground. On `418`, pair 2 senses S/D/B together, so the measured
+capacitance is the full `Cgg`. The table gives the physical reference for the three
+substrate-tied plates whose return bypasses pair 2.
 
 | Code | Device | Physical contacts | Internal ties | Bank pins (pair) | Captures | Reference | Unavailable |
 |---|---|---|---|---|---|---|---|
 | `417` | `nfet_03v3` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s417_g` (1), `s417_sdb → sub` (VSS) | neither | physical `Cgg`, `nfet_03v3`, `m = 5`, S/D/B at VSS | both captures: no pair-2 return |
 | `418` | `pfet_03v3` | G, S, D, B | S/D/B strapped at cell on its own N-well | `s418_g` (1), `s418_sdb` (2) | A + B | `Cgg`, `pfet_03v3`, `m = 5` | — |
 | `421` | `nfet_06v0` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s421_g` (1), `s421_sdb → sub` (VSS) | neither | physical `Cgg`, `nfet_06v0`, `m = 5`, S/D/B at VSS | both captures: no pair-2 return |
-| `422` | `pfet_06v0` | G, S, D, B | S/D tied; body separate on its own N-well | `s422_g` (1), `s422_sd` (2), `s422_b` (3) | A + B | `Cgs + Cgd`, `pfet_06v0`, `m = 5`, body at pair-2 potential | full `Cgg` (the body is not on the return node) |
+| `422` | `pfet_06v0` | G, S, D, B | S/D tied; body separate on its own N-well | `s422_g` (1), `s422_sd` (2), `s422_b` (3) | A + B | $C_{2\leftarrow1}$, `pfet_06v0`, `m = 5`, body at pair-2 potential | full `Cgg` (the body is not on the return node) |
 | `423` | `nfet_06v0_nvt` | G, S, D, B | S/D/B strapped at cell on the p-substrate | `s423_g` (1), `s423_sdb → sub` (VSS) | neither | physical `Cgg`, `nfet_06v0_nvt`, `m = 5`, S/D/B at VSS | both captures: no pair-2 return |
-| `424` | `nfet_03v3` | G, S, D, B (guard ring) | S/D tied; body on the substrate | `s424_g` (1), `s424_sd` (2), `s424_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
-| `425`, `426` | `nfet_03v3` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
-| `427–429` | `pfet_03v3` | G, S, D, B | S/D tied; body separate on its own N-well | `*_g` (1), `*_sd` (2), `*_b` (3) | A + B | `Cgs + Cgd`, `nf = 10`, body at pair-2 potential | full `Cgg` |
-| `436–438` | `nfet_06v0` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
-| `439–441` | `pfet_06v0` | G, S, D, B | S/D tied; body separate on its own N-well | `*_g` (1), `*_sd` (2), `*_b` (3) | A + B | `Cgs + Cgd`, `nf = 10`, body at pair-2 potential | full `Cgg` |
-| `442–444` | `nfet_06v0_nvt` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | `Cgs + Cgd`, `nf = 10`, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
+| `424` | `nfet_03v3` | G, S, D, B (guard ring) | S/D tied; body on the substrate | `s424_g` (1), `s424_sd` (2), `s424_b → sub` | A and B separately | $C_{2\leftarrow1}$, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
+| `425`, `426` | `nfet_03v3` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | $C_{2\leftarrow1}$, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
+| `427–429` | `pfet_03v3` | G, S, D, B | S/D tied; body separate on its own N-well | `*_g` (1), `*_sd` (2), `*_b` (3) | A + B | $C_{2\leftarrow1}$, body at pair-2 potential | full `Cgg` |
+| `436–438` | `nfet_06v0` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | $C_{2\leftarrow1}$, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
+| `439–441` | `pfet_06v0` | G, S, D, B | S/D tied; body separate on its own N-well | `*_g` (1), `*_sd` (2), `*_b` (3) | A + B | $C_{2\leftarrow1}$, body at pair-2 potential | full `Cgg` |
+| `442–444` | `nfet_06v0_nvt` | G, S, D, B | S/D tied; body on the substrate | `*_g` (1), `*_sd` (2), `*_b → sub` | A and B separately | $C_{2\leftarrow1}$, body at VSS; A: $V_{BS}=0$, B: $V_{BS}=-3.3$ V | full `Cgg`, stitched curve and two-sided midpoint crossings |
 
 Codes `419`, `420` and `430–435` are dropped in the structure map (no matching threshold implant)
-and are not on the die. The drawn finger geometries are in the pinned per-code table
-(`424` `0.36 × 0.38`, `425` `30 × 0.38`, `426` `30 × 0.28`, `427` `0.42 × 0.38`, `428` `30 × 0.38`,
+and are not on the die. The ten devices in each overlap cell have the following per-instance
+model inputs ($W \times L$, µm), listed by code.
+
+`424` `0.36 × 0.38`, `425` `30 × 0.38`, `426` `30 × 0.28`, `427` `0.42 × 0.38`, `428` `30 × 0.38`,
 `429` `30 × 0.28`, `436` `0.42 × 1.08`, `437` `30 × 1.08`, `438` `30 × 0.78`, `439` `0.42 × 0.93`,
-`440` `30 × 0.93`, `441` `30 × 0.63`, `442` `0.80 × 2.18`, `443` `30 × 2.18`, `444` `30 × 1.88`,
-all µm).
+`440` `30 × 0.93`, `441` `30 × 0.63`, `442` `0.80 × 2.18`, `443` `30 × 2.18`, `444` `30 × 1.88`.
+
+Two TT checks reproduce the hookup at 25 °C, 10 kHz and 10 mV gate drive on the
+`f6eeac7d` replay card. With $(V_G,V_2,V_B)$ denoting the gate, tied S/D node and
+body potentials relative to ground, code `425` at $(3.30,0,0)$ V gives 576.38 fF.
+Code `422` at $(2.80,3.30,3.30)$ V gives 81.37 fF with its body supply AC-grounded.
 
 ### 8.4 C(V) metric and bounds
 
@@ -470,7 +525,8 @@ For `417`, `421` and `423`, all DUT C(V) metrics are unavailable with this hooku
 
 ## 9. Unavailable and Noncomparable References
 
-Every metric record carries a `reference_status` and a voting or report-only designation:
+Every metric record carries a `reference_status`, its scope (specimen or width ladder)
+and a voting or report-only designation:
 
 | Status | Meaning | Run 3 cases |
 |---|---|---|
@@ -491,11 +547,14 @@ against a foundry model.
 reference column at other geometries (§4.1). The per-area Cox window applies to the C(V)
 plateaus identified in §8.4.
 
-**Reporting.** A table row per code, metric, bias trajectory, temperature and frequency where
-applicable: value, $U_{95}$, typical, tolerance, window with its setting side, verdict (if
-voting and defined), tags, voting/report-only designation, `reference_status`, reason.
-Unavailable metrics, diagnostics, `No reference` and `partial` rows are counted in every
-summary alongside the voting results.
+**Reporting.** For single-specimen metrics, publish one row per code, metric, bias trajectory,
+temperature and frequency where applicable. Include value, $U_{95}$, typical, tolerance,
+window with its setting side, verdict (if voting and defined), tags, voting/report-only
+designation, `reference_status` and reason.
+Use a separate table for `vt_rolloff` and `rsd_eff`, keyed by die, flavor, drawn width and
+metric. Record the contributing codes, their calibration/validation assignments, temperatures
+and the same value, uncertainty, bounds and verdict fields. Unavailable metrics, diagnostics,
+`No reference` and `partial` rows are counted alongside votes within their own scope.
 
 ## 10. Reproduction of the Source Tables
 
@@ -503,6 +562,7 @@ summary alongside the voting results.
 # Frozen geometries and terminal table (macro repository at the pinned revision)
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:spec/structure-map.md
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:design/moscap/README.md
+git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:design/moscap/moscap_bank.spice
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:design/moscap/moscap_bank.socket.json
 git show e1da1b4cdc6bb19ebc96f4bbb734d8672e587768:layout/block/v2/manifest.json   # 386 active codes, cut_codes []
 # Upstream method, tolerances, windows and committed reference values
