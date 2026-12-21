@@ -50,7 +50,6 @@ import fnmatch
 import heapq
 import io
 import math
-import os
 import re
 import shutil
 import subprocess
@@ -62,6 +61,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
 
@@ -361,34 +361,17 @@ class Via:
     net: str
 
 
-def resolve_footprint_path(fp_id: str, lib_dir: Path) -> Path:
-    lib, name = fp_id.split(":", 1)
-    candidates = [
-        lib_dir / f"{lib}.pretty" / f"{name}.kicad_mod",
-        lib_dir / "kicad" / f"{lib}.pretty" / f"{name}.kicad_mod",
-    ]
-    env_dir = os.environ.get("KICAD10_FOOTPRINT_DIR") or os.environ.get("KICAD_FOOTPRINT_DIR")
-    if env_dir:
-        candidates.append(Path(env_dir) / f"{lib}.pretty" / f"{name}.kicad_mod")
-    candidates.extend(
-        [
-            Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints")
-            / f"{lib}.pretty"
-            / f"{name}.kicad_mod",
-            Path("/usr/share/kicad/footprints") / f"{lib}.pretty" / f"{name}.kicad_mod",
-            Path("/opt/homebrew/share/kicad/footprints") / f"{lib}.pretty" / f"{name}.kicad_mod",
-        ]
-    )
-    for path in candidates:
-        if path.is_file():
-            return path
-    raise PcbError(f"footprint not found in project or KiCad libraries: {fp_id}")
+def footprint_path(fp_id: str, lib_dir: Path) -> Path:
+    try:
+        return resolve_footprint_path(fp_id, lib_dir)
+    except FileNotFoundError as error:
+        raise PcbError(f"footprint not found in project or KiCad libraries: {fp_id}") from error
 
 
 def load_footprint_template(fp_id: str, lib_dir: Path, cache: dict[str, FootprintTemplate]) -> FootprintTemplate:
     if fp_id in cache:
         return cache[fp_id]
-    path = resolve_footprint_path(fp_id, lib_dir)
+    path = footprint_path(fp_id, lib_dir)
     raw = path.read_text(encoding="utf-8")
     tree = parse_sexp(raw, str(path))[0]
     pads: list[PadDef] = []
