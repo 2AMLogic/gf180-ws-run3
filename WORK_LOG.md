@@ -12,6 +12,12 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-21
 
+- **PR #121**: refactor: share KiCad fabrication export across board generators
+- **PR #120**: fix: address SCPI 1D return channel by its explicit number
+- **PR #116**: refactor: deduplicate SMU list-sweep channel setup per dialect
+- **Issue #114** (closed): Share the common KiCad fabrication export sequence across board generators
+- **Issue #117** (closed): SCPI 1D list sweep addresses the return channel with the sweep channel's tag when the return channel is channel 1
+- **Issue #113** (closed): Share per-channel list sweep setup within each SMU dialect
 - **PR #115**: refactor: share CSV column table for 1D and 2D sweep exports
 - **PR #108**: docs: add pre-measurement silicon-vs-model analysis plan for Q2
 - **PR #111**: refactor: share footprint lookup across board generators
