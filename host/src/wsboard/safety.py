@@ -693,6 +693,29 @@ class ScpiListSmuEndpoint:
         self.write(":SOUR2:VOLT:MODE FIX")
         self.write(":SOUR2:VOLT 0; :OUTP2 OFF")
 
+    def _configure_list_channel(
+        self,
+        *,
+        tag: str,
+        csv_volts: str,
+        four_wire_sense: bool,
+        guard_enabled: bool,
+        current_limit_a: float,
+        nplc: float,
+        settling_delay_s: float,
+        n_points: int,
+    ) -> None:
+        self.write(f":SOUR{tag}:FUNC VOLT")
+        self.write(f":SOUR{tag}:VOLT:MODE LIST")
+        self.write(f":SOUR{tag}:LIST:VOLT {csv_volts}")
+        self.write(f":SENS{tag}:REM {'ON' if four_wire_sense else 'OFF'}")
+        self.write(f":OUTP{tag}:OFF:MODE {'HIMP' if guard_enabled else 'NORM'}")
+        self.write(f":SENS{tag}:CURR:PROT {current_limit_a:.6e}")
+        self.write(f":SENS{tag}:CURR:NPLC {nplc:.4f}")
+        self.write(f":TRIG{tag}:DEL {settling_delay_s:.6f}")
+        self.write(f":TRIG{tag}:COUN {n_points}")
+        self.write(f":OUTP{tag} ON")
+
     def list_sweep_1d(
         self,
         *,
@@ -722,16 +745,16 @@ class ScpiListSmuEndpoint:
                 self.write(f":SENS{rtag}:CURR:PROT {current_limit_a:.6e}")
                 self.write(f":SOUR{rtag}:VOLT 0.000000")
                 self.write(f":OUTP{rtag} ON")
-            self.write(":SOUR:FUNC VOLT")
-            self.write(":SOUR:VOLT:MODE LIST")
-            self.write(f":SOUR:LIST:VOLT {csv_volts}")
-            self.write(f":SENS:REM {'ON' if four_wire_sense else 'OFF'}")
-            self.write(f":OUTP:OFF:MODE {'HIMP' if guard_enabled else 'NORM'}")
-            self.write(f":SENS:CURR:PROT {current_limit_a:.6e}")
-            self.write(f":SENS:CURR:NPLC {nplc:.4f}")
-            self.write(f":TRIG:DEL {settling_delay_s:.6f}")
-            self.write(f":TRIG:COUN {n_pts}")
-            self.write(":OUTP ON")
+            self._configure_list_channel(
+                tag="",
+                csv_volts=csv_volts,
+                four_wire_sense=four_wire_sense,
+                guard_enabled=guard_enabled,
+                current_limit_a=current_limit_a,
+                nplc=nplc,
+                settling_delay_s=settling_delay_s,
+                n_points=n_pts,
+            )
             self.write(":INIT")
             raw = self.query(":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?")
         finally:
@@ -818,16 +841,16 @@ class ScpiListSmuEndpoint:
                 (sweep_ch, sweep_csv, sweep_current_limit_a, four_wire_sense),
                 (step_ch, step_csv, step_current_limit_a, False),
             ):
-                self.write(f":SOUR{ch_idx}:FUNC VOLT")
-                self.write(f":SOUR{ch_idx}:VOLT:MODE LIST")
-                self.write(f":SOUR{ch_idx}:LIST:VOLT {csv_vals}")
-                self.write(f":SENS{ch_idx}:REM {'ON' if rem else 'OFF'}")
-                self.write(f":OUTP{ch_idx}:OFF:MODE {'HIMP' if guard_enabled else 'NORM'}")
-                self.write(f":SENS{ch_idx}:CURR:PROT {ilim:.6e}")
-                self.write(f":SENS{ch_idx}:CURR:NPLC {nplc:.4f}")
-                self.write(f":TRIG{ch_idx}:DEL {settling_delay_s:.6f}")
-                self.write(f":TRIG{ch_idx}:COUN {n_total}")
-                self.write(f":OUTP{ch_idx} ON")
+                self._configure_list_channel(
+                    tag=str(ch_idx),
+                    csv_volts=csv_vals,
+                    four_wire_sense=rem,
+                    guard_enabled=guard_enabled,
+                    current_limit_a=ilim,
+                    nplc=nplc,
+                    settling_delay_s=settling_delay_s,
+                    n_points=n_total,
+                )
             self.write(f":INIT (@{sweep_ch},{step_ch})")
             raw = self.query(
                 f":FETCh:ARR:VOLT? (@{sweep_ch}); :FETCh:ARR:CURR? (@{sweep_ch}); "
@@ -1143,6 +1166,26 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
             self.scpi.write("VOLT 0.000000")
             self.scpi.write("OUTP OFF")
 
+    def _configure_list_channel(
+        self,
+        smu: str,
+        *,
+        four_wire_sense: bool,
+        guard_enabled: bool,
+        current_limit_a: float,
+        nplc: float,
+    ) -> None:
+        sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
+        off_mode = f"{smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{smu}.OUTPUT_NORMAL"
+        self.tsp.write(f"{smu}.nvbuffer1.clear(); {smu}.nvbuffer1.appendmode = 1")
+        self.tsp.write(f"{smu}.nvbuffer2.clear(); {smu}.nvbuffer2.appendmode = 1")
+        self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
+        self.tsp.write(f"{smu}.sense = {sense_mode}")
+        self.tsp.write(f"{smu}.source.offmode = {off_mode}")
+        self.tsp.write(f"{smu}.source.limiti = {current_limit_a:.6e}")
+        self.tsp.write(f"{smu}.measure.nplc = {nplc:.4f}")
+        self.tsp.write(f"{smu}.source.levelv = 0.000000")
+
     def list_sweep_guarded_smu(
         self,
         channel: str,
@@ -1193,20 +1236,17 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
                     self._active_guarded.pop(return_channel, None)
                 self._last_forced_v[channel] = 0.0
 
-        sense_mode = f"{smu}.SENSE_REMOTE" if four_wire_sense else f"{smu}.SENSE_LOCAL"
-        off_mode = f"{smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{smu}.OUTPUT_NORMAL"
         lua_vlist = ", ".join(f"{float(v):.6f}" for v in voltages_v)
         self._active_guarded[channel] = (float(voltages_v[0]), True)
         try:
             self.tsp.write(f"-- list_sweep_1d {channel} ({n_pts} pts)")
-            self.tsp.write(f"{smu}.nvbuffer1.clear(); {smu}.nvbuffer1.appendmode = 1")
-            self.tsp.write(f"{smu}.nvbuffer2.clear(); {smu}.nvbuffer2.appendmode = 1")
-            self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
-            self.tsp.write(f"{smu}.sense = {sense_mode}")
-            self.tsp.write(f"{smu}.source.offmode = {off_mode}")
-            self.tsp.write(f"{smu}.source.limiti = {current_limit_a:.6e}")
-            self.tsp.write(f"{smu}.measure.nplc = {nplc:.4f}")
-            self.tsp.write(f"{smu}.source.levelv = 0.000000")
+            self._configure_list_channel(
+                smu,
+                four_wire_sense=four_wire_sense,
+                guard_enabled=guard_enabled,
+                current_limit_a=current_limit_a,
+                nplc=nplc,
+            )
             if ret_smu is not None and ret_smu != smu:
                 self.tsp.write(f"{ret_smu}.source.func = {ret_smu}.OUTPUT_DCVOLTS")
                 self.tsp.write(f"{ret_smu}.source.limiti = {current_limit_a:.6e}")
@@ -1314,9 +1354,6 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         n_total = len(step_voltages_v) * len(sweep_voltages_v)
         lua_vg = ", ".join(f"{float(v):.6f}" for v in step_voltages_v)
         lua_vd = ", ".join(f"{float(v):.6f}" for v in sweep_voltages_v)
-        sweep_sense = f"{sweep_smu}.SENSE_REMOTE" if four_wire_sense else f"{sweep_smu}.SENSE_LOCAL"
-        sweep_off = f"{sweep_smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{sweep_smu}.OUTPUT_NORMAL"
-        step_off = f"{step_smu}.OUTPUT_HIGH_Z" if guard_enabled else f"{step_smu}.OUTPUT_NORMAL"
 
         self._active_guarded[step_channel] = (float(step_voltages_v[0]), True)
         self._active_guarded[sweep_channel] = (float(sweep_voltages_v[0]), True)
@@ -1325,18 +1362,17 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
                 f"-- list_sweep_2d {step_channel}({len(step_voltages_v)}) x "
                 f"{sweep_channel}({len(sweep_voltages_v)}) = {n_total} pts"
             )
-            for smu, ilim, s_mode, o_mode in (
-                (sweep_smu, sweep_current_limit_a, sweep_sense, sweep_off),
-                (step_smu, step_current_limit_a, f"{step_smu}.SENSE_LOCAL", step_off),
+            for smu, ilim, remote in (
+                (sweep_smu, sweep_current_limit_a, four_wire_sense),
+                (step_smu, step_current_limit_a, False),
             ):
-                self.tsp.write(f"{smu}.nvbuffer1.clear(); {smu}.nvbuffer1.appendmode = 1")
-                self.tsp.write(f"{smu}.nvbuffer2.clear(); {smu}.nvbuffer2.appendmode = 1")
-                self.tsp.write(f"{smu}.source.func = {smu}.OUTPUT_DCVOLTS")
-                self.tsp.write(f"{smu}.sense = {s_mode}")
-                self.tsp.write(f"{smu}.source.offmode = {o_mode}")
-                self.tsp.write(f"{smu}.source.limiti = {ilim:.6e}")
-                self.tsp.write(f"{smu}.measure.nplc = {nplc:.4f}")
-                self.tsp.write(f"{smu}.source.levelv = 0.000000")
+                self._configure_list_channel(
+                    smu,
+                    four_wire_sense=remote,
+                    guard_enabled=guard_enabled,
+                    current_limit_a=ilim,
+                    nplc=nplc,
+                )
             self.tsp.write(
                 f"do local vg_list = {{{lua_vg}}}; local vd_list = {{{lua_vd}}}; "
                 f"{step_smu}.source.output = {step_smu}.OUTPUT_ON; "
