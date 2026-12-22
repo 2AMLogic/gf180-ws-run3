@@ -12,6 +12,9 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-21
 
+- **PR #126**: docs: write the roadmap
+- **PR #122**: fix: address SCPI channel-1 SMU operations by explicit channel
+- **Issue #119** (closed): SCPI channel-1 SMU operations land on channel 2 after a channel-2 sweep (stale :INST:NSEL)
 - **PR #121**: refactor: share KiCad fabrication export across board generators
 - **PR #120**: fix: address SCPI 1D return channel by its explicit number
 - **PR #116**: refactor: deduplicate SMU list-sweep channel setup per dialect
