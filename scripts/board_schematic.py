@@ -699,18 +699,6 @@ class Sheet:
             description=description,
         )
 
-    def test_point(self, net, label=None):
-        """A test point on ``net``; ``label`` names it on the board when that differs from the net."""
-        label = label or net
-        return self.symbol(
-            "board:TestPoint",
-            None,
-            label,
-            FP["tp"],
-            {"1": net},
-            function=f"Test point {label}",
-        )
-
     def power_flag(self, net):
         return self.symbol(
             "board:PWR_FLAG",
@@ -799,28 +787,6 @@ def claim(ref):
     COUNTERS[prefix] = max(COUNTERS.get(prefix, 0), number)
 
 
-SPARE_HEADER_SIZES = (16, 12, 10, 5)
-# J9 and J10 carry the first two spare banks; J11 (antifuse bias), J12 (Teensy
-# spare GPIOs), and J13 (guard shield strap block) are fixed, so any overflow
-# spare headers use J14..J17 without colliding with J11-J13 or J20+.
-SPARE_HEADER_REFS = ("J9", "J10", "J14", "J15", "J16", "J17")
-
-
-def split_header_positions(count, sizes):
-    """Split ``count`` signals over the largest headers that leave no position nearly empty."""
-    chosen = []
-    remaining = count
-    while remaining > 0:
-        for size in sizes:
-            if remaining - size == 0 or remaining - size >= 4:
-                break
-        else:
-            size = sizes[0]
-        chosen.append((size, min(size, remaining)))
-        remaining -= size
-    return chosen
-
-
 def header_connector(sheet, ref, value, lib_id, footprint, signals, function="", dnp=False):
     """Two-row header with a ground pin opposite each signal pin."""
     nets = []
@@ -856,11 +822,6 @@ def build(rows, grounds):
     ):
         if required not in all_nets:
             raise SchematicError(f"pin map has no net {required}")
-    spares = sorted(
-        (int(net[len(SPARE_PREFIX) :]), net)
-        for net in all_nets
-        if net.startswith(SPARE_PREFIX)
-    )
 
     root = Sheet("board", "A2", "Test board: mezzanine", [180.34])
     controller = Sheet(
