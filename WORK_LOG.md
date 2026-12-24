@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-23
+
+- **PR #130**: refactor: drop dead spare-header/test-point code from board schematic
+- **Issue #129** (closed): Remove the unreachable spare-header and test-point code from board_schematic.py
+
 ### 2026-12-21
 
 - **PR #126**: docs: write the roadmap
