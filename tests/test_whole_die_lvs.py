@@ -839,8 +839,12 @@ class LvsSpotRunnerTest(unittest.TestCase):
                 "sc_ly = db.Layout(); sc_ly.read(pdk_dir + '/libs.ref/gf180mcu_fd_sc_mcu7t5v0/gds/gf180mcu_fd_sc_mcu7t5v0.gds')\n"
                 "in_c = ly.create_cell('gf180mcu_fd_io__in_c'); in_c.copy_tree(io_ly.cell('gf180mcu_fd_io__in_c'))\n"
                 "cinv = ly.create_cell('gf180mcu_fd_sc_mcu7t5v0__clkinv_4'); cinv.copy_tree(sc_ly.cell('gf180mcu_fd_sc_mcu7t5v0__clkinv_4'))\n"
+                "tie = ly.create_cell('gf180mcu_fd_sc_mcu7t5v0__filltie'); tie.copy_tree(sc_ly.cell('gf180mcu_fd_sc_mcu7t5v0__filltie'))\n"
+                "# Standard cells are tapless: abut a filltie (well + substrate taps) to the left of each\n"
+                "tie_w = tie.bbox().width() - 2 * 430\n"
                 "ctrl = ly.create_cell('flat_ctrl_mock'); ctrl.copy_tree(sc_ly.cell('gf180mcu_fd_sc_mcu7t5v0__clkinv_4'))\n"
-                "ctrl.flatten(True)\n"
+                "ctrl.insert(db.CellInstArray(tie.cell_index(), db.Trans(-tie_w, 0)))\n"
+                "ctrl.flatten(False)\n"
                 "m1_lbl = ly.layer(34, 10)\n"
                 "for s in list(ctrl.each_shape(m1_lbl)):\n"
                 "  if s.is_text():\n"
@@ -853,64 +857,66 @@ class LvsSpotRunnerTest(unittest.TestCase):
                 "top.insert(db.CellInstArray(in_c.cell_index(), db.Trans(75000, 0)))\n"
                 "# Place CTS dummy load clkinv_4 (ZN intentionally unrouted!) and locally-flattened flat_ctrl_mock\n"
                 "top.insert(db.CellInstArray(cinv.cell_index(), db.Trans(200000, 10000)))\n"
+                "top.insert(db.CellInstArray(tie.cell_index(), db.Trans(200000 - tie_w, 10000)))\n"
                 "top.insert(db.CellInstArray(ctrl.cell_index(), db.Trans(200000, 20000)))\n"
-                "# Connect VDD (DVDD+VDD), VSS (DVSS+VSS+PU+PD), CLK_IN, CTRL_Y, VPP_PAD, IO_PAD\n"
-                "def find_text_pt(cell, txt):\n"
-                "  for ld in ((34,10),(36,10),(42,10),(46,10),(81,10)):\n"
-                "    li = ly.find_layer(*ld)\n"
+                "def find_text_pt(cell, txt, layers=(34, 36, 42, 46, 81)):\n"
+                "  for l in layers:\n"
+                "    li = ly.find_layer(l, 10)\n"
                 "    if li is None: continue\n"
                 "    for it in cell.begin_shapes_rec(li):\n"
                 "      if it.shape().is_text() and it.shape().text.string == txt:\n"
                 "        p = (it.trans() * it.shape().text.trans).disp\n"
-                "        return (ld[0], p.x, p.y)\n"
+                "        return (p.x, p.y)\n"
                 "  raise RuntimeError((cell.name, txt))\n"
-                "# Label VPP_PAD and IO_PAD directly on Pad Metal5\n"
-                "top.shapes(ly.layer(81, 10)).insert(db.Text('VPP_PAD', db.Trans(37500, 32000)))\n"
-                "top.shapes(ly.layer(81, 10)).insert(db.Text('IO_PAD', db.Trans(112500, 32000)))\n"
-                "# Tie DVDD and VDD together on Metal5; tie DVSS, VSS, PU, PD together\n"
-                "_, x_dvdd, y_dvdd = find_text_pt(in_c, 'DVDD')\n"
-                "_, x_vdd, y_vdd = find_text_pt(in_c, 'VDD')\n"
-                "top.shapes(ly.layer(81, 0)).insert(db.Box(148000, min(y_dvdd, y_vdd), 150000, max(y_dvdd, y_vdd)))\n"
-                "top.shapes(ly.layer(81, 10)).insert(db.Text('VDD', db.Trans(149000, y_vdd)))\n"
-                "_, x_dvss, y_dvss = find_text_pt(in_c, 'DVSS')\n"
-                "_, x_vss, y_vss = find_text_pt(in_c, 'VSS')\n"
-                "top.shapes(ly.layer(81, 0)).insert(db.Box(151000, min(y_dvss, y_vss), 153000, max(y_dvss, y_vss)))\n"
-                "top.shapes(ly.layer(81, 0)).insert(db.Box(149000, y_dvss - 500, 153000, y_dvss + 500))\n"
-                "top.shapes(ly.layer(81, 0)).insert(db.Box(149000, y_vss - 500, 153000, y_vss + 500))\n"
-                "top.shapes(ly.layer(81, 10)).insert(db.Text('VSS', db.Trans(152000, y_vss)))\n"
+                "def box(layer, x0, y0, x1, y1, hw=500):\n"
+                "  top.shapes(ly.layer(layer, 0)).insert(db.Box(min(x0, x1)-hw, min(y0, y1)-hw, max(x0, x1)+hw, max(y0, y1)+hw))\n"
+                "def label(layer, name, x, y):\n"
+                "  top.shapes(ly.layer(layer, 10)).insert(db.Text(name, db.Trans(x, y)))\n"
+                "def via(layer, x, y):\n"
+                "  top.shapes(ly.layer(layer, 0)).insert(db.Box(x-130, y-130, x+130, y+130))\n"
+                "label(81, 'VPP_PAD', 37500, 32000)\n"
+                "label(81, 'IO_PAD', 112500, 32000)\n"
+                "# Tie DVDD to VDD on Metal5 and DVSS to VSS on Metal3, right of the abutted pads.\n"
+                "# Separate layers, so the straps of one net can cross the other net's trunk.\n"
+                "x_vdd_trunk, x_vss_trunk = 152000, 155000\n"
+                "y_vdd, y_dvdd = find_text_pt(in_c, 'VDD', (81,))[1], find_text_pt(in_c, 'DVDD', (81,))[1]\n"
+                "y_vss, y_dvss = find_text_pt(in_c, 'VSS', (81,))[1], find_text_pt(in_c, 'DVSS', (81,))[1]\n"
+                "for y in (y_vdd, y_dvdd): box(81, 149500, y, x_vdd_trunk, y)\n"
+                "for y in (y_vss, y_dvss): box(42, 149500, y, x_vss_trunk, y)\n"
+                "# PU/PD leave the pad's core-facing edge on Metal2, then via to Metal3 and join VSS\n"
+                "y_pupd = 352000\n"
                 "for pname in ('PU', 'PD'):\n"
-                "  ml, px, py = find_text_pt(in_c, pname)\n"
+                "  px, py = find_text_pt(in_c, pname, (36,))\n"
                 "  gx = 75000 + px\n"
-                "  # Strap PU/PD on its own metal layer to VSS Metal2/Metal3 or via stack to VSS\n"
-                "  top.shapes(ly.layer(ml, 10)).insert(db.Text('VSS', db.Trans(gx, py)))\n"
-                "# Label VDD, VSS, CLK_IN, CTRL_Y on stdcells (connect_implicit or explicit M1 straps)\n"
-                "_, ix, iy = find_text_pt(cinv, 'I')\n"
-                "_, ax, ay = find_text_pt(ctrl, 'A')\n"
-                "_, yx, yy = find_text_pt(ctrl, 'Y')\n"
-                "_, vx, vy = find_text_pt(cinv, 'VDD')\n"
-                "_, sx, sy = find_text_pt(cinv, 'VSS')\n"
-                "# Route M1 strap connecting cinv.I and ctrl.A as CLK_IN\n"
-                "top.shapes(ly.layer(34, 0)).insert(db.Box(200000 + ix - 100, 10000 + iy, 200000 + ax + 100, 20000 + ay))\n"
-                "top.shapes(ly.layer(34, 10)).insert(db.Text('CLK_IN', db.Trans(200000 + ix, 10000 + iy)))\n"
-                "top.shapes(ly.layer(34, 10)).insert(db.Text('CTRL_Y', db.Trans(200000 + yx, 20000 + yy)))\n"
-                "# Connect stdcell VDD to pad VDD and stdcell VSS (plus PU/PD) via M1->M5 stacks\n"
-                "def stack_m1_m5(x, y):\n"
-                "  for l in (34, 36, 42, 46, 81): top.shapes(ly.layer(l, 0)).insert(db.Box(x-500, y-500, x+500, y+500))\n"
-                "  for v in (35, 38, 40): top.shapes(ly.layer(v, 0)).insert(db.Box(x-130, y-130, x+130, y+130))\n"
-                "  top.shapes(ly.layer(41, 0)).insert(db.Box(x-180, y-180, x+180, y+180))\n"
+                "  box(36, gx, py, gx, y_pupd, hw=200)\n"
+                "  via(38, gx, y_pupd)\n"
+                "  box(42, gx, y_pupd, x_vss_trunk, y_pupd)\n"
+                "box(81, x_vdd_trunk, 10000, x_vdd_trunk, max(y_vdd, y_dvdd))\n"
+                "box(42, x_vss_trunk, 10000, x_vss_trunk, y_pupd)\n"
+                "label(81, 'VDD', x_vdd_trunk, y_vdd)\n"
+                "label(42, 'VSS', x_vss_trunk, y_vss)\n"
+                "# Stdcell supplies: via up from the Metal1 rails over the filltie\n"
+                "x_tap = 200000 - tie_w // 2\n"
+                "_, vdd_dy = find_text_pt(cinv, 'VDD')\n"
+                "_, vss_dy = find_text_pt(cinv, 'VSS')\n"
                 "for row_y in (10000, 20000):\n"
-                "  stack_m1_m5(200000 + vx, row_y + vy)\n"
-                "  top.shapes(ly.layer(81, 0)).insert(db.Box(149000, min(y_vdd, row_y+vy)-500, 200000+vx+500, min(y_vdd, row_y+vy)+500))\n"
-                "  top.shapes(ly.layer(81, 0)).insert(db.Box(200000+vx-500, min(y_vdd, row_y+vy), 200000+vx+500, max(y_vdd, row_y+vy)))\n"
-                "  stack_m1_m5(200000 + sx, row_y + sy)\n"
-                "  top.shapes(ly.layer(81, 0)).insert(db.Box(152000, min(y_vss, row_y+sy)-500, 200000+sx+500, min(y_vss, row_y+sy)+500))\n"
-                "  top.shapes(ly.layer(81, 0)).insert(db.Box(200000+sx-500, min(y_vss, row_y+sy), 200000+sx+500, max(y_vss, row_y+sy)))\n"
-                "for pname in ('PU', 'PD'):\n"
-                "  ml, px, py = find_text_pt(in_c, pname)\n"
-                "  gx = 75000 + px\n"
-                "  stack_m1_m5(gx, py)\n"
-                "  top.shapes(ly.layer(81, 0)).insert(db.Box(gx-500, min(py, y_vss), gx+500, max(py, y_vss)))\n"
-                "  top.shapes(ly.layer(81, 0)).insert(db.Box(min(gx, 152000), y_vss-500, max(gx, 152000), y_vss+500))\n"
+                "  y = row_y + vdd_dy\n"
+                "  for l in (36, 42, 46): box(l, x_tap, y, x_tap, y, hw=250)\n"
+                "  for v in (35, 38, 40, 41): via(v, x_tap, y)\n"
+                "  box(81, x_vdd_trunk, y, x_tap, y)\n"
+                "  y = row_y + vss_dy\n"
+                "  box(36, x_tap, y, x_tap, y, hw=250)\n"
+                "  for v in (35, 38): via(v, x_tap, y)\n"
+                "  box(42, x_vss_trunk, y, x_tap, y)\n"
+                "# CLK_IN: cinv.I and ctrl.A joined on Metal2, clear of the cells' Metal1\n"
+                "ix, iy = find_text_pt(cinv, 'I')\n"
+                "ax, ay = find_text_pt(ctrl, 'A')\n"
+                "yx, yy = find_text_pt(ctrl, 'Y')\n"
+                "via(35, 200000 + ix, 10000 + iy)\n"
+                "via(35, 200000 + ax, 20000 + ay)\n"
+                "box(36, 200000 + ix, 10000 + iy, 200000 + ax, 20000 + ay, hw=170)\n"
+                "label(36, 'CLK_IN', 200000 + ix, 10000 + iy)\n"
+                "label(34, 'CTRL_Y', 200000 + yx, 20000 + yy)\n"
                 "ly.write(out_gds)\n"
             )
             subprocess.run([str(klt_py), "-c", build_mini_gds], check=True)
@@ -928,6 +934,8 @@ class LvsSpotRunnerTest(unittest.TestCase):
             spice_out.write_text(spice_txt, encoding="utf-8")
             swds.prepare_klayout_lvs_runset(pdk_dir, runset_dir)
 
+            # Same netlist options as the whole-die flow (`scripts/verify_whole_die.py`).
+            # Without `combine=true` the pad's parallel fingers do not merge into the CDL's `M=` devices.
             proc = subprocess.run(
                 [
                     klayout_bin,
@@ -947,6 +955,12 @@ class LvsSpotRunnerTest(unittest.TestCase):
                     "-rd",
                     "run_mode=deep",
                     "-rd",
+                    "combine=true",
+                    "-rd",
+                    "purge=true",
+                    "-rd",
+                    "top_lvl_pins=true",
+                    "-rd",
                     "metal_top=11K",
                     "-rd",
                     "metal_level=5LM",
@@ -963,11 +977,11 @@ class LvsSpotRunnerTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
             summary = swds.summarize_klayout_lvsdb(lvsdb_out)
             self.assertTrue(
-                summary["overall_matched"],
+                summary["matched"],
                 swds.format_lvs_findings_text(summary),
             )
-            self.assertEqual(summary["tree_devices"]["layout"].get("diode_dw2ps_06v0"), 1)
-            self.assertEqual(summary["tree_devices"]["schematic"].get("diode_dw2ps_06v0"), 1)
+            self.assertEqual(summary["top_tree_device_counts"]["layout"].get("diode_dw2ps_06v0"), 1)
+            self.assertEqual(summary["top_tree_device_counts"]["schematic"].get("diode_dw2ps_06v0"), 1)
 
 
 if __name__ == "__main__":
