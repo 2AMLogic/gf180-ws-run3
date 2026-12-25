@@ -6,31 +6,20 @@
 import os
 import sys
 import yaml
-import shutil
 import argparse
 
-from typing import List, Type, Tuple
+from typing import List, Type
 
-from librelane.common import Path
-from librelane.config import Variable
-from librelane.state import DesignFormat, State
 from librelane.flows.sequential import SequentialFlow
 from librelane.steps import (
     KLayout,
     Checker,
-    Magic,
-    Misc,
     Yosys,
     Verilator,
     OpenROAD,
     Odb,
     Step,
-    ViewsUpdate,
-    MetricsUpdate,
-    StepError,
-    StepException,
 )
-from librelane.steps.klayout import KLayoutStep
 from librelane.flows.flow import FlowError
 
 
@@ -65,11 +54,6 @@ def main(configs, pdk, pdk_root, scl, pad):
     for config in configs:
         flow_cfg.update(yaml.safe_load(open(config)))
 
-    print(os.path.dirname(configs[-1]))
-    print(os.path.abspath('.'))
-    
-    print(flow_cfg)
-    
     # Run flow
     flow = PadringFlow(
         flow_cfg,
