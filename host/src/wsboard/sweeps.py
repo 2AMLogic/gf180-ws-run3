@@ -894,9 +894,8 @@ class GuardedDutSweepRunner:
         """Enforce ``DVDD >= 2.7 V``, oxide limits, the plan envelope, and the ``DVDD`` clamp.
 
         ``terminals`` maps a terminal name to the voltages requested on it, so a refusal can
-        name the terminal; without it ``voltages_v`` is the force terminal. Slot A FET codes
-        and the ``510`` / ``511`` calibration codes are held within ``0..3.3 V``. An
-        unidentified die is treated as Slot A.
+        name the terminal; without it ``voltages_v`` is the force terminal. Every code on Slot A
+        is held within ``0..3.3 V``. An unidentified die is treated as Slot A.
         """
         if not voltages_v:
             raise ValueError("voltage list must contain at least one voltage")
@@ -911,24 +910,24 @@ class GuardedDutSweepRunner:
                 f"(< {DVDD_MIN_POWERED_V:.1f} V); would back-power DVDD through pad clamps"
             )
 
-        if slot_a_plan_fet(dut.mux_addr) is not None or dut.mux_addr in (MUX_CODE_OPEN, MUX_CODE_SHORT):
-            if slot is None:
-                slot = self.detect_slot()[0]
-            if slot in ("slot_a", "unknown"):
-                for terminal, values in terminals.items():
-                    for v in values:
-                        # Written as a negated range test so that NaN is refused too.
-                        if not PLAN_MIN_VOLTAGE_V - 1e-12 <= float(v) <= PLAN_MAX_VOLTAGE_V + 1e-12:
-                            raise OxideOverstressError(
-                                f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}, slot={slot!r}): "
-                                f"terminal {terminal} requested {float(v):.3f} V, outside the "
-                                f"{PLAN_MIN_VOLTAGE_V:.1f}..{PLAN_MAX_VOLTAGE_V:.1f} V measurement envelope"
-                            )
+        # The envelope belongs to the pad ring and mux switch, not to the device under the mux,
+        # so it covers every code: there is no code list to fall out of date.
+        if slot is None:
+            slot = self.detect_slot()[0]
+        if slot in ("slot_a", "unknown"):
+            for terminal, values in terminals.items():
+                for v in values:
+                    # Written as a negated range test so that NaN is refused too.
+                    if not PLAN_MIN_VOLTAGE_V - 1e-12 <= float(v) <= PLAN_MAX_VOLTAGE_V + 1e-12:
+                        raise OxideOverstressError(
+                            f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}, slot={slot!r}): "
+                            f"terminal {terminal} requested {float(v):.3f} V, outside the "
+                            f"{PLAN_MIN_VOLTAGE_V:.1f}..{PLAN_MAX_VOLTAGE_V:.1f} V measurement envelope"
+                        )
 
         effective_domain: VoltageDomain = dut.voltage_domain
         if dut.mux_addr in SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES:
-            detected_slot = slot if slot is not None else self.detect_slot()[0]
-            if detected_slot == "slot_a":
+            if slot == "slot_a":
                 effective_domain = "03v3"
                 if dut.voltage_domain != "03v3":
                     raise OxideOverstressError(
@@ -1419,7 +1418,11 @@ class GuardedDutSweepRunner:
         open_cal: OpenCalibration | None = None,
         short_cal: ShortCalibration | None = None,
     ) -> DutSweepResult:
-        """Run a guarded, oxide-checked, break-before-make 2D ``(V_G x V_D)`` MOSFET sweep."""
+        """Run a guarded, oxide-checked, break-before-make 2D ``(V_G x V_D)`` MOSFET sweep.
+
+        ``v_ds_corr_v`` subtracts the whole two-lead ``511`` series drop on the drain side,
+        source-forced points included, so extraction must not correct the source lead again.
+        """
         dvdd_v, plan = self.validate_2d_request(
             dut,
             step_voltages_v=step_voltages_v,

@@ -65,6 +65,23 @@ def test_each_terminal_outside_envelope_is_refused_before_any_output(session, te
     assert bench.sweep_digital_states == []
 
 
+@pytest.mark.parametrize("slot_id", [0xA0, 0x50])  # Slot A and an unrecognised die
+@pytest.mark.parametrize("code", [0, 200, 425, 444])
+def test_non_fet_codes_are_held_to_the_envelope(slot_id, code):
+    bench, board = _make_powered_silicon_session(slot_id=slot_id)
+    try:
+        runner = GuardedDutSweepRunner(board, bench)
+        dut = replace(NFET, mux_addr=code, voltage_domain="06v0", source_channel=None)
+        with pytest.raises(OxideOverstressError, match="terminal force"):
+            runner.sweep_1d(dut, [-2.0, 0.0])
+        with pytest.raises(OxideOverstressError, match="terminal gate"):
+            runner.sweep_2d(dut, step_voltages_v=[-0.1], sweep_voltages_v=[1.0])
+        assert not any(t.new_meas_en for t in bench.mux_transitions)
+        assert bench.sweep_digital_states == []
+    finally:
+        board.transport.close()
+
+
 def test_06v0_array_is_held_to_plan_not_oxide_limit_and_1d_too(session):
     _, runner = session
     dut = replace(PFET, mux_addr=305, voltage_domain="06v0")

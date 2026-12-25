@@ -1707,7 +1707,8 @@ def test_slot_a_thin_oxide_nnative_13_codes_enforced_as_03v3_domain(capsys):
                         sweep_voltages_v=[0.0, 1.0],
                     )
 
-            # 2. Declared as '03v3', voltages > 3.60 V are rejected before arming SMU or writing CS_N_SEL
+            # 2. Declared as '03v3', 3.8 V is refused (by the Slot A 0..3.3 V envelope, ahead of the
+            #    3.60 V oxide clamp) before arming SMU or writing CS_N_SEL
             thin_nvt = DutDescriptor(
                 name=f"nnative_c{code}",
                 mux_addr=code,

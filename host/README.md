@@ -99,8 +99,8 @@ wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 81 --channel F1 --gat
   channels so `gf180mcu_fd_io__asig_5p0` upper `D3` clamps and `sw_tg.Xp` body diodes never
   forward-bias into the source-only `LT3045` LDO (`U3`).
 - **Slot A measurement envelope (`0–3.3 V`):** on Slot A (and on a die whose `SLOT_ID` is not
-  recognised), the FET codes (`1–152`, `249–416`) and the `510` / `511` calibration codes refuse
-  any terminal below `0 V` or above `3.3 V` before an output is enabled, per
+  recognised), every mux code (FETs, capacitors, and the `510` / `511` calibration codes alike)
+  refuses any terminal below `0 V` or above `3.3 V` before an output is enabled, per
   [`silicon-vs-model-analysis.md` §2](../docs/silicon-vs-model-analysis.md). The `511` Short is
   therefore probed with positive voltages only on Slot A (no current reversal, so thermal EMF
   is not cancelled); other dies keep `±` reversal.
