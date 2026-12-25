@@ -492,7 +492,7 @@ class BuildStageTest(unittest.TestCase):
             "src/slot_defines.svh",
             "librelane/config.yaml",
             "librelane/slots/slot_1x1.yaml",
-            "librelane/macros/macros_5v.yaml",
+            "librelane/macros/macros.yaml",
             "ip/gf180mcu_ws_ip__qrcode_id/gds/gf180mcu_ws_ip__qrcode_id.gds",
             "layout/jobs/build.sh",
             "layout/jobs/nix-env.sh",
