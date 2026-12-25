@@ -2104,12 +2104,6 @@ def generate() -> dict[str, str]:
             v_clr = 0.78 if net == "VPP" else (width / 2.0 + 0.38)
             router.mark_seg(0, x1, y1, x2, y2, net, halo, via_radius=v_clr)
 
-    def _add_bcu_seg(x1: float, y1: float, x2: float, y2: float, width: float, net: str) -> None:
-        if abs(x1 - x2) > 1e-5 or abs(y1 - y2) > 1e-5:
-            segments.append(Segment(x1, y1, x2, y2, width, "B.Cu", net))
-            v_clr = 0.78 if net == "VPP" else (width / 2.0 + 0.42)
-            router.mark_via_forbid_seg(x1, y1, x2, y2, net, v_clr)
-
     def _escape_j1_fcu(
         cpin: int,
         net: str,
