@@ -538,8 +538,14 @@ class BenchInstrumentSuite(ABC):
         guard_enabled: bool = True,
         four_wire_sense: bool = False,
         return_channel: str | None = None,
+        source_bias: tuple[str, float] | None = None,
+        body_bias: tuple[str, float] | None = None,
     ) -> tuple[TwoChannelSmuSample, ...]:
-        """Execute a hardware-timed nested 2D ``(step_channel x sweep_channel)`` list sweep."""
+        """Execute a hardware-timed nested 2D ``(step_channel x sweep_channel)`` list sweep.
+
+        ``source_bias`` / ``body_bias`` are ``(channel, volts)`` held for the whole sweep, and
+        ``return_channel`` is held at 0 V. A backend that cannot apply any of them must raise.
+        """
 
 
 def parse_host_port(endpoint: str, default_port: int = 5025) -> tuple[str, int]:
@@ -922,6 +928,7 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         current_monitor: Callable[[str], float] | None = None,
         hv_smu_channels: Mapping[str, str] | None = None,
         guarded_smu_channels: Mapping[str, str] | None = None,
+        lo_wired_returns: Mapping[str, str] | None = None,
     ) -> None:
         if smu_dialect is None:
             resolved_dialect: Literal["tsp", "scpi"] = (
@@ -957,6 +964,9 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
                 "GUARD": "smub",
             }
         )
+        # {force_channel: return_channel} pairs hard-wired to that force SMU's LO terminal,
+        # so they sit at 0 V by cabling. Nothing else can return through the force SMU.
+        self.lo_wired_returns = dict(lo_wired_returns or {})
         self._last_forced_v: dict[str, float] = {}
         self._last_guard_on: dict[str, bool] = {}
         self._active_guarded: dict[str, tuple[float, bool]] = {}
@@ -1061,6 +1071,16 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         meas_i, meas_v = self._parse_iv(self.tsp.query(f"print({smu}.measure.iv())"))
         return meas_v, meas_i
 
+    def _require_applicable_return(self, channel: str, return_channel: str | None) -> None:
+        if return_channel is None or self.lo_wired_returns.get(channel) == return_channel:
+            return
+        smu = self.guarded_smu_channels.get(channel, "smua")
+        if self.guarded_smu_channels.get(return_channel, "smub") == smu:
+            raise ValueError(
+                f"cannot apply return_channel={return_channel!r}: it maps to the same SMU ({smu}) "
+                f"as {channel!r} and is not declared in lo_wired_returns"
+            )
+
     def set_guarded_smu(
         self,
         channel: str,
@@ -1072,6 +1092,8 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         four_wire_sense: bool = False,
         return_channel: str | None = None,
     ) -> None:
+        if enabled:
+            self._require_applicable_return(channel, return_channel)
         smu = self.guarded_smu_channels.get(channel, "smua")
         if self._scpi_smu is not None:
             self._scpi_smu.set_channel(
@@ -1208,6 +1230,7 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
             raise ValueError(f"nplc must be positive, got {nplc}")
         if settling_delay_s < 0.0:
             raise ValueError(f"settling_delay_s must be non-negative, got {settling_delay_s}")
+        self._require_applicable_return(channel, return_channel)
 
         smu = self.guarded_smu_channels.get(channel, "smua")
         ret_smu = (
@@ -1311,6 +1334,8 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         guard_enabled: bool = True,
         four_wire_sense: bool = False,
         return_channel: str | None = None,
+        source_bias: tuple[str, float] | None = None,
+        body_bias: tuple[str, float] | None = None,
     ) -> tuple[TwoChannelSmuSample, ...]:
         if not step_voltages_v or not sweep_voltages_v:
             raise ValueError("step_voltages_v and sweep_voltages_v must both be non-empty")
@@ -1326,6 +1351,18 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
                 f"2D list sweep requires distinct physical SMU channels, got {step_channel}->{step_smu} "
                 f"and {sweep_channel}->{sweep_smu}"
             )
+        # Both SMUs are taken by step and sweep, so any further terminal must already be at
+        # 0 V by cabling.
+        held = dict(b for b in (source_bias, body_bias) if b is not None)
+        if return_channel is not None:
+            held.setdefault(return_channel, 0.0)
+        for channel, volts in held.items():
+            if volts != 0.0 or self.lo_wired_returns.get(sweep_channel) != channel:
+                raise ValueError(
+                    f"cannot drive {channel!r} at {volts:.3f} V: both SMUs are in use by "
+                    f"{step_channel!r} and {sweep_channel!r}, and {channel!r} is not a 0 V "
+                    f"lo_wired_returns of {sweep_channel!r}"
+                )
         if self._scpi_smu is not None:
             self._active_guarded[step_channel] = (float(step_voltages_v[0]), True)
             self._active_guarded[sweep_channel] = (float(sweep_voltages_v[0]), True)
@@ -2573,6 +2610,8 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             raise ValueError("voltages_v must contain at least one sweep point")
         if current_limit_a <= 0.0 or nplc <= 0.0 or settling_delay_s < 0.0:
             raise ValueError("invalid list_sweep_guarded_smu timing or compliance argument")
+        if return_channel == channel:
+            raise ValueError(f"cannot apply return_channel={return_channel!r} on the force channel")
 
         samples: list[GuardedSmuSample] = []
         try:
@@ -2621,6 +2660,8 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         guard_enabled: bool = True,
         four_wire_sense: bool = False,
         return_channel: str | None = None,
+        source_bias: tuple[str, float] | None = None,
+        body_bias: tuple[str, float] | None = None,
     ) -> tuple[TwoChannelSmuSample, ...]:
         if not step_voltages_v or not sweep_voltages_v:
             raise ValueError("step_voltages_v and sweep_voltages_v must both be non-empty")
@@ -2631,12 +2672,22 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         if nplc <= 0.0 or settling_delay_s < 0.0:
             raise ValueError("nplc must be > 0 and settling_delay_s >= 0")
 
+        held = {b[0]: float(b[1]) for b in (source_bias, body_bias) if b is not None}
+        if return_channel is not None:
+            held.setdefault(return_channel, 0.0)
+        for channel in held:
+            if channel in (step_channel, sweep_channel) or channel not in self.guarded_smus:
+                raise ValueError(f"cannot drive {channel!r} as an independent bias channel")
+        source_v = 0.0 if source_bias is None else float(source_bias[1])
+        body_v = 0.0 if body_bias is None else float(body_bias[1])
+        biased = source_v != 0.0 or body_v != 0.0
+
         samples: list[TwoChannelSmuSample] = []
         guard_ok = guard_enabled and not self.open_guard
         try:
-            if return_channel is not None:
+            for channel, volts in held.items():
                 self.set_guarded_smu(
-                    return_channel, 0.0, sweep_current_limit_a, True, guard_enabled=guard_enabled
+                    channel, volts, sweep_current_limit_a, True, guard_enabled=guard_enabled
                 )
             for vg in step_voltages_v:
                 f_vg = float(vg)
@@ -2660,12 +2711,31 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                     )
                     self._record_sweep_digital_snapshot()
                     dut = self._active_silicon_dut()
+                    if biased and not hasattr(dut, "measure_terminals"):
+                        # Only the cal_cob Q1 (ADDR=256, source on F3/S3) references a source
+                        # voltage without a terminal-aware model.
+                        cc = self.cal_cob_die
+                        q1 = CAL_COB_DRV1 | CAL_COB_DRV3 | CAL_COB_DRV9
+                        if not (
+                            dut is None
+                            and cc is not None
+                            and cc.active_relay_mask == q1
+                            and body_v == 0.0
+                            and source_bias is not None
+                            and source_bias[0] in ("F3", "S3")
+                        ):
+                            raise ValueError(
+                                "the simulated DUT cannot apply a source or body bias"
+                            )
                     if dut is not None and hasattr(dut, "measure_2d"):
                         pt_idx = self._sweep_point_counter
                         self._sweep_point_counter += 1
-                        vg_sensed, ig_raw, vd_sensed, id_raw = dut.measure_2d(
+                        terminal_aware = hasattr(dut, "measure_terminals")
+                        measure = dut.measure_terminals if terminal_aware else dut.measure_2d
+                        vg_sensed, ig_raw, vd_sensed, id_raw = measure(
                             f_vg,
                             f_vd,
+                            *((source_v, body_v) if terminal_aware else ()),
                             four_wire_sense=four_wire_sense,
                             guard_ok=guard_ok,
                             point_index=pt_idx,
@@ -2710,9 +2780,9 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             self.set_guarded_smu(
                 step_channel, 0.0, step_current_limit_a, False, guard_enabled=guard_enabled
             )
-            if return_channel is not None:
+            for channel in held:
                 self.set_guarded_smu(
-                    return_channel, 0.0, sweep_current_limit_a, False, guard_enabled=guard_enabled
+                    channel, 0.0, sweep_current_limit_a, False, guard_enabled=guard_enabled
                 )
         return tuple(samples)
 
