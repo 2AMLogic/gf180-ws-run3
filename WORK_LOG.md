@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-25
+
+- **PR #139**: Remove three uncalled functions in the sign-off and board scripts
+- **Issue #135** (closed): Remove three uncalled functions in the sign-off and board scripts: default_pdk_spice_libraries, _add_bcu_seg, _mark
+
 ### 2026-12-23
 
 - **PR #130**: refactor: drop dead spare-header/test-point code from board schematic
