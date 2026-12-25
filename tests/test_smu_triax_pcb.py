@@ -245,8 +245,8 @@ class SmuTriaxPcbTest(unittest.TestCase):
         j1 = self.pcb.footprints["J1"]
         self.assertEqual(j1["fp_id"], "board:Phoenix_ICV_2.5_8-GF-5.08_1825750")
         self.assertEqual(j1["side"], "B.Cu")
-        self.assertEqual(j1["props"]["Value"], "Phoenix_1825750")
-        self.assertIn("/1825750/", j1["props"]["Datasheet"])
+        self.assertEqual(j1["props"]["Value"], "Phoenix_1758076")
+        self.assertIn("1758076", j1["props"]["Datasheet"])
         # Phoenix 1825750 drilling plan: two tails per contact, with the flange
         # hole axis halfway between the two 5.08 mm-pitch rows.
         for pin in range(1, 9):
@@ -464,6 +464,28 @@ class SmuTriaxPcbTest(unittest.TestCase):
                 self.assertFalse(fn_sb(x_gap, cy, 2.35 - sb), (side_sign, cy))
                 self.assertFalse(fn_lb(x_gap, cy, 2.35 - lb), (side_sign, cy))
                 self.assertFalse(fn_ll(x_gap, cy, ll - 2.35), (side_sign, cy))
+
+    def test_j1_pin_header_fits_the_row_nearest_j5(self) -> None:
+        """The 2602B outputs are sockets, so J1 is a pin header in one of the two hole rows."""
+        fps = self.pcb.footprints
+        pads = [p for p in fps["J1"]["pads"] if p["num"]]
+        row = max(p["wy"] for p in pads)
+        pins = sorted((p for p in pads if p["wy"] == row), key=lambda p: p["wx"])
+        self.assertEqual([p["num"] for p in pins], [str(n) for n in range(1, 9)])
+        for a, b in zip(pins, pins[1:]):
+            self.assertAlmostEqual(b["wx"] - a["wx"], 5.08, places=3)
+        for p in pins:
+            self.assertAlmostEqual(p["drill"], 1.40, places=2)
+        # Body reaches 4.80 mm to one side of the pins and 3.80 mm to the other (KiCad MSTBV
+        # outline). Take 4.80 mm both ways so either keying direction fits, and the flanged width.
+        x0, x1 = pins[0]["wx"] - 7.62, pins[-1]["wx"] + 7.62
+        for ref, fp in fps.items():
+            if ref == "J1":
+                continue
+            for p in fp["pads"]:
+                r = p["drill"] / 2 + 0.5
+                clear = p["wx"] + r < x0 or p["wx"] - r > x1 or p["wy"] + r < row - 4.8 or p["wy"] - r > row + 4.8
+                self.assertTrue(clear, f"{ref}.{p['num']} is under the J1 header body")
 
     def test_installed_components_clear_all_enclosure_parts(self):
         csg = st._enclosure_csg_definitions()

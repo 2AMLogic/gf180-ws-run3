@@ -36,7 +36,7 @@ or the library files under `lib/`, and regenerate.
 | `board.kicad_pro`, `board.kicad_sch` | Project and root sheet: the mezzanine and the sheet instances |
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus clearance) |
 | `fab/bulkhead/bulkhead-plate.{dxf,svg}`, `bulkhead-fit-check.stl`, `bulkhead-bom.csv` | Generated TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) CNC / laser-cut `144.0 × 57.0 × 1.6 mm` bare or clear-chromate (`MIL-DTL-5541 Type II Class 3`, non-anodized) `5052-H32`/`6061-T6` aluminum Faraday Bulkhead Plate (`12 × Ø3.40 +0.10/-0.05 mm` M3 clearance holes `⌖ Ø0.15(M) | A | B | C`, `5 ×` symmetrically centered official Trompeter `D3` `Ø12.85 +0.13/-0.05 mm` `+5.54 +0.10/-0.03 mm` flat anti-rotation cutouts `⌖ Ø0.20(M) | A | B | C` for passive `BJ78` female-to-female 3-lug TRB passthroughs, and `Y = 11.20 mm` etched header label clear of M3 fastener heads; `2` identical plates/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines, USB/DC power, and motherboard `J2` lid interlock) |
-| `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `62.0 × 35.6 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `1825750` vertical receptacle on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` at `16.0 mm` pitch on `F.Cu` + external 2-pole `5.00 mm` `MKDS 1,5/ 2` screw terminal `J5` `1=FORCE_LO, 2=CHASSIS_GND` bridged externally by default, unconditional `>= 1.50 mm` `42 Vpk` isolation moat across 100% of the board, `0` SMT parts) |
+| `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `62.0 × 35.6 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax adapter PCB (`J1` 8-pin `5.08 mm` `1758076` vertical pin header on `B.Cu` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` at `16.0 mm` pitch on `F.Cu` + external 2-pole `5.00 mm` `MKDS 1,5/ 2` screw terminal `J5` `1=FORCE_LO, 2=CHASSIS_GND` bridged externally by default, unconditional `>= 1.50 mm` `42 Vpk` isolation moat across 100% of the board, `0` SMT parts) |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `66.0 × 57.0 mm` true `100%` single-sided (`50/50` SMD parts on `F.Cu`, `0` SMD on `B.Cu`, `28/28` `Top`-only JLCPCB SMT PCBA) upside-down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `F.Cu` `70DP` mezzanine plug (`pin 71 − n`, mating upside down onto motherboard `4.0 mm` `J1` with `+0.40 mm` nominal / `+0.15 mm` min-stack downward relay air gap over the `0`-component motherboard keepout), `STM32G031G8U6` 4-CS SPI surrogate, 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`) with `1.0 × 1.0 mm` `B.Mask` translucent FR-4 optical glow window, `2 × ULN2003LVPWR` drivers, `18 ×` post-clean `F.Cu` 10-terminal Non-BGA `Standex CRF03-1A` (`3.60 ± 0.10 mm`) `10 TΩ` coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards, and upward-facing `B.Cu` `0.1"` (`2.54 mm`) `1×05` vertical through-hole SWD header `J2` (`SWD_1x05_THT`) |
 | `controller.kicad_sch` | On-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`), `25.000 MHz` quartz crystal `Y1`, vertical THT USB 2.0 Type-A `J18` (`Molex 105057-0001`, mating the `MS4345-C` `79PS` interior USB-A feedthrough) + inline flow-through `USBLC6-2SC6` `U8` + `JP_USB` VBUS isolation jumper, `0.1"` `1×05` THT SWD header `J12` + `JP_BOOT`, RC-filtered `VDDA_MCU`, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and 5 MCU/bus/fault LEDs (`D23` `PWR`, `D24` `LID`, `D25` `CLK`, `D26` `50 ms`-stretched `SPI`, `D27` `FLT`) |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, `JP1` (`CLK`) jumper + `R59`–`R66` `0 Ω` links, safe defaults, series resistors and ESD parts |
@@ -580,19 +580,16 @@ jacks, `scripts/smu_triax_pcb.py --write --fab` deterministically generates a
 PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
 `2600S-901-01` Figure 1-2, `PA-905` Table 2, and `PA-916`):
 
-- **Inline rear profile for the Phoenix `1825378` plug.** J1 is the
-  Phoenix Contact `1825750` vertical receptacle (`ICV 2,5/ 8-GF-5,08`) on
+- **Inline rear profile, pin header into the instrument's socket.** J1 is the
+  Phoenix Contact `1758076` vertical pin header (`MSTBV 2,5/ 8-G-5,08`) on
   `B.Cu`, opposite three `CBJ70` jacks at `16.00 mm` pitch on `F.Cu` (`1.52 mm`
   air gap between adjacent `Ø14.48 mm` `Pomona 5223` / `PL75` bayonet plug collars).
-  Keeping the bilaterally `X`-symmetric `62.0 mm` width unchanged preserves
-  side-by-side clearance between upright `CHANNEL A` and `CHANNEL B` blocks on
-  dual-channel `2602B` / `2612B` rear panels (trading `180°` `Y`-inversion
-  symmetry for external `+Y` screw-terminal access).
-  The two `Ø1.40 mm` solder tails for each contact sit on a `5.08 mm` grid.
-  The two `Ø2.40 mm` flange holes sit on `45.72 mm` centers. Align the
-  square pin-1 pads and the rear pin-1 mark with the plug's FORCE LO position.
-  Check the plug identity, pin order and rear-panel fit on the target instrument
-  before ordering. [Phoenix Contact 1825750 drilling and mating drawing](https://www.datasheetarchive.com/datasheet/1825750/Phoenix-Contact?term=1825750&version=1)
+  Each contact has two `Ø1.40 mm` holes, a pattern first drawn for the `1825750`
+  socket. The header goes in the row nearest `J5`; in the other row its body
+  would sit on the jack shell legs. The square pads mark pin 1, FORCE LO, which
+  matches the order printed on the `2602B`. Check the keying against a socket
+  before soldering. The enclosure below is still drawn around the `1825750` and
+  must be reworked before printing.
 - **4-layer concentric `GUARD` shielding, external bridged 2-pole `LO`/`SHD` screw
   terminal (`J5`), & unconditional `>= 1.50 mm` `42 Vpk` CAT I `CHASSIS_GND` moat.**
   `FORCE_HI` (`J1-4 -> J3-1`) and `SENSE_HI` (`J1-8 -> J4-1`) are enclosed on all
