@@ -19147,7 +19147,7 @@
 			(uuid "62309976-676c-5e2b-b39c-6f97a0f71d2e")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J20"
 			(at 0 -7.85 0)
@@ -19291,7 +19291,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 49 "F1")
@@ -19300,7 +19300,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 104 "SHIELD_F1")
@@ -19309,7 +19309,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19318,7 +19318,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19327,7 +19327,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19336,7 +19336,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19369,7 +19369,7 @@
 			(uuid "bb758190-e100-5929-a5ce-61abd6c5b7db")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J21"
 			(at 0 -7.85 0)
@@ -19513,7 +19513,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 50 "F2")
@@ -19522,7 +19522,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 105 "SHIELD_F2")
@@ -19531,7 +19531,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19540,7 +19540,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19549,7 +19549,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19558,7 +19558,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19591,7 +19591,7 @@
 			(uuid "5909a2d3-3398-5178-8547-76c98d1dd03d")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J22"
 			(at 0 -7.85 0)
@@ -19735,7 +19735,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 51 "F3")
@@ -19744,7 +19744,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 106 "SHIELD_F3")
@@ -19753,7 +19753,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19762,7 +19762,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19771,7 +19771,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19780,7 +19780,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19813,7 +19813,7 @@
 			(uuid "4b57e583-82fc-5a58-a2df-bd4f48fe7bd9")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J23"
 			(at 0 -7.85 0)
@@ -19957,7 +19957,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 52 "F4")
@@ -19966,7 +19966,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 107 "SHIELD_F4")
@@ -19975,7 +19975,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19984,7 +19984,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -19993,7 +19993,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20002,7 +20002,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20035,7 +20035,7 @@
 			(uuid "e452d27c-ce53-5ad7-b8c4-2dc38cb83239")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J24"
 			(at 0 -7.85 0)
@@ -20179,7 +20179,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 98 "S1")
@@ -20188,7 +20188,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 109 "SHIELD_S1")
@@ -20197,7 +20197,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20206,7 +20206,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20215,7 +20215,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20224,7 +20224,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20257,7 +20257,7 @@
 			(uuid "2b598e35-31c0-58c8-b94b-9484002484ea")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J25"
 			(at 0 -7.85 0)
@@ -20401,7 +20401,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 99 "S2")
@@ -20410,7 +20410,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 110 "SHIELD_S2")
@@ -20419,7 +20419,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20428,7 +20428,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20437,7 +20437,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20446,7 +20446,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20479,7 +20479,7 @@
 			(uuid "c0f548e3-9c60-5644-b50a-9b5127127163")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J26"
 			(at 0 -7.85 0)
@@ -20623,7 +20623,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 100 "S3")
@@ -20632,7 +20632,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 111 "SHIELD_S3")
@@ -20641,7 +20641,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20650,7 +20650,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20659,7 +20659,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20668,7 +20668,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20701,7 +20701,7 @@
 			(uuid "87595add-d38a-5452-b6d3-a7043e75db25")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J27"
 			(at 0 -7.85 0)
@@ -20845,7 +20845,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 101 "S4")
@@ -20854,7 +20854,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 112 "SHIELD_S4")
@@ -20863,7 +20863,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20872,7 +20872,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20881,7 +20881,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20890,7 +20890,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -20923,7 +20923,7 @@
 			(uuid "1939fe53-7ab0-5fe6-9466-8e63ed81d3c6")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J28"
 			(at 0 -7.85 0)
@@ -21067,7 +21067,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 56 "GUARD")
@@ -21076,7 +21076,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 108 "SHIELD_GUARD")
@@ -21085,7 +21085,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -21094,7 +21094,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -21103,7 +21103,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")
@@ -21112,7 +21112,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 55 "GND")

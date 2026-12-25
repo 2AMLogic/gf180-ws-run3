@@ -756,13 +756,15 @@ class GuardedBusLayoutTest(unittest.TestCase):
             gnet = p1[0]["net"]
             self.assertIn(gnet, bp.GUARDED_SET)
             seen_guarded.add(gnet)
-            self.assertAlmostEqual(p1[0]["drill"], 1.60, places=2)
+            # Cinch drawing CBJX70XX recommends 0.0625 in and 0.0700 in holes. JLCPCB finishes a plated
+            # hole up to 0.08 mm under size, so each drill is at least that much over.
+            self.assertAlmostEqual(p1[0]["drill"], 1.70, places=2)
             self.assertEqual(p2[0]["net"], f"SHIELD_{gnet}")
             self.assertNotEqual(p2[0]["net"], "GND")
-            self.assertAlmostEqual(p2[0]["drill"], 1.65, places=2)
+            self.assertAlmostEqual(p2[0]["drill"], 1.70, places=2)
             for shell_pad in p3:
                 self.assertEqual(shell_pad["net"], "GND")
-                self.assertAlmostEqual(shell_pad["drill"], 1.80, places=2)
+                self.assertAlmostEqual(shell_pad["drill"], 1.90, places=2)
         self.assertEqual(seen_guarded, bp.GUARDED_SET)
         self.assertNotIn("J13", self.pcb.footprints)
 

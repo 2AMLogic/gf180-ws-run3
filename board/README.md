@@ -946,9 +946,9 @@ release:
    gated on **Q2** (mezzanine voltage rating) and **Q3** (COB trace spacing).
    Immediately upon exiting `J1`'s south row, `VPP`, `VPROG`, and `PUMP_OUT`
    widen to `≥ 0.50 mm` clearance.
-2. **Mezzanine `J1` pin-1 physical corner (`4.0 mm` `C19089322`) — pending COB
-   plug check.** Verify pin-1 orientation on `HC-PBB40C-70DS-0.4V-4.0-02`
-   against the physical wafer.space COB plug assembly before ordering PCBs and BOM parts.
+2. **Mezzanine `J1` pin-1 physical corner (`4.0 mm` `C19089322`) — RESOLVED.**
+   `tests/test_mezzanine_mating.py` overlays the upstream COB layout on `J1` and
+   checks all 70 contacts; see "The mezzanine" above.
 3. **TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) rear baffle dimensions —
    RESOLVED & fit-checked via 3D-printed gauge.** `scripts/bulkhead_plate.py`
    emits the calipered `144.0 × 57.0 × 1.6 mm` (`143.90 × 57.01 mm`) 12-hole
