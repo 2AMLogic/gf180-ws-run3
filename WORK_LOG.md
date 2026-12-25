@@ -12,6 +12,8 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-25
 
+- **PR #138**: chore: collapse duplicate macro config and delete unused SRAM PDN scripts
+- **Issue #136** (closed): Collapse the identical macros_3v3.yaml and macros_5v.yaml and delete the unused SRAM PDN scripts
 - **PR #139**: Remove three uncalled functions in the sign-off and board scripts
 - **Issue #135** (closed): Remove three uncalled functions in the sign-off and board scripts: default_pdk_spice_libraries, _add_bcu_seg, _mark
 
