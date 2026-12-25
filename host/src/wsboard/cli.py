@@ -253,6 +253,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="optional guarded 0 V return channel (e.g. F3 for 4-wire Kelvin)",
     )
     sweep_list.add_argument(
+        "--source-channel",
+        help="guarded channel driving the FET source in a 2D sweep (default: --return-channel)",
+    )
+    sweep_list.add_argument("--source-voltage", type=float, help="fixed source voltage in V (2D sweeps)")
+    sweep_list.add_argument(
+        "--body-channel", help="guarded channel driving the FET body / N-well in a 2D sweep"
+    )
+    sweep_list.add_argument("--body-voltage", type=float, help="fixed body voltage in V (2D sweeps)")
+    sweep_list.add_argument(
         "--four-wire",
         action="store_true",
         help="enable 4-wire remote Kelvin sense on the sweep channel",
@@ -504,6 +513,9 @@ def _cold_check(board: Board, args: argparse.Namespace) -> str:
 
 def _qualify_fixture(board: Board, args: argparse.Namespace) -> str:
     bench = _make_bench(board, args)
+    if isinstance(bench, ScpiTspBenchAdapter):
+        # The cal_cob Kelvin checks force F1 and return on F2, both on smua: F2 is its LO lead.
+        bench.lo_wired_returns = {"F1": "F2"}
     try:
         report = qualify_fixture(
             board=board,
@@ -596,8 +608,16 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
         force_channel=args.channel,
         gate_channel=args.gate_channel,
         return_channel=args.return_channel,
+        source_channel=args.source_channel,
+        body_channel=args.body_channel,
         four_wire_sense=args.four_wire,
     )
+
+    bias = dict(source_v=args.source_voltage, body_v=args.body_voltage)
+    if gate_voltages is None and any(
+        v is not None for v in (args.source_channel, args.body_channel, *bias.values())
+    ):
+        raise ValueError("source and body options apply only to 2D sweeps (--gate-channel)")
 
     auto_powered = False
     sequencer = ColdCobSafetySequencer(bench)
@@ -623,6 +643,11 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
 
         open_cal = None
         short_cal = None
+        if gate_voltages is not None:
+            # Refuse a bad DUT request before calibration enables any output.
+            runner.validate_2d_request(
+                dut, step_voltages_v=gate_voltages, sweep_voltages_v=voltages, **bias
+            )
         if args.deembed:
             open_cal = runner.capture_open_calibration(
                 voltages,
@@ -650,6 +675,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
                 dut,
                 step_voltages_v=gate_voltages,
                 sweep_voltages_v=voltages,
+                **bias,
                 step_current_limit_a=ig_lim_a,
                 sweep_current_limit_a=ilim_a,
                 nplc=args.nplc,

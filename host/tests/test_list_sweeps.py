@@ -529,8 +529,7 @@ def test_scpi_list_sweep_1d_setup_transcript(
     """
     scpi_raw = _RecordingScpiSmu(fail_on_query=fail_on_query)
     adapter = ScpiTspBenchAdapter(
-        _RecordingScpiSupply(), ScpiListSmuEndpoint(scpi_raw), smu_dialect="scpi"
-    )
+        _RecordingScpiSupply(), ScpiListSmuEndpoint(scpi_raw), smu_dialect="scpi", lo_wired_returns={"F3": "S3"})
     volts = [0.0, 0.25, 0.5, 0.75, 1.0]
     sweep = dict(
         current_limit_a=2.5e-3,
@@ -1044,7 +1043,7 @@ def test_stuck_hot_smu_aborts_with_hot_switch_error_before_cs_n_sel_write():
 
 def test_oxide_overstress_guard_blocks_5v_on_03v3_and_allows_5v_on_06v0():
     """Verify OxideOverstressError aborts 5.0 V on '03v3' before arming SMU, allows 5.0 V on '06v0'."""
-    bench, board = _make_powered_silicon_session(slot_id=0xA0)
+    bench, board = _make_powered_silicon_session(slot_id=0xB0)
     try:
         runner = GuardedDutSweepRunner(board, bench)
         thin_ox = DutDescriptor(
@@ -1163,7 +1162,7 @@ def test_quiet_substrate_freezes_ro_cbcm_and_clk_during_sweep_and_restores_after
 
 def test_open_510_short_511_deembedding_and_f95_resolution_tagging():
     """Verify code 510 Open + F95 floor and code 511 Short series resistance subtraction."""
-    bench, board = _make_powered_silicon_session(slot_id=0xA0)
+    bench, board = _make_powered_silicon_session(slot_id=0xB0)
     try:
         runner = GuardedDutSweepRunner(board, bench)
 
@@ -1302,13 +1301,13 @@ _CSV_1D_GOLDEN = (
 )
 _CSV_2D_GOLDEN = (
     "slot,slot_id_hex,dut_name,mux_addr,voltage_domain,index,step_forced_v,step_sensed_v,"
-    "step_i_raw_a,step_i_corr_a,sweep_forced_v,sweep_sensed_v,v_ds_corr_v,i_raw_a,i_open_a,"
-    "i_corr_a,f95_a,resolved\n"
+    "step_i_raw_a,step_i_corr_a,sweep_forced_v,sweep_sensed_v,v_ds_corr_v,source_forced_v,"
+    "body_forced_v,i_raw_a,i_open_a,i_corr_a,f95_a,resolved\n"
     'slot_a,0xA0,"dut ""a,b""",7,03v3,0,0.000000,-0.000000,1.000000000e-13,'
-    "5.000000000e-14,-0.600000,-0.599000,-0.599012,-1.500000000e-12,-1.000000000e-13,"
+    "5.000000000e-14,-0.600000,-0.599000,-0.599012,0.000000,,-1.500000000e-12,-1.000000000e-13,"
     "-1.400000000e-12,2.000000000e-09,false\n"
     'slot_a,0xA0,"dut ""a,b""",7,03v3,1,1.800000,1.799000,3.000000000e-09,'
-    "2.500000000e-09,1.200000,1.199000,1.199000,1.234567890e-03,1.000000000e-12,"
+    "2.500000000e-09,1.200000,1.199000,1.199000,0.000000,,1.234567890e-03,1.000000000e-12,"
     "1.233567890e-03,2.000000000e-09,true\n"
 )
 
@@ -1511,6 +1510,8 @@ def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Pa
                 [
                     "sweep-list",
                     "--simulate",
+                    "--sim-slot",
+                    "slot_b",
                     "--voltage-domain",
                     "03v3",
                     "--voltages",
@@ -1706,7 +1707,8 @@ def test_slot_a_thin_oxide_nnative_13_codes_enforced_as_03v3_domain(capsys):
                         sweep_voltages_v=[0.0, 1.0],
                     )
 
-            # 2. Declared as '03v3', voltages > 3.60 V are rejected before arming SMU or writing CS_N_SEL
+            # 2. Declared as '03v3', 3.8 V is refused (by the Slot A 0..3.3 V envelope, ahead of the
+            #    3.60 V oxide clamp) before arming SMU or writing CS_N_SEL
             thin_nvt = DutDescriptor(
                 name=f"nnative_c{code}",
                 mux_addr=code,
@@ -1714,7 +1716,7 @@ def test_slot_a_thin_oxide_nnative_13_codes_enforced_as_03v3_domain(capsys):
                 force_channel="F1",
                 gate_channel="F2",
             )
-            with pytest.raises(OxideOverstressError, match="exceeds \\|V\\| <= 3.60 V"):
+            with pytest.raises(OxideOverstressError, match=r"terminal gate \(F2\) requested 3\.800 V"):
                 runner.sweep_2d(
                     thin_nvt,
                     step_voltages_v=[0.0, 1.8, 3.8],
