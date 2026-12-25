@@ -285,11 +285,7 @@ class PadringRtlAndTableTest(unittest.TestCase):
             self.assertNotIn(removed, self.chip_top_text)
             self.assertNotIn(
                 removed,
-                (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8"),
-            )
-            self.assertNotIn(
-                removed,
-                (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8"),
+                (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8"),
             )
             self.assertNotIn(
                 removed,
@@ -409,11 +405,9 @@ class EfuseOtp2x2MacroAndBridgeTest(unittest.TestCase):
             self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
             self.assertIn(expected_size, lef_text)
 
-        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
-        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
-        self.assertEqual(m5v, m3v3)
-        self.assertIn("i_chip_core.i_efuse_ctrl:", m5v)
-        self.assertIn("i_chip_core.i_efuse_array:", m5v)
+        macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
+        self.assertIn("i_chip_core.i_efuse_ctrl:", macros)
+        self.assertIn("i_chip_core.i_efuse_array:", macros)
         self.assertTrue((REPO_ROOT / "src" / "efuse_spi_bridge.sv").is_file())
 
 
@@ -450,9 +444,9 @@ class AntifuseMacroIntegrationTest(unittest.TestCase):
         self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
         self.assertIn("SIZE 896.000 BY 1274.000 ;", lef_text)
 
-        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
-        self.assertIn("i_chip_core.i_antifuse:", m5v)
-        self.assertIn("i_chip_core.i_antifuse VDD VSS VDD VSS", m5v)
+        macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
+        self.assertIn("i_chip_core.i_antifuse:", macros)
+        self.assertIn("i_chip_core.i_antifuse VDD VSS VDD VSS", macros)
 
 
 class ChargePumpMacroIntegrationTest(unittest.TestCase):
@@ -488,11 +482,9 @@ class ChargePumpMacroIntegrationTest(unittest.TestCase):
         self.assertIn("ORIGIN 0.000 0.000 ;", lef_text)
         self.assertIn("SIZE 558.430 BY 978.120 ;", lef_text)
 
-        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
-        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
-        self.assertEqual(m5v, m3v3)
-        self.assertIn("i_chip_core.i_charge_pump:", m5v)
-        self.assertIn("i_chip_core.i_charge_pump VDD VSS vdd vss", m5v)
+        macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
+        self.assertIn("i_chip_core.i_charge_pump:", macros)
+        self.assertIn("i_chip_core.i_charge_pump VDD VSS vdd vss", macros)
 
 
 class RfCharBlockIntegrationTest(unittest.TestCase):
@@ -531,11 +523,9 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         for pin in ("meas_en", "cal_en", "rf_osc_out", "dut_sel[0]", "dut_sel[7]", "ro3v3_out", "ro6v0_out"):
             self.assertIn(f"  PIN {pin}\n", lef_text)
 
-        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
-        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
-        self.assertEqual(m5v, m3v3)
-        self.assertIn("i_chip_core.i_rf_char:", m5v)
-        self.assertIn("i_chip_core.i_rf_char VDD VSS VDD VSS", m5v)
+        macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
+        self.assertIn("i_chip_core.i_rf_char:", macros)
+        self.assertIn("i_chip_core.i_rf_char VDD VSS VDD VSS", macros)
         self.assertTrue((REPO_ROOT / "src" / "rf_sel_reg.sv").is_file())
 
 
@@ -714,11 +704,9 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
         self.assertIn("nfet_06v0", sp_text)
         self.assertIn("pfet_06v0", sp_text)
 
-        m5v = (REPO_ROOT / "librelane" / "macros" / "macros_5v.yaml").read_text(encoding="utf-8")
-        m3v3 = (REPO_ROOT / "librelane" / "macros" / "macros_3v3.yaml").read_text(encoding="utf-8")
-        self.assertEqual(m5v, m3v3)
-        self.assertIn("i_chip_core.i_trng_entropy_macro:", m5v)
-        self.assertIn("i_chip_core.i_trng_entropy_macro VDD VSS VDD VSS", m5v)
+        macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
+        self.assertIn("i_chip_core.i_trng_entropy_macro:", macros)
+        self.assertIn("i_chip_core.i_trng_entropy_macro VDD VSS VDD VSS", macros)
         self.assertTrue((REPO_ROOT / "src" / "trng_nist_ctrl.sv").is_file())
 
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Verify the three padring-corner optical art macros in macros_5v.yaml and macros_3v3.yaml."""
+"""Verify the three padring-corner optical art macros in macros.yaml."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MACRO_CONFIGS = ("macros_5v.yaml", "macros_3v3.yaml")
+MACRO_CONFIG = REPO_ROOT / "librelane" / "macros" / "macros.yaml"
 
 DIE_W, DIE_H = 3932.0, 5122.0
 CORE_X0, CORE_Y0, CORE_X1, CORE_Y1 = 442.40, 442.96, 3490.48, 4680.48
@@ -32,15 +32,15 @@ def _eval_coord(token: str) -> float:
     return float(s)
 
 
-def art_location(config: str, inst_name: str) -> tuple[float, float]:
-    text = (REPO_ROOT / "librelane" / "macros" / config).read_text(encoding="utf-8")
+def art_location(inst_name: str) -> tuple[float, float]:
+    text = MACRO_CONFIG.read_text(encoding="utf-8")
     m = re.search(
         rf"^\s+{re.escape(inst_name)}:\s*\n\s+location:\s*\[([^,]+),\s*(.+)\]\s*$",
         text,
         re.M,
     )
     if m is None:
-        raise AssertionError(f"{config} has no {inst_name} instance location")
+        raise AssertionError(f"{MACRO_CONFIG.name} has no {inst_name} instance location")
     return _eval_coord(m.group(1)), _eval_coord(m.group(2))
 
 
@@ -52,17 +52,9 @@ def macro_size(macro_name: str) -> tuple[float, float]:
 
 
 class CornerArtPlacementTest(unittest.TestCase):
-    def test_both_macro_configs_pin_identical_corner_art_locations(self) -> None:
-        for inst_name in CORNER_ART_MACROS:
-            self.assertEqual(
-                art_location(MACRO_CONFIGS[0], inst_name),
-                art_location(MACRO_CONFIGS[1], inst_name),
-                inst_name,
-            )
-
     def test_corner_art_footprints_lie_inside_die_and_outside_core_area(self) -> None:
         for inst_name, macro_name in CORNER_ART_MACROS.items():
-            x0, y0 = art_location(MACRO_CONFIGS[0], inst_name)
+            x0, y0 = art_location(inst_name)
             w, h = macro_size(macro_name)
             x1, y1 = x0 + w, y0 + h
             self.assertTrue(
