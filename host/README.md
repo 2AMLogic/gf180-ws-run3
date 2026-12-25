@@ -82,7 +82,12 @@ one O(1) bulk buffer read per curve):
 ```
 # Simulate a 2D MOSFET sweep on Slot A thin-oxide native-VT NMOS code 368 (W=0.9 um, L=1.80 um)
 wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 368 --channel F1 --gate-channel F2 \
-  --voltages 0.0,0.5,1.0,1.8,3.3 --gate-voltages 0.0,0.6,1.2,1.8,3.3 --voltage-domain 06v0
+  --voltages 0.0,0.5,1.0,1.8,3.3 --gate-voltages 0.0,0.6,1.2,1.8,3.3 --voltage-domain 03v3
+
+# p-channel array code 81: positive rails only, source and N-well at 3.3 V
+wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 81 --channel F1 --gate-channel F2 \
+  --source-channel F3 --source-voltage 3.3 --body-channel F4 --body-voltage 3.3 \
+  --voltages 3.3,3.2,0.0 --gate-voltages 3.3,1.8,0.0
 ```
 
 - **Break-before-make & quiet-substrate interlocks:** Parks all SMUs at `0 V` / `OUTPUT_OFF`
@@ -90,9 +95,27 @@ wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 368 --channel F1 --ga
   for `READY=1` before enabling a source, clears
   `RO_EN=0`, and freezes `CLK` at `0 Hz` (`quiet_digital=True` default) during every analog sweep.
 - **Per-domain oxide & ESD clamp protection (`"03v3"` vs. `"06v0"`):** Enforces `|V| ≤ 3.60 V` on
-  `"03v3"` (`|V| ≤ 6.00 V` on `"06v0"` where `DVDD` allows) and `V ≤ DVDD + 0.30 V` across all
+  `"03v3"` (`|V| ≤ 5.50 V` on `"06v0"`) and `V ≤ DVDD + 0.30 V` on `"03v3"`
   channels so `gf180mcu_fd_io__asig_5p0` upper `D3` clamps and `sw_tg.Xp` body diodes never
   forward-bias into the source-only `LT3045` LDO (`U3`).
+- **Slot A measurement envelope (`0–3.3 V`):** on Slot A (and on a die whose `SLOT_ID` is not
+  recognised), the FET codes (`1–152`, `249–416`) and the `510` / `511` calibration codes refuse
+  any terminal below `0 V` or above `3.3 V` before an output is enabled, per
+  [`silicon-vs-model-analysis.md` §2](../docs/silicon-vs-model-analysis.md). The `511` Short is
+  therefore probed with positive voltages only on Slot A (no current reversal, so thermal EMF
+  is not cancelled); other dies keep `±` reversal.
+- **Source and body:** `sweep_2d(..., source_v=, body_v=)` drives `DutDescriptor.source_channel`
+  and `body_channel` (`--source-channel` / `--source-voltage`, `--body-channel` /
+  `--body-voltage`). p-channel and isolated codes require the body. A 1D sweep cannot drive it.
+- **Symmetry qualification:** `GuardedDutSweepRunner.symmetry_sweep(dut, u95_a=...)` runs the
+  plan's signed-`V_DS` sweep on a Slot A FET code and returns the pass / fail terms.
+- **Live SMU limits:** the `tsp` / `scpi` adapter has two SMUs, used by gate and drain in a 2D
+  sweep. It refuses a driven source or body, including the symmetry sweep. A `0 V` terminal or
+  return that is cabled to a force SMU's LO lead must be declared with
+  `ScpiTspBenchAdapter(..., lo_wired_returns={force: return})`; an undeclared
+  `return_channel` on the force channel's own SMU is an error. The CLI declares it only for
+  `qualify-fixture`. With the default channel map, gate `F2` and drain `F1` share `smua`; pass
+  `guarded_smu_channels` to match the cabling.
 - **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
   (`SLOT_ID = 0xA0`, `JP3 = 3.3 V`, `JP4` pins 1–2 to select the onboard regulator,
   and `JP5` open for `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
