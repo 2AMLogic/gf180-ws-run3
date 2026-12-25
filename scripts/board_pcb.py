@@ -1552,14 +1552,6 @@ class GridRouter:
             self.net_to_id[net] = nid
         return nid
 
-    @staticmethod
-    def _mark(arr: list[int], idx: int, nid: int) -> None:
-        cur = arr[idx]
-        if cur == 0:
-            arr[idx] = nid
-        elif cur != nid:
-            arr[idx] = -1
-
     def _mark_box(self, arr: list[int], x0: float, y0: float, x1: float, y1: float, nid: int) -> None:
         gx0 = max(0, int(math.ceil((x0 - 1e-6) / GRID)))
         gx1 = min(GW - 1, int(math.floor((x1 + 1e-6) / GRID)))

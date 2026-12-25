@@ -1667,23 +1667,6 @@ def run_klayout_gf180_lvs(
     }
 
 
-def default_pdk_spice_libraries(
-    pdk_root: Path,
-    pdk: str = "gf180mcuD",
-    scl: str = "gf180mcu_fd_sc_mcu7t5v0",
-    repo_root: Path = REPO_ROOT,
-) -> list[Path]:
-    """Return existing default GF180D standard-cell + IO + custom HV pad CDL/SPICE libraries."""
-    variant = pdk_root / pdk
-    candidates = [
-        variant / "libs.ref" / scl / "cdl" / f"{scl}.cdl",
-        variant / "libs.ref" / "gf180mcu_fd_io" / "cdl" / "gf180mcu_fd_io.cdl",
-        repo_root / "ip" / "gf180mcu_ws_ip__bare_hv_pad" / "spice" / "gf180mcu_ws_ip__bare_hv_pad.spice",
-        repo_root / "ip" / "gf180mcu_ws_ip__vpp_hv_pad_dw2ps" / "spice" / "gf180mcu_ws_ip__vpp_hv_pad_dw2ps.spice",
-    ]
-    return [p for p in candidates if p.is_file()]
-
-
 # ---------------------------------------------------------------------------
 # CLI Driver
 # ---------------------------------------------------------------------------
