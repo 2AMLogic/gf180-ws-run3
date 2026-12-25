@@ -55,6 +55,14 @@ Out of scope here: TCAD runs, silicon acquisition, analysis code, and any change
   resistor section `res` differs). Before any verdict, the `05v0`, `06v0` and `06v0_nvt` sections
   of the card at `90e033ba` are hashed and diffed against this copy, and any difference is
   recorded as a deviation.
+  **Result (recorded before any measurement):**
+  [`model_card_comparison.json`](verification/model_card_comparison.json), written by
+  [`scripts/compare_model_cards.py`](../scripts/compare_model_cards.py). The `05v0` and `06v0`
+  wrappers (in `fets_mm`), the three `06v0` and `06v0_nvt` model sections, the ten `03v3` corner
+  sections and the five corner blocks are byte-identical at the two revisions, and the bin limits
+  and wrapper values quoted here hold at `90e033ba`. **No deviation.** The two card files differ
+  as a whole only in the resistor section `res`. At each revision `sm141064.spice`, the file the
+  corner blocks load, is byte-identical to `sm141064.ngspice`.
 
 ## 2. Measurement Side (Frozen)
 

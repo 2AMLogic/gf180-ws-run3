@@ -1,0 +1,568 @@
+{
+  "variant": "gf180mcuD",
+  "card_directory": "libs.tech/ngspice",
+  "revisions": {
+    "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+      "role": "reference",
+      "files": {
+        "sm141064.ngspice": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24",
+        "sm141064.spice": "f6f4a96e18fc5ad11270ad3451aaecc7ac37fc81eb61e15b0d7d94c7bc594a24"
+      },
+      "spice_identical_to_ngspice": true
+    },
+    "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+      "role": "die",
+      "files": {
+        "sm141064.ngspice": "69a7ab877344a6d477fdd11440457f64e7ad88a624504a737a161da463de8bc8",
+        "sm141064.spice": "69a7ab877344a6d477fdd11440457f64e7ad88a624504a737a161da463de8bc8"
+      },
+      "spice_identical_to_ngspice": true
+    }
+  },
+  "blocks": [
+    {
+      "block": "typical",
+      "kind": "corner",
+      "loaded_from": "sm141064.ngspice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "16da5445a0b73fb02f9db5c4cb25b442ff6202075be57d891ce51c38457d3e24",
+          "sm141064.spice": "16da5445a0b73fb02f9db5c4cb25b442ff6202075be57d891ce51c38457d3e24"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "16da5445a0b73fb02f9db5c4cb25b442ff6202075be57d891ce51c38457d3e24",
+          "sm141064.spice": "16da5445a0b73fb02f9db5c4cb25b442ff6202075be57d891ce51c38457d3e24"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "ff",
+      "kind": "corner",
+      "loaded_from": "sm141064.ngspice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "346a5d1ab65e169205c4c8445ef92d96353022ca462385cb0754cdab6ff7abf3",
+          "sm141064.spice": "346a5d1ab65e169205c4c8445ef92d96353022ca462385cb0754cdab6ff7abf3"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "346a5d1ab65e169205c4c8445ef92d96353022ca462385cb0754cdab6ff7abf3",
+          "sm141064.spice": "346a5d1ab65e169205c4c8445ef92d96353022ca462385cb0754cdab6ff7abf3"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "ss",
+      "kind": "corner",
+      "loaded_from": "sm141064.ngspice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "0a88ddc70258f096d15b209df03d512fecb13ad18c8dc0e63cf8ab535fec12b9",
+          "sm141064.spice": "0a88ddc70258f096d15b209df03d512fecb13ad18c8dc0e63cf8ab535fec12b9"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "0a88ddc70258f096d15b209df03d512fecb13ad18c8dc0e63cf8ab535fec12b9",
+          "sm141064.spice": "0a88ddc70258f096d15b209df03d512fecb13ad18c8dc0e63cf8ab535fec12b9"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "fs",
+      "kind": "corner",
+      "loaded_from": "sm141064.ngspice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "7c738dae34c80fbcc9851f3820a77022c5be36cded038efa1c71e877d6fc76a8",
+          "sm141064.spice": "7c738dae34c80fbcc9851f3820a77022c5be36cded038efa1c71e877d6fc76a8"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "7c738dae34c80fbcc9851f3820a77022c5be36cded038efa1c71e877d6fc76a8",
+          "sm141064.spice": "7c738dae34c80fbcc9851f3820a77022c5be36cded038efa1c71e877d6fc76a8"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "sf",
+      "kind": "corner",
+      "loaded_from": "sm141064.ngspice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "06261fe74c73fa6813673021a6a4bc343a7fcc216f8174509142e0473cde09a2",
+          "sm141064.spice": "06261fe74c73fa6813673021a6a4bc343a7fcc216f8174509142e0473cde09a2"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "06261fe74c73fa6813673021a6a4bc343a7fcc216f8174509142e0473cde09a2",
+          "sm141064.spice": "06261fe74c73fa6813673021a6a4bc343a7fcc216f8174509142e0473cde09a2"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_06v0_t",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "dec3b52ea88f3f44f3af75c882ffef4a4a343d31e496984025a4a4024ac17ce4",
+          "sm141064.spice": "dec3b52ea88f3f44f3af75c882ffef4a4a343d31e496984025a4a4024ac17ce4"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "dec3b52ea88f3f44f3af75c882ffef4a4a343d31e496984025a4a4024ac17ce4",
+          "sm141064.spice": "dec3b52ea88f3f44f3af75c882ffef4a4a343d31e496984025a4a4024ac17ce4"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "pfet_06v0_t",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "9df32a3d3b6deee8c19ab1c4579ce09515dcca756a3120e7cd4f619c844329bd",
+          "sm141064.spice": "9df32a3d3b6deee8c19ab1c4579ce09515dcca756a3120e7cd4f619c844329bd"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "9df32a3d3b6deee8c19ab1c4579ce09515dcca756a3120e7cd4f619c844329bd",
+          "sm141064.spice": "9df32a3d3b6deee8c19ab1c4579ce09515dcca756a3120e7cd4f619c844329bd"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_06v0_nvt_t",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "4a7c1eafa85ac9449c6d23a0133d5e7d198e8201677f73ab51ad40027225f5ff",
+          "sm141064.spice": "4a7c1eafa85ac9449c6d23a0133d5e7d198e8201677f73ab51ad40027225f5ff"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "4a7c1eafa85ac9449c6d23a0133d5e7d198e8201677f73ab51ad40027225f5ff",
+          "sm141064.spice": "4a7c1eafa85ac9449c6d23a0133d5e7d198e8201677f73ab51ad40027225f5ff"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_03v3_t",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "47e0f318da701961776056bd4e9f0ec947c147ea1eb952e89c8ec9c93d0cd650",
+          "sm141064.spice": "47e0f318da701961776056bd4e9f0ec947c147ea1eb952e89c8ec9c93d0cd650"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "47e0f318da701961776056bd4e9f0ec947c147ea1eb952e89c8ec9c93d0cd650",
+          "sm141064.spice": "47e0f318da701961776056bd4e9f0ec947c147ea1eb952e89c8ec9c93d0cd650"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_03v3_f",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "3579811382d71136abd6cc99d1ffcf9016c63475ac3b5d3fc16eaf85ae20d2e6",
+          "sm141064.spice": "3579811382d71136abd6cc99d1ffcf9016c63475ac3b5d3fc16eaf85ae20d2e6"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "3579811382d71136abd6cc99d1ffcf9016c63475ac3b5d3fc16eaf85ae20d2e6",
+          "sm141064.spice": "3579811382d71136abd6cc99d1ffcf9016c63475ac3b5d3fc16eaf85ae20d2e6"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_03v3_s",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "b2f357d35df03dc83eb10907cf47233842e81c8ad09e46ea636a8a8e5342383e",
+          "sm141064.spice": "b2f357d35df03dc83eb10907cf47233842e81c8ad09e46ea636a8a8e5342383e"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "b2f357d35df03dc83eb10907cf47233842e81c8ad09e46ea636a8a8e5342383e",
+          "sm141064.spice": "b2f357d35df03dc83eb10907cf47233842e81c8ad09e46ea636a8a8e5342383e"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_03v3_fs",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "f2e1afc0331accca4d8b154b27ea4c883f2d89954573b61a8740e3c5fe158aee",
+          "sm141064.spice": "f2e1afc0331accca4d8b154b27ea4c883f2d89954573b61a8740e3c5fe158aee"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "f2e1afc0331accca4d8b154b27ea4c883f2d89954573b61a8740e3c5fe158aee",
+          "sm141064.spice": "f2e1afc0331accca4d8b154b27ea4c883f2d89954573b61a8740e3c5fe158aee"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "nfet_03v3_sf",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "15c4d4ccd65ad4dfd4eb974c20c42e9c089cbc49026b6a063009e3324cf38e04",
+          "sm141064.spice": "15c4d4ccd65ad4dfd4eb974c20c42e9c089cbc49026b6a063009e3324cf38e04"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "15c4d4ccd65ad4dfd4eb974c20c42e9c089cbc49026b6a063009e3324cf38e04",
+          "sm141064.spice": "15c4d4ccd65ad4dfd4eb974c20c42e9c089cbc49026b6a063009e3324cf38e04"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "pfet_03v3_t",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "3bdbdf2291d4f1b4b38965f098f6b00730bc7d0ec84ebc2f844272108185bc4c",
+          "sm141064.spice": "3bdbdf2291d4f1b4b38965f098f6b00730bc7d0ec84ebc2f844272108185bc4c"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "3bdbdf2291d4f1b4b38965f098f6b00730bc7d0ec84ebc2f844272108185bc4c",
+          "sm141064.spice": "3bdbdf2291d4f1b4b38965f098f6b00730bc7d0ec84ebc2f844272108185bc4c"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "pfet_03v3_f",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "68ef90a2116497cc44e25c2d3ce42244292c1a0d4533cdcd16c667ea553c2293",
+          "sm141064.spice": "68ef90a2116497cc44e25c2d3ce42244292c1a0d4533cdcd16c667ea553c2293"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "68ef90a2116497cc44e25c2d3ce42244292c1a0d4533cdcd16c667ea553c2293",
+          "sm141064.spice": "68ef90a2116497cc44e25c2d3ce42244292c1a0d4533cdcd16c667ea553c2293"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "pfet_03v3_s",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "be0faba0e4c446d6c701e66d499086adc22a89d0643aecdc20cee94e339c1266",
+          "sm141064.spice": "be0faba0e4c446d6c701e66d499086adc22a89d0643aecdc20cee94e339c1266"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "be0faba0e4c446d6c701e66d499086adc22a89d0643aecdc20cee94e339c1266",
+          "sm141064.spice": "be0faba0e4c446d6c701e66d499086adc22a89d0643aecdc20cee94e339c1266"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "pfet_03v3_fs",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "dfa083c759bedf7f24f7fdc72a4f8aa3301a08891227ab8d5913856216fd816d",
+          "sm141064.spice": "dfa083c759bedf7f24f7fdc72a4f8aa3301a08891227ab8d5913856216fd816d"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "dfa083c759bedf7f24f7fdc72a4f8aa3301a08891227ab8d5913856216fd816d",
+          "sm141064.spice": "dfa083c759bedf7f24f7fdc72a4f8aa3301a08891227ab8d5913856216fd816d"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "pfet_03v3_sf",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "bd5f1a2d5347d354f90f059f487e0f1d330a5f7b951e8f7ef2a535c7a29654d2",
+          "sm141064.spice": "bd5f1a2d5347d354f90f059f487e0f1d330a5f7b951e8f7ef2a535c7a29654d2"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "bd5f1a2d5347d354f90f059f487e0f1d330a5f7b951e8f7ef2a535c7a29654d2",
+          "sm141064.spice": "bd5f1a2d5347d354f90f059f487e0f1d330a5f7b951e8f7ef2a535c7a29654d2"
+        }
+      },
+      "verdict": "identical"
+    },
+    {
+      "block": "fets_mm",
+      "kind": "section",
+      "loaded_from": "sm141064.spice",
+      "sha256": {
+        "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7": {
+          "sm141064.ngspice": "06c8ae3403fd0cfb7fed0f1fa389f97cd290d210a4e495a25ac8feaea7ad7e67",
+          "sm141064.spice": "06c8ae3403fd0cfb7fed0f1fa389f97cd290d210a4e495a25ac8feaea7ad7e67"
+        },
+        "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74": {
+          "sm141064.ngspice": "06c8ae3403fd0cfb7fed0f1fa389f97cd290d210a4e495a25ac8feaea7ad7e67",
+          "sm141064.spice": "06c8ae3403fd0cfb7fed0f1fa389f97cd290d210a4e495a25ac8feaea7ad7e67"
+        }
+      },
+      "verdict": "identical"
+    }
+  ],
+  "other_differing_blocks": [
+    "res"
+  ],
+  "plan_values_at_die_revision": [
+    {
+      "claim": "nfet_06v0 bins",
+      "expected": [
+        "nfet_06v0.0",
+        "nfet_06v0.1"
+      ],
+      "found": [
+        "nfet_06v0.0",
+        "nfet_06v0.1"
+      ],
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0 bins",
+      "expected": [
+        "pfet_06v0.0"
+      ],
+      "found": [
+        "pfet_06v0.0"
+      ],
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.0 lmin (m)",
+      "expected": 7e-07,
+      "found": 7e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.0 lmax (m)",
+      "expected": 5.0001e-05,
+      "found": 5.0001e-05,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.0 wmin (m)",
+      "expected": 3e-07,
+      "found": 3e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.0 wmax (m)",
+      "expected": 0.000100001,
+      "found": 0.000100001,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.1 lmin (m)",
+      "expected": 6e-07,
+      "found": 6e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.1 lmax (m)",
+      "expected": 7e-07,
+      "found": 7e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0.0 lmin (m)",
+      "expected": 5e-07,
+      "found": 5e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.0 capmod",
+      "expected": 2.0,
+      "found": 2.0,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.0 igcmod",
+      "expected": 0.0,
+      "found": 0.0,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.1 capmod",
+      "expected": 2.0,
+      "found": 2.0,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0.1 igcmod",
+      "expected": 0.0,
+      "found": 0.0,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0.0 capmod",
+      "expected": 2.0,
+      "found": 2.0,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0.0 igcmod",
+      "expected": 0.0,
+      "found": 0.0,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0_nvt.0 capmod",
+      "expected": 2.0,
+      "found": 2.0,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0_nvt.0 igcmod",
+      "expected": 0.0,
+      "found": 0.0,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_05v0 wraps model",
+      "expected": "nfet_06v0",
+      "found": "nfet_06v0",
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_05v0 par_vth",
+      "expected": 0.01155,
+      "found": 0.01155,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_05v0 par_l",
+      "expected": 4e-07,
+      "found": 4e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_05v0 par_w",
+      "expected": -5e-07,
+      "found": -5e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_05v0 single-device sigma is 0.7071 x pair scale",
+      "expected": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "found": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0 wraps model",
+      "expected": "nfet_06v0",
+      "found": "nfet_06v0",
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0 par_vth",
+      "expected": 0.01155,
+      "found": 0.01155,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0 par_l",
+      "expected": 4e-07,
+      "found": 4e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0 par_w",
+      "expected": -5e-07,
+      "found": -5e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "nfet_06v0 single-device sigma is 0.7071 x pair scale",
+      "expected": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "found": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_05v0 wraps model",
+      "expected": "pfet_06v0",
+      "found": "pfet_06v0",
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_05v0 par_vth",
+      "expected": 0.01051,
+      "found": 0.01051,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_05v0 par_l",
+      "expected": 3e-07,
+      "found": 3e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_05v0 par_w",
+      "expected": -4e-07,
+      "found": -4e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_05v0 single-device sigma is 0.7071 x pair scale",
+      "expected": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "found": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0 wraps model",
+      "expected": "pfet_06v0",
+      "found": "pfet_06v0",
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0 par_vth",
+      "expected": 0.01051,
+      "found": 0.01051,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0 par_l",
+      "expected": 3e-07,
+      "found": 3e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0 par_w",
+      "expected": -4e-07,
+      "found": -4e-07,
+      "confirmed": true
+    },
+    {
+      "claim": "pfet_06v0 single-device sigma is 0.7071 x pair scale",
+      "expected": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "found": "'0.7071*par_vth*1e-06/p_sqrtarea'",
+      "confirmed": true
+    }
+  ],
+  "differing_blocks": [],
+  "unconfirmed_plan_values": [],
+  "verdict": "identical"
+}
