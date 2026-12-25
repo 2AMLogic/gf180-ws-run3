@@ -47,6 +47,10 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pcb_common import regular_ngon  # noqa: E402
+
 FAB_DIR = REPO_ROOT / "board" / "fab" / "bulkhead"
 
 # ---------------------------------------------------------------------------
@@ -148,16 +152,6 @@ def _dxf_num(val: float) -> str:
     if abs(v) < 1e-10:
         v = 0.0
     return f"{v:.8f}".rstrip("0").rstrip(".") if "." in f"{v:.8f}" else f"{v:.1f}"
-
-
-def regular_ngon(cx: float, cy: float, rad: float, sides: int = 16) -> tuple[tuple[float, float], ...]:
-    return tuple(
-        (
-            round(cx + rad * math.cos(2.0 * math.pi * i / sides), 4),
-            round(cy + rad * math.sin(2.0 * math.pi * i / sides), 4),
-        )
-        for i in range(sides)
-    )
 
 
 def build_dxf_text() -> str:

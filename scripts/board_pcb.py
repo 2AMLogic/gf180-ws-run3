@@ -46,7 +46,6 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
-import fnmatch
 import heapq
 import io
 import math
@@ -62,6 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
 from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
+from pcb_common import jlcpcb_rotation, point_in_poly, regular_ngon, seg_dist_sq  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
@@ -168,16 +168,6 @@ CORNER_FIDUCIALS = (
 )
 
 
-def regular_ngon(cx: float, cy: float, rad: float, sides: int = 16) -> tuple[tuple[float, float], ...]:
-    return tuple(
-        (
-            round(cx + rad * math.cos(2.0 * math.pi * i / sides), 4),
-            round(cy + rad * math.sin(2.0 * math.pi * i / sides), 4),
-        )
-        for i in range(sides)
-    )
-
-
 class PcbError(Exception):
     """Raised when PCB placement, routing, or input parsing fails."""
 
@@ -198,29 +188,6 @@ def local_to_world(fp_x: float, fp_y: float, fp_rot: float, lx: float, ly: float
     rad = math.radians(fp_rot)
     c, s = math.cos(rad), math.sin(rad)
     return (fp_x + lx * c + ly * s, fp_y - lx * s + ly * c)
-
-
-def point_in_poly(x: float, y: float, poly: tuple[tuple[float, float], ...]) -> bool:
-    inside = False
-    n = len(poly)
-    j = n - 1
-    for i in range(n):
-        xi, yi = poly[i]
-        xj, yj = poly[j]
-        if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / (yj - yi + 1e-15) + xi):
-            inside = not inside
-        j = i
-    return inside
-
-
-def seg_dist_sq(ax: float, ay: float, bx: float, by: float, px: float, py: float) -> float:
-    dx, dy = bx - ax, by - ay
-    l2 = dx * dx + dy * dy
-    if l2 < 1e-12:
-        return (px - ax) ** 2 + (py - ay) ** 2
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
-    qx, qy = ax + t * dx, ay + t * dy
-    return (px - qx) ** 2 + (py - qy) ** 2
 
 
 def seg_seg_dist(
@@ -3104,32 +3071,6 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
         "board.kicad_pcb": render_pcb(placed, net_ids, segments, vias, zones_sexp),
         "board.kicad_dru": render_dru(),
     }
-
-
-JLCPCB_ROTATION_CORRECTIONS = (
-    ("SOT-23-6*", 270.0),
-    ("SOT-23-5*", 270.0),
-    ("SOT-23*", 180.0),
-    ("D_SOD-*", 180.0),
-    ("D_SMA*", 180.0),
-    ("LED_0603*", 180.0),
-    ("SOIC-*", 270.0),
-    ("TSSOP-*", 270.0),
-    ("DFN-*", 270.0),
-    ("QFN-*", 270.0),
-    ("LQFP-*", 270.0),
-    ("USB_C_Receptacle_HRO_TYPE-C-31-M-12*", 0.0),
-    ("Crystal_SMD_3225*", 0.0),
-)
-
-
-def jlcpcb_rotation(pkg: str, kicad_rot: float) -> float:
-    corr = 0.0
-    for pat, offset in JLCPCB_ROTATION_CORRECTIONS:
-        if fnmatch.fnmatch(pkg, pat):
-            corr = offset
-            break
-    return (kicad_rot + corr) % 360.0
 
 
 def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Path) -> None:
