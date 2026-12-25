@@ -324,7 +324,7 @@
 			(uuid "46ae0e7d-b104-580b-ae28-51c26e01f477")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C54157530"
+		(property "LCSC" "C9807"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1016,7 +1016,7 @@
 			(uuid "7c50ee6d-0581-54e1-91b7-00a2d861a5d6")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C54157530"
+		(property "LCSC" "C9807"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9518,7 +9518,7 @@
 		(path "/657204d4-aec3-5403-ae10-af2691c6c637/beb23968-0bef-59a3-8627-b57e9e8b6253")
 		(sheetname "controller")
 		(sheetfile "controller.kicad_sch")
-		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9532,7 +9532,7 @@
 			(uuid "2f088e69-dd1f-5f41-a3fa-857fad565dda")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C12624"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9708,7 +9708,7 @@
 		(path "/657204d4-aec3-5403-ae10-af2691c6c637/c22c2487-d114-55b0-b9f7-f33942600039")
 		(sheetname "controller")
 		(sheetfile "controller.kicad_sch")
-		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9722,7 +9722,7 @@
 			(uuid "7bfe8c65-08a0-55a3-844e-645d4ec40997")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C12624"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -10468,7 +10468,7 @@
 		(path "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/8bd606a8-d75d-5d0c-b1bc-5c13bdacb4b3")
 		(sheetname "power")
 		(sheetfile "power.kicad_sch")
-		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -10482,7 +10482,7 @@
 			(uuid "7333aa05-8798-5268-8234-db924104efdc")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C12624"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -10658,7 +10658,7 @@
 		(path "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/07af5a5b-26b5-5dca-a784-0477e8a689f3")
 		(sheetname "power")
 		(sheetfile "power.kicad_sch")
-		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -10672,7 +10672,7 @@
 			(uuid "30225cbf-5109-53e0-b830-300ee95ae4ca")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C12624"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -10848,7 +10848,7 @@
 		(path "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/b74ec12f-f400-5786-a32e-8935f5618ea1")
 		(sheetname "power")
 		(sheetfile "power.kicad_sch")
-		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -10862,7 +10862,7 @@
 			(uuid "d813d01f-9957-5ebb-aff3-ab2e4db7b6ac")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C12624"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16002,7 +16002,7 @@
 			(uuid "414b6a32-6c86-5c4f-a87d-89013f1b5f9a")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16213,7 +16213,7 @@
 			(uuid "93255c58-2c1b-500d-be22-c8ba0f03c2f7")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16424,7 +16424,7 @@
 			(uuid "3c52a55c-23cf-5261-b4c8-60b5cb7392f5")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16635,7 +16635,7 @@
 			(uuid "656f52b8-cb75-5596-8b04-6f9e7446283d")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16846,7 +16846,7 @@
 			(uuid "a95e76ec-b5d1-5754-8c04-09358fea4733")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -17057,7 +17057,7 @@
 			(uuid "1bcb4ffe-3b5a-585a-b8e2-6e74bcbbe227")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -17268,7 +17268,7 @@
 			(uuid "82d83c00-5eaf-56e1-a75d-edff795765d5")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C5383110"
+		(property "LCSC" "C25503139"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -17798,7 +17798,7 @@
 			(uuid "ce5e09a4-8e6c-5c7a-9caf-278677f2cc3b")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25503139"
+		(property "LCSC" "C41376109"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -18936,7 +18936,7 @@
 			(uuid "d105b765-2129-5c40-a84b-5f0066f39df9")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -23091,7 +23091,7 @@
 			(uuid "3a4e5234-1aa6-5d1f-9e5d-dc8ca540d604")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -23302,7 +23302,7 @@
 			(uuid "6a42efc8-20d2-50f4-9104-20c6cf77c7a2")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -23955,7 +23955,7 @@
 			(uuid "8674735e-d5c8-55fc-808d-b8b31584b22b")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -24166,7 +24166,7 @@
 			(uuid "e18a6fb2-2732-5c77-b4fe-81b5da8b4b8f")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -24377,7 +24377,7 @@
 			(uuid "8058fb6b-c470-5bba-b2b1-6ea819618e48")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C32713261"
+		(property "LCSC" "C32713268"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -40119,7 +40119,7 @@
 			(uuid "13923df1-908f-5278-a290-58cc85ee980d")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -40258,7 +40258,7 @@
 			(uuid "8f6924f1-0521-5c40-a849-6b6307908d1a")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -40397,7 +40397,7 @@
 			(uuid "4c6f9b24-ce62-5b8f-b0a7-c5e94dcad679")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -40536,7 +40536,7 @@
 			(uuid "aa8b9f27-82fe-5e31-90d4-4c6dfcda5299")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -40675,7 +40675,7 @@
 			(uuid "475cb3dc-7ee5-54fa-88b7-79da2f01c66d")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -41092,7 +41092,7 @@
 			(uuid "d8ed646c-4256-5864-9a41-094966935a09")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -41231,7 +41231,7 @@
 			(uuid "35a45010-5b0b-5786-aa6a-b86bd7da12be")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -41370,7 +41370,7 @@
 			(uuid "18c3722f-065b-5180-8ba3-10b4c58db6d5")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -41648,7 +41648,7 @@
 			(uuid "b26a7251-a601-5c17-bba2-efd8c20d8d76")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -41787,7 +41787,7 @@
 			(uuid "9985bef1-9dcc-529c-9cde-932adec39bbd")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -42065,7 +42065,7 @@
 			(uuid "bca7e70c-036e-58a6-94c3-a17d3f255f31")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -43455,7 +43455,7 @@
 			(uuid "6bde9727-c895-5c5d-bec2-6b917d243271")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "Description" "STM32G431RBT6 Arm Cortex-M4F 170 MHz MCU, 128 KB Flash, pure linear LDO core, USB FS, LQFP-64 (LCSC C529368)"
+		(property "Description" "STM32G431RBT6 Arm Cortex-M4F 170 MHz MCU, 128 KB Flash, pure linear LDO core, USB FS, LQFP-64 (LCSC C431633)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -43469,7 +43469,7 @@
 			(uuid "832d46ca-ae34-5e3c-86a1-908effc38031")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
-		(property "LCSC" "C529368"
+		(property "LCSC" "C431633"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -51846,6 +51846,14 @@
 	(gr_text "3-LAYER BURIED COAXIAL GUARDED LOW-CURRENT BUS (NO GND/PWR PLANES)" (at 162.5 8.2 0) (layer "F.Fab") (uuid "872c74ba-5633-5bac-89e5-bb4f88e203c1") (effects (font (size 1.0 1.0) (thickness 0.15))))
 	(gr_text "HV PROGRAM PATHS (20V PROVISIONAL MAX — OPPOSITE EDGE)" (at 116 174.5 0) (layer "F.Fab") (uuid "b3ec6259-d426-53b3-87df-f3dfddf632aa") (effects (font (size 1.1 1.1) (thickness 0.15))))
 	(gr_circle (center 107.6 76.2) (end 108.0 76.2) (stroke (width 0.2) (type solid)) (fill yes) (layer "F.SilkS") (uuid "0c751e56-03f9-5407-8567-8467629d0721"))
+	(gr_circle (center 106.8 65.4) (end 107.2 65.4) (stroke (width 0.2) (type solid)) (fill yes) (layer "F.SilkS") (uuid "25b5270b-59ff-551a-af7a-511ff8273b3e"))
+	(gr_text "COB 1" (at 103.4 65.4 0) (layer "F.SilkS") (uuid "551f98e6-705c-504d-9b92-e2eaa52731bd") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(gr_line (start 107.8 67.8) (end 107.8 66.3) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "33e5850f-8dd8-5a43-8048-833adba7b44b"))
+	(gr_line (start 107.8 66.3) (end 109.3 66.3) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "82805ed6-40c4-587a-8f0a-e7ef6e87d34b"))
+	(gr_line (start 107.8 80.2) (end 107.8 81.7) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "c1907c87-3083-5ad8-8092-de81a414eacc"))
+	(gr_line (start 107.8 81.7) (end 109.3 81.7) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "f484ae5b-fc19-50ca-9394-79b3a225151c"))
+	(gr_line (start 122.7 81.7) (end 124.2 81.7) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "b4250c47-6790-584d-a216-8317727fb256"))
+	(gr_line (start 124.2 81.7) (end 124.2 80.2) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "3493d0b7-a7d9-5536-95de-2f0d9ca36647"))
 	(gr_rect (start 84.5 23.5) (end 150.5 80.5) (stroke (width 0.12) (type dash)) (fill no) (layer "F.Fab") (uuid "0a45c4c6-5410-5d49-ac30-fc88d699feb2"))
 	(gr_text "CAL-COB 66x57mm UPSIDE-DOWN MATING KEEPOUT (4.0mm J1 STACK, 0 PARTS)" (at 117.5 25.2 0) (layer "F.Fab") (uuid "d9d48025-fabb-520d-b1fa-c10dc67b9cc1") (effects (font (size 0.85 0.85) (thickness 0.13))))
 	(gr_line (start 84.5 26) (end 84.5 23.5) (stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "732171ac-be78-5650-8b9c-d3165334be86"))

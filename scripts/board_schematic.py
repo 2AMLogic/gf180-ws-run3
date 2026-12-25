@@ -265,13 +265,13 @@ FP = {
     "triax": "board:Triax_Trompeter_CBJ70",
 }
 
-# Verified live LCSC catalog map (2026-12-08) for JLCPCB SMT PCBA and LCSC cart ordering.
+# LCSC catalog map, checked against docs/board/lcsc-catalog.csv, for JLCPCB SMT PCBA and LCSC cart ordering.
 # Bucket 3 specialty/post-clean parts (Trompeter CBJ70 3-lug TRB triaxial jacks J20-J28,
 # gold-contact relays K1-K3, and 400 kOhm 0.1% R51) intentionally carry no LCSC SKU so
 # turnkey SMT BOM/CPL exports never substitute unverified parts.
 LCSC_BY_VALUE_FP = {
     ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089322",
-    ("STM32G431RBT6", FP["mcu"]): "C529368",
+    ("STM32G431RBT6", FP["mcu"]): "C431633",
     ("USB_A", FP["usba"]): "C586225",
     ("USBLC6-2SC6", FP["lvc"]): "C7519",
     ("AP2112K-3.3", FP["ldo_sot23_5"]): "C51118",
@@ -288,7 +288,7 @@ LCSC_BY_VALUE_FP = {
     ("SMAJ6.0A", FP["tvs"]): "C110522",
     ("SMAJ18A", FP["tvs"]): "C134965",
     ("SD18C", FP["esd"]): "C53477726",
-    ("GREEN", FP["led"]): "C72043",
+    ("GREEN", FP["led"]): "C12624",
     ("YELLOW", FP["led"]): "C2287",
     ("RED", FP["led"]): "C2286",
     ("22uH", FP["inductor"]): "C2044314",
@@ -298,8 +298,8 @@ LCSC_BY_VALUE_FP = {
     ("100n", FP["c"]): "C14663",
     ("1u", FP["c"]): "C15849",
     ("10u", FP["c"]): "C326057",
-    ("10u/25V", FP["c_big"]): "C54157530",
-    ("10u", FP["c_big"]): "C54157530",
+    ("10u/25V", FP["c_big"]): "C9807",
+    ("10u", FP["c_big"]): "C9807",
     ("22u/10V", FP["c_big"]): "C7393980",
     ("4.7u", FP["c_big"]): "C380365",
     ("0R", FP["r"]): "C21189",
@@ -307,7 +307,7 @@ LCSC_BY_VALUE_FP = {
     ("10R", FP["r"]): "C22859",
     ("100R", FP["r"]): "C22775",
     ("1k", FP["r"]): "C21190",
-    ("2.2k", FP["r"]): "C25879",
+    ("2.2k", FP["r"]): "C4190",
     ("4.7k", FP["r"]): "C23162",
     ("5.1k", FP["r"]): "C23186",
     ("10k", FP["r"]): "C25804",
@@ -326,14 +326,14 @@ LCSC_BY_VALUE_FP = {
 
 LCSC_BY_FOOTPRINT = {
     FP["sma"]: "C3174425",
-    FP["hdr_1x2"]: "C32713261",
+    FP["hdr_1x2"]: "C32713268",
     FP["hdr_1x3"]: "C49257",
     FP["hdr_1x5"]: "C2337",
-    FP["hdr_2x5"]: "C41376109",
+    FP["hdr_2x5"]: "C32713278",
     FP["hdr_2x10"]: "C5383109",
-    FP["hdr_2x12"]: "C60563",
-    FP["hdr_2x16"]: "C5383110",
-    FP["hdr_2x18"]: "C25503139",
+    FP["hdr_2x12"]: "C5383110",
+    FP["hdr_2x16"]: "C25503139",
+    FP["hdr_2x18"]: "C41376109",
 }
 
 
@@ -920,7 +920,7 @@ def build(rows, grounds):
         stm32_pins,
         function="Low-noise STM32G431RBT6 controller: master of the die's serial bus, clock, and monitors",
         datasheet="https://www.st.com/resource/en/datasheet/stm32g431rb.pdf",
-        description="STM32G431RBT6 Arm Cortex-M4F 170 MHz MCU, 128 KB Flash, pure linear LDO core, USB FS, LQFP-64 (LCSC C529368)",
+        description="STM32G431RBT6 Arm Cortex-M4F 170 MHz MCU, 128 KB Flash, pure linear LDO core, USB FS, LQFP-64 (LCSC C431633)",
     )
 
     control.heading(
@@ -1715,7 +1715,7 @@ def build(rows, grounds):
         GROUND_NET,
         "STATUS_LED_A",
         "Webcam bring-up LED 4/11: PWR / die power-good & select-zero OK (0603 green, 0 uA when LED OFF)",
-        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+        description="0603 green SMD LED (KENTO KT-0603G, LCSC C12624)",
     )
     controller.resistor(
         "LID_LED",
@@ -1728,7 +1728,7 @@ def build(rows, grounds):
         GROUND_NET,
         "LID_LED_A",
         "Webcam bring-up LED 5/11: LID Faraday interlock J2 closed (0603 green, 0 uA when LED OFF)",
-        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+        description="0603 green SMD LED (KENTO KT-0603G, LCSC C12624)",
     )
     controller.resistor(
         "CLK_LED",
@@ -1846,7 +1846,7 @@ def build(rows, grounds):
         "LED_5V_K",
         "LED_5V_A",
         "Webcam bring-up LED 1/11: 5V_RAIL power present (lights even if 3V3 is down; dark when LED_EN=0)",
-        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+        description="0603 green SMD LED (KENTO KT-0603G, LCSC C12624)",
     )
     power.resistor(
         "3V3",
@@ -1859,7 +1859,7 @@ def build(rows, grounds):
         "LED_3V3_K",
         "LED_3V3_A",
         "Webcam bring-up LED 2/11: 3V3 controller LDO U7 healthy (dark when LED_EN=0)",
-        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+        description="0603 green SMD LED (KENTO KT-0603G, LCSC C12624)",
     )
     power.resistor(
         "VDIE_DIE",
@@ -1872,7 +1872,7 @@ def build(rows, grounds):
         "LED_VDIE_K",
         "LED_VDIE_A",
         "Webcam bring-up LED 3/11: VDIE switched die supply upstream of INA228 shunt (dark when PWR DOWN or LED_EN=0)",
-        description="0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)",
+        description="0603 green SMD LED (KENTO KT-0603G, LCSC C12624)",
     )
 
     program.heading(

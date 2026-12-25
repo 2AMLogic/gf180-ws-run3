@@ -125,11 +125,13 @@ The three block records are proposals or simulations. They were re-read on
   `F4`–`F1`) sit at the north-east end of the north row (`Y = 72.46 mm`) and pin
   35 (`GUARD`) at the eastmost tip (`X = 122.80 mm`), facing the north triaxial
   bank, while pins 11 (`VPP`), 19 (`VPROG`) and 20 (`PUMP_OUT`) sit on the south
-  row (`Y = 75.54 mm`) escaping south. **Pending before fabrication release:**
-  confirm which physical corner is pin 1 on the mated COB plug assembly. The
-  HCTL data sheet's recommended layout carries no pin-1 mark, and the upstream
-  symbol gives the numbering but not its physical corner relative to the COB.
-  Check it against the plug footprint on the COB board before ordering boards.
+  row (`Y = 75.54 mm`) escaping south. **Pin 1 is confirmed:**
+  `tests/test_mezzanine_mating.py` overlays the plug of the upstream COB layout on
+  `J1`; turned a quarter, all 70 contacts meet and COB pin *n* lands on board pin
+  71 − *n*. The connector is not keyed, so a COB also fits turned 180°, which is
+  wrong and puts high-voltage pins on other die pads. Fit the COB inside the
+  corner brackets with its printed `1` at the `COB 1` mark (north-west), not at
+  the `J1` pin 1 dot (south-west).
 - **Stack height (`4.0 mm`, LCSC `C19089322`).** `C19089322` is the `4.0 mm`
   `HC-PBB40C-70DS-0.4V-4.0-02` HCTL receptacle (second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`;
   `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land
@@ -254,7 +256,7 @@ passes 195 assertions:
 Replacing the socketed Teensy 4.1 (`i.MX RT1062` `600 MHz` internal core buck
 switcher, `480 Mbps` USB-HS `125 µs` microframe bursts, Ethernet PHY, companion
 `MKL02`, and un-gated module LED) with an on-board **`STM32G431RBT6` (`U1`,
-`LQFP-64`, LCSC `C529368`)** gives a pure linear internal core regulator (`0`
+`LQFP-64`, LCSC `C431633`)** gives a pure linear internal core regulator (`0`
 on-MCU SMPS switching nodes), a dedicated `3.3 V` linear LDO (`U7` `AP2112K-3.3`,
 separate from the die's `LT3045` `U3`), an RC-filtered `VDDA_MCU` analog reference,
 a `25.000 MHz` quartz crystal (`Y1`) routed directly onto `PA8` (`RCC_MCO`, zero
@@ -299,7 +301,7 @@ of the records are proposals or simulations and may change.
 | Part | Choice | Where the value comes from |
 |---|---|---|
 | Mezzanine `J1` | `4.0 mm` `70DS` receptacle (`HC-PBB40C-70DS-0.4V-4.0-02`, LCSC `C19089322`; second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`) | upstream 70-pad land pattern; `4.0 mm` height variant mates both wafer.space COBs and upside-down single-sided `cal_cob` |
-| Controller `U1`, LDO `U7`, Vertical USB-A `J18` + `U8`, Crystal `Y1`, SWD `J12` | `STM32G431RBT6` (`LQFP-64`, `C529368`), `AP2112K-3.3` (`SOT-23-5`, `C51118`), `Molex 105057-0001` (`C586225`, vertical THT USB-A) + `USBLC6-2SC6` (`C7519`), `25.000 MHz` `3225` (`C9006`), `0.1"` `1×05` THT SWD (`C2337`) | on-board low-noise linear-regulated controller replacing Teensy 4.1; vertical Type-A mates `TOJOIN 79PS` USB-A feedthrough without side-wall bend strain |
+| Controller `U1`, LDO `U7`, Vertical USB-A `J18` + `U8`, Crystal `Y1`, SWD `J12` | `STM32G431RBT6` (`LQFP-64`, `C431633`), `AP2112K-3.3` (`SOT-23-5`, `C51118`), `Molex 105057-0001` (`C586225`, vertical THT USB-A) + `USBLC6-2SC6` (`C7519`), `25.000 MHz` `3225` (`C9006`), `0.1"` `1×05` THT SWD (`C2337`) | on-board low-noise linear-regulated controller replacing Teensy 4.1; vertical Type-A mates `TOJOIN 79PS` USB-A feedthrough without side-wall bend strain |
 | Level translators `U10`–`U22` | `SN74LVC1T45` footprint, SOT-23-6, **not fitted** | rated to 5.5 V on both ports; at 3.3 V a 0 Ω 0603 bridge across it is fitted instead; `DIR` is on `3V3` (`VCCA`) for the nine controller-driven lines and on ground for the four die-driven ones |
 | Bench-drive jumper `JP1` + `0 Ω` links `R59`–`R66` | `JP1` (`1 × 2` `0.1"` header + shunt) on `CLK`; `0603` `0 Ω` (`R59`–`R66`) on the other 8 driven lines | `CLK` swaps frequently between `STM32` `MCO`/`TIM1` and external coax `J30`; the remaining 8 lines stay zero-clutter SMT links |
 | ESD on control/lid/J11 bare-HV headers `D1`–`D13`, `D22`, `D38`–`D43` | `PESD5V0S1BA` (`D1`–`D13`, `D22`, `C19224`) & `SD18C` `18 V` bidirectional `SOD-323` (`D38`–`D43`, `C53477726`) | `100 Ω` + `5 V` ESD on `3.3 V` control/lid branches; `100 Ω` + `18 V` `SD18C` on bare `VDDH_I`–`VDDH_III` and `1 kΩ` + desolderable `0 Ω` + `18 V` `SD18C` on bare `BLG_I_MON`/`BLG_II`/`BLG_III` |
@@ -307,7 +309,7 @@ of the records are proposals or simulations and may change.
 | Pre-regulator `U2` | `LMR16006YQ5`, 5 V, SOT-23-6, 22 µH | "a switcher in front when the input is above 5 V"; 4 V to 40 V input (65 V transient) covers 6–12 V (`JP2` + `D14` `SS34`). Non-synchronous: `D15`, `SS34` is its catch diode on `SW` |
 | USB input diode `D16` | `SS34`, SMA | USB power into the 5 V rail with its cathode on the rail; see "Die supply" |
 | Die supply `U3` | `LT3045`, DFN-10 | low-noise linear, 500 mA; 3.3 V with a 33 kΩ SET resistor, 5 V with 50 kΩ, by link `JP3`; `ILIM` tied to ground, `PGFB` on a 270 kΩ / 30 kΩ divider (300 mV threshold, about 91 % of 3.3 V), 4.7 µF on `SET` |
-| 11-LED dark-gated webcam bring-up bar `D23`–`D31`, `D33`, `D35` | `0603` green (`C72043`), yellow (`KT-0603Y`, `C2287`), & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | South-West `STATUS LEDS (OFF=DARK)` column (`5V`, `3V3`, `VDIE`, `PWR`, `LID`, `CLK`, `50 ms`-stretched `SPI`, `PUMP`, `VPP`, `VPRG`, `FLT`); `Q6`–`Q8` + high-side `AO3401A` P-FETs `Q9`/`Q11` (`Q10`/`Q12` on `LED_EN`) ensure **`LED OFF` and `QUIET <ms>` turn all 11 LEDs 100% off (`0.0 µA`) even while relays are energized** |
+| 11-LED dark-gated webcam bring-up bar `D23`–`D31`, `D33`, `D35` | `0603` green (`C12624`), yellow (`KT-0603Y`, `C2287`), & red (`KT-0603R`, `C2286`) with `2.2 kΩ` limiters | South-West `STATUS LEDS (OFF=DARK)` column (`5V`, `3V3`, `VDIE`, `PWR`, `LID`, `CLK`, `50 ms`-stretched `SPI`, `PUMP`, `VPP`, `VPRG`, `FLT`); `Q6`–`Q8` + high-side `AO3401A` P-FETs `Q9`/`Q11` (`Q10`/`Q12` on `LED_EN`) ensure **`LED OFF` and `QUIET <ms>` turn all 11 LEDs 100% off (`0.0 µA`) even while relays are energized** |
 | Enable switch `Q1`, `Q2` | `AO3401A` P-FET and `2N7002` | after the source select, so the controller still sequences a bench source; gate pull-up holds it off unpowered |
 | Current monitor `U4` | `INA228`, VSSOP-10, shunt 0.082 Ω | 20-bit: in the ±40.96 mV range one LSB is 78 nV, so 0.95 µA per LSB and ±499 mA full scale, against the 1 µA target and the 500 mA provisional rating. Address 0x40 |
 | Monitor buffers `U5` | `TLV9062`, SOIC-8 | unity-gain followers for the two high-impedance dividers; pA input bias |

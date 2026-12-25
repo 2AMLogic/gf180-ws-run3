@@ -1,4 +1,4 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.8*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9*%
 %TF.CreationDate,2026-12-08T00:00:00+00:00*%
 %TF.ProjectId,cal_cob,63616c5f-636f-4622-9e6b-696361645f70,C*%
 %TF.SameCoordinates,Original*%

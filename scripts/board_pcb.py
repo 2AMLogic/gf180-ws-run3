@@ -137,6 +137,9 @@ J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
 
 # Component-free F.Cu keepout under the 66.0 x 57.0 mm single-sided cal_cob mated upside-down onto 4.0 mm J1 (116.0, 74.0)
 CAL_COB_MATING_BOX = (84.5, 23.5, 150.5, 80.5)
+# Silkscreen dot just outside the silicon COB corner brackets, at the corner of the COB's printed "1". The brackets
+# clear both the 14 x 16 mm COB (108..124, 67..81) and a 15 x 16 mm one (108..124, 66.5..81.5).
+COB_ONE_MARK = (106.8, 65.4)
 CAL_COB_MATING_KEEPOUT_POLY = (
     (84.5, 23.5),
     (150.5, 23.5),
@@ -2800,6 +2803,28 @@ def render_pcb(
         # Explicit Pin-1 orientation marker at J1 pad 1 (-6.8, +1.54 -> 109.2, 75.54) on F.SilkS & F.Fab
         f'\t(gr_circle (center 107.6 76.2) (end 108.0 76.2) (stroke (width 0.2) (type solid)) '
         f'(fill yes) (layer "F.SilkS") (uuid "{uid("gr:j1:pin1")}"))',
+        # Silicon COB outline corners and "1" mark. J1 is not keyed, so a COB also fits turned 180 degrees,
+        # which puts high-voltage pins on the wrong die pads. The COB's printed "1" belongs at this corner.
+        # The north-east corner is left open: it falls on the bare-gold guard collars.
+        f'\t(gr_circle (center {fmt(COB_ONE_MARK[0])} {fmt(COB_ONE_MARK[1])}) '
+        f'(end {fmt(COB_ONE_MARK[0] + 0.4)} {fmt(COB_ONE_MARK[1])}) (stroke (width 0.2) (type solid)) '
+        f'(fill yes) (layer "F.SilkS") (uuid "{uid("gr:silk:cob_one")}"))',
+        f'\t(gr_text "COB 1" (at 103.4 65.4 0) (layer "F.SilkS") (uuid "{uid("gr:silk:cob_one_lbl")}") '
+        f'(effects (font (size 1.0 1.0) (thickness 0.15))))',
+        *[
+            f'\t(gr_line (start {fmt(ax)} {fmt(ay)}) (end {fmt(bx)} {fmt(by)}) '
+            f'(stroke (width 0.18) (type solid)) (layer "F.SilkS") (uuid "{uid("gr:silk:cob_brk:" + str(bi))}"))'
+            for bi, (ax, ay, bx, by) in enumerate(
+                (
+                    (107.8, 67.8, 107.8, 66.3),
+                    (107.8, 66.3, 109.3, 66.3),
+                    (107.8, 80.2, 107.8, 81.7),
+                    (107.8, 81.7, 109.3, 81.7),
+                    (122.7, 81.7, 124.2, 81.7),
+                    (124.2, 81.7, 124.2, 80.2),
+                )
+            )
+        ],
         # Poka-Yoke corner alignment brackets & F.Fab keepout frame for upside-down 66.0x57.0mm cal_cob (4.0mm J1 stack)
         f'\t(gr_rect (start {fmt(CAL_COB_MATING_BOX[0])} {fmt(CAL_COB_MATING_BOX[1])}) '
         f'(end {fmt(CAL_COB_MATING_BOX[2])} {fmt(CAL_COB_MATING_BOX[3])}) '

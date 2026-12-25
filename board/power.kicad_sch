@@ -3150,7 +3150,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C32713261"
+		)		(property "LCSC" "C32713268"
 			(at 172.72 39.37 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3312,7 +3312,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C32713261"
+		)		(property "LCSC" "C32713268"
 			(at 266.7 39.37 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3636,7 +3636,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C54157530"
+		)		(property "LCSC" "C9807"
 			(at 266.7 48.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7036,7 +7036,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C32713261"
+		)		(property "LCSC" "C32713268"
 			(at 78.74 120.65 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7404,7 +7404,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C32713261"
+		)		(property "LCSC" "C32713268"
 			(at 266.7 127 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9485,7 +9485,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C54157530"
+		)		(property "LCSC" "C9807"
 			(at 172.72 181.61 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12238,7 +12238,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C25879"
+		)		(property "LCSC" "C4190"
 			(at 172.72 252.73 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12378,7 +12378,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		)		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 266.7 251.46 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12400,7 +12400,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C72043"
+		)		(property "LCSC" "C12624"
 			(at 266.7 254 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12562,7 +12562,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C25879"
+		)		(property "LCSC" "C4190"
 			(at 78.74 256.54 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12702,7 +12702,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		)		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 172.72 259.08 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12724,7 +12724,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C72043"
+		)		(property "LCSC" "C12624"
 			(at 172.72 261.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12886,7 +12886,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C25879"
+		)		(property "LCSC" "C4190"
 			(at 266.7 261.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13026,7 +13026,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Description" "0603 green SMD LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043)"
+		)		(property "Description" "0603 green SMD LED (KENTO KT-0603G, LCSC C12624)"
 			(at 78.74 262.89 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13048,7 +13048,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C72043"
+		)		(property "LCSC" "C12624"
 			(at 78.74 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)

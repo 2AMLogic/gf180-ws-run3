@@ -863,7 +863,7 @@
 				)
 				(justify left)
 			)
-		)		(property "LCSC" "C32713261"
+		)		(property "LCSC" "C32713268"
 			(at 266.7 39.37 0)
 			(show_name no)
 			(do_not_autoplace no)
