@@ -369,6 +369,8 @@ endmodule
 
 @unittest.skipUnless(shutil.which("iverilog") and shutil.which("vvp"), "iverilog/vvp required")
 class TrngNistCtrlHardwareSimTest(unittest.TestCase):
+    rtl = REPO_ROOT / "src" / "trng_nist_ctrl.sv"
+
     def test_sha256_bit_for_bit_rct41_apt411_startup1024_and_spi_pop(self):
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
@@ -383,7 +385,7 @@ class TrngNistCtrlHardwareSimTest(unittest.TestCase):
                     "-o",
                     str(vvp_bin),
                     str(REPO_ROOT / "src" / "spi_reg_bridge.sv"),
-                    str(REPO_ROOT / "src" / "trng_nist_ctrl.sv"),
+                    str(self.rtl),
                     str(tb_sv),
                 ],
                 check=True,
@@ -611,6 +613,19 @@ class TrngNistCtrlHardwareSimTest(unittest.TestCase):
             self.assertEqual(st & 0x1D, 0x05)  # startup_pass=1, word_valid=1, ht_fail_rct=0, ht_fail_apt=0
             self.assertEqual(len(set(words)), 4)
             self.assertNotIn(0, words)
+
+    def test_simulation_fails_on_a_faulted_copy_of_the_controller(self):
+        """Negative control: the simulation above must notice a broken controller."""
+        anchor = "localparam int unsigned C_RCT     = 41;"
+        rtl_text = self.rtl.read_text(encoding="utf-8")
+        self.assertEqual(rtl_text.count(anchor), 1, "fault anchor no longer matches the RTL")
+        with tempfile.TemporaryDirectory() as td:
+            faulted = Path(td) / "trng_nist_ctrl.sv"
+            faulted.write_text(rtl_text.replace(anchor, anchor.replace("41", "42")), encoding="utf-8")
+            sim = type(self)("test_sha256_bit_for_bit_rct41_apt411_startup1024_and_spi_pop")
+            sim.rtl = faulted
+            with self.assertRaises(AssertionError):
+                sim.test_sha256_bit_for_bit_rct41_apt411_startup1024_and_spi_pop()
 
 
 if __name__ == "__main__":
