@@ -2,6 +2,11 @@
 
 This document summarizes the 4-layer `1.6 mm` ENIG fabrication settings, `kicad-tools` (`kct` v0.29.0 `--mfr jlcpcb --layers 4`) + KiCad 10 `--severity-all` DRC signoff, turnkey SMT assembly exports, CNC / laser-cut bare-metal bulkhead plate fabrication, and live LCSC vs. external distributor procurement tables for all three Run 3 test-fixture PCBs ([`board/board.kicad_pcb`](../../board/board.kicad_pcb), [`board/smu_triax.kicad_pcb`](../../board/smu_triax.kicad_pcb), and [`board/cal_cob.kicad_pcb`](../../board/cal_cob.kicad_pcb)) plus the conductive aluminum bulkhead plate ([`board/fab/bulkhead/bulkhead-plate.dxf`](../../board/fab/bulkhead/bulkhead-plate.dxf)).
 
+> **HOLD: do not order `smu_triax` or its `1825750` connector yet.** The `2602B` rear outputs carry socket contacts
+> (checked on the instrument, 2026-12-25), and `1825750` is also a socket, so the two do not mate. `J1` must become
+> a pin header. Phoenix lists `1777138` (`MSTBV 2,5/ 8-GF-5,08`) as a mate for that socket family. The printed
+> Channel A order, `LO, S LO, G, HI, G, G, G, S HI`, matches `J1` pins 1 to 8.
+
 The bench has one dual-channel Keithley `2602B`, so it uses two `smu_triax` adapters; **order 10 bare `smu_triax` boards**. The other
 quantities below are sized for two benches: **5 bare `board` and `cal_cob` PCBs each + 4 bare-metal bulkhead plates** (**2 populated bench test motherboards + 4 metal Faraday bulkhead plates**, **2–4 Keithley `2600B` rear triax adapters**, **3 populated calibration COBs**, and bench spares).
 
