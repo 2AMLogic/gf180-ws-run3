@@ -44,6 +44,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import audit_board_prefab_safety as prefab  # noqa: E402
+import board_netlist_check as bnc  # noqa: E402
 from ws_thw_binding import (  # noqa: E402
     ON_ADC_READ_RAW,
     ON_DELAY_US,
@@ -162,10 +163,10 @@ class PhysicalWireMap:
             inst_to_chip_port[m.group(1)] = ("bidir_PAD", int(m.group(2)))
 
         # 4. Also verify STM32G431RBT6 U1 package pin -> 0R bridge -> J1 pin in board.net!
-        comps, net_to_pins, pin_to_net = prefab._parse_board_netlist(repo_root / "board/build/board.net")
+        netlist = bnc.read_netlist(repo_root / "board/build/board.net")
 
         def trace_u1_net_to_j1(mcu_pin: int) -> int:
-            u1_net = pin_to_net.get(("U1", str(mcu_pin)))
+            u1_net = netlist.net_of("U1", str(mcu_pin))
             if not u1_net:
                 raise RuntimeError(f"MCU pin {mcu_pin} not found on U1 in board.net")
             # Walk across 0R resistors / jumpers (JP1/JP2 for CLK/RST_N -> T_CLK/CTRL_CLK)
@@ -173,14 +174,19 @@ class PhysicalWireMap:
             queue = [u1_net]
             while queue:
                 cur = queue.pop(0)
-                for rr, pp, _ in net_to_pins.get(cur, []):
+                for rr, pp in netlist.nets.get(cur, []):
                     if rr == "J1" and pp.isdigit():
                         return int(pp)
-                    if (rr.startswith("R") and comps[rr]["val"] == "0R" and not comps[rr]["dnp"]) or rr.startswith("JP"):
+                    is_bridge = (
+                        rr.startswith("R")
+                        and netlist.components[rr].value == "0R"
+                        and not netlist.components[rr].dnp
+                    )
+                    if is_bridge or rr.startswith("JP"):
                         for other_p in ("1", "2", "3"):
                             if other_p == pp:
                                 continue
-                            nxt = pin_to_net.get((rr, other_p))
+                            nxt = netlist.net_of(rr, other_p)
                             if nxt and nxt not in visited and nxt not in ("GND", "3V3", "DVDD"):
                                 visited.add(nxt)
                                 queue.append(nxt)
@@ -191,7 +197,7 @@ class PhysicalWireMap:
         pins_by_sig: dict[str, int] = dict(zip(names, tpins))
         for sig, tpin, mpin in zip(names, tpins, mpins):
             if mpin <= 0:
-                u1_net = pin_to_net.get(("U1", str(tpin)))
+                u1_net = netlist.net_of("U1", str(tpin))
                 if u1_net != sig:
                     raise RuntimeError(
                         f"Board control/monitor pin mismatch on {sig} (U1 pin {tpin}): board.net has {u1_net!r}"

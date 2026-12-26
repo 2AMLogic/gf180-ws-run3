@@ -103,17 +103,21 @@ class TestWsThwBinding(unittest.TestCase):
             fn = getattr(lib, name)
             self.assertEqual((fn.restype, list(fn.argtypes or ())), expected, name)
 
-    def test_bridge_under_the_repo_root_answers_a_complete_line(self) -> None:
+    def test_complete_line_and_bytewise_status_replies_match(self) -> None:
         lib = binding.load_library(REPO_ROOT)
         self.assertTrue(binding.library_path(REPO_ROOT).is_file())
         sim = lib.ws_thw_new(ctypes.byref(binding.WsThwCallbacks()), 1)
         self.assertTrue(sim)
         try:
-            reply = lib.ws_thw_feed(sim, b"STATUS?")
+            command = b"STATUS?"
+            reply = lib.ws_thw_feed(sim, command)
+            self.assertIsInstance(reply, bytes)
+            self.assertIn(b"pwr=off", reply)
+            for byte in command:
+                self.assertIsNone(lib.ws_thw_putc(sim, byte))
+            self.assertEqual(lib.ws_thw_putc(sim, ord("\n")), reply)
         finally:
             lib.ws_thw_free(sim)
-        self.assertIsInstance(reply, bytes)
-        self.assertTrue(reply)
 
 
 if __name__ == "__main__":
