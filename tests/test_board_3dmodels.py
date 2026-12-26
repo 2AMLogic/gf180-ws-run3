@@ -122,7 +122,7 @@ class Board3DModelsTests(unittest.TestCase):
     def test_all_three_pcbs_have_100_percent_placed_component_3d_coverage_and_dnp_hiding(self):
         pcb_expectations = (
             ("board.kicad_pcb", 150),
-            ("cal_cob.kicad_pcb", 49),
+            ("cal_cob.kicad_pcb", 32),
             ("smu_triax.kicad_pcb", 5),
         )
         for pcb_name, min_modeled in pcb_expectations:
@@ -188,7 +188,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 65)
+        self.assertEqual(len(wrl_files), 64)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -206,7 +206,6 @@ class Board3DModelsTests(unittest.TestCase):
             "C_1206_3216Metric.wrl": (3.20, 1.60, 0.0, 1.15, 0.10),
             "L_Bourns_SRN6045TA.wrl": (6.00, 6.00, 0.0, 4.52, 0.15),
             "QFN-28_4x4mm_P0.5mm.wrl": (4.12, 4.12, 0.0, 0.62, 0.15),
-            "Relay_Reed_Coaxial_CRF03-1A.wrl": (8.60, 4.40, 0.0, 3.60, 0.01),
             "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": (6.75, 6.75, 0.0, 9.65, 0.45),
             "Triax_Trompeter_CBJ70.wrl": (12.70, 12.70, -3.96, 21.44, 0.45),
             "Triax_Bulkhead_BJ78.wrl": (18.54, 18.54, -19.69, 13.08, 0.45),

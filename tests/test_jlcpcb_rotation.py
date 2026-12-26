@@ -83,7 +83,7 @@ class JlcpcbRotationTest(unittest.TestCase):
                         placed = (x * math.cos(turn) + y * math.sin(turn), -x * math.sin(turn) + y * math.cos(turn))
                         self.assertLess(math.dist(placed, pads[ref][pad]), TOLERANCE_MM, f"pad {pad}")
                 checked += 1
-            self.assertGreater(checked, 4)
+            self.assertGreaterEqual(checked, 4)
 
 
 if __name__ == "__main__":

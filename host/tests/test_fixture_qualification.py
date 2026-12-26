@@ -43,12 +43,9 @@ from wsboard import (
     qualify_fixture,
 )
 from wsboard.safety import (
-    CAL_COB_C3_4TP_10PF,
     CAL_COB_C4_4TP_100PF,
     CAL_COB_C5_F4_10PF,
-    CAL_COB_DRV1,
-    CAL_COB_DRV2,
-    CAL_COB_DRV4,
+    CAL_COB_JUMPER_BOXES,
     CAL_COB_R1_100G_OHMS,
     CAL_COB_R2_MUX_OHMS,
     CAL_COB_R3_KELVIN_OHMS,
@@ -112,18 +109,20 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
     assert bom["R17"] == "100.0k_0.1%" and CAL_COB_R17_IREF_OHMS == 100.0e3
     assert bom["R18"] == "10.00k_0.1%" and CAL_COB_R18_VCLAMP_OHMS == 10.0e3
     assert bom["R19"] == "10k" and CAL_COB_R19_SWD_NRST_OHMS == 10.0e3
-    assert bom["C3"] == "10.0p_0.05pF_C0G" and CAL_COB_C3_4TP_10PF == 10.0e-12
     assert bom["C4"] == "100.0p_1%_C0G" and CAL_COB_C4_4TP_100PF == 100.0e-12
     assert bom["C5"] == "10.0p_0.05pF_C0G" and CAL_COB_C5_F4_10PF == 10.0e-12
     assert bom["U1"] == "STM32G031G8U6"
-    assert bom["U2"] == "ULN2003LVPWR" and bom["U3"] == "ULN2003LVPWR"
     assert bom["Q1"] == "BSS138"
     assert bom["J1"] == "HC-PBB40C-70DP-0.4V-02"
     assert bom["J2"] == "SWD_1x05_THT"
     # D2/R21 (a relay-active LED on COIL_DRV1) were removed: it lit whenever the 100 Gohm standard was selected.
     assert bom["D1"] == "GREEN_SPI" and "D2" not in bom and "R21" not in bom
-    for idx in range(1, 19):
-        assert bom[f"K{idx}"] == "CRF03-1A"
+    boxes = {name: color.lower() for _ref, name, color, _y, _nets in mod.JUMPER_BOXES}
+    assert boxes == dict(CAL_COB_JUMPER_BOXES)
+    assert [bom[f"J{i}"] for i in range(3, 7)] == [
+        f"{name}_{color.upper()}_2x04_THT" for name, color in boxes.items()
+    ]
+    assert not any(ref.startswith("K") for ref in bom)
 
 
 def test_step0_cold_screen_envelope_validation_and_healthy_pass():
@@ -264,7 +263,7 @@ def test_safety_instrument_hooks_and_quiescent_overcurrent_abort():
 
 @pytest.mark.parametrize("acquisition", ["qualification", "list"])
 @pytest.mark.parametrize("settles", [True, False])
-def test_sources_stay_parked_until_relay_ready(monkeypatch, acquisition, settles):
+def test_sources_stay_parked_until_ready(monkeypatch, acquisition, settles):
     bench = SimulatedCalCobBench(auto_settle_relays=False, enforce_break_before_make=True)
     with bench.create_firmware_transport() as transport:
         board = Board(transport)
@@ -275,7 +274,7 @@ def test_sources_stay_parked_until_relay_ready(monkeypatch, acquisition, settles
         enabled_addresses = set()
         set_source = bench.set_guarded_smu
 
-        def poll_relays():
+        def poll_ready():
             ready = read_ready()
             if not ready:
                 low_reads.append(die.sel_addr)
@@ -289,18 +288,18 @@ def test_sources_stay_parked_until_relay_ready(monkeypatch, acquisition, settles
                 enabled_addresses.add(die.sel_addr)
             return set_source(channel, voltage_v, current_limit_a, enabled, **kwargs)
 
-        monkeypatch.setattr(board, "ready", poll_relays)
+        monkeypatch.setattr(board, "ready", poll_ready)
         monkeypatch.setattr(bench, "set_guarded_smu", record_enable)
         if acquisition == "qualification":
             report = qualify_fixture(board=board, bench=bench)
             assert report.passed is settles
             if settles:
-                assert {510, 511, 1, 2, 3, 256} <= enabled_addresses
+                assert enabled_addresses == {510}
             else:
                 assert report.aborted
-                failure = next(c for c in report.checks if c.name == "guarded_relay_ready")
-                assert failure.status == "FAIL" and "511" in failure.measured and "READY" in failure.measured
-                assert enabled_addresses == {510}  # Only the permanent witnesses ran
+                failure = next(c for c in report.checks if c.name == "guarded_select_ready")
+                assert failure.status == "FAIL" and "510" in failure.measured and "READY" in failure.measured
+                assert not enabled_addresses
                 assert not board.power_on()
         else:
             seq = ColdCobSafetySequencer(bench)
@@ -403,7 +402,7 @@ def test_guarded_samples_are_taken_with_leds_dark():
                 channel,
                 all_board_leds_on,
                 cal_cob.led_act_level,
-                cal_cob.active_relay_mask,
+                bench.jumper_box,
             )
         )
         return original(channel, *args, **kwargs)
@@ -416,7 +415,7 @@ def test_guarded_samples_are_taken_with_leds_dark():
     assert report.passed is True and report.pass_count == 16
     assert samples, "no guarded sample was taken"
     assert all(not any_led_on and pb8 for _, any_led_on, pb8, _ in samples), samples
-    assert {channel for channel, _, _, mask in samples if mask == 0} >= {"S4", "F4"}
+    assert {channel for channel, _, _, box in samples if box is None} == {"S4", "F4", "F1", "F2"}
 
 
 def test_coil_contact_cuts_both_program_sources_during_a_blocking_gate(monkeypatch):
@@ -462,8 +461,8 @@ def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
     assert "4.50 fA" in by_name["guarded_c5_10pf_f4_dc_insulation"].measured
     assert "SLOT=0xC2" in by_name["spi_4cs_id_and_sha256_kat"].measured
     assert "R_meas=1000.00 ohm (2-wire=1044.07 ohm)" in by_name["kelvin_4wire_r2_r3_r4"].measured
-    assert by_name["switched_kelvin_short_addr511"].status == "PASS"
-    assert by_name["reference_nmos_q1_addr256"].status == "PASS"
+    assert by_name["kelvin_short"].status == "PASS"
+    assert by_name["reference_nmos_q1"].status == "PASS"
 
     # Markdown and JSON serialization round-trip cleanly
     md = rep_2636.to_markdown()
@@ -476,8 +475,8 @@ def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
     rep_2602 = qualify_fixture(smu_mode="2602b")
     assert rep_2602.passed is True
     assert rep_2602.fail_count == 0
-    assert rep_2602.skip_count == 1
-    assert rep_2602.pass_count == 15
+    assert rep_2602.skip_count == 3
+    assert rep_2602.pass_count == 13
     by_name_2602 = {c.name: c for c in rep_2602.checks}
     assert by_name_2602["femtoamp_100g_r1_100fa_at_10mv"].status == "SKIP"
 
@@ -530,9 +529,9 @@ def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
     assert by_name["safe_power_down_zero_backpower"].status == "PASS"
 
 
-def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(monkeypatch):
-    """Verify native C++17 break-before-make READY timing and GuardedDutSweepRunner on ADDR=256 BSS138."""
-    # 1. Explicit microsecond break-before-make relay timing (500 us all-open + 2000 us settle)
+def test_cal_cob_v2_native_ready_handshake_and_2d_nmos_sweep(monkeypatch):
+    """Verify native C++17 READY timing and GuardedDutSweepRunner on the NMOS box."""
+    # 1. READY stays low for the settle interval after a changed selection
     bbm_bench = SimulatedCalCobBench(auto_settle_relays=False, enforce_break_before_make=True)
     bbm_transport = bbm_bench.create_firmware_transport()
     bbm_board = Board(bbm_transport)
@@ -541,37 +540,19 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(m
         die = bbm_bench.cal_cob_die
         assert die is not None
         assert bbm_board.ready() is True
-        assert die.active_relay_mask == 0
-
-        bbm_board.select_register.commit(addr=1, meas_en=True, ro_en=False, ro_read=False)
-        assert bbm_board.ready() is False
-        assert die.active_relay_mask == 0
-
-        die.advance_us(499)
-        assert bbm_board.ready() is False
-        assert die.active_relay_mask == 0
-
-        die.advance_us(10)
-        assert bbm_board.ready() is False
-        assert die.active_relay_mask == CAL_COB_DRV4
-
-        die.advance_us(2000)
-        assert bbm_board.ready() is True
-        assert die.active_relay_mask == CAL_COB_DRV4
-
-        # Transition ADDR=1 -> ADDR=511 strictly breaks kDrv4 -> 0x000 before making kDrv1|kDrv2
-        bbm_board.select_register.commit(addr=511, meas_en=True, ro_en=False, ro_read=False)
-        assert bbm_board.ready() is False
-        assert die.active_relay_mask == 0
-        die.advance_us(2500)
-        assert bbm_board.ready() is True
-        assert die.active_relay_mask == (CAL_COB_DRV1 | CAL_COB_DRV2)
-        assert die.bbm_count == 2
+        for count, addr in enumerate((1, 511), start=1):
+            bbm_board.select_register.commit(addr=addr, meas_en=True, ro_en=False, ro_read=False)
+            assert bbm_board.ready() is False
+            die.advance_us(2499)
+            assert bbm_board.ready() is False
+            die.advance_us(1)
+            assert bbm_board.ready() is True
+            assert die.select_change_count == count
         ColdCobSafetySequencer(bbm_bench).safe_power_down(bbm_board)
     finally:
         bbm_transport.close()
 
-    # 2. Full GuardedDutSweepRunner 2D (V_G x V_D) sweep on ADDR=256 BSS138 with 510 Open + 511 Short de-embedding
+    # 2. Full GuardedDutSweepRunner 2D (V_G x V_D) sweep on box NMOS with no-shunt Open + box SHORT de-embedding
     sweep_bench = SimulatedCalCobBench(enforce_break_before_make=True)
     sweep_transport = sweep_bench.create_firmware_transport()
     sweep_board = Board(sweep_transport)
@@ -601,10 +582,10 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(m
             channel="F1",
             gate_channel="F2",
             step_voltages_v=vgs_grid,
-            return_channel="F3",
             four_wire_sense=True,
         )
         sweep_board.set_leds(True)
+        sweep_bench.jumper_box = "SHORT"
         short_cal = runner.capture_short_calibration(
             [-0.0002, -0.0001, 0.0001, 0.0002],
             channel="F1",
@@ -618,7 +599,9 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(m
 
         sweep_board.set_leds(True)
         high_z = DutDescriptor(name="cal_cob_100g", mux_addr=2, voltage_domain="06v0", force_channel="F1")
+        sweep_bench.jumper_box = None
         runner.sweep_1d(high_z, [0.0, 0.01])
+        sweep_bench.jumper_box = "NMOS"
 
         q1_dut = DutDescriptor(
             name="cal_cob_q1_bss138",
@@ -626,9 +609,6 @@ def test_cal_cob_v2_native_break_before_make_ready_handshake_and_2d_nmos_sweep(m
             voltage_domain="06v0",
             force_channel="F1",
             gate_channel="F2",
-            return_channel="F3",
-            sense_hi_channel="S1",
-            sense_lo_channel="S3",
             four_wire_sense=True,
         )
         sweep_board.set_leds(True)
@@ -815,3 +795,68 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
     # Mismatched single live-instrument flag returns clean error exit 1
     assert cli.main(["cold-check", "--scpi-supply", "127.0.0.1:5025"]) == 1
     assert "both --scpi-supply and --tsp-smu" in capsys.readouterr().err
+
+
+def test_operator_prompts_cover_each_shunt_move_without_moving_cables():
+    """2602B mode: three shunt moves, one cabling, sources off at every prompt."""
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        steps = []
+
+        def confirm(step):
+            assert bench.active_guarded_smus() == {}
+            steps.append(step)
+            return True
+
+        report = qualify_fixture(board=board, bench=bench, smu_mode="2602b", confirm_step=confirm)
+    assert report.passed
+    assert [step.box for step in steps] == [None, "SHORT", "1K", "NMOS"]
+    assert len({step.cabling for step in steps}) == 1
+    assert "four yellow in box 1K, none in any other box" in steps[2].instruction
+
+
+def test_declined_prompt_or_open_lid_stops_with_sources_off():
+    for lid_open in (False, True):
+        bench = SimulatedCalCobBench()
+        with bench.create_firmware_transport() as transport:
+            board = Board(transport)
+            prompts = []
+
+            def confirm(step):
+                prompts.append(step.box)
+                transport.hardware.inputs["LID_CLOSED_N"] = lid_open and step.box == "1K"
+                return lid_open or step.box != "1K"
+
+            report = qualify_fixture(board=board, bench=bench, smu_mode="2602b", confirm_step=confirm)
+            assert report.aborted and not report.passed
+            assert not board.power_on()
+        assert prompts == [None, "SHORT", *["1K"] * (3 if lid_open else 1)]
+        failure = next(c for c in report.checks if c.name == "fixture_setup_confirmed")
+        assert ("lid still open" if lid_open else "did not confirm") in failure.measured
+
+
+@pytest.mark.parametrize(
+    ("fitted", "failed"),
+    [
+        (None, {"kelvin_short", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
+        ("SHORT", {"high_z_100g_r1_10pa_at_1v", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
+        ("1K", {"kelvin_short", "reference_nmos_q1"}),
+        ("100PF", {"kelvin_short", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
+        ("NMOS", {"kelvin_short", "kelvin_4wire_r2_r3_r4"}),
+    ],
+)
+def test_shunts_left_in_one_box_fail_the_checks_for_the_others(fitted, failed):
+    """The operator confirms every prompt but never moves the shunts."""
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+
+        def confirm(_step):
+            bench.jumper_box = fitted
+            return True
+
+        report = qualify_fixture(
+            board=Board(transport), bench=bench, smu_mode="2602b", confirm_step=confirm
+        )
+    assert not report.passed
+    assert failed <= {c.name for c in report.checks if c.status == "FAIL"}

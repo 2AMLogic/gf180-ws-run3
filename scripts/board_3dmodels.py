@@ -30,8 +30,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MODELS_DIR = REPO_ROOT / "board" / "lib" / "3dmodels"
 MM_PER_WRL_UNIT = 2.54
 # Standex CRF series datasheet, version 03, page 2, Non-BGA drawing.
-CRF03_NOMINAL_HEIGHT_MM = 3.60
-CRF03_HEIGHT_TOLERANCE_MM = 0.10
 PIN_HEADER_254_TAIL_LENGTH_MM = 3.00
 
 
@@ -760,34 +758,6 @@ def build_gullwing_ic(
     return m.to_wrl()
 
 
-def build_relay_crf03_1a() -> str:
-    """Nominal 8.60 x 4.40 x 3.60 mm 10-terminal Non-BGA Standex CRF03-1A."""
-    m = VrmlModelBuilder("Relay_Reed_Coaxial_CRF03-1A")
-    # Alumina ceramic base (0..1.75 mm) recessed 0.015 mm behind gold wrap-around castellations
-    m.add_box(MAT_ALUMINA, -4.285, -2.185, 0.01, 4.285, 2.185, 1.75)
-    # 10 gold wrap-around castellations / bottom pads matching Standex CRF Rev 03 pp. 2-3:
-    # End faces (+/-4.30 mm): corner shields (1, 4, 6, 9) and center switch contacts (10, 5)
-    for sx in (-1.0, 1.0):
-        x0, x1 = (sx * 3.35, sx * 4.30) if sx > 0 else (sx * 4.30, sx * 3.35)
-        m.add_box(MAT_GOLD, x0, -2.20, 0.0, x1, -1.24, 1.74)
-        m.add_box(MAT_GOLD, x0, -0.68, 0.0, x1, 0.68, 1.74)
-        m.add_box(MAT_GOLD, x0, 1.24, 0.0, x1, 2.20, 1.74)
-    # +y_fp (South) side face: non-polarized 3.0 V coil castellations (Pins 2 & 3 at x = -/+1.20 mm)
-    for cx in (-1.20, 1.20):
-        m.add_box(MAT_GOLD, cx - 0.44, 1.15, 0.0, cx + 0.44, 2.20, 1.74)
-        # -y_fp (North) underside coaxial shield contacts (Pins 8 & 7 at x = -/+1.20, y = -1.50 mm)
-        m.add_cylinder_z(MAT_GOLD, cx, -1.50, 0.0, 0.08, 0.44, segments=16)
-    # Dark thermoset overmold cap (1.75..3.595 mm) + Pin-1 top laser mark at (-3.55, +1.45)
-    m.add_chamfered_box(
-        MAT_IC_BODY, 0.0, 0.0, 1.75, 8.60, 4.40, CRF03_NOMINAL_HEIGHT_MM - 0.004,
-        chamfer_xy=0.08, bevel_top=0.06,
-    )
-    m.add_cylinder_z(
-        MAT_IC_MARK, -3.55, 1.45, CRF03_NOMINAL_HEIGHT_MM - 0.004, CRF03_NOMINAL_HEIGHT_MM, 0.28, segments=16
-    )
-    return m.to_wrl()
-
-
 def build_relay_schrack_ryii() -> str:
     """TE / Schrack RY612005 1-Form-C THT gold-contact relay (fab -1.9..26.6 x -8.85..1.25, H=12.3 mm)."""
     m = VrmlModelBuilder("Relay_1-Form-C_Schrack-RYII_RM3.2mm (TE RY612005)")
@@ -1268,7 +1238,6 @@ def generate_all_models() -> dict[str, str]:
             pin1_r=0.17,
         ),
         # Relays
-        "Relay_Reed_Coaxial_CRF03-1A.wrl": build_relay_crf03_1a(),
         "Relay_1-Form-C_Schrack-RYII_RM3.2mm.wrl": build_relay_schrack_ryii(),
         # Coaxial SMAs, PCB Triax Jacks (CBJ70), Bulkhead Feedthroughs (BJ78), & Keithley 2600B Rear Plug
         "SMA_Samtec_SMA-J-P-H-ST-SM1.wrl": build_sma_vertical("SMA_Samtec_SMA-J-P-H-ST-SM1", is_smt=True),

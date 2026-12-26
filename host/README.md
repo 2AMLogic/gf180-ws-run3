@@ -38,7 +38,7 @@ connect `cold-check`, `qualify-fixture`, and `sweep-list` to a live Keysight `E3
 ## Step-0 Cold-COB Safety Screen & `cal_cob.kicad_pcb` Qualification
 
 Before applying `3.3 V` to a newly delivered wafer.space COB, or on Day-1 bench bring-up with
-the `43.0 × 46.75 mm` active-SPI Surrogate Metrology Mezzanine (`board/cal_cob.kicad_pcb`), run:
+the `66.0 × 57.0 mm` active-SPI Surrogate Metrology Mezzanine (`board/cal_cob.kicad_pcb`), run:
 
 ```
 wsboard cold-check --format markdown
@@ -57,6 +57,29 @@ instrument addresses. The scorecard screens the cold value to ±6%. After
 power-up, the INA228 reads the combined R9, MCU and other rail loads. The
 power-up sequencer trips at 20 mA independently of the R9 result.
 
+### `cal_cob` jumper test plan
+
+`qualify-fixture` on a live bench stops at each step below with every guarded source off, prints the shunts
+and cables it expects, and waits for the operator to type the box name. It then checks that the lid is closed.
+
+1. Cable the SMU once: `smua` HI to `F1` and SENSE HI to `S1`; `smub` HI to `F2` and SENSE HI to `S2`; both LO
+   to board GND. These cables do not move again in `2602b` mode.
+2. Mate the coupon with **no shunts fitted** and close the lid.
+3. Work through the prompts in order. At each one, open the lid, move the shunts, look at the board, take a
+   photo for the record, close the lid and type the box name.
+
+| Step | Shunts | Type | What it checks |
+| :--- | :--- | :--- | :--- |
+| `S4` / `F4` leakage (`2636b` only) | none | `NONE` | needs `smua` HI on `S4` and `smub` HI on `F4`; move them back afterwards |
+| `100 GΩ` and `1 GΩ` | none | `NONE` | `R1` on `F1`, `R5` on `F2` |
+| Kelvin short | four **red** in `SHORT` | `SHORT` | `≤ 5 mΩ` four-wire, from current reversal |
+| `1 kΩ` Kelvin | four **yellow** in `1K` | `1K` | `1000 ± 5 Ω` four-wire |
+| Reference NMOS | four **green** in `NMOS` | `NMOS` | `Q1` off and on currents |
+
+At every step: exactly four shunts, all one color, all in the box of that name, and every other box empty. The
+board cannot sense the shunts, so this look and the photo are the only direct check. `J5` `100PF` (blue) is
+for an LCR meter and is not part of `qualify-fixture`. Typing anything else stops the run with the sources off.
+
 - **`wsboard.safety` (`ColdCobSafetySequencer`, `SafetyInstrumentHooks`, `ScpiTspBenchAdapter`)**
   probes `DVDD`, `VDD`, `VPP`, `VDDH_I`–`VDDH_III`, `VPROG`, and `PUMP_OUT` at `≤ 20 mV` with
   `≤ 1.0 mA` hard compliance (`R_shunt ≥ 500 Ω`, `|I| < 0.9 mA`) before ramping `DVDD` and
@@ -67,9 +90,8 @@ power-up sequencer trips at 20 mA independently of the R9 result.
   `100 fA @ 10 mV`), the `R2 + R3 + R4` (`22 Ω + 1.000 kΩ + 22 Ω`) 4-wire Kelvin bridge,
   `R5 = 1 GΩ`, the `< 20 fA` open-circuit guarded floor on `S4`, `K1`/`K2`/`K3` relays (`R6 =
   100 kΩ`, `R7 = 220 Ω`, `R8 = 100 kΩ`), `R9 = 3.3 kΩ` (unpowered DVDD signature), and
-  the STM32 clock divider and relay `READY` handshake, plus
-  `cal_cob` v2's `F4` `10.0 pF` witness, switched `ADDR` `510/511/1/2/3/452/454/256` `10 TΩ`
-  reed-relay standards (`0.000 Ω` Star Short, `10 pF`/`100 pF` `C0G`, `BSS138` NMOS), and 4-CS
+  the STM32 clock divider and `READY` handshake, plus `cal_cob` v2's `F4` `10.0 pF` witness, the
+  jumper-selected Kelvin short, `1.000 kΩ` and `BSS138` NMOS standards, and 4-CS
   SPI + FIPS 180-4 `SHA-256` KAT.
 
 ## Hardware `LIST`-Sweep Engine & Per-Domain Oxide Protection (`wsboard sweep-list`)
@@ -113,8 +135,8 @@ wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 81 --channel F1 --gat
   sweep. It refuses a driven source or body, including the symmetry sweep. A `0 V` terminal or
   return that is cabled to a force SMU's LO lead must be declared with
   `ScpiTspBenchAdapter(..., lo_wired_returns={force: return})`; an undeclared
-  `return_channel` on the force channel's own SMU is an error. The CLI declares it only for
-  `qualify-fixture`. With the default channel map, gate `F2` and drain `F1` share `smua`; pass
+  `return_channel` on the force channel's own SMU is an error. `qualify-fixture` needs no declaration: it
+  puts `F2` on `smub`. With the default channel map, gate `F2` and drain `F1` share `smua`; pass
   `guarded_smu_channels` to match the cabling.
 - **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
   (`SLOT_ID = 0xA0`, `JP3 = 3.3 V`, `JP4` pins 1–2 to select the onboard regulator,

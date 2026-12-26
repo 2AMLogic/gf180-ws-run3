@@ -1593,7 +1593,8 @@ def test_passive_cal_cob_list_sweeps_and_cal_cob_slot_tag():
     board = Board(transport)
     try:
         ColdCobSafetySequencer(bench).safe_power_up(board)
-        # Latch ADDR=1 (4-wire Kelvin bridge on F1/S1..S2/F2, R3 = 1000.0 ohm behind 2x22R + 2xCRF03-1A)
+        # Shunts in box 1K (4-wire Kelvin bridge, R3 = 1000.0 ohm behind 2x22R + 2 shunts)
+        bench.jumper_box = "1K"
         board.select_register.commit(addr=1, meas_en=True, ro_en=False, ro_read=False)
         kelvin_pts = bench.list_sweep_guarded_smu(
             "F1",

@@ -12,7 +12,7 @@ from pathlib import Path
 from .client import Board
 from .firmware_sim import FirmwareSimTransport
 from .protocol import HV_PATHS, SELECTS, ProtocolError, ProtocolViolation
-from .qualification import qualify_fixture
+from .qualification import FixtureStep, qualify_fixture
 from .safety import (
     DEFAULT_ABORT_CURRENT_A,
     DEFAULT_COLD_COMPLIANCE_A,
@@ -511,11 +511,18 @@ def _cold_check(board: Board, args: argparse.Namespace) -> str:
     return rendered
 
 
+def _confirm_fixture_step(step: FixtureStep) -> bool:
+    """Show one hand setup on stderr and wait for the operator to type the box name."""
+    print(step.instruction, file=sys.stderr)
+    print("  All guarded sources are off. Check the shunts by eye and photograph them.", file=sys.stderr)
+    want = step.box or "NONE"
+    print(f"  Type {want} when done, or anything else to stop: ", end="", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip().upper() == want
+
+
 def _qualify_fixture(board: Board, args: argparse.Namespace) -> str:
     bench = _make_bench(board, args)
-    if isinstance(bench, ScpiTspBenchAdapter):
-        # The cal_cob Kelvin checks force F1 and return on F2, both on smua: F2 is its LO lead.
-        bench.lo_wired_returns = {"F1": "F2"}
+    live = isinstance(bench, ScpiTspBenchAdapter)
     try:
         report = qualify_fixture(
             board=board,
@@ -523,6 +530,7 @@ def _qualify_fixture(board: Board, args: argparse.Namespace) -> str:
             smu_mode=args.smu_mode,
             kelvin_four_wire=not args.two_wire_kelvin,
             r9_cold_ohms=args.r9_cold_ohms,
+            confirm_step=_confirm_fixture_step if live else None,
         )
     finally:
         _close_bench(bench)

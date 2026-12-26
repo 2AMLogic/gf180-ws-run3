@@ -509,14 +509,10 @@ class CalCobPinEdgeTarget:
         ]
         self._lib.cal_cob_ready.argtypes = [ctypes.c_void_p]
         self._lib.cal_cob_ready.restype = ctypes.c_uint8
-        self._lib.cal_cob_active_relay_mask.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_active_relay_mask.restype = ctypes.c_uint16
-        self._lib.cal_cob_target_relay_mask.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_target_relay_mask.restype = ctypes.c_uint16
         self._lib.cal_cob_sel_outputs.argtypes = [ctypes.c_void_p]
         self._lib.cal_cob_sel_outputs.restype = ctypes.c_uint16
-        self._lib.cal_cob_bbm_count.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_bbm_count.restype = ctypes.c_uint32
+        self._lib.cal_cob_select_change_count.argtypes = [ctypes.c_void_p]
+        self._lib.cal_cob_select_change_count.restype = ctypes.c_uint32
         self._lib.cal_cob_peek_aux.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
         self._lib.cal_cob_peek_aux.restype = ctypes.c_uint8
         self._lib.cal_cob_ro_out_hz.argtypes = [ctypes.c_void_p]
@@ -644,14 +640,6 @@ class CalCobPinEdgeTarget:
         return self._miso_char
 
     @property
-    def active_relay_mask(self) -> int:
-        return int(self._lib.cal_cob_active_relay_mask(self._handle)) if self._handle else 0
-
-    @property
-    def target_relay_mask(self) -> int:
-        return int(self._lib.cal_cob_target_relay_mask(self._handle)) if self._handle else 0
-
-    @property
     def sel_outputs(self) -> int:
         return int(self._lib.cal_cob_sel_outputs(self._handle)) if self._handle else 0
 
@@ -660,8 +648,8 @@ class CalCobPinEdgeTarget:
         return bool(self._lib.cal_cob_ready(self._handle)) if self._handle else False
 
     @property
-    def bbm_count(self) -> int:
-        return int(self._lib.cal_cob_bbm_count(self._handle)) if self._handle else 0
+    def select_change_count(self) -> int:
+        return int(self._lib.cal_cob_select_change_count(self._handle)) if self._handle else 0
 
     def peek_aux(self, addr: int) -> int:
         return int(self._lib.cal_cob_peek_aux(self._handle, int(addr) & 0x7F)) if self._handle else 0
@@ -902,7 +890,7 @@ class TeensyPinHilTransport(Transport):
 
 
 class _PinHilCalCobBench(SimulatedCalCobBench):
-    """Couples `SimulatedCalCobBench` SMU metrology directly to `CalCobPinEdgeTarget` relays."""
+    """Couples `SimulatedCalCobBench` SMU metrology directly to `CalCobPinEdgeTarget`."""
 
     def __init__(self, pin_target: CalCobPinEdgeTarget) -> None:
         super().__init__(enforce_break_before_make=True)
@@ -935,7 +923,7 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
         assert transport.last_spi_bit_order == 1     # MSBFIRST
         assert target.miso_4state() == "z"
 
-        # Exercise SelectRegisterBlock shadow-then-commit + break-before-make READY wait + RO_OUT FreqCount
+        # Exercise SelectRegisterBlock shadow-then-commit + READY wait + RO_OUT FreqCount
         board.select_register.write("SEL0", 0x01)
         assert board.select_register.selection().addr == 0  # shadow only
         board.select_register.commit(addr=1, meas_en=True, ro_en=True, ro_read=True)
@@ -969,9 +957,8 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
             channel="F1",
             gate_channel="F2",
             step_voltages_v=[0.0, 2.0],
-            return_channel="F3",
-            four_wire_sense=True,
         )
+        sweep_bench.jumper_box = "SHORT"
         short_cal = runner.capture_short_calibration(
             [-0.0002, 0.0002],
             channel="F1",
@@ -980,16 +967,13 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
             sense_lo_channel="S2",
             four_wire_sense=True,
         )
+        sweep_bench.jumper_box = "NMOS"
         q1_dut = DutDescriptor(
             name="cal_cob_q1_bss138",
             mux_addr=256,
             voltage_domain="06v0",
             force_channel="F1",
             gate_channel="F2",
-            return_channel="F3",
-            sense_hi_channel="S1",
-            sense_lo_channel="S3",
-            four_wire_sense=True,
         )
         sweep_res = runner.sweep_2d(
             q1_dut,
@@ -1001,7 +985,7 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
         assert sweep_res.slot == "cal_cob" and sweep_res.slot_id_raw == 0xC2
         assert sweep_res.clock_stopped_during_sweep is True
         assert sweep_bench.hot_switch_events == []
-        bbm_before_pwrdown = target.bbm_count
+        select_changes_before_pwrdown = target.select_change_count
         sequencer.safe_power_down(board)
         transport.query = orig_query  # type: ignore[method-assign]
         transport.coupled_bench = None
@@ -1016,7 +1000,7 @@ def run_cal_cob_hil_scenario(wire_map: PhysicalWireMap, repo_root: Path = REPO_R
             "miso_high_z_observations": target.miso_z_observations,
             "ro_freq_hz": ro.frequency_hz,
             "sweep_points": len(sweep_res.points_2d),
-            "bbm_transitions": bbm_before_pwrdown,
+            "select_changes": select_changes_before_pwrdown,
             "backpower_violations": len(transport.backpower_violations),
         }
 

@@ -8,7 +8,6 @@ import csv
 import gzip
 import json
 from html import unescape
-from itertools import combinations, product
 import math
 import re
 import struct
@@ -151,31 +150,18 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertAlmostEqual(wz, bz, places=6)
         self.assertAlmostEqual(wy - by, 0.0040, places=6)
 
-        # Verify all 18 Non-BGA CRF03-1A relays K1..K18 sit on F.Cu (3.60 mm nominal height -> +0.40 mm nominal
-        # downward air gap over board F.Cu at the 4.00 mm J1 stack), while all other downward-facing F.Cu parts
-        # clear board F.Cu by >= 0.0028 m (2.80 mm)!
-        for k_idx in range(1, 19):
-            k_node = next(
-                n for n in nodes if n["name"] == f"comp_K{k_idx}" and n.get("extras", {}).get("board") == "cal_cob"
-            )
-            self.assertEqual(k_node["extras"]["side"], "F.Cu")
-            k_mesh = gltf["meshes"][k_node["mesh"]]
-            max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in k_mesh["primitives"])
-            self.assertAlmostEqual(max_local_y, 0.0036, places=6)
-            min_world_y = ty - (k_node["translation"][1] + max_local_y)
-            self.assertAlmostEqual(min_world_y - by, 0.0004, places=6)
-
+        # Every downward-facing F.Cu part clears the motherboard by >= 2.65 mm at the 4.00 mm J1 stack.
         for comp_node in nodes:
             ex = comp_node.get("extras", {})
             if ex.get("board") != "cal_cob" or ex.get("kind") != "component" or ex.get("ref") == "J1":
                 continue
             if ex.get("side") != "F.Cu":
-                self.assertEqual(ex.get("ref"), "J2")
+                self.assertIn(ex.get("ref"), {"J2", "J3", "J4", "J5", "J6"})
                 continue
             c_mesh = gltf["meshes"][comp_node["mesh"]]
             max_local_y = max(gltf["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in c_mesh["primitives"])
             min_world_y = ty - (comp_node["translation"][1] + max_local_y)
-            req_gap_m = 0.0004 if ex.get("ref", "").startswith("K") else 0.0028
+            req_gap_m = 0.00265
             self.assertGreaterEqual(
                 min_world_y - by,
                 req_gap_m - 1e-6,
@@ -201,36 +187,16 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertAlmostEqual(nominal_gap, 0.00260, places=6)
         self.assertAlmostEqual(nominal_gap - 0.00015, 0.00245, places=6)
 
-    def test_cal_cob_same_side_relay_body_clearance(self) -> None:
+    def test_cal_cob_jumper_boxes_face_up_when_mated(self) -> None:
         gltf, _ = parse_glb_container(self.written["cal_cob.glb"].read_bytes())
-        boxes = {}
-        for node in gltf["nodes"]:
-            extras = node.get("extras", {})
-            ref = extras.get("ref", "")
-            if not re.fullmatch(r"K\d+", ref):
-                continue
-            self.assertEqual(extras["side"], "F.Cu")
-            qx, qy, qz, qw = node.get("rotation", [0.0, 0.0, 0.0, 1.0])
-            self.assertAlmostEqual(qx, 0.0)
-            self.assertAlmostEqual(qz, 0.0)
-            prims = gltf["meshes"][node["mesh"]]["primitives"]
-            bounds = [gltf["accessors"][p["attributes"]["POSITION"]] for p in prims]
-            tx, _, tz = node["translation"]
-            # Pure Y-axis rotation (0, qy, 0, qw): x' = (1 - 2*qy^2)*x + 2*qw*qy*z, z' = -2*qw*qy*x + (1 - 2*qy^2)*z
-            c_y = 1.0 - 2.0 * (qy ** 2)
-            s_y = 2.0 * qw * qy
-            corners = [
-                (tx + c_y * x + s_y * z, tz - s_y * x + c_y * z)
-                for b in bounds
-                for x, z in product((b["min"][0], b["max"][0]), (b["min"][2], b["max"][2]))
-            ]
-            xs, zs = zip(*corners)
-            boxes[ref] = (min(xs), max(xs), min(zs), max(zs))
-
-        self.assertEqual(boxes.keys(), {f"K{i}" for i in range(1, 19)})
-        for (left, a), (right, b) in combinations(boxes.items(), 2):
-            clearance_m = max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3])
-            self.assertGreaterEqual(clearance_m, 0.00160 - 1e-6, f"{left}/{right} body gap")
+        parts = {
+            n["extras"]["ref"]: n["extras"]
+            for n in gltf["nodes"]
+            if n.get("extras", {}).get("kind") == "component"
+        }
+        for ref in ("J3", "J4", "J5", "J6"):
+            self.assertEqual(parts[ref]["side"], "B.Cu", ref)
+        self.assertFalse(any(re.fullmatch(r"K\d+", ref) for ref in parts))
 
     def test_board_dnp_smu_enclosure_and_bulkhead_nodes(self) -> None:
         board_gltf, _ = parse_glb_container(self.written["board.glb"].read_bytes())

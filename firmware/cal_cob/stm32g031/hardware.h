@@ -17,17 +17,9 @@
 //   Pin 14: PB0      <- CS_N_EF
 //   Pin 15: PB1      <- RST_N (active-low die reset from controller)
 //   Pin 16: PA8      -> RO_OUT (TIM1_CH1, gated CLK / 2^N)
-//   Pin 17: PC6      -> GPIO_DRV1 (U3 2B -> K1, K2 CRF03-1A)
-//   Pin 18: PA11     -> GPIO_DRV2 (U3 3B -> K3, K4 CRF03-1A)
-//   Pin 19: PA12     -> GPIO_DRV3 (U3 4B -> K5, K6 CRF03-1A)
 //   Pin 20: PA13     <> SWDIO (J2 0.1" Pin 4)
 //   Pin 21: PA14     <- SWCLK (J2 0.1" Pin 2)
-//   Pin 22: PA15     -> GPIO_DRV4 (U3 5B -> K7..K10 CRF03-1A)
-//   Pin 23: PB3      -> GPIO_DRV5 (U3 1B -> K11 CRF03-1A)
-//   Pin 24: PB4      -> GPIO_DRV6 (U2 4B -> K12 CRF03-1A)
-//   Pin 25: PB5      -> GPIO_DRV7 (U2 3B -> K13 CRF03-1A)
-//   Pin 26: PB6      -> GPIO_DRV8 (U2 2B -> K14 CRF03-1A)
-//   Pin 27: PB7      -> GPIO_DRV9 (U2 1B -> K15..K18 CRF03-1A)
+//   Pins 17-19, 22-27: not connected (left in analog mode)
 //   Pin 28: PB8      -> LED_ACT (D1 GREEN_SPI cathode: LOW lights it for 20 ms after each SPI frame;
 //                       HIGH is dark and is held whenever MEAS_EN is set, i.e. during <20 fA sweeps)
 
@@ -84,14 +76,8 @@ public:
 
         write_pins(kGpioB, 1u << kActivityLed, 1u << kActivityLed);
         mode(kGpioB, kActivityLed, 1u);  // Set the output latch high before enabling PB8.
-        apply_outputs(0, false, true);
-        for (unsigned pin : {3u, 11u, 12u, 15u}) {
-            mode(kGpioA, pin, 1u);
-        }
-        for (unsigned pin : {3u, 4u, 5u, 6u, 7u}) {
-            mode(kGpioB, pin, 1u);
-        }
-        mode(kGpioC, 6, 1u);
+        apply_outputs(false, true);
+        mode(kGpioA, 3, 1u);  // READY
         for (unsigned pin : {4u, 5u, 7u}) {
             mode(kGpioA, pin, 0u);
             pull_up(kGpioA, pin);
@@ -180,19 +166,14 @@ public:
         reg(kTim2, 0x00) = 1u;
     }
 
-    void apply_outputs(uint16_t relays, bool ready, bool led_high) {
-        const uint32_t outputs = relays | (static_cast<uint32_t>(ready) << 16) |
-                                 (static_cast<uint32_t>(led_high) << 17);
+    void apply_outputs(bool ready, bool led_high) {
+        const uint32_t outputs = static_cast<uint32_t>(ready) | (static_cast<uint32_t>(led_high) << 1);
         if (outputs == applied_outputs_) {
             return;
         }
         applied_outputs_ = outputs;
-        write_pins(kGpioA, (1u << 3) | (1u << 11) | (1u << 12) | (1u << 15),
-                   (static_cast<uint32_t>(ready) << 3) | ((relays & 0x06u) << 10) |
-                   ((relays & 0x08u) << 12));
-        write_pins(kGpioB, 0x01F8u, ((relays & 0x01F0u) >> 1) |
-                   (static_cast<uint32_t>(led_high) << kActivityLed));
-        write_pins(kGpioC, 1u << 6, (relays & 1u) << 6);
+        write_pins(kGpioA, 1u << 3, static_cast<uint32_t>(ready) << 3);
+        write_pins(kGpioB, 1u << kActivityLed, static_cast<uint32_t>(led_high) << kActivityLed);
     }
 
 private:

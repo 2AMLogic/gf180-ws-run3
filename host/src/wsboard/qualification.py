@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Automated ``board/cal_cob.kicad_pcb`` v2 Day-1 Bench Qualification Suite.
 
-Exercises the ``43.0 x 46.75 mm`` Active SPI + Coaxial-Guarded Reed-Relay
-Surrogate Silicon Metrology Mezzanine (``cal_cob`` v2: ``STM32G031G8U6`` 4-CS SPI
-surrogate, ``2 x ULN2003LVPWR`` drivers, ``18 x CRF03-1A`` 10-Tohm coaxial reed
-relays, permanent ``S4`` Open and ``F4`` ``10.0 pF`` witnesses, switched
-``ADDR`` ``510``/``511``/``1``/``2``/``3``/``452``/``454``/``256`` standards)
+Exercises the Active SPI + Guarded Surrogate Silicon Metrology Mezzanine
+(``cal_cob`` v2: ``STM32G031G8U6`` 4-CS SPI surrogate, permanent ``S4`` open,
+``F4`` 10 pF, ``F3`` 1 Gohm and ``S3`` 100 Gohm standards, and the ``SHORT``,
+``1K`` and ``NMOS`` standards selected by moving four color-coded shunts)
 through the safe Step-0 Cold-COB power sequencer and produces a structured JSON /
 Markdown pass/fail scorecard (``wsboard qualify-fixture``).
 """
@@ -14,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -28,6 +28,7 @@ from .safety import (
     BOARD_R_VPP_SERIES_OHMS,
     BOARD_R_VPROG_MON_DIV_OHMS,
     BOARD_R_VPROG_SERIES_OHMS,
+    CAL_COB_JUMPER_BOXES,
     CAL_COB_KELVIN_STAR_OHMS,
     CAL_COB_R2_MUX_OHMS,
     CAL_COB_R3_KELVIN_OHMS,
@@ -36,7 +37,7 @@ from .safety import (
     CAL_COB_R7_VPROG_OHMS,
     CAL_COB_R8_PUMP_PULLUP_OHMS,
     CAL_COB_R9_QUIESCENT_OHMS,
-    CAL_COB_REED_RON_OHMS,
+    CAL_COB_SHUNT_OHMS,
     CAL_COB_V2_SLOT_ID,
     NOMINAL_DIE_SUPPLY_V,
     BenchInstrumentSuite,
@@ -45,6 +46,7 @@ from .safety import (
     ColdShortError,
     MuxNotReadyError,
     SafetyError,
+    ScpiTspBenchAdapter,
     SimulatedCalCobBench,
 )
 
@@ -52,8 +54,44 @@ SmuMode = Literal["2636b", "2602b"]
 CheckStatus = Literal["PASS", "FAIL", "SKIP"]
 
 S4_MAX_OPEN_LEAKAGE_2636B_A: float = 20.0e-15
-S4_MAX_OPEN_LEAKAGE_2602B_A: float = 2.0e-12
 SHA256_ABC_DIGEST: bytes = hashlib.sha256(b"abc").digest()
+
+
+@dataclass(frozen=True)
+class FixtureStep:
+    """One hand setup: which shunt box is filled and which line each SMU channel drives.
+
+    Nothing on the calibration board senses the shunts, so the operator confirms them by eye.
+    """
+
+    name: str
+    box: str | None
+    cabling: str
+    smu_channels: tuple[tuple[str, str], ...]
+
+    @property
+    def instruction(self) -> str:
+        shunts = (
+            "none in any box"
+            if self.box is None
+            else f"four {CAL_COB_JUMPER_BOXES[self.box]} in box {self.box}, none in any other box"
+        )
+        return f"[{self.name}] Shunts: {shunts}. Cables: {self.cabling}. Lid closed."
+
+
+FIXED_CABLING = (
+    "smua HI to F1 and SENSE HI to S1; smub HI to F2 and SENSE HI to S2; both LO to board GND"
+)
+FIXED_SMU_CHANNELS = (("F1", "smua"), ("S1", "smua"), ("F2", "smub"), ("S2", "smub"))
+# Every step but the 2636B-only witness step shares one cabling, so only shunts move.
+WITNESS_STEP = FixtureStep(
+    "witnesses", None, "smua HI to S4; smub HI to F4; both LO to board GND", (("S4", "smua"), ("F4", "smub"))
+)
+HIGH_Z_STEP = FixtureStep("100G + 1G", None, FIXED_CABLING, FIXED_SMU_CHANNELS)
+SHORT_STEP = FixtureStep("short", "SHORT", FIXED_CABLING, FIXED_SMU_CHANNELS)
+KELVIN_STEP = FixtureStep("1k Kelvin", "1K", FIXED_CABLING, FIXED_SMU_CHANNELS)
+NMOS_STEP = FixtureStep("NMOS", "NMOS", FIXED_CABLING, FIXED_SMU_CHANNELS)
+MAX_SETUP_PROMPTS = 3
 
 
 @dataclass(frozen=True)
@@ -149,6 +187,64 @@ class _DarkSelectionError(ProtocolViolation):
     """The calibration board did not confirm its open, dark measurement selection."""
 
 
+class _FixtureSetupError(RuntimeError):
+    """The operator did not confirm a hand setup, or the lid stayed open."""
+
+
+def _set_up_step(
+    board: Board,
+    bench: BenchInstrumentSuite,
+    step: FixtureStep,
+    confirm_step: Callable[[FixtureStep], bool] | None,
+) -> None:
+    """Have the shunts and cables moved with every guarded source off, then check the lid."""
+    if isinstance(bench, SimulatedCalCobBench):
+        bench.jumper_box = step.box
+    if isinstance(bench, ScpiTspBenchAdapter):
+        bench.guarded_smu_channels = {**bench.guarded_smu_channels, **dict(step.smu_channels)}
+        bench.lo_wired_returns = {}
+    if confirm_step is None:
+        return
+    for _ in range(MAX_SETUP_PROMPTS):
+        if not confirm_step(step):
+            raise _FixtureSetupError(f"operator did not confirm: {step.instruction}")
+        if board.lid_closed():
+            return
+    raise _FixtureSetupError(f"lid still open after {MAX_SETUP_PROMPTS} prompts: {step.name}")
+
+
+def _two_smu_resistance(
+    bench: BenchInstrumentSuite,
+    sequencer: ColdCobSafetySequencer,
+    volts: float,
+    limit_a: float,
+    *,
+    four_wire: bool,
+) -> float:
+    """Resistance between F1 and F2 from +V and -V readings, which cancels both SMU offsets.
+
+    F1 forces ``volts`` while F2 holds 0 V. With ``four_wire`` each SMU senses its own end
+    (S1 and S2), so no cable has to move between this and the single-ended checks.
+    """
+    readings: list[tuple[float, float]] = []
+    try:
+        for level in (volts, -volts):
+            sequencer.drive_guarded_smu(
+                "F1", level, limit_a, True, four_wire_sense=four_wire, return_channel="F2"
+            )
+            # Second, because enabling F1 configures its return SMU for local sense.
+            # Its higher limit makes F1 the side that limits current into a short.
+            sequencer.drive_guarded_smu("F2", 0.0, 2.0 * limit_a, True, four_wire_sense=four_wire)
+            hi = bench.measure_guarded_smu("F1", four_wire_sense=four_wire)
+            lo = bench.measure_guarded_smu("F2", four_wire_sense=four_wire)
+            readings.append((hi.sensed_v - lo.sensed_v, hi.current_a))
+    finally:
+        sequencer.drive_guarded_smu("F1", 0.0, limit_a, False, return_channel="F2")
+        sequencer.drive_guarded_smu("F2", 0.0, 2.0 * limit_a, False)
+    (v_pos, i_pos), (v_neg, i_neg) = readings
+    return float("inf") if abs(i_pos - i_neg) < 1e-12 else (v_pos - v_neg) / (i_pos - i_neg)
+
+
 def _select_cal_cob_dut(board: Board, addr: int, *, meas_en: bool, ro_en: bool = False) -> None:
     """Commit ``CS_N_SEL`` on ``cal_cob`` v2 while all SMUs are parked and check ``READY``."""
     board.select_register.commit(addr=addr, meas_en=meas_en, ro_en=ro_en, ro_read=False)
@@ -168,6 +264,7 @@ def qualify_fixture(
     kelvin_four_wire: bool = True,
     ro_gate_ms: int = 100,
     r9_cold_ohms: float | None = None,
+    confirm_step: Callable[[FixtureStep], bool] | None = None,
 ) -> QualificationReport:
     """Run the full Day-1 ``cal_cob.kicad_pcb`` v2 qualification suite.
 
@@ -177,6 +274,9 @@ def qualify_fixture(
     hardware + C++17 firmware protocol qualification runs deterministically in CI.
     For a physical coupon, supply its unmated, unpowered J2 pin 1-to-3
     resistance in ``r9_cold_ohms`` (see the measurement procedure in host/README.md).
+    A physical run also needs ``confirm_step``: it is called with every guarded source
+    off for each :class:`FixtureStep` and returns whether the operator has fitted and
+    visually checked that setup. Mate the coupon with no shunts fitted.
     """
     if smu_mode not in ("2636b", "2602b"):
         raise ValueError(f"smu_mode must be '2636b' or '2602b', got {smu_mode!r}")
@@ -203,6 +303,8 @@ def qualify_fixture(
             raise ValueError("live qualification requires --r9-cold-ohms from the unpowered, unmated coupon")
         r9_cold_ohms = CAL_COB_R9_QUIESCENT_OHMS
         r9_source = "simulated"
+    if confirm_step is None and not isinstance(bench, SimulatedCalCobBench):
+        raise ValueError("live qualification requires confirm_step to check shunts and cables")
 
     sequencer = ColdCobSafetySequencer(bench)
     checks: list[QualificationCheck] = []
@@ -392,7 +494,7 @@ def qualify_fixture(
             )
         )
 
-        # 5. Exercise the four selects wired to U1, keeping the relay matrix open.
+        # 5. Exercise the four selects wired to U1, with the measurement path deselected.
         board.select_register.commit(addr=510)
         sel = board.select_register.selection()
         witness_w = board.aux.read_register(0x22)
@@ -432,7 +534,7 @@ def qualify_fixture(
                     f"EF=0x{ef_id:02X}/0x{ef_rw:02X}, "
                     f"KAT={kat_digest[:4].hex()}..{kat_digest[-2:].hex()}, READY={int(rdy_idle)}"
                 ),
-                expected="SEL=510 (all open), W=0x57, SLOT=0xC2, AF=0xAF/0x5A, EF=0xEF/0xA5, SHA256('abc')=ba7816bf..15ad, READY=1",
+                expected="SEL=510, W=0x57, SLOT=0xC2, AF=0xAF/0x5A, EF=0xEF/0xA5, SHA256('abc')=ba7816bf..15ad, READY=1",
                 detail="STM32G031G8U6 4-CS SPI isolation (CS_N_SEL/AUX/AF/EF), 71-n corner pin parity, and FIPS 180-4 SHA-256 KAT",
             )
         )
@@ -476,182 +578,52 @@ def qualify_fixture(
         )
 
         board.enter_dark_mode()
-        # MEAS_EN holds D1 dark even after SPI traffic. The open selection
-        # leaves all reed relays open for the permanent S4 and F4 witnesses.
+        # MEAS_EN holds D1 dark even after SPI traffic. ADDR has no effect on the analog standards.
         _select_cal_cob_dut(board, 510, meas_en=True)
-
-        # 7. Permanent Unswitched Open-Circuit Guarded System Leakage Floor on S4 (< 20 fA on 2636B)
-        sequencer.drive_guarded_smu("S4", 1.000, 1.0e-9, True, guard_enabled=True)
-        s_s4 = bench.measure_guarded_smu("S4")
-        sequencer.drive_guarded_smu("S4", 0.0, 1.0e-9, False)
-        abs_s4_a = abs(s_s4.current_a)
         if smu_mode == "2636b":
-            s4_ok = abs_s4_a < S4_MAX_OPEN_LEAKAGE_2636B_A
-            checks.append(
-                QualificationCheck(
-                    name="guarded_open_s4_leakage_floor",
-                    category="Guarded fA",
-                    status="PASS" if s4_ok else "FAIL",
-                    measured=f"{abs_s4_a * 1e15:.2f} fA @ 1.000 V",
-                    expected=f"< {S4_MAX_OPEN_LEAKAGE_2636B_A * 1e15:.1f} fA",
-                    detail="Permanent unswitched S4 witness inside bare-ENIG 4-layer driven GUARD ring",
+            _set_up_step(board, bench, WITNESS_STEP, confirm_step)
+
+            # 7. Permanent open-circuit guarded leakage floor on S4
+            sequencer.drive_guarded_smu("S4", 1.000, 1.0e-9, True, guard_enabled=True)
+            s_s4 = bench.measure_guarded_smu("S4")
+            sequencer.drive_guarded_smu("S4", 0.0, 1.0e-9, False)
+            # 8. Permanent C5 = 10.0 pF C0G witness on F4 (DC IR >= 1 Tohm)
+            sequencer.drive_guarded_smu("F4", 1.000, 10.0e-9, True, guard_enabled=True)
+            s_f4 = bench.measure_guarded_smu("F4")
+            sequencer.drive_guarded_smu("F4", 0.0, 10.0e-9, False)
+            witnesses = (("guarded_open_s4_leakage_floor", s_s4), ("guarded_c5_10pf_f4_dc_insulation", s_f4))
+            for name, sample in witnesses:
+                leak_a = abs(sample.current_a)
+                checks.append(
+                    QualificationCheck(
+                        name=name,
+                        category="Guarded fA",
+                        status="PASS" if leak_a < S4_MAX_OPEN_LEAKAGE_2636B_A else "FAIL",
+                        measured=f"{leak_a * 1e15:.2f} fA @ 1.000 V",
+                        expected=f"< {S4_MAX_OPEN_LEAKAGE_2636B_A * 1e15:.1f} fA",
+                        detail=f"Permanent {sample.channel} witness inside the 4-layer driven GUARD ring",
+                    )
                 )
-            )
         else:
-            s4_ok = abs_s4_a < S4_MAX_OPEN_LEAKAGE_2602B_A
-            checks.append(
-                QualificationCheck(
-                    name="guarded_open_s4_leakage_floor",
-                    category="Guarded pA",
-                    status="PASS" if s4_ok else "FAIL",
-                    measured=f"{abs_s4_a * 1e12:.4f} pA @ 1.000 V",
-                    expected=f"< {S4_MAX_OPEN_LEAKAGE_2602B_A * 1e12:.1f} pA (2602B coarse screen)",
-                    detail="Coarse pre-silicon guard-short check on 2602B; re-run in 2636b mode for < 20 fA signoff",
+            for name in ("guarded_open_s4_leakage_floor", "guarded_c5_10pf_f4_dc_insulation"):
+                checks.append(
+                    QualificationCheck(
+                        name=name,
+                        category="Guarded fA",
+                        status="SKIP",
+                        measured="SKIPPED (2602B mode)",
+                        expected=f"< {S4_MAX_OPEN_LEAKAGE_2636B_A * 1e15:.1f} fA (requires Keithley 2636B)",
+                        detail="The 2602B offset is far above this limit; needs one cable move to S4/F4",
+                    )
                 )
-            )
 
-        # 8. Permanent Unswitched C5 = 10.0 pF +/-0.05 pF High-Q C0G Witness on F4 (DC IR >= 1 Tohm)
-        sequencer.drive_guarded_smu("F4", 1.000, 10.0e-9, True, guard_enabled=True)
-        s_f4 = bench.measure_guarded_smu("F4")
-        sequencer.drive_guarded_smu("F4", 0.0, 10.0e-9, False)
-        abs_f4_a = abs(s_f4.current_a)
-        max_f4_dc_a = S4_MAX_OPEN_LEAKAGE_2636B_A if smu_mode == "2636b" else S4_MAX_OPEN_LEAKAGE_2602B_A
-        f4_c5_ok = abs_f4_a < max_f4_dc_a
-        checks.append(
-            QualificationCheck(
-                name="guarded_c5_10pf_f4_dc_insulation",
-                category="Guarded fA" if smu_mode == "2636b" else "Guarded pA",
-                status="PASS" if f4_c5_ok else "FAIL",
-                measured=(
-                    f"{abs_f4_a * 1e15:.2f} fA @ 1.000 V"
-                    if smu_mode == "2636b"
-                    else f"{abs_f4_a * 1e12:.4f} pA @ 1.000 V"
-                ),
-                expected=(
-                    f"< {S4_MAX_OPEN_LEAKAGE_2636B_A * 1e15:.1f} fA"
-                    if smu_mode == "2636b"
-                    else f"< {S4_MAX_OPEN_LEAKAGE_2602B_A * 1e12:.1f} pA"
-                ),
-                detail="Permanent Murata GJM1885C 10.0 pF +/-0.05 pF C0G capacitance & DC insulation witness on F4",
-            )
-        )
-
-        # 9. Switched ADDR=511 True 4-Wire Kelvin Short (K1..K4 CRF03-1A -> solid-copper KELVIN_STAR)
-        _select_cal_cob_dut(board, 511, meas_en=True)
-        sequencer.drive_guarded_smu(
-            "F1",
-            0.0002,
-            5.0e-3,
-            True,
-            guard_enabled=True,
-            four_wire_sense=kelvin_four_wire,
-            return_channel="F2",
-        )
-        s511_2w = bench.measure_guarded_smu("F1", four_wire_sense=False)
-        s511_4w = bench.measure_guarded_smu(
-            "F1",
-            four_wire_sense=kelvin_four_wire,
-            sense_hi_channel="S1" if kelvin_four_wire else None,
-            sense_lo_channel="S2" if kelvin_four_wire else None,
-        )
-        sequencer.drive_guarded_smu("F1", 0.0, 5.0e-3, False, return_channel="F2")
-        r511_2w = float("inf") if abs(s511_2w.current_a) < 1e-9 else s511_2w.sensed_v / s511_2w.current_a
-        r511_4w = float("inf") if abs(s511_4w.current_a) < 1e-9 else s511_4w.sensed_v / s511_4w.current_a
-        r511_exp_2w = 2.0 * CAL_COB_REED_RON_OHMS + CAL_COB_KELVIN_STAR_OHMS
-        short_511_ok = (
-            (0.010 <= r511_2w <= 0.250)
-            and ((0.0 <= r511_4w <= 0.005) if kelvin_four_wire else (0.010 <= r511_4w <= 0.250))
-        )
-        checks.append(
-            QualificationCheck(
-                name="switched_kelvin_short_addr511",
-                category="Guarded Kelvin",
-                status="PASS" if short_511_ok else "FAIL",
-                measured=f"R_4w={r511_4w * 1e3:.2f} mohm (2-wire={r511_2w * 1e3:.1f} mohm), READY=1",
-                expected=f"R_4w <= 5.0 mohm, 2-wire ~{r511_exp_2w * 1e3:.1f} mohm, READY=1",
-                detail="ADDR=511 K1..K4 CRF03-1A coaxial reed 4-wire Kelvin short standard across F1/S1/S2/F2",
-            )
-        )
-
-        # 10. Switched ADDR=1 True 4-Wire Kelvin Bridge: F1 -> K7 -> R2(22R) -> S1/R3(1.000k 0.05%) -> S2/R4(22R) -> K10 -> F2
-        _select_cal_cob_dut(board, 1, meas_en=True)
-        v_kelvin = 0.500
-        sequencer.drive_guarded_smu(
-            "F1",
-            v_kelvin,
-            1.0e-3,
-            True,
-            guard_enabled=True,
-            four_wire_sense=kelvin_four_wire,
-            return_channel="F2",
-        )
-        sample_2w = bench.measure_guarded_smu("F1", four_wire_sense=False)
-        sample_kelvin = bench.measure_guarded_smu(
-            "F1",
-            four_wire_sense=kelvin_four_wire,
-            sense_hi_channel="S1" if kelvin_four_wire else None,
-            sense_lo_channel="S2" if kelvin_four_wire else None,
-        )
-        sequencer.drive_guarded_smu("F1", 0.0, 1.0e-3, False, return_channel="F2")
-
-        r_2w = (
-            float("inf")
-            if abs(sample_2w.current_a) < 1e-12
-            else sample_2w.sensed_v / sample_2w.current_a
-        )
-        r_meas = (
-            float("inf")
-            if abs(sample_kelvin.current_a) < 1e-12
-            else sample_kelvin.sensed_v / sample_kelvin.current_a
-        )
-        r_2w_exp = (
-            CAL_COB_R2_MUX_OHMS
-            + CAL_COB_R3_KELVIN_OHMS
-            + CAL_COB_R4_MUX_OHMS
-            + 2.0 * CAL_COB_REED_RON_OHMS
-        )
-        kelvin_ok = (
-            (995.0 <= r_meas <= 1005.0)
-            and (r_2w_exp * 0.98 <= r_2w <= r_2w_exp * 1.02)
-        )
-        checks.append(
-            QualificationCheck(
-                name="kelvin_4wire_r2_r3_r4",
-                category="Guarded Kelvin",
-                status="PASS" if kelvin_ok else "FAIL",
-                measured=f"R_meas={r_meas:.2f} ohm (2-wire={r_2w:.2f} ohm), READY=1",
-                expected="1000.00 +/- 5.00 ohm (canceling 44.07 ohm force-lead + reed Ron)",
-                detail=(
-                    "ADDR=1 K7..K10 4-wire remote Kelvin sense on S1-S2 canceled R2+R4+2*Ron=44.07 ohm error"
-                    if kelvin_four_wire
-                    else "2-wire local sense failed with +44.07 ohm (+4.4%) series lead error"
-                ),
-            )
-        )
-
-        # 11. Switched ADDR=3 Programmed-Antifuse Signature R5 = 1 Gohm on F1/S1 -> GND (1.00 nA @ 1.00 V)
-        _select_cal_cob_dut(board, 3, meas_en=True)
-        sequencer.drive_guarded_smu("F1", 1.000, 100.0e-9, True, guard_enabled=True)
-        s_r5 = bench.measure_guarded_smu("F1")
-        sequencer.drive_guarded_smu("F1", 0.0, 100.0e-9, False)
-        i_r5_na = s_r5.current_a * 1e9
-        r5_ok = 0.92 <= i_r5_na <= 1.08
-        checks.append(
-            QualificationCheck(
-                name="antifuse_1g_r5_addr3",
-                category="Guarded nA",
-                status="PASS" if r5_ok else "FAIL",
-                measured=f"{i_r5_na:.4f} nA @ 1.000 V, READY=1",
-                expected="1.000 +/- 0.080 nA (1.00 Gohm), READY=1",
-                detail="ADDR=3 K1/K2/K12 Ohmite HVC0805 1.00 Gohm 1% high-Z standard on F1/S1",
-            )
-        )
-
-        # 12. Switched ADDR=2 Sub-pA / pA Standard R1 = 100 Gohm on F1/S1 -> GND at 1.000 V (10.00 pA)
-        _select_cal_cob_dut(board, 2, meas_en=True)
+        # 9. Permanent R1 = 100 Gohm on F1 -> GND (F2 at the same voltage, so nothing leaks across) at 1.000 V (10.00 pA)
+        _set_up_step(board, bench, HIGH_Z_STEP, confirm_step)
+        sequencer.drive_guarded_smu("F2", 1.000, 100.0e-9, True, guard_enabled=True)
         sequencer.drive_guarded_smu("F1", 1.000, 10.0e-9, True, guard_enabled=True)
         s_f1_1v = bench.measure_guarded_smu("F1")
         sequencer.drive_guarded_smu("F1", 0.0, 10.0e-9, False)
+        sequencer.drive_guarded_smu("F2", 0.0, 100.0e-9, False)
         i_f1_pa = s_f1_1v.current_a * 1e12
         tol_pa = 1.0 if smu_mode == "2636b" else 3.5
         f1_1v_ok = 10.0 - tol_pa <= i_f1_pa <= 10.0 + tol_pa
@@ -660,13 +632,13 @@ def qualify_fixture(
                 name="high_z_100g_r1_10pa_at_1v",
                 category="Guarded pA",
                 status="PASS" if f1_1v_ok else "FAIL",
-                measured=f"{i_f1_pa:.3f} pA @ 1.000 V, READY=1",
-                expected=f"10.00 +/- {tol_pa:.2f} pA (100 Gohm), READY=1",
-                detail="ADDR=2 K1/K2/K11 Ohmite HVC1206 100 Gohm precision standard on F1/S1 at 1.000 V",
+                measured=f"{i_f1_pa:.3f} pA @ 1.000 V",
+                expected=f"10.00 +/- {tol_pa:.2f} pA (100 Gohm)",
+                detail="Permanent Ohmite HVC1206 100 Gohm standard on F1 at 1.000 V",
             )
         )
 
-        # 13. 100 fA @ 10 mV Sub-Threshold CBCM Calibration Point across R1 = 100 Gohm (ADDR=2)
+        # 9b. 100 fA @ 10 mV Sub-Threshold CBCM Calibration Point across R1 = 100 Gohm
         if smu_mode == "2636b":
             sequencer.drive_guarded_smu("F1", 0.010, 1.0e-9, True, guard_enabled=True)
             s_f1_10mv = bench.measure_guarded_smu("F1")
@@ -680,7 +652,7 @@ def qualify_fixture(
                     status="PASS" if f1_10mv_ok else "FAIL",
                     measured=f"{i_f1_fa:.2f} fA @ 10.0 mV",
                     expected="100.0 +/- 20.0 fA (100 Gohm)",
-                    detail="Keithley 2636B 100 fA @ 10 mV direct electrometer calibration on ADDR=2 F1/S1",
+                    detail="Keithley 2636B 100 fA @ 10 mV direct electrometer calibration on F1",
                 )
             )
         else:
@@ -695,44 +667,121 @@ def qualify_fixture(
                 )
             )
 
-        # 14. Switched ADDR=256 Discrete Reference NMOS Q1 (BSS138: D=F1/S1, G=F2/S2, S=F3/S3)
-        _select_cal_cob_dut(board, 256, meas_en=True)
-        sequencer.drive_guarded_smu("F3", 0.000, 5.0e-3, True, guard_enabled=True)
+        # 10. Permanent programmed-antifuse signature R5 = 1 Gohm on F2 -> GND (1.00 nA @ 1.00 V)
+        sequencer.drive_guarded_smu("F2", 1.000, 100.0e-9, True, guard_enabled=True)
+        s_r5 = bench.measure_guarded_smu("F2")
+        sequencer.drive_guarded_smu("F2", 0.0, 100.0e-9, False)
+        i_r5_na = s_r5.current_a * 1e9
+        r5_ok = 0.92 <= i_r5_na <= 1.08
+        checks.append(
+            QualificationCheck(
+                name="antifuse_1g_r5",
+                category="Guarded nA",
+                status="PASS" if r5_ok else "FAIL",
+                measured=f"{i_r5_na:.4f} nA @ 1.000 V",
+                expected="1.000 +/- 0.080 nA (1.00 Gohm)",
+                detail="Permanent Ohmite HVC0805 1.00 Gohm 1% high-Z standard on F2",
+            )
+        )
+
+        # 11. Box SHORT: 4-wire Kelvin short (solid-copper KELVIN_STAR)
+        _set_up_step(board, bench, SHORT_STEP, confirm_step)
+        # 5 mV is far above the SMU offsets, so both polarities reach the 5 mA limit.
+        rshort_2w = _two_smu_resistance(bench, sequencer, 0.005, 5.0e-3, four_wire=False)
+        rshort_4w = _two_smu_resistance(bench, sequencer, 0.005, 5.0e-3, four_wire=kelvin_four_wire)
+        rshort_exp_2w = 2.0 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS
+        short_ok = (
+            (0.010 <= rshort_2w <= 0.250)
+            and ((0.0 <= rshort_4w <= 0.005) if kelvin_four_wire else (0.010 <= rshort_4w <= 0.250))
+        )
+        checks.append(
+            QualificationCheck(
+                name="kelvin_short",
+                category="Guarded Kelvin",
+                status="PASS" if short_ok else "FAIL",
+                measured=f"R_4w={rshort_4w * 1e3:.2f} mohm (2-wire={rshort_2w * 1e3:.1f} mohm)",
+                expected=f"R_4w <= 5.0 mohm, 2-wire ~{rshort_exp_2w * 1e3:.1f} mohm",
+                detail="Box SHORT 4-wire Kelvin short standard across F1/S1/S2/F2",
+            )
+        )
+
+        # 12. Box 1K: F1 -> R2(22R) -> S1/R3(1.000k 0.05%) -> S2/R4(22R) -> F2
+        _set_up_step(board, bench, KELVIN_STEP, confirm_step)
+        r_2w = _two_smu_resistance(bench, sequencer, 0.500, 1.0e-3, four_wire=False)
+        r_meas = _two_smu_resistance(bench, sequencer, 0.500, 1.0e-3, four_wire=kelvin_four_wire)
+        r_2w_exp = (
+            CAL_COB_R2_MUX_OHMS
+            + CAL_COB_R3_KELVIN_OHMS
+            + CAL_COB_R4_MUX_OHMS
+            + 2.0 * CAL_COB_SHUNT_OHMS
+        )
+        kelvin_ok = (
+            (995.0 <= r_meas <= 1005.0)
+            and (r_2w_exp * 0.98 <= r_2w <= r_2w_exp * 1.02)
+        )
+        checks.append(
+            QualificationCheck(
+                name="kelvin_4wire_r2_r3_r4",
+                category="Guarded Kelvin",
+                status="PASS" if kelvin_ok else "FAIL",
+                measured=f"R_meas={r_meas:.2f} ohm (2-wire={r_2w:.2f} ohm)",
+                expected="1000.00 +/- 5.00 ohm (canceling 44.07 ohm force-lead + shunt)",
+                detail=(
+                    "Box 1K 4-wire remote Kelvin sense on S1-S2 canceled R2+R4+2*Rshunt=44.07 ohm error"
+                    if kelvin_four_wire
+                    else "2-wire local sense failed with +44.07 ohm (+4.4%) series lead error"
+                ),
+            )
+        )
+
+        # 13. Box NMOS: Q1 (BSS138: D=F1/S1, G=F2/S2, S=GND)
+        _set_up_step(board, bench, NMOS_STEP, confirm_step)
         sequencer.drive_guarded_smu("F2", 0.000, 100.0e-6, True, guard_enabled=True)
-        sequencer.drive_guarded_smu("F1", 1.000, 5.0e-3, True, guard_enabled=True, return_channel="F3")
+        sequencer.drive_guarded_smu("F1", 1.000, 5.0e-3, True, guard_enabled=True)
         s_q1_off = bench.measure_guarded_smu("F1")
         sequencer.drive_guarded_smu("F2", 2.500, 100.0e-6, True, guard_enabled=True)
         s_q1_on = bench.measure_guarded_smu("F1")
-        sequencer.drive_guarded_smu("F1", 0.0, 5.0e-3, False, return_channel="F3")
+        sequencer.drive_guarded_smu("F1", 0.0, 5.0e-3, False)
         sequencer.drive_guarded_smu("F2", 0.0, 100.0e-6, False)
-        sequencer.drive_guarded_smu("F3", 0.0, 5.0e-3, False)
 
         id_off_pa = abs(s_q1_off.current_a) * 1e12
         id_on_ma = s_q1_on.current_a * 1e3
         q1_ok = (id_off_pa < 50.0) and (0.50 <= id_on_ma <= 4.90)
         checks.append(
             QualificationCheck(
-                name="reference_nmos_q1_addr256",
+                name="reference_nmos_q1",
                 category="Guarded MOSFET",
                 status="PASS" if q1_ok else "FAIL",
-                measured=f"I_off={id_off_pa:.3f} pA (Vg=0V), I_on={id_on_ma:.3f} mA (Vg=2.5V), READY=1",
-                expected="I_off < 50 pA, 0.50 <= I_on <= 4.90 mA @ Vds=1.0 V, READY=1",
-                detail="ADDR=256 K1/K2/K5/K6/K15..K18 BSS138 reference 3-terminal Kelvin NMOS check",
+                measured=f"I_off={id_off_pa:.3f} pA (Vg=0V), I_on={id_on_ma:.3f} mA (Vg=2.5V)",
+                expected="I_off < 50 pA, 0.50 <= I_on <= 4.90 mA @ Vds=1.0 V",
+                detail="Box NMOS BSS138 reference check with its source on GND",
             )
         )
 
-        # Return coaxial reed-relay matrix to all-open (ADDR=510, MEAS_EN=0) before power-down
+        # Deselect (MEAS_EN=0) before power-down
         _select_cal_cob_dut(board, 510, meas_en=False, ro_en=False)
+    except _FixtureSetupError as err:
+        aborted = True
+        checks.append(
+            QualificationCheck(
+                name="fixture_setup_confirmed",
+                category="Guarded acquisition",
+                status="FAIL",
+                measured=str(err),
+                expected="Shunts and cables confirmed by eye, lid closed",
+                detail="Remaining guarded checks skipped with every source off",
+            )
+        )
     except MuxNotReadyError as err:
         aborted = True
         checks.append(
             QualificationCheck(
-                name="guarded_relay_ready",
+                name="guarded_select_ready",
                 category="Guarded acquisition",
                 status="FAIL",
                 measured=str(err),
                 expected="READY=1 before enabling a guarded source",
-                detail="Relay settling timed out with guarded outputs parked",
+                detail="Select settling timed out with guarded outputs parked",
             )
         )
     except _DarkSelectionError as err:
@@ -781,7 +830,7 @@ def qualify_fixture(
                 f"backpower_events={len(bp_list)}, hotswitch_events={len(hs_list)}"
             ),
             expected="DVDD=0.000 V, VDD=0.000 V, 0 backpower & 0 hot-switch events",
-            detail="All reed relays parked open -> SMUs -> controller IOs -> VDD/DVDD powered down safely",
+            detail="SMUs -> controller IOs -> VDD/DVDD powered down safely",
         )
     )
 

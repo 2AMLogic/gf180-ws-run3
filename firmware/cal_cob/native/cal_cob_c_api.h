@@ -32,11 +32,9 @@ void cal_cob_spi_transfer(
 uint8_t cal_cob_ready(const CalCobHandle* handle);
 // Level of PB8 / LED_ACT: 0 = D1 lit, 1 = dark.
 uint8_t cal_cob_led_act_level(const CalCobHandle* handle);
-uint16_t cal_cob_active_relay_mask(const CalCobHandle* handle);
-uint16_t cal_cob_target_relay_mask(const CalCobHandle* handle);
 uint32_t cal_cob_ro_out_hz(const CalCobHandle* handle);
 uint16_t cal_cob_sel_outputs(const CalCobHandle* handle);
-uint32_t cal_cob_bbm_count(const CalCobHandle* handle);
+uint32_t cal_cob_select_change_count(const CalCobHandle* handle);
 uint8_t cal_cob_peek_aux(const CalCobHandle* handle, uint8_t addr);
 
 #ifdef __cplusplus

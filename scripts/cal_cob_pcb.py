@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Generate the 66.0 x 57.0 mm True Single-Sided F.Cu SMD Active SPI + Coaxial-Guarded ``cal_cob`` v2.
+"""Generate the 66.0 x 57.0 mm Active SPI + Guarded Jumper-Selected ``cal_cob`` v2.
 
 Emits ``board/cal_cob.kicad_pcb``, ``board/cal_cob.kicad_dru``, and
 ``board/cal_cob.kicad_pro`` deterministically from ``docs/board/pinmap.csv``
@@ -10,44 +10,29 @@ Gerbers, Excellon drills, BOM, pick-and-place CPL, IPC-D-356A netlist, and PCB
 PDF under ``board/fab/cal_cob/``.
 
 Architecture ("Surrogate Silicon Metrology Mezzanine"):
-  * Overhanging 66.0 x 57.0 mm 4-layer 1.6 mm ENIG mezzanine card with 100%
-    single-sided F.Cu SMD assembly (50/50 SMD components + 3 fiducials on F.Cu,
-    0 SMD components on B.Cu; only the 0.1-inch 1x05 THT SWD header J2 inserts
-    from B.Cu so its pins point +Z upward when mated upside-down onto 4.0 mm J1).
-  * Top (``F.Cu``): ``J1`` (``HC-PBB40C-70DP-0.4V-02`` 70-pin 0.40 mm mezzanine
-    plug, LCSC C19089236) at (34.50, 50.50) rotated 180 deg sits alongside all
-    18 Non-BGA 10-terminal ``CRF03-1A`` (3.60 +/- 0.10 mm) coaxial reed relays,
-    MCU, drivers, LED, and standards, mating upside-down via SO(3) Ry(180 deg)
-    over ``board/board.kicad_pcb``'s 0-component keepout (X=84.5..150.5, Y=23.5..80.5).
-  * Guarded Bare-ENIG Metrology Bay (``GUARD_KEEPOUT_POLY``, zero ``In1.Cu``
-    ``GND`` plane underneath, 4-layer stitched bare-ENIG ``GUARD`` ring with
-    ``F.Mask`` and ``B.Mask`` openings):
-      - Permanent unswitched primary witnesses (zero relays attached):
-          * ``S4``: Pure bare-ENIG Guarded ``Open`` (< 5 fA floor & bare C_open witness)
-          * ``F4``: Pure bare-ENIG Guarded ``C5 = 10.0 pF +/-0.05 pF C0G/NP0`` -> ``GND``
-      - SPI-switched coaxial-guarded 10-Tohm reed-relay matrix (``K1..K18``,
-        Standex-Meder ``CRF03-1A`` 3.0V-coil straddling the ``GUARD`` wall: switch
-        pads inside, coaxial ``SHIELD`` pads on ``GUARD``, coil pads strictly outside):
-          * ``ADDR = 510`` (``Open``, default at reset / ``MEAS_EN=0``): all relays open
-          * ``ADDR = 511`` (``Short``): 4-wire Kelvin solid-copper ``KELVIN_STAR`` short
-          * ``ADDR = 1``: ``F1 -> R2 (22R) -> S1 -> R3 (1.000k 0.05% 10ppm) -> S2 -> R4 (22R) -> F2``
-          * ``ADDR = 2``: ``F1/S1 -> R1 (100 Gohm 1206 Ohmite HVC1206T1009JET) -> GND``
-          * ``ADDR = 3``: ``F1/S1 -> R5 (1.00 Gohm 0805 Ohmite HVC0805T1007FET) -> GND``
-          * ``ADDR = 452``: ``F1/S1 <-> C3 (10.0 pF +/-0.05 pF C0G/NP0) <-> F2/S2`` (floating 4TP)
-          * ``ADDR = 454``: ``F1/S1 <-> C4 (100.0 pF +/-1% C0G/NP0) <-> F2/S2`` (floating 4TP)
-          * ``ADDR = 256``: ``Q1`` (``BSS138`` discrete NMOS: ``D=F1/S1, G=F2/S2, S=F3/S3``)
-  * Active SPI MCU & Flyback-Clamped Coil Driver Bay (strictly outside ``GUARD_KEEPOUT_POLY``):
-      - ``U1`` (``STM32G031G8U6`` UFQFN-28 on ``DVDD``, LCSC C432211) + ``J2``
-        (``SWD_1x05_THT`` standard 0.1-inch / 2.54 mm 1x05 vertical through-hole SWD header;
-        friction-fit or hand-solderable over open motherboard bay) + ``D1`` software-darkenable
-        0603 ``SPI_ACT`` green bring-up LED (extinguished during < 20 fA analog sweeps; there is
-        deliberately no relay-active LED, since any LED on a coil driver conducts whenever that
-        relay is selected) wired to ``CLK``,
-        ``RST_N``, ``SPI_SCLK``, ``SPI_MOSI``, tri-stated ``SPI_MISO``, ``CS_N_SEL``,
-        ``CS_N_AUX``, ``CS_N_AF``, ``CS_N_EF``, ``READY``, and ``RO_OUT``.
-      - ``U2``, ``U3`` (TI ``ULN2003LVPWR`` TSSOP-16 7-ch 3.3V CMOS-input low-side
-        relay drivers with integrated ``COM`` flyback clamp diodes to ``VDD``,
-        LCSC C2870605) powering 3.0V relay coils from ``VDD`` (3.3 V).
+  * Overhanging 66.0 x 57.0 mm 4-layer 1.6 mm ENIG mezzanine card. Every SMD part sits
+    on F.Cu; the 0.1-inch THT headers J2..J6 insert from B.Cu so their pins point up
+    when the card is mated upside-down onto the 4.0 mm J1.
+  * ``J1`` (``HC-PBB40C-70DP-0.4V-02``, LCSC C19089236) at (34.50, 50.50) rotated 180 deg
+    mates over ``board/board.kicad_pcb``'s 0-component keepout (X=84.5..150.5, Y=23.5..80.5).
+  * Guarded bare-ENIG metrology bay (``GUARD_KEEPOUT_POLY``, zero ``In1.Cu`` ``GND``
+    plane underneath, 4-layer stitched ``GUARD`` ring):
+      - Permanent standards, with no switch or jumper in the path:
+          * ``S4`` (and ``F3``, ``S3``): guarded open
+          * ``F4``: ``C5 = 10.0 pF +/-0.05 pF C0G`` -> ``GND``
+          * ``F1``: ``R1 = 100 Gohm`` -> ``GND``
+          * ``F2``: ``R5 = 1.00 Gohm`` -> ``GND``
+        ``R1`` and ``R5`` sit on the lines the two SMU channels already drive, so no cable
+        moves are needed; both are too large to disturb the jumper-selected standards.
+      - Standards on ``F1/S1/F2/S2``, selected by moving four color-coded shunts:
+          * ``J3`` ``SHORT`` (red): 4-wire solid-copper ``KELVIN_STAR``
+          * ``J4`` ``1K`` (yellow): ``F1 -> R2 (22R) -> S1 -> R3 (1.000k 0.05%) -> S2 -> R4 (22R) -> F2``
+          * ``J5`` ``100PF`` (blue): ``F1/S1 <-> C4 (100.0 pF +/-1% C0G) <-> F2/S2``
+          * ``J6`` ``NMOS`` (green): ``Q1`` (``BSS138``: ``D=F1/S1, G=F2/S2, S=GND``)
+          * no shunts: only ``R1`` on ``F1`` and ``R5`` on ``F2``
+        Nothing on the board senses the shunts: the operator confirms them by eye.
+  * Active SPI MCU (strictly outside ``GUARD_KEEPOUT_POLY``): ``U1`` (``STM32G031G8U6``,
+    LCSC C432211), SWD header ``J2`` and the software-darkenable ``SPI_ACT`` LED ``D1``.
   * Complete Analog SMA, HV & Supply Qualification Loads:
       - ``IREF`` (``R17 = 100.0k 0.1%``), ``VCLAMP`` (``R18 = 10.00k 0.1%``)
       - ``VDDH_I / II / III`` (``R14 = 10.0k / R15 = 20.0k / R16 = 49.9k 0.1%``)
@@ -98,35 +83,34 @@ PLUG_ROT = 180.0
 D1_X, D1_Y = 62.15, 7.90
 D1_PLANE_CLEAR_RADIUS = 0.95
 
-RELAY_FP = "Relay_SMD:Relay_Reed_Coaxial_CRF03-1A"
+JUMPER_FP = "Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical"
 MCU_FP = "Package_DFN_QFN:QFN-28_4x4mm_P0.5mm"
-DRV_FP = "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
 SWD_FP = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
 LED_FP = "LED_SMD:LED_0603_1608Metric"
 NMOS_FP = "Package_TO_SOT_SMD:SOT-23"
 
-# U-shaped 2-bay guarded metrology keepout polygon (zero In1.Cu GND plane underneath; bare-ENIG GUARD perimeter)
+# Guarded metrology keepout polygon (zero In1.Cu GND plane underneath; bare-ENIG GUARD perimeter)
 GUARD_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
-    (5.42, 2.25),
-    (18.58, 2.25),
-    (18.58, 43.70),
-    (27.42, 43.70),
-    (27.42, 2.25),
-    (31.00, 2.25),
-    (31.00, 3.00),
-    (38.00, 3.00),
-    (38.00, 2.25),
+    (17.92, 2.25),
     (41.58, 2.25),
     (41.58, 43.70),
     (36.00, 43.70),
     (36.00, 46.85),
     (31.50, 46.85),
     (31.50, 49.80),
-    (26.10, 49.80),
-    (26.10, 51.33),
-    (12.00, 51.33),
-    (12.00, 55.20),
-    (5.42, 55.20),
+    (17.92, 49.80),
+)
+
+# Jumper boxes, south to north. Pins stand on B.Cu, which faces up once mated.
+# Each box is a 2x4 header: odd pins (south row) carry S1, F1, F2, S2 from east to west and
+# even pins (north row) carry the standard. Four shunts in ONE box select that standard.
+JUMPER_COLUMNS_X = {"S2": 24.50, "F2": 27.04, "F1": 29.58, "S1": 32.12}
+JUMPER_PITCH = 2.54
+JUMPER_BOXES: tuple[tuple[str, str, str, float, dict[str, str]], ...] = (
+    ("J3", "SHORT", "RED", 42.00, {"S1": "KELVIN_STAR", "F1": "KELVIN_STAR", "F2": "KELVIN_STAR", "S2": "KELVIN_STAR"}),
+    ("J4", "1K", "YELLOW", 33.00, {"S1": "KB_S1", "F1": "KB_F1", "F2": "KB_F2", "S2": "KB_S2"}),
+    ("J5", "100PF", "BLUE", 22.50, {"S1": "C4_H", "F1": "C4_H", "F2": "C4_L", "S2": "C4_L"}),
+    ("J6", "NMOS", "GREEN", 12.00, {"S1": "Q1_D", "F1": "Q1_D", "F2": "Q1_G", "S2": "Q1_G"}),
 )
 
 FIDUCIALS: tuple[tuple[str, float, float], ...] = (
@@ -147,18 +131,14 @@ GUARDED_ANALOG_NETS: frozenset[str] = frozenset(
         "F4",
         "S4",
         "KELVIN_STAR",
-        "PORT2_STAR",
         "KB_F1",
         "KB_S1",
         "KB_S2",
         "KB_F2",
-        "N_100G",
-        "N_1G",
-        "C3_H",
         "C4_H",
+        "C4_L",
         "Q1_D",
         "Q1_G",
-        "Q1_S",
     }
 )
 
@@ -1077,25 +1057,19 @@ def generate() -> dict[str, str]:
         "VDD",
         "GUARD",
         "KELVIN_STAR",
-        "PORT2_STAR",
         "KB_F1",
         "KB_S1",
         "KB_S2",
         "KB_F2",
-        "N_100G",
-        "N_1G",
-        "C3_H",
         "C4_H",
+        "C4_L",
         "Q1_D",
         "Q1_G",
-        "Q1_S",
         "SWDIO",
         "SWCLK",
         "SWD_NRST",
         "LED_ACT",
         "LED_ACT_A",
-        *(f"GPIO_DRV{i}" for i in range(1, 10)),
-        *(f"COIL_DRV{i}" for i in range(1, 10)),
     }
     all_net_names = sorted(set(cob_nets.values()) | internal_nets)
     net_ids = {"": 0}
@@ -1142,242 +1116,137 @@ def generate() -> dict[str, str]:
             )
         )
 
-    # 3. Sector A — Coaxial-Guarded 10-Tohm Non-BGA SMD Reed-Relay Matrix (K1..K18 on F.Cu)
-    # Every relay uses Standex's 10-terminal Non-BGA CRF03-1A footprint on F.Cu straddling a GUARD wall:
-    #   - Switch contacts: Pad "10" = sw1, Pad "5" = sw2 (strictly INSIDE GUARD_KEEPOUT_POLY)
-    #   - Coaxial shield:  Pads "1", "4", "6", "7", "8", "9" = GUARD (360-deg F.Cu + 4-layer stitched cage)
-    #   - 3.0V dry coil:   Pad "2" = VDD, Pad "3" = COIL_DRV* (strictly OUTSIDE GUARD_KEEPOUT_POLY)
-    relay_specs: list[tuple[str, float, float, float, str, str, str, str]] = [
-        # Wall 1 (West outer wall, fx=6.00, rot=270.0 -> coil faces West outside, switch faces East inside)
-        ("K1", 6.00, 7.50, 270.0, "F1", "KELVIN_STAR", "COIL_DRV1", "F1 -> KELVIN_STAR force-HI reed"),
-        ("K2", 6.00, 17.75, 270.0, "S1", "KELVIN_STAR", "COIL_DRV1", "S1 -> KELVIN_STAR sense-HI reed"),
-        ("K3", 6.00, 28.00, 270.0, "S2", "KELVIN_STAR", "COIL_DRV2", "S2 -> KELVIN_STAR 4-wire Short sense-LO reed"),
-        ("K4", 6.00, 38.25, 270.0, "F2", "KELVIN_STAR", "COIL_DRV2", "F2 -> KELVIN_STAR 4-wire Short force-LO reed"),
-        ("K5", 6.00, 50.00, 270.0, "F2", "PORT2_STAR", "COIL_DRV3", "F2 -> PORT2_STAR force-LO reed"),
-        # South Wall (West-Bay south wall, fx=17.50, fy=50.75, rot=0.0 -> coil faces South outside, switch faces North inside)
-        ("K6", 17.50, 50.75, 0.0, "S2", "PORT2_STAR", "COIL_DRV3", "S2 -> PORT2_STAR sense-LO reed"),
-        # Wall 2 (Peninsula-West wall, fx=18.00, rot=90.0 -> coil faces East into Peninsula, switch faces West inside)
-        ("K7", 18.00, 7.50, 90.0, "F1", "KB_F1", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F1 force reed"),
-        ("K8", 18.00, 17.75, 90.0, "S1", "KB_S1", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge S1 sense reed"),
-        ("K9", 18.00, 28.00, 90.0, "S2", "KB_S2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge S2 sense reed"),
-        ("K10", 18.00, 38.25, 90.0, "F2", "KB_F2", "COIL_DRV4", "ADDR=1 1.000k Kelvin bridge F2 force reed"),
-        # Wall 3 (Peninsula-East wall, fx=28.00, rot=270.0 -> coil faces West into Peninsula, switch faces East inside)
-        ("K15", 28.00, 7.50, 270.0, "Q1_D", "KELVIN_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Drain reed"),
-        ("K16", 28.00, 17.75, 270.0, "Q1_G", "PORT2_STAR", "COIL_DRV9", "ADDR=256 BSS138 NMOS Gate reed"),
-        ("K17", 28.00, 28.00, 270.0, "Q1_S", "F3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source force reed"),
-        ("K18", 28.00, 38.25, 270.0, "Q1_S", "S3", "COIL_DRV9", "ADDR=256 BSS138 NMOS Source sense reed"),
-        # Wall 4 (East outer wall, fx=41.00, rot=90.0 -> coil faces East outside toward U2/U3, switch faces West inside)
-        ("K11", 41.00, 7.50, 90.0, "N_100G", "KELVIN_STAR", "COIL_DRV5", "ADDR=2 100 Gohm electrometer standard reed"),
-        ("K12", 41.00, 17.75, 90.0, "N_1G", "KELVIN_STAR", "COIL_DRV6", "ADDR=3 1.00 Gohm high-Z standard reed"),
-        ("K13", 41.00, 28.00, 90.0, "C3_H", "KELVIN_STAR", "COIL_DRV7", "ADDR=452 10.0 pF 4TP HI plate reed"),
-        ("K14", 41.00, 38.25, 90.0, "C4_H", "KELVIN_STAR", "COIL_DRV8", "ADDR=454 100.0 pF 4TP HI plate reed"),
-    ]
-    for kref, kx, ky, krot, sw1, sw2, cdrv, desc in relay_specs:
+    # 3. Sector A: four color-coded 0.1-inch jumper boxes (J3..J6), hand-soldered THT headers on B.Cu
+    for jref, jname, jcolor, jy, jstd in JUMPER_BOXES:
+        jpads: dict[str, str] = {}
+        for j_idx, line in enumerate(("S1", "F1", "F2", "S2")):
+            jpads[str(2 * j_idx + 1)] = line
+            jpads[str(2 * j_idx + 2)] = jstd[line]
         parts.append(
             PlacedPart(
-                ref=kref,
-                value="CRF03-1A",
-                fp_id=RELAY_FP,
-                x=kx,
-                y=ky,
-                rot=krot,
-                side="F.Cu",
-                pad_nets={
-                    "1": "GUARD",
-                    "2": "VDD",
-                    "3": cdrv,
-                    "4": "GUARD",
-                    "5": sw2,
-                    "6": "GUARD",
-                    "7": "GUARD",
-                    "8": "GUARD",
-                    "9": "GUARD",
-                    "10": sw1,
-                },
-                datasheet="https://standexelectronics.com/products/crf-series-reed-relay/",
-                description=f"Standex Electronics CRF03-1A Non-BGA 10-terminal 3.0V-coil coaxial-shielded 10-Tohm SMD reed relay ({desc})",
+                ref=jref,
+                value=f"{jname}_{jcolor}_2x04_THT",
+                fp_id=JUMPER_FP,
+                x=JUMPER_COLUMNS_X["S1"],
+                y=jy,
+                rot=90.0,
+                side="B.Cu",
+                pad_nets=jpads,
+                description=f"0.1-inch 2x04 THT jumper box {jname}; fit all four {jcolor.lower()} 2.54 mm shunts here and none elsewhere",
             )
         )
 
-    # 4. Guarded Metrology Standards & Permanent Unswitched F4 Witness (all on F.Cu)
+    # 4. Guarded metrology standards (all on F.Cu)
     parts.extend(
         [
-            # Straddling North bare-ENIG GUARD notch in East Bay (y = 3.25, rot = 270 -> Pad 1=GND outside, Pad 2 inside)
-            # Ordered West-to-East (C5=F4 at 32.00, R5=N_1G at 34.10, R1=N_100G at 36.50) for zero crossing to J1.34, K12, K11!
-            PlacedPart(
-                ref="R1",
-                value="100G",
-                fp_id="Resistor_SMD:R_1206_3216Metric",
-                x=36.50,
-                y=3.25,
-                rot=270.0,
-                side="F.Cu",
-                pad_nets={"1": "GND", "2": "N_100G"},
-                datasheet="https://www.ohmite.com/assets/docs/res_hvc.pdf",
-                description="Ohmite HVC1206T1009JET 100 Gohm 1206 electrometer standard (ADDR=2, post-clean hand-install)",
-            ),
+            # Permanent standards straddle the West GUARD wall (Pad 1 = GND outside, Pad 2 inside).
             PlacedPart(
                 ref="R5",
                 value="1G",
                 fp_id="Resistor_SMD:R_0805_2012Metric",
-                x=34.10,
-                y=3.25,
-                rot=270.0,
+                x=18.00,
+                y=34.50,
+                rot=0.0,
                 side="F.Cu",
-                pad_nets={"1": "GND", "2": "N_1G"},
+                pad_nets={"1": "GND", "2": "F2"},
                 datasheet="https://www.ohmite.com/assets/docs/res_hvc.pdf",
-                description="Ohmite HVC0805T1007FET 1.00 Gohm 1% 0805 high-Z standard (ADDR=3, post-clean hand-install)",
+                description="Ohmite HVC0805T1007FET 1.00 Gohm 1% 0805 high-Z standard, permanently on F2",
             ),
-            # Permanent unswitched primary F4 witness straddling North bare-ENIG GUARD wall
+            PlacedPart(
+                ref="R1",
+                value="100G",
+                fp_id="Resistor_SMD:R_1206_3216Metric",
+                x=18.00,
+                y=38.00,
+                rot=0.0,
+                side="F.Cu",
+                pad_nets={"1": "GND", "2": "F1"},
+                datasheet="https://www.ohmite.com/assets/docs/res_hvc.pdf",
+                description="Ohmite HVC1206T1009JET 100 Gohm 1206 electrometer standard, permanently on F1",
+            ),
             PlacedPart(
                 ref="C5",
                 value="10.0p_0.05pF_C0G",
                 fp_id="Capacitor_SMD:C_0603_1608Metric",
-                x=32.00,
-                y=3.25,
-                rot=270.0,
+                x=18.00,
+                y=47.50,
+                rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "GND", "2": "F4"},
-                description="Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q RF porcelain C0G 0603 unswitched F4 witness",
+                description="Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q C0G 0603, permanently on F4",
             ),
-            # Floating 4TP High-Q C0G/NP0 capacitance standards inside East Guarded Bay spine (x = 34.50)
-            PlacedPart(
-                ref="C3",
-                value="10.0p_0.05pF_C0G",
-                fp_id="Capacitor_SMD:C_0603_1608Metric",
-                x=34.50,
-                y=27.50,
-                rot=270.0,
-                side="F.Cu",
-                pad_nets={"1": "C3_H", "2": "PORT2_STAR"},
-                description="Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q RF porcelain C0G 0603 4TP standard (ADDR=452)",
-            ),
+            # Jumper-selected standards, each beside its own box.
             PlacedPart(
                 ref="C4",
                 value="100.0p_1%_C0G",
                 fp_id="Capacitor_SMD:C_0603_1608Metric",
-                x=34.50,
-                y=35.00,
-                rot=270.0,
+                x=28.31,
+                y=17.80,
+                rot=180.0,
                 side="F.Cu",
-                pad_nets={"1": "C4_H", "2": "PORT2_STAR"},
+                pad_nets={"1": "C4_H", "2": "C4_L"},
                 datasheet="https://www.lcsc.com/product-detail/C513648.html",
-                description="Yageo CC0603FRNPO9BN101 100.0 pF +/-1% C0G/NP0 0603 floating 4TP standard (LCSC C513648, ADDR=454)",
+                description="Yageo CC0603FRNPO9BN101 100.0 pF +/-1% C0G/NP0 0603 floating 4TP standard (LCSC C513648, box J5)",
                 lcsc="C513648",
             ),
-            # ADDR=1 4-Wire Kelvin Bridge inside West Guarded Bay spine (x = 12.00): F1 -> R2 -> S1 -> R3 -> S2 -> R4 -> F2
+            # 4-wire Kelvin bridge: F1 -> R2 -> S1 -> R3 -> S2 -> R4 -> F2
             PlacedPart(
                 ref="R2",
                 value="22R",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
-                x=12.00,
-                y=12.00,
-                rot=270.0,
+                x=30.85,
+                y=28.30,
+                rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "KB_F1", "2": "KB_S1"},
-                description="22 ohm 0603 force-HI mux Ron emulator on ADDR=1 4-wire Kelvin bridge",
+                description="22 ohm 0603 force-HI mux Ron emulator on the box J4 4-wire Kelvin bridge",
                 lcsc="C23345",
             ),
             PlacedPart(
                 ref="R3",
                 value="1.000k_0.05%",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
-                x=12.00,
-                y=22.00,
-                rot=270.0,
+                x=28.31,
+                y=25.60,
+                rot=180.0,
                 side="F.Cu",
                 pad_nets={"1": "KB_S1", "2": "KB_S2"},
                 datasheet="https://www.lcsc.com/product-detail/C1863024.html",
-                description="Panasonic ERA-3VRW1001V 1.000 kohm 0.05% 10ppm/C thin-film 0603 Kelvin standard (LCSC C1863024, ADDR=1)",
+                description="Panasonic ERA-3VRW1001V 1.000 kohm 0.05% 10ppm/C thin-film 0603 Kelvin standard (LCSC C1863024, box J4)",
                 lcsc="C1863024",
             ),
             PlacedPart(
                 ref="R4",
                 value="22R",
                 fp_id="Resistor_SMD:R_0603_1608Metric",
-                x=12.00,
-                y=32.00,
-                rot=270.0,
+                x=25.77,
+                y=28.30,
+                rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "KB_S2", "2": "KB_F2"},
-                description="22 ohm 0603 force-LO mux Ron emulator on ADDR=1 4-wire Kelvin bridge",
+                description="22 ohm 0603 force-LO mux Ron emulator on the box J4 4-wire Kelvin bridge",
                 lcsc="C23345",
             ),
-            # ADDR=256 Discrete Reference NMOS Transistor inside East Guarded Bay spine (BSS138 SOT-23: 1=Gate, 2=Source, 3=Drain)
+            # Reference NMOS (SOT-23: 1=Gate, 2=Source, 3=Drain); source is tied to GND.
             PlacedPart(
                 ref="Q1",
                 value="BSS138",
                 fp_id=NMOS_FP,
-                x=34.50,
-                y=17.25,
-                rot=270.0,
+                x=28.30,
+                y=6.60,
+                rot=90.0,
                 side="F.Cu",
-                pad_nets={"1": "Q1_G", "2": "Q1_S", "3": "Q1_D"},
+                pad_nets={"1": "Q1_G", "2": "GND", "3": "Q1_D"},
                 datasheet="https://www.lcsc.com/product-detail/C52895.html",
-                description="BSS138 discrete reference N-channel MOSFET SOT-23 (LCSC C52895, ADDR=256: D=F1/S1, G=F2/S2, S=F3/S3)",
+                description="BSS138 reference N-channel MOSFET SOT-23 (LCSC C52895, box J6: D=F1/S1, G=F2/S2, S=GND)",
                 lcsc="C52895",
             ),
         ]
     )
 
-    # 5. Sector B — Active SPI Surrogate MCU (STM32G031G8U6), SWD Header, and Flyback-Clamped Coil Drivers
+    # 5. Sector B — Active SPI Surrogate MCU (STM32G031G8U6), and SWD Header
     parts.extend(
         [
-            PlacedPart(
-                ref="U2",
-                value="ULN2003LVPWR",
-                fp_id=DRV_FP,
-                x=54.50,
-                y=10.25,
-                rot=180.0,
-                side="F.Cu",
-                pad_nets={
-                    "1": "GPIO_DRV9",
-                    "2": "GPIO_DRV8",
-                    "3": "GPIO_DRV7",
-                    "4": "GPIO_DRV6",
-                    "5": "GND",
-                    "6": "GND",
-                    "7": "GND",
-                    "8": "GND",
-                    "9": "VDD",
-                    "13": "COIL_DRV6",
-                    "14": "COIL_DRV7",
-                    "15": "COIL_DRV8",
-                    "16": "COIL_DRV9",
-                },
-                datasheet="https://www.lcsc.com/product-detail/C2870605.html",
-                description="TI ULN2003LVPWR TSSOP-16 7-ch 3.3V CMOS-input low-side relay driver with COM flyback clamp (LCSC C2870605)",
-                lcsc="C2870605",
-            ),
-            PlacedPart(
-                ref="U3",
-                value="ULN2003LVPWR",
-                fp_id=DRV_FP,
-                x=54.50,
-                y=4.25,
-                rot=180.0,
-                side="F.Cu",
-                pad_nets={
-                    "1": "GPIO_DRV5",
-                    "2": "GPIO_DRV1",
-                    "3": "GPIO_DRV2",
-                    "4": "GPIO_DRV3",
-                    "5": "GPIO_DRV4",
-                    "6": "GND",
-                    "7": "GND",
-                    "8": "GND",
-                    "9": "VDD",
-                    "12": "COIL_DRV4",
-                    "13": "COIL_DRV3",
-                    "14": "COIL_DRV2",
-                    "15": "COIL_DRV1",
-                    "16": "COIL_DRV5",
-                },
-                datasheet="https://www.lcsc.com/product-detail/C2870605.html",
-                description="TI ULN2003LVPWR TSSOP-16 7-ch 3.3V CMOS-input low-side relay driver with COM flyback clamp (LCSC C2870605)",
-                lcsc="C2870605",
-            ),
             PlacedPart(
                 ref="U1",
                 value="STM32G031G8U6",
@@ -1401,17 +1270,8 @@ def generate() -> dict[str, str]:
                     "14": "CS_N_EF",
                     "15": "RST_N",
                     "16": "RO_OUT",
-                    "17": "GPIO_DRV1",
-                    "18": "GPIO_DRV2",
-                    "19": "GPIO_DRV3",
                     "20": "SWDIO",
                     "21": "SWCLK",
-                    "22": "GPIO_DRV4",
-                    "23": "GPIO_DRV5",
-                    "24": "GPIO_DRV6",
-                    "25": "GPIO_DRV7",
-                    "26": "GPIO_DRV8",
-                    "27": "GPIO_DRV9",
                     "28": "LED_ACT",
                 },
                 datasheet="https://www.lcsc.com/product-detail/C432211.html",
@@ -1461,30 +1321,6 @@ def generate() -> dict[str, str]:
                 pad_nets={"1": "LED_ACT_A", "2": "VDD"},
                 description="2.2 kohm 0603 series resistor from VDD to D1 SPI/status bring-up LED (U1 PB8 FT_f 5V-tolerant open-drain sink)",
                 lcsc="C4190",
-            ),
-            PlacedPart(
-                ref="C8",
-                value="100n",
-                fp_id="Capacitor_SMD:C_0603_1608Metric",
-                x=62.25,
-                y=15.65,
-                rot=270.0,
-                side="F.Cu",
-                pad_nets={"1": "VDD", "2": "GND"},
-                description="100 nF 0603 VDD flyback clamp decoupling for U3",
-                lcsc="C14663",
-            ),
-            PlacedPart(
-                ref="C9",
-                value="100n",
-                fp_id="Capacitor_SMD:C_0603_1608Metric",
-                x=62.25,
-                y=12.60,
-                rot=90.0,
-                side="F.Cu",
-                pad_nets={"1": "VDD", "2": "GND"},
-                description="100 nF 0603 VDD flyback clamp decoupling for U2",
-                lcsc="C14663",
             ),
             PlacedPart(
                 ref="R19",
@@ -1675,29 +1511,17 @@ def generate() -> dict[str, str]:
         ]
     )
 
-    # 7. Continuous 4-Layer Bare-ENIG Driven GUARD Ring + 18 Local 360-deg Coaxial Relay Shield Cages
+    # 7. Continuous 4-layer bare-ENIG driven GUARD ring
     inner_guard_pts = [
-        (5.50, 2.35),
-        (18.50, 2.35),
-        (18.50, 43.60),
-        (27.50, 43.60),
-        (27.50, 2.35),
-        (30.90, 2.35),
-        (30.90, 3.20),
-        (38.10, 3.20),
-        (38.10, 2.35),
+        (18.00, 2.35),
         (41.50, 2.35),
         (41.50, 43.60),
         (35.85, 43.60),
         (35.85, 46.75),
         (31.35, 46.75),
         (31.35, 49.65),
-        (26.25, 49.65),
-        (26.25, 51.25),
-        (12.10, 51.25),
-        (12.10, 55.10),
-        (5.50, 55.10),
-        (5.50, 2.35),
+        (18.00, 49.65),
+        (18.00, 2.35),
     ]
     for lyr in ("In1.Cu", "In2.Cu", "B.Cu"):
         for i in range(len(inner_guard_pts) - 1):
@@ -1705,59 +1529,86 @@ def generate() -> dict[str, str]:
             bx, by = inner_guard_pts[i + 1]
             segments.append(Segment(ax, ay, bx, by, 0.15, lyr, "GUARD"))
 
-    # Local F.Cu 6-pad coaxial GUARD cage + bare-ENIG F.Mask guard strip + 4-layer GUARD stitch via per relay
-    local_guard_segs = (
-        ((-3.9625, 1.64), (-5.125, 1.64)),
-        ((-5.125, 1.64), (-5.125, -1.64)),
-        ((-5.125, -1.64), (-3.9625, -1.64)),
-        ((3.9625, 1.64), (5.125, 1.64)),
-        ((5.125, 1.64), (5.125, -1.64)),
-        ((5.125, -1.64), (3.9625, -1.64)),
-        ((-3.9625, 1.64), (-2.05, 1.64)),
-        ((-2.05, 1.64), (-2.05, 0.50)),
-        ((-2.05, 0.50), (2.05, 0.50)),
-        ((2.05, 0.50), (2.05, 1.64)),
-        ((2.05, 1.64), (3.9625, 1.64)),
-        ((0.0, 0.50), (0.0, -1.50)),
-        ((-1.20, -1.50), (1.20, -1.50)),
-    )
-    f_mask_spans: list[tuple[float, float, float, float]] = [
-        (36.18, 3.20, 36.82, 3.20),   # bare-ENIG guard under R1 (100G) body
-        (33.83, 3.20, 34.37, 3.20),   # bare-ENIG guard under R5 (1G) body
-        (31.80, 3.20, 32.20, 3.20),   # bare-ENIG guard under C5 (F4 10pF) body
-    ]
-    guard_via_coords: list[tuple[float, float]] = [
-        (12.00, 2.35),
-        (23.00, 43.60),
-        (30.90, 3.20),
-        (38.10, 3.20),
-        (36.00, 43.60),
-        (31.35, 46.75),
-        (26.25, 49.65),
-        (26.25, 51.25),
-        (12.10, 51.25),
-    ]
-    for _kref, kx, ky, krot, _sw1, _sw2, _cdrv, _desc in relay_specs:
-        for (lx1, ly1), (lx2, ly2) in local_guard_segs:
-            wx1, wy1 = pad_world(kx, ky, krot, lx1, ly1)
-            wx2, wy2 = pad_world(kx, ky, krot, lx2, ly2)
-            segments.append(Segment(wx1, wy1, wx2, wy2, 0.14, "F.Cu", "GUARD"))
-        gvx, gvy = pad_world(kx, ky, krot, 0.0, 0.50)
-        guard_via_coords.append((gvx, gvy))
-        mx1, my1 = pad_world(kx, ky, krot, -1.85, 0.50)
-        mx2, my2 = pad_world(kx, ky, krot, 1.85, 0.50)
-        f_mask_spans.append((mx1, my1, mx2, my2))
-
-    # F.Cu GUARD ties uniting North standards guard strip (y=3.20) and J1 F.Cu Pad 36 (27.70, 51.855)
+    # F.Cu GUARD ring. It is open only where Q1 source leaves for GND (x = 31.00) and beside the J1 pads.
     gx_36, gy_36 = cob_plug_pad_world(36)
     for f_chain in (
-        [(30.90, 3.20), (38.10, 3.20)],
+        [(31.80, 2.35), (41.50, 2.35), (41.50, 43.60), (35.85, 43.60), (35.85, 46.75), (31.35, 46.75)],
+        [(30.20, 2.35), (18.00, 2.35), (18.00, 49.65), (26.25, 49.65)],
         [(gx_36, gy_36), (gx_36, 50.50), (26.25, 50.50), (26.25, 49.65)],
     ):
         for i in range(len(f_chain) - 1):
             ax, ay = f_chain[i]
             bx, by = f_chain[i + 1]
             segments.append(Segment(ax, ay, bx, by, 0.14, "F.Cu", "GUARD"))
+    f_mask_spans: list[tuple[float, float, float, float]] = [
+        (18.00, 34.10, 18.00, 34.90),  # bare-ENIG guard under R5 (1G) body
+        (18.00, 37.40, 18.00, 38.60),  # bare-ENIG guard under R1 (100G) body
+        (18.00, 47.30, 18.00, 47.70),  # bare-ENIG guard under C5 (F4 10pF) body
+        (18.00, 4.00, 18.00, 32.50),
+        (41.50, 4.00, 41.50, 42.00),
+    ]
+    guard_via_coords: list[tuple[float, float]] = [
+        *((18.00, gy) for gy in (4.00, 11.00, 18.00, 25.00, 32.00, 42.00, 49.65)),
+        *((41.50, gy) for gy in (4.00, 11.00, 18.00, 25.00, 32.00, 39.00, 43.60)),
+        (22.50, 2.35),
+        (30.20, 2.35),
+        (31.80, 2.35),
+        (36.50, 2.35),
+        (35.85, 43.60),
+        (31.35, 46.75),
+        (26.25, 49.65),
+        (22.00, 49.65),
+    ]
+
+    # Hand-routed guarded nets: no crossings on F.Cu and one via (Q1 drain).
+    x_s2, x_f2, x_f1, x_s1 = (JUMPER_COLUMNS_X[k] for k in ("S2", "F2", "F1", "S1"))
+    y_short, y_1k, y_cap, y_nmos = (box[3] for box in JUMPER_BOXES)
+    top_1k, top_cap, top_nmos = y_1k - JUMPER_PITCH, y_cap - JUMPER_PITCH, y_nmos - JUMPER_PITCH
+    j1_y = cob_plug_pad_world(35)[1]
+    guarded_fcu: list[tuple[str, list[tuple[float, float]]]] = [
+        ("F4", [(28.10, j1_y), (28.10, 48.60), (27.00, 47.50), (18.775, 47.50)]),
+        ("S2", [(29.30, j1_y), (29.30, 44.70), (28.80, 44.20), (25.30, 44.20), (x_s2, 43.40), (x_s2, y_short)]),
+        ("F2", [(29.70, j1_y), (29.70, 43.90), (29.30, 43.50), (27.44, 43.50), (x_f2, 43.10), (x_f2, y_short)]),
+        ("F1", [(30.10, j1_y), (30.10, 42.52), (x_f1, y_short)]),
+        ("S1", [(30.50, j1_y), (30.50, 43.62), (x_s1, y_short)]),
+        # Off the box J4 line pins to the permanent standards; the S2 bus passes below on In2.Cu.
+        ("F1", [(x_f1, y_1k), (x_f1, 37.00), (20.46, 37.00), (19.46, 38.00)]),
+        ("F2", [(x_f2, y_1k), (x_f2, 35.20), (19.60, 35.20), (18.90, 34.50)]),
+        ("KELVIN_STAR", [(x_s2, y_short - JUMPER_PITCH), (x_s1, y_short - JUMPER_PITCH)]),
+        # Force and sense copper meet only at the R3 pads.
+        ("KB_F1", [(x_f1, top_1k), (x_f1, 28.80), (30.075, 28.30)]),
+        ("KB_F2", [(x_f2, top_1k), (x_f2, 28.80), (26.545, 28.30)]),
+        ("KB_S1", [(31.625, 28.30), (31.625, 27.00), (29.085, 27.00), (29.085, 25.60)]),
+        ("KB_S2", [(24.995, 28.30), (24.995, 27.00), (27.535, 27.00), (27.535, 25.60)]),
+        ("KB_S1", [(x_s1, top_1k), (33.20, 29.38), (33.20, 25.60), (29.085, 25.60)]),
+        ("KB_S2", [(x_s2, top_1k), (23.42, 29.38), (23.42, 25.60), (27.535, 25.60)]),
+        ("C4_L", [(x_s2, top_cap), (x_f2, top_cap), (x_f2, 17.80), (27.535, 17.80)]),
+        ("C4_H", [(x_s1, top_cap), (x_f1, top_cap), (x_f1, 17.80), (29.085, 17.80)]),
+        ("Q1_G", [(x_s2, top_nmos), (x_f2, top_nmos), (x_f2, 8.00), (27.35, 7.70)]),
+        ("Q1_D", [(x_s1, top_nmos), (x_f1, top_nmos)]),
+        ("Q1_D", [(28.30, 5.60), (28.30, 4.25)]),
+        ("GND", [(29.25, 7.54), (31.00, 7.54), (31.00, 1.30)]),
+    ]
+    for g_net, g_pts in guarded_fcu:
+        for (ax, ay), (bx, by) in zip(g_pts, g_pts[1:]):
+            segments.append(Segment(ax, ay, bx, by, 0.13 if ay > 42.0 else 0.20, "F.Cu", g_net))
+    vias.append(Via(31.00, 1.30, 0.45, 0.25, "GND"))
+    vias.append(Via(28.30, 4.25, 0.45, 0.25, "Q1_D"))
+    for (ax, ay), (bx, by) in (((x_f1, top_nmos), (x_f1, 4.25)), ((x_f1, 4.25), (28.30, 4.25))):
+        segments.append(Segment(ax, ay, bx, by, 0.20, "In2.Cu", "Q1_D"))
+    # In2.Cu buses climb from box to box, passing midway between the pins of each standard row.
+    half = JUMPER_PITCH / 2.0
+    for line, bx_l in JUMPER_COLUMNS_X.items():
+        for y_from, y_to in ((y_short, y_1k), (y_1k, y_cap), (y_cap, y_nmos)):
+            bus = [
+                (bx_l, y_from),
+                (bx_l + half, y_from - half),
+                (bx_l + half, y_from - 3 * half),
+                (bx_l, y_from - 4 * half),
+                (bx_l, y_to),
+            ]
+            for (ax, ay), (bx, by) in zip(bus, bus[1:]):
+                segments.append(Segment(round(ax, 4), round(ay, 4), round(bx, 4), round(by, 4), 0.15, "In2.Cu", line))
 
     for gvx, gvy in guard_via_coords:
         vias.append(Via(gvx, gvy, 0.45, 0.25, "GUARD"))
@@ -1768,11 +1619,10 @@ def generate() -> dict[str, str]:
             f'(stroke (width 0.15) (type solid)) (layer "F.Mask") (uuid "{uid(f"gr:gmask:F:{mi}")}"))'
         )
     b_mask_spans = [
-        (5.50, 2.50, 5.50, 52.50),
-        (18.50, 2.50, 18.50, 42.50),
-        (27.50, 2.50, 27.50, 42.50),
-        (41.50, 2.50, 41.50, 42.50),
-        (31.20, 3.20, 37.80, 3.20),
+        (18.00, 4.00, 18.00, 48.00),
+        (41.50, 4.00, 41.50, 42.00),
+        (19.50, 2.35, 29.00, 2.35),
+        (33.00, 2.35, 40.00, 2.35),
     ]
     for mi, (ax, ay, bx, by) in enumerate(b_mask_spans):
         graphics.append(
@@ -1841,40 +1691,12 @@ def generate() -> dict[str, str]:
     for v in vias:
         router.mark_via(v.x, v.y, v.net, 0.48)
 
-    # Map net -> list of (layer_idx, x, y) router terminals (with clean outward dogbone escape on fine-pitch ICs & relays)
+    # Map net -> list of (layer_idx, x, y) router terminals (with clean outward dogbone escape on fine-pitch ICs)
     net_terminals: dict[str, list[tuple[int, float, float]]] = collections.defaultdict(list)
-
-    # Escape all 18 F.Cu CRF03-1A relays cleanly onto the exact 0.25 mm router grid:
-    #   - Switch Pads "10" & "5": (-/+3.9125, 0.0) -> (-/+2.50, 0.0) -> (-/+2.50, -2.50) strictly INSIDE GUARD_KEEPOUT_POLY
-    #   - Coil Pads "2" (VDD) & "3" (COIL_DRV*): (-/+1.20, 1.85) -> (-/+1.25, 3.25) strictly OUTSIDE GUARD_KEEPOUT_POLY
-    for kref, kx, ky, krot, sw1, sw2, cdrv, _desc in relay_specs:
-        for lx_p, ly_p, lx_m, ly_m, lx_e, ly_e, pnet in (
-            (-3.9125, 0.0, -2.50, 0.0, -2.50, -2.50, sw1),
-            (3.9125, 0.0, 2.50, 0.0, 2.50, -2.50, sw2),
-            (-1.20, 1.85, -1.25, 1.85, -1.25, 3.25, "VDD"),
-            (1.20, 1.85, 1.25, 1.85, 1.25, 3.25, cdrv),
-        ):
-            wx0, wy0 = pad_world(kx, ky, krot, lx_p, ly_p)
-            wx1, wy1 = pad_world(kx, ky, krot, lx_m, ly_m)
-            wx2, wy2 = pad_world(kx, ky, krot, lx_e, ly_e)
-            if abs(wx0 - wx1) > 1e-4 or abs(wy0 - wy1) > 1e-4:
-                segments.append(Segment(wx0, wy0, wx1, wy1, 0.15, "F.Cu", pnet))
-                router.mark_seg(0, wx0, wy0, wx1, wy1, pnet, 0.22, via_radius=0.38)
-            segments.append(Segment(wx1, wy1, wx2, wy2, 0.15, "F.Cu", pnet))
-            router.mark_seg(0, wx1, wy1, wx2, wy2, pnet, 0.22, via_radius=0.38)
-            net_terminals[pnet].append((0, wx2, wy2))
-
-    # Dedicated VDD distribution vias + Peninsula COIL_DRV9 B.Cu jumper vias (bridged on wide-open B.Cu below)
-    for vvx, vvy in ((2.75, 48.75), (16.25, 54.00), (23.00, 5.75), (44.25, 5.75)):
-        vias.append(Via(vvx, vvy, 0.45, 0.25, "VDD"))
-        router.mark_via(vvx, vvy, "VDD", 0.46)
-    for cvx, cvy in ((25.25, 4.50), (43.50, 4.50)):
-        vias.append(Via(cvx, cvy, 0.45, 0.25, "COIL_DRV9"))
-        router.mark_via(cvx, cvy, "COIL_DRV9", 0.46)
 
     for pd in all_pads:
         net = str(pd["net"])
-        if not net or net in ("GND", "GUARD", "S4", "VPP") or pd["ref"] == "J1" or str(pd["ref"]).startswith("K"):
+        if not net or net in ("GND", "GUARD", "VPP") or net in GUARDED_ANALOG_NETS or pd["ref"] == "J1":
             continue
         if pd["layer"] == "F.Cu" or pd.get("is_tht"):
             wx, wy = float(pd["wx"]), float(pd["wy"])
@@ -1930,37 +1752,6 @@ def generate() -> dict[str, str]:
                         router.mark_seg(1, ex, ey, rx, ry, net, 0.28, via_radius=0.28)
                     net_terminals[net].append((1, ex, ey))
                 continue
-            elif ref in ("U2", "U3"):
-                p_obj = part_by_ref[ref]
-                p_int = int(str(pd["num"]))
-                out_d = (1.25, 2.00, 2.75)[p_int % 3]
-                is_odd = (p_int % 2) == 1
-                out_end_d = 3.50 if is_odd else 4.00
-                tx = round((wx - out_d if wx < p_obj.x else wx + out_d) * 4.0) / 4.0
-                ex = round((wx - out_end_d if wx < p_obj.x else wx + out_end_d) * 4.0) / 4.0
-                ty = round(wy * 4.0) / 4.0
-                if abs(ty - wy) > 1e-4:
-                    segments.append(Segment(wx, wy, tx, wy, 0.14, "F.Cu", net))
-                    segments.append(Segment(tx, wy, tx, ty, 0.14, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, wy, net, 0.22, via_radius=0.38)
-                    router.mark_seg(0, tx, wy, tx, ty, net, 0.22, via_radius=0.38)
-                else:
-                    segments.append(Segment(wx, wy, tx, ty, 0.14, "F.Cu", net))
-                    router.mark_seg(0, wx, wy, tx, ty, net, 0.22, via_radius=0.38)
-                vias.append(Via(tx, ty, 0.45, 0.25, net))
-                router.mark_via(tx, ty, net, 0.44)
-                segments.append(Segment(tx, ty, ex, ty, 0.14, "In2.Cu", net))
-                router.mark_seg(1, tx, ty, ex, ty, net, 0.22, via_radius=0.38)
-                rx_d = ex - 1.00 if wx < p_obj.x else ex + 1.00
-                if is_odd:
-                    vias.append(Via(ex, ty, 0.45, 0.25, net))
-                    router.mark_via(ex, ty, net, 0.44)
-                    router.mark_seg(0, ex, ty, rx_d, ty, net, 0.28, via_radius=0.28)
-                    net_terminals[net].append((0, ex, ty))
-                else:
-                    router.mark_seg(1, ex, ty, rx_d, ty, net, 0.28, via_radius=0.28)
-                    net_terminals[net].append((1, ex, ty))
-                continue
             elif ref == "R19" and pd["num"] == "1":
                 vx_r19, vy_r19 = 48.50, 16.75
                 segments.append(Segment(wx, wy, vx_r19, wy, 0.16, "F.Cu", "DVDD"))
@@ -2001,32 +1792,10 @@ def generate() -> dict[str, str]:
                 net_terminals[net].append((0, tx, ty))
 
     # Connect every F.Cu GND pad to a nearby dedicated GND via outside GUARD_KEEPOUT_POLY
-    # (U2/U3 contiguous unused inputs tie directly on F.Cu to Pad 8 GND via so they don't form a via wall)
-    for drv_ref, gnd_nums in (("U2", ("5", "6", "7", "8")), ("U3", ("6", "7", "8"))):
-        drv_gnd_pads = [pd for pd in all_pads if pd["ref"] == drv_ref and pd["num"] in gnd_nums]
-        drv_gnd_pads.sort(key=lambda d: float(d["wy"]))
-        for idx_g in range(len(drv_gnd_pads) - 1):
-            ax, ay = float(drv_gnd_pads[idx_g]["wx"]), float(drv_gnd_pads[idx_g]["wy"])
-            bx, by = float(drv_gnd_pads[idx_g + 1]["wx"]), float(drv_gnd_pads[idx_g + 1]["wy"])
-            segments.append(Segment(ax, ay, bx, by, 0.20, "F.Cu", "GND"))
-            router.mark_seg(0, ax, ay, bx, by, "GND", 0.30, via_radius=0.40)
-
-    # Tie North-wall GND pads (R1.1, R5.1, C5.1) on F.Cu to a single low-y=1.65 GND via so In2.Cu y=0.75..1.00 stays wide open!
-    r1_p1 = next(pd for pd in all_pads if pd["ref"] == "R1" and pd["num"] == "1")
-    r5_p1 = next(pd for pd in all_pads if pd["ref"] == "R5" and pd["num"] == "1")
-    c5_p1 = next(pd for pd in all_pads if pd["ref"] == "C5" and pd["num"] == "1")
-    for pa, pb in ((r1_p1, r5_p1), (r5_p1, c5_p1)):
-        segments.append(
-            Segment(float(pa["wx"]), float(pa["wy"]), float(pb["wx"]), float(pb["wy"]), 0.20, "F.Cu", "GND")
-        )
-        router.mark_seg(
-            0, float(pa["wx"]), float(pa["wy"]), float(pb["wx"]), float(pb["wy"]), "GND", 0.30, via_radius=0.40
-        )
-
     gnd_via_offsets: dict[tuple[str, str], tuple[float, float]] = {
-        ("C5", "1"): (1.00, 0.0),
-        ("C8", "2"): (0.0, 0.80),
-        ("C9", "2"): (0.0, -0.85),
+        ("C5", "1"): (-0.90, 0.0),
+        ("R1", "1"): (-1.10, 0.0),
+        ("R5", "1"): (-1.05, 0.0),
         ("C7", "2"): (0.0, -0.85),
         ("C6", "2"): (0.0, -0.85),
         ("C2", "2"): (0.0, -0.85),
@@ -2041,17 +1810,11 @@ def generate() -> dict[str, str]:
         ("R14", "2"): (0.85, 0.0),
         ("R6", "2"): (0.85, 0.0),
         ("U1", "4"): (1.20, 0.0),
-        ("U2", "8"): (1.00, 0.0),
-        ("U3", "8"): (1.00, 0.0),
     }
     for pd in all_pads:
         if pd["net"] != "GND" or pd["layer"] != "F.Cu" or pd.get("is_tht") or pd["ref"] == "J1":
             continue
-        if pd["ref"] == "U3" and pd["num"] in ("6", "7"):
-            continue
-        if pd["ref"] == "U2" and pd["num"] in ("5", "6", "7"):
-            continue
-        if pd["ref"] in ("R1", "R5") and pd["num"] == "1":
+        if pd["ref"] == "Q1":  # source is hand-routed to its GND via
             continue
         wx, wy = float(pd["wx"]), float(pd["wy"])
         dx, dy = gnd_via_offsets.get((str(pd["ref"]), str(pd["num"])), (0.95, 0.0))
@@ -2090,21 +1853,6 @@ def generate() -> dict[str, str]:
             router.mark_via(cur_x, cur_y, net, 0.68 if net == "VPP" else 0.46)
         if register_terminal:
             net_terminals[net].append((term_layer, cur_x, cur_y))
-
-    # 1) Guarded bus pins 34..28 (F4..S1 at wy=49.145, wx=28.10..30.50):
-    #    - F4, S3, F3 drop onto In2.Cu at y=46.75..47.25 and shoot straight North into East Bay;
-    #    - S2, F2, F1, S1 cross West on F.Cu at y=46.25..44.30 (0.65 mm pitch, zero vias) directly into West Bay!
-    guarded_fcu_escapes: list[tuple[int, str, list[tuple[float, float]], bool, int]] = [
-        (34, "F4", [(28.10, 48.60), (27.25, 47.75)], True, 1),
-        (33, "S3", [(28.50, 48.60), (28.00, 47.25)], True, 1),
-        (32, "F3", [(28.90, 48.60), (28.75, 47.75)], True, 1),
-        (31, "S2", [(29.30, 46.65), (26.50, 46.65), (26.50, 46.75)], False, 0),
-        (30, "F2", [(29.70, 46.05), (26.50, 46.05), (26.50, 46.00)], False, 0),
-        (29, "F1", [(30.10, 45.45), (26.50, 45.45), (26.50, 45.50)], False, 0),
-        (28, "S1", [(30.50, 44.85), (26.50, 44.85), (26.50, 44.75)], False, 0),
-    ]
-    for cpin, net, pts, use_v, t_lyr in guarded_fcu_escapes:
-        _escape_j1_fcu(cpin, net, pts, width=0.13, add_via=use_v, register_terminal=True, term_layer=t_lyr)
 
     # 2) J1 North/Center/South GND & supply escapes (exact 0.25mm grid vias, >= 0.53mm from VPP on pad 60):
     _escape_j1_fcu(25, "GND", [(31.70, 48.10), (32.00, 47.50)], width=0.15, add_via=True, register_terminal=False)
@@ -2164,14 +1912,8 @@ def generate() -> dict[str, str]:
     router.mark_seg(0, float(c1_dvdd["wx"]), 29.50, float(r9_dvdd["wx"]), 29.50, "DVDD", 0.34)
     vias.append(Via(58.00, 29.50, 0.45, 0.25, "DVDD"))
     router.mark_via(58.00, 29.50, "DVDD", 0.46)
-    c8_vdd = next(pd for pd in all_pads if pd["ref"] == "C8" and pd["num"] == "1")
-    c9_vdd = next(pd for pd in all_pads if pd["ref"] == "C9" and pd["num"] == "1")
     c2_vdd = next(pd for pd in all_pads if pd["ref"] == "C2" and pd["num"] == "1")
     r13_vdd = next(pd for pd in all_pads if pd["ref"] == "R13" and pd["num"] == "1")
-    segments.append(Segment(float(c9_vdd["wx"]), float(c9_vdd["wy"]), float(c8_vdd["wx"]), float(c8_vdd["wy"]), 0.20, "F.Cu", "VDD"))
-    router.mark_seg(0, float(c9_vdd["wx"]), float(c9_vdd["wy"]), float(c8_vdd["wx"]), float(c8_vdd["wy"]), "VDD", 0.36)
-    segments.append(Segment(62.25, 14.25, 63.25, 14.25, 0.20, "F.Cu", "VDD"))
-    router.mark_seg(0, 62.25, 14.25, 63.25, 14.25, "VDD", 0.36, via_radius=0.40)
     for ax, ay, bx, by in (
         (float(c2_vdd["wx"]), 27.50, float(c2_vdd["wx"]), 28.50),
         (float(c2_vdd["wx"]), 28.50, float(r13_vdd["wx"]), 28.50),
@@ -2198,9 +1940,6 @@ def generate() -> dict[str, str]:
         nname, terms = item
         if nname == "VPP":
             return (0, len(terms), nname)
-        if nname in GUARDED_ANALOG_NETS:
-            g_prio = {"N_100G": -22, "N_1G": -21, "S3": -20, "F3": -19, "F4": -18, "S1": -17, "F1": -16, "F2": -15, "S2": -14}
-            return (1, g_prio.get(nname, -len(terms)), nname)
         if nname in (
             "PUMP_OUT",
             "VPROG",
@@ -2247,32 +1986,6 @@ def generate() -> dict[str, str]:
                 "RST_N": 14,
             }
             return (2, fast_order[nname], nname)
-        if nname.startswith("COIL_DRV"):
-            coil_order = {
-                "COIL_DRV1": 0,
-                "COIL_DRV2": 1,
-                "COIL_DRV3": 2,
-                "COIL_DRV4": 3,
-                "COIL_DRV5": 4,
-                "COIL_DRV6": 5,
-                "COIL_DRV7": 6,
-                "COIL_DRV8": 7,
-                "COIL_DRV9": 8,
-            }
-            return (3, coil_order[nname], nname)
-        if nname.startswith("GPIO_DRV"):
-            gpio_order = {
-                "GPIO_DRV6": 0,
-                "GPIO_DRV9": 1,
-                "GPIO_DRV7": 2,
-                "GPIO_DRV8": 3,
-                "GPIO_DRV5": 4,
-                "GPIO_DRV4": 5,
-                "GPIO_DRV3": 6,
-                "GPIO_DRV2": 7,
-                "GPIO_DRV1": 8,
-            }
-            return (4, gpio_order[nname], nname)
         if nname in ("LED_ACT_A", "LED_ACT"):
             led_order = {
                 "LED_ACT_A": 0,
@@ -2318,19 +2031,8 @@ def generate() -> dict[str, str]:
             dvdd_main_all_vias = [(58.00, 29.50)] + [(v_d.x, v_d.y) for v_d in vias[n_v1:] if v_d.net == "DVDD"]
             continue
         if net == "VDD":
-            vdd_west = [t for t in terms if t[1] < 18.0] + [(0, 2.75, 48.75), (0, 16.25, 54.00)]
-            vdd_pen = [t for t in terms if 19.0 <= t[1] <= 26.0] + [(0, 23.00, 5.75)]
-            vdd_east_k = [t for t in terms if 42.0 <= t[1] <= 52.0] + [(0, 44.25, 5.75)]
             vdd_ne = [t for t in terms if t[1] > 58.0 and t[2] < 20.0] + [(0, 63.25, 14.25)]
-            router.route_net("VDD", vdd_west, width=w, segments=segments, vias=vias)
-            router.route_net("VDD", vdd_pen, width=w, segments=segments, vias=vias)
-            router.route_net("VDD", vdd_east_k, width=w, segments=segments, vias=vias)
             router.route_net("VDD", vdd_ne, width=w, segments=segments, vias=vias)
-        elif net == "COIL_DRV9":
-            cd9_pen = [t for t in terms if t[1] < 30.0] + [(0, 25.25, 4.50)]
-            cd9_drv = [t for t in terms if t[1] >= 30.0] + [(0, 43.50, 4.50)]
-            router.route_net("COIL_DRV9", cd9_pen, width=w, segments=segments, vias=vias)
-            router.route_net("COIL_DRV9", cd9_drv, width=w, segments=segments, vias=vias)
         else:
             router.route_net(net, terms, width=w, segments=segments, vias=vias)
 
@@ -2377,19 +2079,13 @@ def generate() -> dict[str, str]:
         (30.50, 53.50),
         (63.25, 14.25),
         (58.00, 28.50),
-        (44.25, 5.75),
-        (23.00, 5.75),
         (36.50, 47.50),
         (32.00, 53.50),
-        (16.25, 54.00),
-        (2.75, 48.75),
-        (25.25, 4.50),
-        (43.50, 4.50),
     )
     pruned_vias: list[Via] = []
     for v in vias:
         if v.net in ("GND", "GUARD") or (
-            v.net in ("DVDD", "VDD", "COIL_DRV9")
+            v.net in ("DVDD", "VDD")
             and any(abs(v.x - bx) < 1e-3 and abs(v.y - by) < 1e-3 for bx, by in keep_pwr_vias)
         ):
             pruned_vias.append(v)
@@ -2561,14 +2257,9 @@ def generate() -> dict[str, str]:
     vdd_bcu_nodes = [
         (63.25, 14.25),
         (58.00, 28.50),
-        (44.25, 5.75),
-        (23.00, 5.75),
         (36.50, 47.50),
         (32.00, 53.50),
-        (16.25, 54.00),
-        (2.75, 48.75),
     ]
-    _route_bcu_bridge("COIL_DRV9", [(25.25, 4.50)], [(43.50, 4.50)])
     vdd_tree = [vdd_bcu_nodes[0]]
     for v_goal in vdd_bcu_nodes[1:]:
         _route_bcu_bridge("VDD", [v_goal], vdd_tree)
@@ -2604,7 +2295,7 @@ def generate() -> dict[str, str]:
             f'(uuid "{uid("gr:led:d1")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
             f'\t(gr_text "SWD" (at 59.8 50.5 0) (layer "F.SilkS") '
             f'(uuid "{uid("gr:swd:lbl")}") (effects (font (size 0.80 0.80) (thickness 0.14))))',
-            f'\t(gr_text "THIS SIDE UP WHEN MATED TO BOARD J1" (at 48.0 2.0 0) (layer "B.SilkS") '
+            f'\t(gr_text "THIS SIDE UP" (at 52.0 2.0 0) (layer "B.SilkS") '
             f'(uuid "{uid("gr:b:orient")}") (effects (font (size 0.80 0.80) (thickness 0.14)) (justify mirror)))',
             f'\t(gr_text "J1 PLUG BELOW (4.0mm)" (at 34.5 50.5 0) (layer "B.SilkS") '
             f'(uuid "{uid("gr:b:j1")}") (effects (font (size 0.80 0.80) (thickness 0.14)) (justify mirror)))',
@@ -2613,6 +2304,24 @@ def generate() -> dict[str, str]:
             f'\t(gr_text "SWD 1:3V3" (at 59.5 46.0 90) (layer "B.SilkS") '
             f'(uuid "{uid("gr:b:swd")}") (effects (font (size 0.80 0.80) (thickness 0.14)) (justify mirror)))',
         ]
+    )
+
+    for jref, jname, jcolor, jy, _jstd in JUMPER_BOXES:
+        for t_idx, (txt, tx_, ty_, size) in enumerate(
+            (
+                (jname, 37.4, jy - 2.1, 1.2),
+                (jcolor, 37.4, jy - 0.3, 1.0),
+                *((line, lx_, jy + 2.15, 0.8) for line, lx_ in JUMPER_COLUMNS_X.items() if jref != "J3"),
+            )
+        ):
+            graphics.append(
+                f'\t(gr_text "{txt}" (at {fmt(tx_)} {fmt(ty_)} 0) (layer "B.SilkS") '
+                f'(uuid "{uid(f"gr:b:{jref}:{t_idx}")}") (effects (font (size {size} {size}) '
+                f"(thickness {fmt(size * 0.16)})) (justify mirror)))"
+            )
+    graphics.append(
+        f'\t(gr_text "4 SHUNTS, ONE COLOR, ONE BOX" (at 21.0 24.0 90) (layer "B.SilkS") '
+        f'(uuid "{uid("gr:b:jumper-rule")}") (effects (font (size 0.8 0.8) (thickness 0.14)) (justify mirror)))'
     )
 
     zones_sexp = build_in1_gnd_zone(vias, segments, all_pads, net_ids["GND"])
@@ -2645,9 +2354,9 @@ def generate() -> dict[str, str]:
 \t)
 \t(paper "A4")
 \t(title_block
-\t\t(title "Surrogate Silicon Metrology Mezzanine (cal_cob v2, 66x54.5 mm single-sided)")
-\t\t(date "2026-12-08")
-\t\t(rev "C")
+\t\t(title "Surrogate Silicon Metrology Mezzanine (cal_cob v2, 66x57 mm single-sided SMT)")
+\t\t(date "2026-12-25")
+\t\t(rev "D")
 \t\t(company "wafer.space GF180MCU Run 3 shuttle")
 \t\t(comment 1 "Generated by scripts/cal_cob_pcb.py from docs/board/pinmap.csv")
 \t)
@@ -2763,24 +2472,18 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Datasheet": "https://www.lcsc.com/product-detail/C432211.html",
             "Description": "STM32G031G8U6 Arm Cortex-M0+ 64 MHz 3.3V UFQFN-28 surrogate silicon SPI controller (LCSC C432211)",
         },
-        {
-            "Refs": "U2,U3",
-            "Value": "ULN2003LVPWR",
-            "Footprint": DRV_FP,
-            "Qty": "2",
-            "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C2870605.html",
-            "Description": "TI ULN2003LVPWR TSSOP-16 7-ch 3.3V CMOS-input low-side relay driver with COM flyback clamp (LCSC C2870605)",
-        },
-        {
-            "Refs": ",".join(f"K{i}" for i in range(1, 19)),
-            "Value": "CRF03-1A",
-            "Footprint": RELAY_FP,
-            "Qty": "18",
-            "DNP": "",
-            "Datasheet": "https://standexelectronics.com/products/crf-series-reed-relay/",
-            "Description": "Standex-Meder CRF03-1A 3.0V-coil (2.25V pull-in) coaxial-shielded 10-Tohm (<0.2 pF, <50 mohm) SMD reed relay",
-        },
+        *(
+            {
+                "Refs": jref,
+                "Value": f"{jname}_{jcolor}_2x04_THT",
+                "Footprint": JUMPER_FP,
+                "Qty": "1",
+                "DNP": "",
+                "Datasheet": "",
+                "Description": f"0.1-inch 2x04 THT jumper box {jname}, hand-soldered from B.Cu; takes four {jcolor.lower()} 2.54 mm shunts",
+            }
+            for jref, jname, jcolor, _jy, _jstd in JUMPER_BOXES
+        ),
         {
             "Refs": "Q1",
             "Value": "BSS138",
@@ -2788,7 +2491,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C52895.html",
-            "Description": "BSS138 discrete reference N-channel MOSFET SOT-23 (LCSC C52895, ADDR=256: D=F1/S1, G=F2/S2, S=F3/S3)",
+            "Description": "BSS138 discrete reference N-channel MOSFET SOT-23 (LCSC C52895, box J6: D=F1/S1, G=F2/S2, S=GND)",
         },
         {
             "Refs": "R1",
@@ -2797,7 +2500,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.ohmite.com/assets/docs/res_hvc.pdf",
-            "Description": "Ohmite HVC1206T1009JET 100 Gohm electrometer standard (ADDR=2: F1/S1 -> GND, post-clean hand-install)",
+            "Description": "Ohmite HVC1206T1009JET 100 Gohm electrometer standard (F1 -> GND, unswitched)",
         },
         {
             "Refs": "R2,R4",
@@ -2806,7 +2509,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "2",
             "DNP": "",
             "Datasheet": "",
-            "Description": "22 ohm 1% 0603 force-lead CMOS mux Ron emulators on ADDR=1 4-wire Kelvin bridge",
+            "Description": "22 ohm 1% 0603 force-lead CMOS mux Ron emulators on the box J4 4-wire Kelvin bridge",
         },
         {
             "Refs": "R3",
@@ -2815,7 +2518,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C1863024.html",
-            "Description": "Panasonic ERA-3VRW1001V 1.000 kohm 0.05% 10ppm/C thin-film 0603 Kelvin reference (LCSC C1863024, ADDR=1)",
+            "Description": "Panasonic ERA-3VRW1001V 1.000 kohm 0.05% 10ppm/C thin-film 0603 Kelvin reference (LCSC C1863024, box J4)",
         },
         {
             "Refs": "R5",
@@ -2824,7 +2527,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.ohmite.com/assets/docs/res_hvc.pdf",
-            "Description": "Ohmite HVC0805T1007FET 1.00 Gohm 1% high-Z standard (ADDR=3: F1/S1 -> GND, post-clean hand-install)",
+            "Description": "Ohmite HVC0805T1007FET 1.00 Gohm 1% high-Z standard (F2 -> GND, unswitched)",
         },
         {
             "Refs": "R6",
@@ -2926,13 +2629,13 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "2.2 kohm 0603 series current-limiting resistor for the D1 (SPI_ACT) bring-up LED",
         },
         {
-            "Refs": "C3,C5",
+            "Refs": "C5",
             "Value": "10.0p_0.05pF_C0G",
             "Footprint": "Capacitor_SMD:C_0603_1608Metric",
-            "Qty": "2",
+            "Qty": "1",
             "DNP": "",
             "Datasheet": "",
-            "Description": "Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q RF porcelain C0G 0603 (F4 witness + ADDR=452, hand-install)",
+            "Description": "Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q C0G 0603 permanent F4 witness",
         },
         {
             "Refs": "C4",
@@ -2941,7 +2644,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C513648.html",
-            "Description": "Yageo CC0603FRNPO9BN101 100.0 pF +/-1% C0G/NP0 0603 floating 4TP standard (LCSC C513648, ADDR=454)",
+            "Description": "Yageo CC0603FRNPO9BN101 100.0 pF +/-1% C0G/NP0 0603 floating 4TP standard (LCSC C513648, box J5)",
         },
         {
             "Refs": "C1,C2",
@@ -2953,13 +2656,13 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "1 uF 0603 supply decoupling capacitors on DVDD and VDD",
         },
         {
-            "Refs": "C6,C7,C8,C9",
+            "Refs": "C6,C7",
             "Value": "100n",
             "Footprint": "Capacitor_SMD:C_0603_1608Metric",
-            "Qty": "4",
+            "Qty": "2",
             "DNP": "",
             "Datasheet": "",
-            "Description": "100 nF 0603 local decoupling capacitors for MCU and relay driver arrays",
+            "Description": "100 nF 0603 MCU supply decoupling and SWD_NRST filter capacitors",
         },
     ]
 
@@ -3066,7 +2769,7 @@ def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = Fal
         fab_dir,
         stem="cal_cob",
         pdf_layers="F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Fab,B.Fab,Edge.Cuts",
-        date="2026-12-08",
+        date="2026-12-25",
         assembly_step=bill_of_materials,
     )
 

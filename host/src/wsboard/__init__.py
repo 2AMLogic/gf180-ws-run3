@@ -62,9 +62,9 @@ from .rtl_model import (
     iverilog_available,
 )
 from .qualification import (
+    FixtureStep,
     QualificationCheck,
     QualificationReport,
-    S4_MAX_OPEN_LEAKAGE_2602B_A,
     S4_MAX_OPEN_LEAKAGE_2636B_A,
     qualify_fixture,
 )
@@ -147,6 +147,7 @@ from .sweeps import (
 from .transport import SerialTransport, Transport, TransportError, TransportTimeout
 
 __all__ = [
+    "FixtureStep",
     "ERROR_CLASSES",
     "HV_PATHS",
     "PROTO_VERSION",
@@ -209,7 +210,6 @@ __all__ = [
     "HV_RAILS",
     "MAX_COLD_COMPLIANCE_A",
     "MAX_COLD_PROBE_VOLTAGE_V",
-    "S4_MAX_OPEN_LEAKAGE_2602B_A",
     "S4_MAX_OPEN_LEAKAGE_2636B_A",
     "SUPPLY_RAILS",
     "AUX_CBCM_CTRL_ADDR",

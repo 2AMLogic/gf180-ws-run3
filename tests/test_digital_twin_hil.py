@@ -60,7 +60,7 @@ class TestDigitalTwinHil(unittest.TestCase):
         self.assertEqual(res["sclk_rising_edges"], res["spi_bit_edges_received"])
         self.assertGreater(res["miso_high_z_observations"], 20)
         self.assertEqual(res["sweep_points"], 6)
-        self.assertGreaterEqual(res["bbm_transitions"], 3)
+        self.assertGreaterEqual(res["select_changes"], 3)
         self.assertEqual(res["backpower_violations"], 0)
 
     @unittest.skipUnless(
