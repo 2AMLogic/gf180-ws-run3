@@ -15,6 +15,17 @@ sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import audit_board_prefab_safety as prefab  # noqa: E402
 
+NETLIST = REPO_ROOT / "board/build/board.net"
+
+
+def mark_dnp(text: str, *refs: str) -> str:
+    """The netlist text with the KiCad ``dnp`` property added to each named component."""
+    for ref in refs:
+        anchor = f'\n\t\t\t(ref "{ref}")\n'
+        assert text.count(anchor) == 1, ref
+        text = text.replace(anchor, anchor + '\t\t\t(property (name "dnp"))\n', 1)
+    return text
+
 
 class TestBoardPrefabSafety(unittest.TestCase):
     @classmethod
@@ -136,6 +147,18 @@ class TestBoardPrefabSafety(unittest.TestCase):
             rinfo = h["relays"][relay_ref]
             self.assertTrue(rinfo["passively_shorted_to_gnd"], msg=f"{relay_ref}: {rinfo}")
             self.assertEqual(rinfo["nc_pin12"], "GND")
+
+    def test_dnp_pull_resistors_do_not_hold_die_en(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "firmware").symlink_to(REPO_ROOT / "firmware", target_is_directory=True)
+            build_dir = root / "board" / "build"
+            build_dir.mkdir(parents=True)
+            build_dir.joinpath("board.net").write_text(
+                mark_dnp(NETLIST.read_text(encoding="utf-8"), "R33", "R40"), encoding="utf-8"
+            )
+            _summary, findings = prefab.audit_hiz_boot_and_cold_cob(root)
+        self.assertEqual([(f.code, f.severity) for f in findings], [("FLOATING_DIE_EN", "ERROR")])
 
     def test_compiled_teensy_io_zero_cold_cob_backpowering(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

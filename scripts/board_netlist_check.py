@@ -36,6 +36,10 @@ Control lines, controller and board input
 Parts are found by their library part, footprint and connections, never by
 reference designator, so re-annotating the schematic cannot hide a mistake.
 
+``read_netlist`` is the one reader of this export. The PCB generator, the
+pre-fabrication audit and the digital-twin HIL take their components and
+connectivity from it as well, so they cannot disagree with these checks.
+
 Usage, from the repository root::
 
     python3 scripts/board_netlist_check.py [--netlist PATH] [--pinmap PATH]
@@ -218,6 +222,7 @@ class Component:
     lib: str
     part: str
     function: str
+    dnp: bool = False
 
 
 @dataclass
@@ -285,6 +290,7 @@ def read_netlist(path):
                 ),
                 "",
             ),
+            any(value(p, "name") == "dnp" for p in find_all(comp, "property")),
         )
     for net in find_all(root[0], "net"):
         for node in find_all(net, "node"):

@@ -101,6 +101,10 @@ class NetlistParsingTest(unittest.TestCase):
         ]
         self.assertEqual(missing, [])
 
+    def test_dnp_flag_follows_the_kicad_dnp_property(self):
+        dnp = {ref for ref, c in self.netlist.components.items() if c.dnp}
+        self.assertEqual(dnp, {"J8"} | {f"U{n}" for n in range(10, 23)})
+
 
 class MezzanineTest(unittest.TestCase):
     def setUp(self):
