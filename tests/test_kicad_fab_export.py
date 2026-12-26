@@ -87,7 +87,6 @@ EXPECTED_EVENTS = {
         "cli:ipcd356",
     ],
     "smu_triax_pcb": [
-        "stls",
         "cli:drc",
         "cli:gerbers",
         "cli:drill",
@@ -418,10 +417,6 @@ class ExportThroughGeneratorsTest(unittest.TestCase):
                 "Designator,LCSC\n", encoding="utf-8"
             )
 
-        def stls():
-            events.append("stls")
-            return {"enc-b.stl": b"STL-B", "enc-a.stl": b"STL-A"}
-
         stdout = io.StringIO()
         error = None
         with (
@@ -430,7 +425,6 @@ class ExportThroughGeneratorsTest(unittest.TestCase):
             patch.object(
                 module, "export_jlcpcb_assembly_files", side_effect=jlcpcb, create=True
             ),
-            patch.object(module, "build_enclosure_stls", side_effect=stls, create=True),
             contextlib.redirect_stdout(stdout),
         ):
             try:
@@ -582,10 +576,7 @@ class ExportThroughGeneratorsTest(unittest.TestCase):
                     self.assertIn("cal_cob-jlcpcb-bom.csv", fake.fab_listing_at_pdf)
                 else:
                     self.assertEqual(jlcpcb_calls, [])
-                    self.assertEqual(
-                        {p.name: p.read_bytes() for p in fab_dir.glob("*.stl")},
-                        {"enc-a.stl": b"STL-A", "enc-b.stl": b"STL-B"},
-                    )
+                    self.assertEqual(list(fab_dir.glob("*.stl")), [])
                 if name != "board_pcb":
                     with (fab_dir / f"{stem}-bom.csv").open(
                         encoding="utf-8", newline=""

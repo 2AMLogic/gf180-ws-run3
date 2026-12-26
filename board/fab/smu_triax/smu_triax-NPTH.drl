@@ -6,12 +6,7 @@ M48
 ; #@! TF.FileFunction,NonPlated,1,4,NPTH
 FMAT,2
 METRIC
-; #@! TA.AperFunction,NonPlated,NPTH,ComponentDrill
-T1C2.400
 %
 G90
 G05
-T1
-X8.14Y-19.05
-X53.86Y-19.05
 M30

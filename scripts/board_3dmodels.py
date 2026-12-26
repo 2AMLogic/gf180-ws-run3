@@ -919,6 +919,30 @@ def build_phoenix_1825750() -> str:
     return m.to_wrl()
 
 
+def build_phoenix_1758076() -> str:
+    """Phoenix Contact 1758076 (MSTBV 2,5/ 8-G-5,08) vertical 8-pos pin header on B.Cu.
+
+    Dimensioned drawing (ph1758076.pdf, p. 5): 40.64 mm width (a + 5.08), 8.60 mm depth
+    (4.80 mm latch-lip side + 3.80 mm flat back side), 12.00 mm shroud height, 3.90 mm
+    solder pins. Because VrmlModelBuilder maps y_arg -> Y_vrml = -y_arg and KiCad flips
+    a B.Cu model by Rx(180 deg) (pcb_y = placement_y + Y_vrml_mm = placement_y - y_arg),
+    passing y_arg in [-3.80, +4.80] lands the 4.80 mm latch wall on B.Fab Y = -4.80 mm
+    (-Y_pcb, toward the CBJ70 triax jacks) and the 3.80 mm flat wall on B.Fab Y = +3.80 mm.
+    """
+    m = VrmlModelBuilder("Phoenix_MSTBV_2.5_8-G-5,08_1758076")
+    # Solid green polyamide base (z = 0..3.80 mm) + U-shroud walls (z = 3.80..12.00 mm)
+    m.add_box(MAT_PHOENIX_GRN, -20.32, -3.80, 0.00, 20.32, 4.80, 3.80)
+    m.add_box(MAT_PHOENIX_GRN, -20.32, -3.80, 3.80, 20.32, -2.50, 12.00)  # +Y_pcb flat back wall
+    m.add_box(MAT_PHOENIX_GRN, -20.32, 3.40, 3.80, 20.32, 4.40, 12.00)    # -Y_pcb latch shroud wall
+    m.add_box(MAT_PHOENIX_GRN, -20.32, 4.40, 9.80, 20.32, 4.80, 12.00)    # -Y_pcb outer latch lip
+    m.add_box(MAT_PHOENIX_GRN, -20.32, -2.50, 3.80, -19.10, 3.40, 12.00)  # West end wall
+    m.add_box(MAT_PHOENIX_GRN, 19.10, -2.50, 3.80, 20.32, 3.40, 12.00)    # East end wall
+    for pin in range(8):
+        x = (pin - 3.5) * 5.08
+        m.add_box(MAT_TIN, x - 0.50, -0.50, -3.90, x + 0.50, 0.50, 11.50)
+    return m.to_wrl()
+
+
 def build_lug_chassis_m3() -> str:
     """Plated M3 screw-lug terminal for Keithley CA-186-1 4 mm safety banana LO-to-Chassis ground lead."""
     m = VrmlModelBuilder("Lug_Chassis_M3_4mm")
@@ -1277,6 +1301,7 @@ def generate_all_models() -> dict[str, str]:
         "Triax_Bulkhead_BJ78.wrl": build_triax_bulkhead_bj78("Triax_Bulkhead_BJ78"),
         "Triax_PTFE.wrl": build_triax_trompeter_cbj70("Triax_PTFE"),
         "Phoenix_ICV_2.5_8-GF-5.08_1825750.wrl": build_phoenix_1825750(),
+        "Phoenix_MSTBV_2.5_8-G-5.08_1758076.wrl": build_phoenix_1758076(),
         "Lug_Chassis_M3_4mm.wrl": build_lug_chassis_m3(),
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl": build_usb_c_hro_type_c_31_m_12(),
         "USB_A_Molex_105057_Vertical.wrl": build_usb_a_molex_105057_vertical(),

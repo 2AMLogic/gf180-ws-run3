@@ -1,13 +1,13 @@
 # JLCPCB 4-Layer Ordering, DRC Signoff & Parts Procurement Guide
 
-This document summarizes the 4-layer `1.6 mm` ENIG fabrication settings, `kicad-tools` (`kct` v0.29.0 `--mfr jlcpcb --layers 4`) + KiCad 10 `--severity-all` DRC signoff, turnkey SMT assembly exports, CNC / laser-cut bare-metal bulkhead plate fabrication, and live LCSC vs. external distributor procurement tables for all three Run 3 test-fixture PCBs ([`board/board.kicad_pcb`](../../board/board.kicad_pcb), [`board/smu_triax.kicad_pcb`](../../board/smu_triax.kicad_pcb), and [`board/cal_cob.kicad_pcb`](../../board/cal_cob.kicad_pcb)) plus the conductive aluminum bulkhead plate ([`board/fab/bulkhead/bulkhead-plate.dxf`](../../board/fab/bulkhead/bulkhead-plate.dxf)).
+This document summarizes the 4-layer `1.6 mm` ENIG fabrication settings, KiCad 10 `--severity-all` DRC and `kicad-tools` (`kct`) manufacturing checks, turnkey SMT assembly exports, CNC / laser-cut bare-metal bulkhead plate fabrication, and live LCSC vs. external distributor procurement tables for all three Run 3 test-fixture PCBs ([`board/board.kicad_pcb`](../../board/board.kicad_pcb), [`board/smu_triax.kicad_pcb`](../../board/smu_triax.kicad_pcb), and [`board/cal_cob.kicad_pcb`](../../board/cal_cob.kicad_pcb)) plus the conductive aluminum bulkhead plate ([`board/fab/bulkhead/bulkhead-plate.dxf`](../../board/fab/bulkhead/bulkhead-plate.dxf)).
 
-> **HOLD: do not order `smu_triax` yet.** The electrical design is right: the `2602B` rear outputs are sockets, `J1` is
-> the Phoenix `1758076` pin header on the back of the board, and pin 1 lands on LO on both channels. The outline is too
-> big. Measured from a photo of the rear panel, Channel B's adapter runs into the plastic rear frame and Channel A's
-> `J5` faces the mains cord. The board has to shrink, lose the unused hole row, and mark which way the header goes.
+> **`smu_triax` fit-check note:** `board/smu_triax.kicad_pcb` (`60.0 × 21.5 mm`, single-row `B.Cu` Phoenix `1758076`
+> header, `+Y` edge `4.20 mm` past the pin row, inward `LO`-wing `J5`, `10` bare boards) is cleared to order, but
+> clearances to the `2602B` plastic rear frame, mains cord, and `DIGITAL I/O` connector rest on rear-panel photographs;
+> physical fit remains unproven until tried on the instrument (and enclosure redesign waits on that fit check).
 
-One dual-channel Keithley `2602B` uses two adapters, one per channel. The planned lot is **10 bare `smu_triax` boards after the revised outline clears both channels**.
+One dual-channel Keithley `2602B` uses two adapters from the 10-board lot, one per channel.
 
 The other planned quantities cover two benches: **5 bare `board` and `cal_cob` PCBs each + 4 bare-metal bulkhead plates** (**2 populated bench test motherboards + 4 metal Faraday bulkhead plates**, **2–4 Keithley `2600B` rear triax adapters**, **3 populated calibration COBs**, and bench spares).
 
@@ -17,18 +17,18 @@ The other planned quantities cover two benches: **5 bare `board` and `cal_cob` P
 
 All three PCBs use **standard tented vias (`0` via-in-pad across every SMD component lead, 2-terminal passive, and exposed thermal pad)**, eliminating the **Epoxy Filled & Capped Vias (VIPPO)** surcharge and 1–2 day extra fab lead time while preventing reflow solder-paste wicking (`smu_triax` contains **`0` SMT components** and orders as a bare PCB with zero PCBA fee, and `bulkhead` is a CNC/laser-cut conductive aluminum plate with zero PCB cost):
 
-| Assembly | Dimensions | KiCad 10 DRC / ERC & `kct` Via-in-Pad | Min Track / Diff-Net Gap | Vias (`pad / drill`) | Mechanical / `J1` Feature | Fabrication & Ordering Settings |
+| Assembly | Dimensions | KiCad 10 DRC / ERC & `kct` findings | Min Track / Diff-Net Gap | Vias (`pad / drill`) | Mechanical / `J1` Feature | Fabrication & Ordering Settings |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1. Main Test Motherboard**<br/>[`board/board.kicad_pcb`](../../board/board.kicad_pcb) | `240.0 × 180.0 mm` | **PASS** (`0` DRC, `0` unconn, `0` ERC, **`0` `via_in_pad`**, min SMD mask dam `0.175 mm >= 0.150 mm`, min drill-to-pad `0.325 mm >= 0.250 mm`) | `0.140 mm` / `>= 0.150 mm` *(4L min `0.090 mm`)* | `0.48/0.25 mm`, `0.50/0.25 mm`, `0.60/0.30 mm` *(min drill `0.15 mm`)* | **`4.0 mm`** `J1` (`C19089322`) + `0`-component upside-down `cal_cob` keepout; **`0.200 mm`** `J1` mask dam; 3-layer buried `In1.Cu` coaxial guard tunnels | **4 Layers · `1.6 mm` FR-4 · [Confirm USB stackup](#motherboard-usb-impedance) · Surface Finish: `ENIG (1U")` · Via Covering: `Tented` (NO VIPPO needed!)** · **Hold the motherboard PCB and BOM order until the [Run 3 COB orientation check](../../board/README.md#high-voltage-clearances-and-pending-items) is recorded.** After release, upload [`board/fab/gerbers/`](../../board/fab/gerbers/) + drills + [`board-jlcpcb-bom.csv`](../../board/fab/board-jlcpcb-bom.csv) + [`board-jlcpcb-cpl.csv`](../../board/fab/board-jlcpcb-cpl.csv); `J20`–`J28` (`CBJ70` 3-lug TRB THT jacks) are hand-soldered post-clean. |
 | **2. Bare-Metal Faraday Triaxial Bulkhead Plate**<br/>[`board/fab/bulkhead/bulkhead-plate.dxf`](../../board/fab/bulkhead/bulkhead-plate.dxf) | `144.0 × 57.0 × 1.6 mm` *(`TOJOIN MS4345-C` `60.06.050.0075` 12-hole slot; `2` plates/box, fit-verified)* | **PASS** (`18` closed metric R12 DXF cut loops, ASME Y14.5-2018 GD&T: `12 × Ø3.40 +0.10/-0.05 mm` M3 holes `⌖ Ø0.15(M) | A | B | C`, `5 × D3` cutouts `⌖ Ø0.20(M) | A | B | C`, `Y = 11.20 mm` etched label clear of holes, watertight STL) | Solid `1.6 mm` `5052-H32` / `6061-T6` Al | — | `5 ×` centered `D3` (`Ø12.85 +0.13/-0.05 mm`, `+5.54 +0.10/-0.03 mm` flat) `BJ78` cutouts | **Sheet-Metal Laser / Waterjet / CNC (`1.5–2.0 mm` / `0.063"` `5052-H32` or `6061-T6` Aluminum · Bare Mill Finish or Clear Chromate `MIL-DTL-5541 Type II Class 3` — DO NOT ANODIZE, `4–5` pcs)** via SendCutSend / OSH Cut / JLCPCB CNC / Xometry — upload [`bulkhead-plate.dxf`](../../board/fab/bulkhead/bulkhead-plate.dxf) ([`bulkhead-plate.svg`](../../board/fab/bulkhead/bulkhead-plate.svg) ASME Y14.5 GD&T inspection drawing; [`bulkhead-fit-check.stl`](../../board/fab/bulkhead/bulkhead-fit-check.stl) gauge). Passive female-to-female `BJ78` passthroughs bolt in directly. |
-| **3. Keithley `2600B` Rear Triax Adapter**<br/>[`board/smu_triax.kicad_pcb`](../../board/smu_triax.kicad_pcb) | `62.0 × 35.6 mm` *(inline side-by-side `Ch A` & `Ch B` rear Phoenix-to-3-lug-triax, `16.0 mm` `CBJ70` pitch)* | **PASS** (`0` DRC, `0` unconn, **`0` SMT parts**, **`>= 1.50 mm` copper clearance at `42 Vpk` across 100% of PCB, `0` waiver zones**) | `0.350 mm` / `>= 0.300 mm` (`>= 1.50 mm` to `CHASSIS_GND` everywhere; `2.40 mm` gap across `J5` `5.00 mm` screw terminals) | `0.60/0.30 mm` `GUARD` & Faraday stitch | `2 × Ø2.40 mm` NPTH J1 flange holes (`45.72 mm` span); lowered `+12.20 mm` clamshell lid (`100%` bayonet barrel exposure) | **HOLD the current Gerbers and drills.** After the corrected outline clears the rear frame and mains cord on both channels, order 10 bare PCBs using the revised exports (4 layers, 1.6 mm, ENIG 1U", tented vias). Hand-solder `J1` (vertical `1758076` pin header on `B.Cu`), `3 × CBJ70` (`J2`–`J4` at `16.0 mm` pitch on `F.Cu`), and `J5` (`Phoenix MKDS 1,5/ 2` 2-pole `5.00 mm` screw block, bridged across `1=LO` & `2=SHD` by default via `Phoenix EBP 2-5` `1733169` or U-wire), then snap into the 3D-printed nested Faraday STLs under [`board/fab/smu_triax/`](../../board/fab/smu_triax/). |
+| **3. Keithley `2600B` Rear Triax Adapter**<br/>[`board/smu_triax.kicad_pcb`](../../board/smu_triax.kicad_pcb) | `60.0 × 21.5 mm` *(single-row `B.Cu` `1758076` header + inward `LO`-wing `J5`, `16.0 mm` `CBJ70` pitch; `Ch A` at `0°`, `Ch B` at `180°`)* | **KiCad DRC** (`0` violations, `0` unconnected, `0` footprint errors). **`kct` 0.37.0** (`12` manufacturing errors, `0` manufacturing warnings, [intentional front-mask openings](#smu_triax-mask-review)). **`0` SMT parts**, **`>= 1.50 mm` copper clearance at `42 Vpk` across 100% of PCB, `0` waiver zones** | `0.200 mm` / `>= 0.250 mm` (`>= 1.50 mm` to `CHASSIS_GND` everywhere; `2.40 mm` gap across `J5` `5.00 mm` screw terminals) | `0.60/0.30 mm` `GUARD` & shield stitch | Single-row `B.Cu` `1758076` footprint (`-Y` `4.80 mm` latch wall marked on `B.SilkS`, `+Y` edge `4.20 mm` past pins); `-X` `LO`-wing `J5` | **Bare-PCB Fab Only (`4 Layers · 1.6 mm · ENIG 1U" · Tented Vias`, `10` pcs; one `2602B` uses `2`, one per channel, no PCBA needed)** — upload [`board/fab/smu_triax/gerbers/`](../../board/fab/smu_triax/gerbers/) + drills; hand-solder `J1` (vertical `1758076` pin header on `B.Cu` with latch wall toward `J2`–`J4`), `3 × CBJ70` (`J2`–`J4` at `16.0 mm` pitch on `F.Cu`), and `J5` (`Phoenix MKDS 1,5/ 2` 2-pole `5.00 mm` screw block on the `LO` end, bridged across `1=LO` & `2=SHD` by default via `Phoenix EBP 2-5` `1733169` or U-wire). Rear-panel clearances rest on photographs, so physical fit is unproven until tried on the instrument; enclosure STLs were removed pending that fit check. |
 | **4. Single-Sided Upside-Down Surrogate (`cal_cob` v2)**<br/>[`board/cal_cob.kicad_pcb`](../../board/cal_cob.kicad_pcb) | `66.0 × 57.0 mm` *(true `100%` single-sided `F.Cu` SMD: `50/50` SMD on `Top`, `0` SMD on `Bottom`)* | **PASS** (`0` DRC, `0` unconn, **`0` `via_in_pad`**, diff-net via drill-to-drill `>= 0.50 mm`, **`28/28` `Top` PCBA rows**, **`+0.40 mm` nominal / `+0.15 mm` min-stack relay air gap**) | `0.140 mm` / `>= 0.150 mm` | `0.45/0.25 mm` (`0` via-in-pad) | **`0.200 mm`** `J1` mask dam on `F.Cu`; `18 ×` 10-pad Non-BGA `CRF03-1A` (`3.60 ± 0.10 mm`) on `F.Cu`; upward `B.Cu` `0.1"` `1×05` THT SWD `J2`; `D1` `B.Mask` optical window | **4 Layers · `1.6 mm` · `ENIG (1U")` · `Tented` Vias (NO VIPPO) · Assembly Side: `Top Only` (Single-Sided PCBA!)** · Upload [`board/fab/cal_cob/gerbers/`](../../board/fab/cal_cob/gerbers/) + drills + [`cal_cob-jlcpcb-bom.csv`](../../board/fab/cal_cob/cal_cob-jlcpcb-bom.csv) + [`cal_cob-jlcpcb-cpl.csv`](../../board/fab/cal_cob/cal_cob-jlcpcb-cpl.csv) (**all `28/28` turnkey SMT placements — including `J1` `70DP` — are on `Top`**, eliminating double-sided PCBA surcharge, and all `22` post-clean Bucket-3 SMD parts — `18 ×` Non-BGA `Standex CRF03-1A` relays + `R1, R5, C3, C5` standards — also install on **`F.Cu` (`Top`)**, giving `+0.40 mm` nominal / `+0.15 mm` min-stack downward relay clearance over the `0`-component `[84.5..150.5] × [23.5..80.5] mm` motherboard keepout when plugged upside down onto `board` `J1`; only `0.1"` `1×05` THT SWD `J2` inserts from `B.Cu` facing straight up `+Z` into open air). |
 
 ### Recheck on 2026-12-25
 
 KiCad 10.0.9 DRC (`--severity-all`) finds `0` violations and `0` unconnected items on
 all three boards. `kct` 0.37.0 `check --mfr jlcpcb --layers 4` has more rules than the
-0.29.0 used above and reports errors on every board. By rule:
+earlier 0.29.0 check. The motherboard and `cal_cob` findings include the following.
 
 - Most are silkscreen: line width, text size, hidden reference text, silk-to-pad gaps.
 - Every `physical_copper_gap` error is between two items on the same net.
@@ -37,13 +37,53 @@ all three boards. `kct` 0.37.0 `check --mfr jlcpcb --layers 4` has more rules th
   each driven from its own jack through copper rather than a second pad.
 - To look at in JLCPCB's own DFM result: the three `J18` shell slots (`2.3 x 1.3 mm`,
   under the 2:1 length-to-width rule), three same-net via pairs on `cal_cob` with
-  `0.25 mm` between holes, three `smu_triax` vias `0.30 mm` from the board edge, and
-  `J2.5` to `R14` on `cal_cob` (`1.64 mm`).
+  `0.25 mm` between holes, and `J2.5` to `R14` on `cal_cob` (`1.64 mm`).
 
 Every LCSC code is recorded in [`lcsc-catalog.csv`](lcsc-catalog.csv) with the part
 LCSC lists under it, and `tests/test_lcsc_catalog.py` compares that with the BOMs.
 Stock counts below predate this recheck unless the code changed; JLCPCB's BOM page
 shows the live figure.
+
+### `smu_triax` mask review
+
+For the `60.0 × 21.5 mm` adapter, run
+`kct check --mfr jlcpcb --layers 4 board/smu_triax.kicad_pcb` with `kct` 0.37.0.
+The 2026-12-26 recheck gave these results.
+
+- With **KiCad 10.0.9**, `kct` counted zero manufacturing errors and warnings
+  but marked `mask_to_copper` **BLOCKING UNKNOWN**. This version lacks a
+  qualified native plot profile for mask attribution in `kct` 0.37.0.
+- With **KiCad CLI 10.0.8** and matching `pcbnew` `10.0.8-10.0.8~ubuntu24.04.1`,
+  `kct` completed the mask assessment and reported **12 manufacturing errors**
+  (all `mask_to_copper`) and **0 manufacturing warnings**. It also reported
+  26 advisory errors and 20 advisory warnings. The full check failed and
+  paired the standalone adapter with the motherboard schematic
+  (`board/board.kicad_sch`) for LVS. Use `--drc-only --format json` to inspect
+  the adapter's mask measurements independently of that comparison.
+
+The [generator](../../scripts/smu_triax_pcb.py) deliberately exposes the guarded
+center traces as bare ENIG from `Y = 13.45 mm` toward `J1`. The five `F.Mask`
+strokes merge with the openings at `J1` pins 2, 4 and 8. These three merged
+regions left **3 of 28 front component openings unresolved**. `kct` matched
+the other 25 front openings and all 28 back openings.
+
+The table lists each error by opening UUID prefix. Each area in mm² measures
+the overlap with one copper feature, rounded to six decimal places. Adding
+the areas would double-count copper at the bends and pads.
+
+| `F.Mask` stroke | Signal | `J1` pin | Width (mm) | Pad area (mm²) | Trace areas (mm²) |
+| :--- | :--- | :--- | ---: | ---: | :--- |
+| `09f5d535` | `SENSE_LO` | 2 | 0.39 | 0.493771 | 1.269998, 0.072412 |
+| `dc53c1e8` | `SENSE_LO` | 2 | 0.39 | — | 0.072412, 0.132211 |
+| `92f8c7f5` | `FORCE_HI` | 4 | 0.44 | 0.562214 | 1.422084 |
+| `9187961c` | `SENSE_HI` | 8 | 0.39 | 0.493772 | 1.053089, 0.072412 |
+| `b22430c3` | `SENSE_HI` | 8 | 0.39 | — | 0.072412, 0.132211 |
+
+**Disposition for this revision.** Accept only the listed overlaps with the
+corresponding signal traces and pads. Preserve them in the
+[front-mask Gerber](../../board/fab/smu_triax/gerbers/smu_triax-F_Mask.gts).
+Review any new or changed overlap, including exposure of another net, before
+ordering a revised board.
 
 ### Motherboard USB impedance
 
@@ -133,7 +173,7 @@ These specialty electrometer, 3-lug triaxial, and post-deflux components are **n
 | **3-Lug TRB Vertical THT Virgin-PTFE PCB Jacks (`board J20–J28`, `smu_triax J2–J4`)** | **`Cinch / Trompeter CBJ70`** *(or pin-compatible Virgin-PTFE 3-lug TRB vertical THT PCB jack)* | `24` (`2 × 9` motherboards + `2 × 3` `smu_triax` adapters) | **`30–100`** | DigiKey / Mouser / OEM Virgin-PTFE 3-lug TRB supply *(eliminates `45×` guarded SMT SMAs)* |
 | **CNC / Laser-Cut Bare-Metal Faraday Bulkhead Plates (`bulkhead MP1`, `2` plates/box)** | **`144.0 × 57.0 × 1.6 mm` `5052-H32` / `6061-T6` Aluminum** (`bulkhead-plate.dxf`, bare or clear chromate `MIL-DTL-5541 Type II Class 3`, **non-anodized**) | `4` (`2` boxes × `2` slots) | **`4–5`** | SendCutSend / OSH Cut / JLCPCB CNC / Xometry |
 | **Passive Female-to-Female 3-Lug TRB Bulkhead Feedthroughs (`bulkhead J1–J5`, `2` plates/box)** | **`Cinch / Trompeter BJ78`** *(or pin-compatible Virgin-PTFE 3-lug TRB female-to-female `D3` passthrough)* | `18–20` (`2 × [9 active + 1 spare]`) | **`22–25`** | DigiKey / Mouser / OEM Virgin-PTFE 3-lug TRB supply (`D3` `Ø12.85 +0.13/-0.05 mm`, `+5.54 +0.10/-0.03 mm` flat cutout) |
-| **Keithley `2600B` Rear Triax Adapter Hardware & Faraday Liner (`smu_triax J1, J5`)** | **`Phoenix Contact 1758076`** (`MSTBV 2,5/ 8-G-5,08` vertical pin header) + **`Phoenix Contact 1729018`** (`MKDS 1,5/ 2` 2-pole `5.00 mm` THT screw block, or LCSC `C8465`) + **`Phoenix Contact 1733169`** (`EBP 2-5` 2-pole insertion comb bridge, or short `18–22 AWG` U-wire bridging `1=LO` ↔ `2=SHD` by default) + **Multi3D Electrifi** (`0.75 mm` inner liner STLs, `~14 g`/pair) + **PETG / PC Blend / ASA** (`2.6/3.6 mm` 4-latch snap-fit outer shell STLs) | `2` sets per `2602B` SMU | After the adapter fit correction, **`4` sets + `100 g` Electrifi** | DigiKey / Mouser / LCSC / Multi3D. Check the instrument's mating plug and pin-1 orientation before ordering. [Phoenix Contact 1758076 datasheet](https://media.digikey.com/pdf/Data%20Sheets/Phoenix%20Contact%20PDFs/1758076.pdf) |
+| **Keithley `2600B` Rear Triax Adapter Hardware (`smu_triax J1, J5`)** | **`Phoenix Contact 1758076`** (`MSTBV 2,5/ 8-G-5,08` vertical pin header) + **`Phoenix Contact 1729018`** (`MKDS 1,5/ 2` 2-pole `5.00 mm` THT screw block, or LCSC `C8465`) + **`Phoenix Contact 1733169`** (`EBP 2-5` 2-pole insertion comb bridge, or short `18–22 AWG` U-wire bridging `1=LO` ↔ `2=SHD` by default) | `2` sets per `2602B` SMU | **`4` sets** | DigiKey / Mouser / LCSC. Physical fit rests on rear-panel photographs and is unproven until tried on the instrument; enclosure redesign follows that fit check. [Phoenix Contact 1758076 datasheet](https://media.digikey.com/pdf/Data%20Sheets/Phoenix%20Contact%20PDFs/1758076.pdf) |
 | **Interior (`0.3 m`) & Exterior (`1.0 m`) 3-Lug TRB Male-to-Male Low-Noise Triax Cables** | **`0.3 m` (`bulkhead <-> board J20–J28`)** + **`1.0 m` (`SMU / smu_triax <-> bulkhead`)** 3-lug TRB `TRX-316` / `Keithley 7078-TRX` / `Pomona 5223` | `18 × 0.3 m` (`2 × 9`) + `8–10 × 1.0 m` | **`20 × 0.3 m` + `10 × 1.0 m`** | DigiKey / Mouser / OEM 3-lug TRB cable assembly *(end-to-end 3-lug triax; eliminates guarded SMA jumpers)* |
 | **Gold-Contact SPDT HV Program Relays (`board K1–K3`)** | **`TE / Schrack RY612005`** (`5 V` coil, Au contacts, `RM3.2mm`) | `6` (`2 × 3`) | **`10`** | DigiKey / Mouser (TE `2-1393225-3`; `RY611005` is the same relay without gold) |
 | **`100 GΩ` `1206` Electrometer Reference (`cal_cob R1`, `ADDR=2`)** | **`Ohmite HVC1206T1009JET`** (`100 GΩ ±5%`) | `3` (`3 × 1`) | **`10`** | DigiKey / Mouser `588-HVC1206T1009JET` |
