@@ -27,7 +27,7 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from kicad_sexp import block, find_all, parse_sexp, value, values  # noqa: E402
+from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
 
 _check_spec = importlib.util.spec_from_file_location(
     "board_netlist_check", SCRIPTS_DIR / "board_netlist_check.py"

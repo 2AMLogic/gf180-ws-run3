@@ -63,7 +63,6 @@ from wsboard import (
     MuxNotReadyError,
     MuxReadbackError,
     OxideOverstressError,
-    ResistorDutModel,
     ScpiListSmuEndpoint,
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,

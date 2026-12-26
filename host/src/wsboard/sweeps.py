@@ -47,17 +47,14 @@ from .safety import (
     BackPoweringError,
     BenchInstrumentSuite,
     GuardedSmuSample,
-    HotSwitchError,
     MuxNotReadyError,
     OxideOverstressError,
     SafetyError,
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
-    TwoChannelSmuSample,
 )
 
 VoltageDomain = Literal["03v3", "06v0", "hv"]
-SmuDialect = Literal["tsp", "scpi"]
 SlotTag = Literal["slot_a", "slot_b", "cal_cob", "unknown"]
 
 MUX_CODE_OPEN: int = 510

@@ -37,7 +37,6 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import glob
 import hashlib
 import json
 import os
