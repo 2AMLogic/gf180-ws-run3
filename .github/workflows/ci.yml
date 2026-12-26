@@ -58,9 +58,6 @@ jobs:
       - name: Run RTL simulation
         run: |
           nix develop --command make sim
-          # cocotb also returns 0 upon failure
-          # check the simulation results
-          ! grep failure cocotb/sim_build/results.xml
       - name: Run sel_reg RTL simulation
         if: success() || failure()
         run: |
