@@ -1510,7 +1510,7 @@ def generate() -> dict[str, str]:
                 value="100k",
                 fp_id="Resistor_SMD:R_0805_2012Metric",
                 x=38.25,
-                y=54.75,
+                y=54.65,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "VPP", "2": "GND"},
@@ -1967,8 +1967,8 @@ def generate() -> dict[str, str]:
     # Pins 58 (VDDH_II, West at 36.50) & 59 (VDDH_I, East at 36.90 adjacent to VPP!) escape North into J1 cavity without crossing:
     _escape_j1_fcu(58, "VDDH_II", [(36.50, 50.75), (36.15, 50.75)], width=0.13, add_via=True, register_terminal=True, term_layer=1, start_y_offset=-0.27)
     _escape_j1_fcu(59, "VDDH_I", [(36.90, 50.25)], width=0.13, add_via=True, register_terminal=True, term_layer=1, start_y_offset=-0.27)
-    # Pin 60 (VPP, 16V HV >= 0.50 mm clearance!) starts at y_off=+0.27mm and connects directly South to R6 Pad 1 (37.3375, 54.75):
-    _escape_j1_fcu(60, "VPP", [(37.30, 54.75), (37.3375, 54.75)], width=0.18, add_via=False, register_terminal=False, start_y_offset=0.27)
+    # Pin 60 (VPP, 16V HV >= 0.50 mm clearance!) starts at y_off=+0.27mm and connects directly South to R6 Pad 1 (37.3375, 54.65):
+    _escape_j1_fcu(60, "VPP", [(37.30, 54.65), (37.3375, 54.65)], width=0.18, add_via=False, register_terminal=False, start_y_offset=0.27)
     # Pins 68..70 (CS_N_SEL, CS_N_AUX, CS_N_EF) fan South-East onto In2.Cu vias:
     _escape_j1_fcu(68, "CS_N_SEL", [(40.50, 52.60), (40.50, 53.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
     _escape_j1_fcu(69, "CS_N_AUX", [(40.90, 52.60), (41.50, 53.50)], width=0.14, add_via=True, register_terminal=True, term_layer=1)
@@ -2426,7 +2426,7 @@ def generate() -> dict[str, str]:
         "(version 1)\n\n"
         "# IPC-2221B >= 0.50 mm HV clearance on VPP outside the fixed 0.40 mm pitch J1 mezzanine plug\n"
         '(rule "cal_cob_vpp_hv_clearance"\n'
-        "\t(condition \"A.NetName == 'VPP' && !(B.Type == 'Pad' && B.Parent.Reference == 'J1')\")\n"
+        "\t(condition \"(A.NetName == 'VPP' || B.NetName == 'VPP') && !(A.memberOfFootprint('J1') || B.memberOfFootprint('J1'))\")\n"
         "\t(constraint clearance (min 0.50mm))\n"
         ")\n"
     )

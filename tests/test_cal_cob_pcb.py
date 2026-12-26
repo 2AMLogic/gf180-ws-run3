@@ -461,6 +461,26 @@ class CalCobPcbTest(unittest.TestCase):
                     f"net mirror mismatch at MB pin {mb_pin} ({mb_net}) <-> COB pin {cob_pin} ({cob_net})",
                 )
 
+    def test_vpp_pads_keep_half_a_millimetre_from_other_nets(self):
+        """Measured from the geometry, because a KiCad rule condition that never matches passes silently."""
+        vpp_pads = [p for p in self.pcb.pads if p["net"] == "VPP" and p["ref"] != "J1"]
+        self.assertGreater(len(vpp_pads), 0)
+        for p in vpp_pads:
+            self.assertEqual(self.pcb.footprints[p["ref"]]["rot"] % 180, 0, p["ref"])
+            for s in self.pcb.segments:
+                if s["net"] == "VPP" or (p["ptype"] == "smd" and s["layer"] != self.pcb.footprints[p["ref"]]["side"]):
+                    continue
+                length = math.hypot(s["x2"] - s["x1"], s["y2"] - s["y1"])
+                steps = max(1, math.ceil(length / 0.02))
+                gap = min(
+                    math.hypot(
+                        max(abs(s["x1"] + (s["x2"] - s["x1"]) * i / steps - p["wx"]) - p["w"] / 2, 0.0),
+                        max(abs(s["y1"] + (s["y2"] - s["y1"]) * i / steps - p["wy"]) - p["h"] / 2, 0.0),
+                    )
+                    for i in range(steps + 1)
+                ) - s["w"] / 2
+                self.assertGreaterEqual(gap, 0.499, (p["ref"], p["num"], s))
+
     def test_3d_mechanical_z_height_envelope_clearance_over_motherboard(self):
         """Verify the motherboard keepout and the clearance to F.Cu component bodies."""
         j1_cob = self.pcb.footprints["J1"]
