@@ -10,8 +10,43 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-26
+
+- **PR #165**: feat(board): add a screw-clamped wear riser for mezzanine connector J1
+- **PR #164**: feat(cal_cob): select the surrogate's standards with colored jumpers, not relays
+- **PR #172**: refactor(scripts): share the ws_thw ctypes binding between prefab audit and HIL
+- **Issue #167** (closed): Share the ws_thw ctypes binding across the prefab audit and digital-twin HIL
+- **PR #173**: refactor(board): read board.net through one reader in the audit and HIL
+- **Issue #168** (closed): Use one motherboard netlist reader for fixture checks and HIL
+- **PR #171**: refactor(host): share monitor wiring across coupon and silicon paths
+- **Issue #160** (closed): Share simulated firmware monitor wiring across cal_cob and silicon sweeps
+- **PR #170**: refactor(ip): remove the superseded 2x2 eFuse staging script
+- **Issue #169** (closed): Remove the superseded 2x2 eFuse staging script, which would overwrite the integrated 64-bit macros if run
+- **PR #163**: fix(board): shrink smu_triax to 60.0 x 21.5 mm around single-row 1758076 header
+- **PR #158**: fix(board): correct wrong LCSC codes and mark the COB orientation
+- **PR #161**: test(cocotb): share one results check across the six testbenches
+- **Issue #155** (closed): Share one cocotb results check across the six testbenches, three of which ignore errors and empty runs
+- **PR #162**: Share one LEF antenna-attribute extractor between the cryo-char and rf-char staging scripts
+- **Issue #149** (closed): Share one copy of the LEF antenna-attribute extractor between the cryo-char and rf-char staging scripts
+- **PR #159**: refactor: compile digital-twin HIL from live RTL and macro models
+- **Issue #157** (closed): Compile the digital-twin HIL from the live RTL and macro models, and delete the eleven copies under formal/hil_rtl
+
 ### 2026-12-25
 
+- **PR #154**: Enforce and express the frozen 0 to 3.3 V measurement envelope in the host sweep runner
+- **Issue #132** (closed): Make the host sweep runner enforce and express the frozen 0 to 3.3 V measurement envelope
+- **PR #156**: test: stop skipping the end-to-end whole-die LVS test in strict CI
+- **Issue #151** (closed): test: remove the stale CI skip on the end-to-end whole-die LVS test (#143 is fixed)
+- **PR #153**: Record the MOSFET model-card comparison required by the silicon plan
+- **Issue #134** (closed): Record the MOSFET model-card comparison the silicon plan requires before any verdict
+- **PR #150**: chore: delete unused config_padring.yaml and padring.py leftovers (#142)
+- **Issue #142** (closed): Delete the unused config_padring.yaml and the unused imports and debug prints in scripts/padring.py
+- **PR #148**: test: fix the end-to-end whole-die LVS test (#143)
+- **Issue #143** (closed): test_whole_die_lvs: end-to-end LVS test fails with KeyError 'overall_matched' on main
+- **PR #146**: ci: run the simulation and equivalence tests that could silently skip
+- **Issue #133** (closed): Run the simulation and equivalence tests that CI can silently skip
+- **PR #147**: refactor: share PCB geometry helpers and the JLCPCB rotation table
+- **Issue #140** (closed): Share one copy of the PCB geometry helpers and JLCPCB rotation table, whose two copies have drifted
 - **PR #138**: chore: collapse duplicate macro config and delete unused SRAM PDN scripts
 - **Issue #136** (closed): Collapse the identical macros_3v3.yaml and macros_5v.yaml and delete the unused SRAM PDN scripts
 - **PR #139**: Remove three uncalled functions in the sign-off and board scripts
