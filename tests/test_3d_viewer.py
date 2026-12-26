@@ -22,6 +22,7 @@ if str(REPO_ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import build_3d_viewer as b3d
+from kicad_sexp import SexpError  # noqa: E402
 
 
 def parse_glb_container(glb_bytes: bytes) -> tuple[dict, bytes]:
@@ -256,7 +257,7 @@ class TestBuild3DViewer(unittest.TestCase):
         self.assertTrue(any(n["name"] == "fit_check_coupon" for n in bh_gltf["nodes"]))
 
     def assert_wirebond_pad_landings(self, gltf: dict, buf: bytes, wirebond_group: dict) -> None:
-        pcb = b3d.parse_sexp(b3d.UPSTREAM_COB_PCB.read_text(encoding="utf-8"))
+        pcb = b3d.load_pcb(b3d.UPSTREAM_COB_PCB)
         outline = next(
             rect for rect in b3d._find_children(pcb, "gr_rect")
             if b3d._find_child(rect, "layer") == ["layer", "Edge.Cuts"]
@@ -423,6 +424,43 @@ class TestBuild3DViewer(unittest.TestCase):
             decompressed = gzip.decompress(base64.b64decode(m.group(1)))
             raw_glb = self.written[f"{model_meta['id']}.glb"].read_bytes()
             self.assertEqual(decompressed, raw_glb)
+
+
+class LoadPcbTest(unittest.TestCase):
+    """The browser reads each board through scripts/kicad_sexp.py at the file boundary."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "board.kicad_pcb"
+
+    def test_returns_the_one_kicad_pcb_root(self) -> None:
+        self.path.write_text(
+            '(kicad_pcb (version "9.0") (gr_text "a \\\"b\\\" c" (at 1 2)))\n', encoding="utf-8"
+        )
+        self.assertEqual(
+            b3d.load_pcb(self.path),
+            ["kicad_pcb", ["version", "9.0"], ["gr_text", 'a "b" c', ["at", "1", "2"]]],
+        )
+
+    def test_truncated_board_fails_and_the_error_names_the_input_path(self) -> None:
+        for text, reason in {
+            '(kicad_pcb (footprint "X" (at 1 2': "unbalanced parentheses",
+            '(kicad_pcb (footprint "X (at 1 2))': "not a valid s-expression file",
+        }.items():
+            with self.subTest(text=text):
+                self.path.write_text(text, encoding="utf-8")
+                with self.assertRaisesRegex(SexpError, f"^{re.escape(str(self.path))}: {reason}$"):
+                    b3d.load_pcb(self.path)
+
+    def test_second_root_or_non_board_root_fails_and_the_error_names_the_input_path(self) -> None:
+        for text in ("(kicad_pcb) (kicad_pcb)", "", '(kicad_sch (version "9.0"))', "kicad_pcb"):
+            with self.subTest(text=text):
+                self.path.write_text(text, encoding="utf-8")
+                with self.assertRaisesRegex(
+                    SexpError, f"^{re.escape(str(self.path))}: not a KiCad s-expression board$"
+                ):
+                    b3d.load_pcb(self.path)
 
 
 if __name__ == "__main__":
