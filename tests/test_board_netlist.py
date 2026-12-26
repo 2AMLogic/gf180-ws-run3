@@ -39,6 +39,17 @@ _spec.loader.exec_module(check)
 from board_pcb import export_jlcpcb_assembly_files  # noqa: E402
 
 
+def node_pattern(ref, pin):
+    """Regex for one pin's node record, whatever follows its pin number."""
+    return (
+        r'\(node\n\t\t\t\t\(ref "'
+        + re.escape(ref)
+        + r'"\)\n\t\t\t\t\(pin "'
+        + re.escape(pin)
+        + r'"\)'
+    )
+
+
 def load_inputs(netlist_path=NETLIST):
     netlist = check.read_netlist(Path(netlist_path))
     rows = check.read_pinmap(PINMAP)
@@ -103,6 +114,29 @@ class NetlistParsingTest(unittest.TestCase):
             and not c.footprint.startswith("TestPoint")
         ]
         self.assertEqual(missing, [])
+
+    def test_a_pin_on_two_nets_is_rejected_in_either_net_order(self):
+        text = NETLIST.read_text(encoding="utf-8")
+        # Q1 pin 1 is on VDIE_SW_G; claim it for a net before and after that one.
+        for other in ("CLK", "VIN"):
+            with self.subTest(other=other), tempfile.TemporaryDirectory() as tmp:
+                anchor = f'(name "{other}")\n\t\t\t(class "Default")'
+                self.assertEqual(text.count(anchor), 1)
+                path = Path(tmp) / "board.net"
+                path.write_text(
+                    text.replace(anchor, anchor + '\n\t\t\t(node (ref "Q1") (pin "1"))'),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(
+                    check.NetlistError, "Q1 pin 1 is on both"
+                ) as raised:
+                    check.read_netlist(path)
+                self.assertIn(other, str(raised.exception))
+                self.assertIn("VDIE_SW_G", str(raised.exception))
+
+    def test_dnp_flag_follows_the_kicad_dnp_property(self):
+        dnp = {ref for ref, c in self.netlist.components.items() if c.assembly.is_dnp}
+        self.assertEqual(dnp, {"J8"})
 
 
 class MezzanineTest(unittest.TestCase):
@@ -646,6 +680,9 @@ class FailureTest(unittest.TestCase):
         return text[: target.end()] + block_ + text[target.end() :]
 
     def add_node(self, text, net, ref, pin, pintype="passive"):
+        """Connect a pin to ``net``, taking it off any net it was on."""
+        if re.search(node_pattern(ref, pin), text):
+            text = self.remove_node(text, ref, pin)
         target = re.search(
             r'\(name "' + re.escape(net) + r'"\)\n\t\t\t\(class "Default"\)', text
         )
@@ -960,6 +997,33 @@ class FailureTest(unittest.TestCase):
         self.assertFails(
             self.remove_node(self.text, tvs, "1"), "VPROG: 6.0 V unidirectional TVS"
         )
+
+    def test_conflicting_net_declarations_with_disjoint_pins_are_rejected(self):
+        clock = re.search(r'\(net\s+\(code "(\d+)"\)\s+\(name "T_CLK"\)', self.text)
+        self.assertIsNotNone(clock)
+        clock_code = clock.group(1)
+        # Leave JP1 on T_CLK and put U1.42 in a separate record.
+        text = self.remove_node(self.text, "U1", "42")
+        mcu_pin = self.node_block("U1", "42")
+        for code, name, error in (
+            ("999", "T_CLK", "duplicate net name 'T_CLK'"),
+            (clock_code, "T_CLK_COPY", f"duplicate net code '{clock_code}'"),
+        ):
+            with self.subTest(code=code, name=name):
+                extra = f'\n\t\t(net (code "{code}") (name "{name}"){mcu_pin})'
+                malformed = text.replace("\n\t(nets\n", f"\n\t(nets{extra}\n", 1)
+                with self.assertRaisesRegex(check.NetlistError, error):
+                    check.read_netlist(self.write(malformed))
+
+    def test_records_outside_their_empty_section_are_rejected(self):
+        for section in ("components", "nets"):
+            with self.subTest(section=section):
+                start = self.text.index(f"\n\t({section}\n") + 2
+                original = check.block(self.text, start)
+                header, records = original[:-1].split("\n", 1)
+                malformed = self.text.replace(original, f"{header})\n{records}", 1)
+                with self.assertRaisesRegex(check.NetlistError, f"no records in '{section}'"):
+                    check.read_netlist(self.write(malformed))
 
     def test_unparseable_netlist_is_rejected(self):
         report, error = run_check(self.write('(export (version "E") (nets'))

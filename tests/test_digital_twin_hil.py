@@ -6,13 +6,18 @@ from __future__ import annotations
 import shutil
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import run_digital_twin_hil as hil  # noqa: E402
+from wsboard.protocol import ProtocolError  # noqa: E402
+
+NETLIST = REPO_ROOT / "board/build/board.net"
 
 
 class TestDigitalTwinHil(unittest.TestCase):
@@ -50,6 +55,90 @@ class TestDigitalTwinHil(unittest.TestCase):
             self.assertEqual(w.template_instance, inst)
             self.assertEqual(w.chip_port, port)
             self.assertEqual(w.chip_bit_index, bit)
+
+    def test_regulator_pg_cannot_release_pins_with_j7_missing(self) -> None:
+        # The pin model asserts regulator PG with DIE_EN, independently of J7.
+        bench = hil.SimulatedCalCobBench()
+        bench.j7_selected = True
+        target = hil.CalCobPinEdgeTarget(REPO_ROOT)
+        with hil.TeensyPinHilTransport(target, self.wire_map, REPO_ROOT) as transport:
+            transport.coupled_bench = bench
+            board = hil.Board(transport)
+            with self.assertRaises(ProtocolError):
+                board.power_up()
+            self.assertFalse(board.power_on())
+            self.assertEqual(transport.sclk_rising_edges, 0)
+            self.assertEqual(transport.backpower_violations, [])
+
+            bench.set_supply_rail("VDIE_BENCH", 3.3, 0.020, True)
+            board.power_up()
+            board.hv_arm("VPP")
+            edges = transport.sclk_rising_edges
+            self.assertGreater(edges, 0)
+
+            bench.set_supply_rail("VDIE_BENCH", 0.0, 0.020, False)
+            self.assertTrue(transport.die_en)
+            board.safe()
+            self.assertEqual(board.monitors()["VDIE_MON"], 0)
+            self.assertFalse(transport.die_en)
+            self.assertFalse(transport.vpp_en)
+            board.power_down()
+            self.assertFalse(board.clock().on)
+            self.assertEqual(transport.sclk_rising_edges, edges)
+            self.assertEqual(transport.backpower_violations, [])
+
+    def test_j7_loss_inside_long_command_clamps_before_reply(self) -> None:
+        for cmd in ("RO? GATE 60000", "QUIET 60000"):
+            with self.subTest(cmd=cmd):
+                bench = hil.SimulatedCalCobBench()
+                bench.j7_selected = True
+                target = hil.CalCobPinEdgeTarget(REPO_ROOT)
+                with hil.TeensyPinHilTransport(target, self.wire_map, REPO_ROOT) as transport:
+                    transport.coupled_bench = bench
+                    bench.set_supply_rail("VDIE_BENCH", 3.3, 0.020, True)
+                    board = hil.Board(transport)
+                    board.power_up()
+                    if cmd.startswith("RO?"):
+                        board.hv_arm("VPP")
+                    edges = transport.sclk_rising_edges
+                    elapsed_us = 0
+                    pins = {}
+                    advance = target.advance_us
+                    drive = target.on_wire_drive
+
+                    def lose_j7(us):
+                        nonlocal elapsed_us
+                        elapsed_us += us
+                        if elapsed_us >= 5000:
+                            bench.set_supply_rail("VDIE_BENCH", 0, 0.020, False)
+                        advance(us)
+
+                    def observe(wire, driven, level, pwm):
+                        pins[wire.signal] = (driven, level, pwm)
+                        drive(wire, driven, level, pwm)
+
+                    with patch.object(target, "advance_us", lose_j7), patch.object(target, "on_wire_drive", observe):
+                        reply = transport.query(cmd)
+                    self.assertEqual(reply, "ERR 5 NOT READY")
+                    self.assertGreaterEqual(elapsed_us, 5000)
+                    self.assertLessEqual(elapsed_us, 6000)
+                    # Inspect the pins before sending another command (which would poll).
+                    self.assertFalse(transport.die_en)
+                    self.assertFalse(transport.vpp_en)
+                    self.assertEqual(pins["CLK"], (True, 0, 0))
+                    self.assertEqual(pins["RST_N"], (True, 0, 0))
+                    for select in ("AF", "EF", "AUX", "SEL", "RF"):
+                        self.assertFalse(pins[f"CS_N_{select}"][0])
+                    self.assertEqual(transport.sclk_rising_edges, edges)
+
+    def test_dnp_isolation_link_does_not_carry_reset(self) -> None:
+        netlist = hil.bnc.read_netlist(NETLIST)
+        (ref,) = hil.bnc.two_pin_between(netlist, "R", "T_RST_N", "RST_N", value="0R")
+        part = netlist.components[ref]
+        part.assembly = replace(part.assembly, is_dnp=True)
+        with patch.object(hil.bnc, "read_netlist", return_value=netlist):
+            with self.assertRaisesRegex(RuntimeError, r"MCU pin 22 \(T_RST_N\) did not reach J1"):
+                hil.PhysicalWireMap.from_repo(REPO_ROOT)
 
     def test_cal_cob_v2_pin_edge_hil_and_guarded_sweep(self) -> None:
         res = hil.run_cal_cob_hil_scenario(self.wire_map, REPO_ROOT)

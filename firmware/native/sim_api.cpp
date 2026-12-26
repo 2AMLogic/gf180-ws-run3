@@ -42,9 +42,10 @@ struct Sim final : ws::BoardIO {
     return cb.i2c_write(cb.ctx, address, reg, data, n) != 0;
   }
 
-  uint32_t countEdges(ws::Sig sig, uint32_t gateMs) override {
+  ws::WaitStatus countEdges(ws::Sig sig, uint32_t gateMs, uint32_t &count) override {
     timeUs += static_cast<uint64_t>(gateMs) * 1000ULL;
-    return cb.count_edges(cb.ctx, static_cast<int>(sig), gateMs);
+    count = cb.count_edges(cb.ctx, static_cast<int>(sig), gateMs);
+    return read(ws::Sig::DIE_PG) ? ws::WaitStatus::Ok : ws::WaitStatus::PowerLost;
   }
 
   void delayMs(uint32_t ms) override {

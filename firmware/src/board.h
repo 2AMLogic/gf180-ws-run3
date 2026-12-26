@@ -11,6 +11,8 @@ constexpr uint8_t kSelectCount = 5;
 
 enum class Select : uint8_t { AF = 0, EF = 1, AUX = 2, SEL = 3, RF = 4 };
 
+enum class WaitStatus : uint8_t { Ok, PowerLost, LinkLost };
+
 class BoardIO {
 public:
   virtual ~BoardIO() = default;
@@ -21,11 +23,11 @@ public:
   virtual int adcMillivolts(Sig sig) = 0;
   virtual bool i2cRead(uint8_t address, uint8_t reg, uint8_t *data, size_t n) = 0;
   virtual bool i2cWrite(uint8_t address, uint8_t reg, const uint8_t *data, size_t n) = 0;
-  virtual uint32_t countEdges(Sig sig, uint32_t gateMs) = 0;
+  virtual WaitStatus countEdges(Sig sig, uint32_t gateMs, uint32_t &count) = 0;
   virtual void delayMs(uint32_t ms) = 0;
   virtual void delayUs(uint32_t us) = 0;
   virtual uint32_t nowMs() = 0;
-  virtual void quietSleepMs(uint32_t ms) { delayMs(ms); }
+  virtual WaitStatus quietSleepMs(uint32_t ms) { delayMs(ms); return WaitStatus::Ok; }
   virtual const char *serialNumber() = 0;
 };
 
@@ -36,7 +38,7 @@ public:
   void begin();
   void setLink(bool up);
   const char *handleLine(const char *line);
-  // Call from the main loop on every pass, link up or not: opens both HV relays when the lid is open.
+  // Call on every main-loop pass, including when the link is down.
   void poll();
 
 private:
@@ -51,7 +53,11 @@ private:
   void applyLedOutputs();
   void latchFault();
   bool lidClosed();
+  void checkDiePower();
+  void tripPowerInterlock();
+  const char *abortWait(WaitStatus status);
   void safeState();
+  void disableDie();
   void powerOff();
   PowerResult powerUp();
   bool resetDie();

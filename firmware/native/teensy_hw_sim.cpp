@@ -32,7 +32,7 @@ struct PinState {
 struct ws_thw_sim {
   ws_thw_callbacks cb = {};
   PinState pins[kMaxPackagePin] = {};
-  uint32_t freqGateUs = 0;
+  uint64_t freqGateEndUs = 0;
   uint32_t freqLastCount = 0;
   bool freqReady = false;
   uint8_t lastSpiMode = 0xFF;
@@ -143,7 +143,7 @@ uint32_t millis() {
   return g_active != nullptr ? static_cast<uint32_t>(g_active->simUs / 1000ULL) : 0U;
 }
 
-void yield() {}
+void yield() { delay(1); }
 
 void FakeSPIClass::begin() {
   active = true;
@@ -267,7 +267,7 @@ void FakeFreqCountClass::begin(uint32_t gateMicros) {
   if (g_active == nullptr) {
     return;
   }
-  g_active->freqGateUs = gateMicros;
+  g_active->freqGateEndUs = g_active->simUs + gateMicros;
   g_active->freqLastCount = 0;
   if (g_active->cb.on_freq_count != nullptr) {
     const int roPin = ws::WS_PINS[static_cast<int>(ws::Sig::RO_OUT)];
@@ -277,7 +277,7 @@ void FakeFreqCountClass::begin(uint32_t gateMicros) {
 }
 
 int FakeFreqCountClass::available() {
-  return (g_active != nullptr && g_active->freqReady) ? 1 : 0;
+  return (g_active != nullptr && g_active->freqReady && g_active->simUs >= g_active->freqGateEndUs) ? 1 : 0;
 }
 
 uint32_t FakeFreqCountClass::read() {

@@ -61,7 +61,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
 from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
-from pcb_common import jlcpcb_rotation, point_in_poly, regular_ngon, seg_dist_sq  # noqa: E402
+from pcb_common import (  # noqa: E402
+    boundary_loops,
+    jlcpcb_rotation,
+    keyhole_polygon,
+    point_in_poly,
+    regular_ngon,
+    seg_dist_sq,
+)
 import board_netlist_check as bnc  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
@@ -2359,105 +2366,11 @@ def build_in1_gnd_zone(
             if not (0 <= ix < nx and 0 <= iy < ny and free[ix][iy]):
                 raise PcbError(f"GND via at ({v.x},{v.y}) disconnected from In1.Cu")
 
-    # 4. Trace directed rectilinear boundary loops keeping True cell on the interior:
-    #    Screen/KiCad coords (+X right, +Y down):
-    #      Top edge of True cell (ix, iy) when (ix, iy-1) is False: (ix, iy) -> (ix+1, iy)
-    #      Right edge when (ix+1, iy) is False: (ix+1, iy) -> (ix+1, iy+1)
-    #      Bottom edge when (ix, iy+1) is False: (ix+1, iy+1) -> (ix, iy+1)
-    #      Left edge when (ix-1, iy) is False: (ix, iy+1) -> (ix, iy)
-    out_edges: dict[tuple[int, int], list[tuple[int, int]]] = collections.defaultdict(list)
-    for ix in range(nx):
-        for iy in range(ny):
-            if not free[ix][iy]:
-                continue
-            if iy == 0 or not free[ix][iy - 1]:
-                out_edges[(ix, iy)].append((ix + 1, iy))
-            if ix + 1 == nx or not free[ix + 1][iy]:
-                out_edges[(ix + 1, iy)].append((ix + 1, iy + 1))
-            if iy + 1 == ny or not free[ix][iy + 1]:
-                out_edges[(ix + 1, iy + 1)].append((ix, iy + 1))
-            if ix == 0 or not free[ix - 1][iy]:
-                out_edges[(ix, iy + 1)].append((ix, iy))
-
-    # Resolve degree-2 pinch vertices deterministically using right-turn priority (keeps holes simple & separate!)
-    dir_order = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}
-    used_edges: set[tuple[tuple[int, int], tuple[int, int]]] = set()
-    loops: list[list[tuple[int, int]]] = []
-
-    for start_v in sorted(out_edges):
-        for nxt_v in out_edges[start_v]:
-            if (start_v, nxt_v) in used_edges:
-                continue
-            loop = [start_v]
-            u, v = start_v, nxt_v
-            used_edges.add((u, v))
-            while v != start_v:
-                loop.append(v)
-                in_d = dir_order[(v[0] - u[0], v[1] - u[1])]
-                cands = [w for w in out_edges[v] if (v, w) not in used_edges]
-                if not cands:
-                    raise PcbError("broken contour in In1.Cu polygon tracer")
-                # Right-turn first ((in_d + 1) % 4) keeps touching corners cleanly pinched apart
-                cands.sort(key=lambda w: (dir_order[(w[0] - v[0], w[1] - v[1])] - in_d - 1) % 4)
-                w = cands[0]
-                used_edges.add((v, w))
-                u, v = v, w
-            loops.append(loop)
-
-    def signed_area2(lp: list[tuple[int, int]]) -> int:
-        s = 0
-        m = len(lp)
-        for i in range(m):
-            x1, y1 = lp[i]
-            x2, y2 = lp[(i + 1) % m]
-            s += x1 * y2 - x2 * y1
-        return s
-
-    # Outer boundary has positive signed_area2 (> 0 in +X right, +Y down), holes have negative signed_area2 (< 0)
-    outers = [lp for lp in loops if signed_area2(lp) > 0]
-    holes = [lp for lp in loops if signed_area2(lp) < 0]
+    # 4. Trace the boundary loops (True cell on the interior) and splice the holes into the outer loop as keyholes
+    outers, holes = boundary_loops(free, PcbError)
     if len(outers) != 1:
         raise PcbError(f"expected 1 outer In1.Cu loop, found {len(outers)}")
-
-    # Keep un-compressed unit-step vertices while splicing horizontal keyholes so every grid row y is a vertex!
-    master = list(outers[0])
-    # Index vertical down-up/up-down vertices? Even simpler: since master has unit-grid vertices on EVERY y along
-    # every vertical segment, any horizontal ray left from hole's leftmost vertex (hx, hy) hits an exact vertex (bx, hy)
-    # already present in master!
-    holes.sort(key=lambda lp: min(pt[0] for pt in lp))
-
-    # Maintain fast lookup: for each grid vertex (vx, vy), its last index in master
-    v_pos: dict[tuple[int, int], int] = {pt: idx for idx, pt in enumerate(master)}
-
-    for hloop in holes:
-        # Pick topmost among leftmost vertices of this hole: at (hx, hy), (hx-1, hy) is guaranteed True!
-        hx, hy = min(hloop, key=lambda pt: (pt[0], pt[1]))
-        h_idx = hloop.index((hx, hy))
-        rotated_hole = hloop[h_idx:] + hloop[:h_idx] + [(hx, hy)]
-        # Walk left through True copper until hitting the first boundary vertex (bx, hy) in master
-        bx = hx - 1
-        while bx >= 0 and (bx, hy) not in v_pos:
-            bx -= 1
-        if bx < 0:
-            raise PcbError(f"keyhole ray from ({hx},{hy}) missed In1.Cu boundary")
-        ins_at = v_pos[(bx, hy)]
-        splice = [(bx, hy)] + rotated_hole + [(bx, hy)]
-        master = master[:ins_at] + splice + master[ins_at + 1 :]
-        v_pos = {pt: idx for idx, pt in enumerate(master)}
-
-    # Compress collinear consecutive segments (keeping keyhole turnarounds intact!)
-    compressed: list[tuple[int, int]] = []
-    for pt in master:
-        if len(compressed) >= 2:
-            p0, p1 = compressed[-2], compressed[-1]
-            dx1, dy1 = p1[0] - p0[0], p1[1] - p0[1]
-            dx2, dy2 = pt[0] - p1[0], pt[1] - p1[1]
-            # Only merge when strictly continuing in the SAME non-zero direction (never collapse a 180-deg keyhole reversal!)
-            if (dx1 == 0 and dx2 == 0 and dy1 * dy2 > 0) or (dy1 == 0 and dy2 == 0 and dx1 * dx2 > 0):
-                compressed[-1] = pt
-                continue
-        if not compressed or compressed[-1] != pt:
-            compressed.append(pt)
+    compressed = keyhole_polygon(outers[0], holes, PcbError)
 
     pts_lines = []
     chunk = []
