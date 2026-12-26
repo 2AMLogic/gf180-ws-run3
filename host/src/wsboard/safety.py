@@ -10,8 +10,8 @@ Addresses two critical wafer.space GF180MCU Run 1 / Run 2 COB bring-up hazards:
    supply and HV pin (``DVDD``, ``VDD``, ``VPP``, ``VDDH_I``, ``VDDH_II``,
    ``VDDH_III``, ``VPROG``, ``PUMP_OUT``) at ``<= 20 mV`` with ``<= 1.0 mA``
    hard compliance (``<= 20 uW`` max dissipation, strictly below silicon PN
-   junction turn-on) and aborts immediately if ``R_shunt < 500 ohm`` or
-   ``|I| >= 0.9 mA``.
+   junction turn-on). The default silicon screen aborts below 500 ohm. The jumper
+   coupon uses a resistance window for each probe location. Both abort at 0.9 mA.
 2. **``gf180mcu_fd_io`` upper clamp back-powering**: Driving ``3.3 V`` digital
    GPIOs or ``asig_5p0`` (``F1``-``F4``, ``S1``-``S4``, ``GUARD``) SMUs while
    ``DVDD`` is unpowered forward-biases the pad-cell upper ``diode_pd2nw_06v0``
@@ -105,6 +105,8 @@ DVDD_MIN_POWERED_V: float = 2.700
 DIODE_PD2NW_06V0_VF_V: float = 0.600
 
 # Exact board/board.kicad_pcb & board/cal_cob.kicad_pcb passive circuit constants
+BOARD_R_VDIE_MON_DIV_OHMS: float = 20.0e3
+BOARD_R_VDDH_HEADER_OHMS: float = 100.0
 BOARD_R_VPP_SERIES_OHMS: float = 10.0e3
 BOARD_R_VPP_MON_DIV_OHMS: float = 1.84e6
 BOARD_R_VPROG_SERIES_OHMS: float = 1.0
@@ -304,13 +306,17 @@ class ColdCheckReport:
     samples: tuple[RailColdSample, ...]
     aborted_rail: str | None = None
     reason: str = ""
+    resistance_windows_ohms: Mapping[str, tuple[float, float]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, object]:
+        limits = {"min_shunt_ohms": self.min_shunt_ohms}
+        if self.resistance_windows_ohms:
+            limits = {"resistance_windows_ohms": dict(self.resistance_windows_ohms)}
         return {
             "passed": self.passed,
             "probe_voltage_v": self.probe_voltage_v,
             "compliance_a": self.compliance_a,
-            "min_shunt_ohms": self.min_shunt_ohms,
+            **limits,
             "abort_current_a": self.abort_current_a,
             "aborted_rail": self.aborted_rail,
             "reason": self.reason,
@@ -322,12 +328,14 @@ class ColdCheckReport:
 
     def to_markdown(self) -> str:
         verdict = "PASS" if self.passed else f"ABORT ({self.aborted_rail})"
+        limits = ("per-rail resistance windows" if self.resistance_windows_ohms
+                  else f"R_shunt >= {self.min_shunt_ohms:.0f} ohm")
         lines = [
             f"# Step-0 Cold-COB Safety Screen: **{verdict}**",
             "",
             f"- Probe envelope: `{self.probe_voltage_v * 1e3:.1f} mV`, "
             f"`<= {self.compliance_a * 1e3:.2f} mA` compliance "
-            f"(`R_shunt >= {self.min_shunt_ohms:.0f} ohm`, `|I| < {self.abort_current_a * 1e3:.2f} mA`)",
+            f"(`{limits}`, `|I| < {self.abort_current_a * 1e3:.2f} mA`)",
         ]
         if self.reason:
             lines.append(f"- Reason: {self.reason}")
@@ -352,7 +360,7 @@ class ColdCheckReport:
         rows = [f"cold-check {verdict}"]
         for s in self.samples:
             r_str = ">1e9" if s.r_shunt_ohms >= 1e9 else f"{s.r_shunt_ohms:.1f}"
-            tag = "ok" if s.passed else "SHORT"
+            tag = "ok" if s.passed else "FAIL"
             rows.append(
                 f"  {tag:5s} {s.rail:8s} V={s.measured_v * 1e3:6.2f} mV  "
                 f"I={s.measured_i_a * 1e6:8.3f} uA  R={r_str} ohm"
@@ -901,14 +909,15 @@ class ScpiListSmuEndpoint:
 class ScpiTspBenchAdapter(BenchInstrumentSuite):
     """SCPI / Keithley TSP `:5025` raw-socket adapter for E36312A + 2602B/2636B/B2902B + INA228.
 
-    ``scpi_supply`` speaks SCPI to a Keysight ``E36312A`` 3-channel supply (Ch 1 = ``DVDD``,
-    Ch 2 = ``VDD``, Ch 3 = ``VDDH_I..III``). ``tsp_smu`` speaks either Keithley TSP
+    The Keysight E36312A feeds the jumper fixture through CH1 at J7 (``VDIE_BENCH``).
+    Separate-rail racks can use CH1 for DVDD, CH2 for VDD, and CH3 for VDDH. ``tsp_smu`` speaks either Keithley TSP
     (``smu_dialect="tsp"``, default, for ``2602B`` / ``2636B``) or standard SCPI
     ``SOUR:LIST:VOLT`` (``smu_dialect="scpi"``, for ``B2902B`` / ``2450``). Both accept either
     a :class:`RawSocketEndpoint` or any object implementing ``write(cmd)`` and ``query(cmd)``.
     """
 
     SUPPLY_CHANNELS: Mapping[str, int] = {
+        "VDIE_BENCH": 1,
         "DVDD": 1,
         "VDD": 2,
         "VDDH_I": 3,
@@ -1816,6 +1825,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         force_loop_ohms: float = 0.0,
     ) -> None:
         self.jumper_box = jumper_box
+        self.j7_selected = False  # JP4 2-3, Q1 and R41 upstream of both R44-linked rails
         # Motherboard and cable resistance in series with a two-wire F1-F2 reading.
         self.force_loop_ohms = force_loop_ohms
         self.rail_shunt_ohms: dict[str, float] = dict(rail_shunt_ohms or {})
@@ -1833,7 +1843,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self.sel_readback_corrupt = sel_readback_corrupt
 
         self.supplies: dict[str, _ChannelSetting] = {
-            r: _ChannelSetting() for r in SUPPLY_RAILS
+            r: _ChannelSetting() for r in (*SUPPLY_RAILS, "VDIE_BENCH")
         }
         self.hv_channels: dict[str, _ChannelSetting] = {
             r: _ChannelSetting() for r in HV_RAILS
@@ -2009,6 +2019,12 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
 
     @property
     def effective_dvdd_v(self) -> float:
+        if self.j7_selected:
+            src = self.supplies["VDIE_BENCH"]
+            if not (src.enabled and self._board_die_en):
+                return 0.0
+            load = min(self.rail_shunt_ohms.get(rail, math.inf) for rail in SUPPLY_RAILS)
+            return min(src.voltage_v, src.current_limit_a * load)
         sup = self.supplies["DVDD"]
         ext_v = sup.voltage_v if sup.enabled else 0.0
         board_v = NOMINAL_DIE_SUPPLY_V if self._board_die_en else 0.0
@@ -2021,6 +2037,8 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
 
     @property
     def effective_vdd_v(self) -> float:
+        if self.j7_selected:
+            return self.effective_dvdd_v
         sup = self.supplies["VDD"]
         ext_v = sup.voltage_v if sup.enabled else 0.0
         board_v = NOMINAL_DIE_SUPPLY_V if self._board_die_en else 0.0
@@ -2033,6 +2051,28 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
 
     def _nominal_cold_resistance_ohms(self, rail: str) -> float:
         """True cold DC shunt resistance seen on ``rail`` for a healthy ``cal_cob`` coupon."""
+        if self.j7_selected:
+            # Cold fixture probe locations. R7 is probed on the unmated coupon.
+            # All subsequent measurements use the mated board with K1-K3 at rest.
+            common_load = 1 / (
+                1 / CAL_COB_R9_QUIESCENT_OHMS + 1 / CAL_COB_R13_VDD_OHMS + 1 / BOARD_R_VDIE_MON_DIV_OHMS
+            )
+            fault = self.rail_shunt_ohms.get(rail, math.inf)
+            if rail == "VPROG":
+                return min(CAL_COB_R7_VPROG_OHMS, fault)
+            if rail == "VPP":
+                return min(1 / (1 / CAL_COB_R6_VPP_OHMS + 1 / BOARD_R_VPP_SERIES_OHMS), fault)
+            if rail == "PUMP_OUT":
+                return min(1 / (1 / BOARD_R_PUMP_SERIES_OHMS + 1 / (CAL_COB_R8_PUMP_PULLUP_OHMS + common_load)), fault)
+            if rail in SUPPLY_RAILS:
+                nominal = 1 / (1 / common_load + 1 / (CAL_COB_R8_PUMP_PULLUP_OHMS + BOARD_R_PUMP_SERIES_OHMS))
+                return min(nominal, *(self.rail_shunt_ohms.get(r, math.inf) for r in SUPPLY_RAILS))
+            loads = {"VDDH_I": CAL_COB_R14_VDDH1_OHMS, "VDDH_II": CAL_COB_R15_VDDH2_OHMS,
+                     "VDDH_III": CAL_COB_R16_VDDH3_OHMS}
+            if rail in loads:
+                # In the unmirrored fault, J11 sees open coupon pins 12..14.
+                load = math.inf if self.reversed_pin_mating else loads[rail]
+                return BOARD_R_VDDH_HEADER_OHMS + min(load, fault)
         if rail in self.rail_shunt_ohms:
             return max(float(self.rail_shunt_ohms[rail]), 1e-6)
         if self.reversed_pin_mating:
@@ -2133,7 +2173,8 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             i_r8 = v_dvdd / (CAL_COB_R8_PUMP_PULLUP_OHMS + BOARD_R_PUMP_SERIES_OHMS)
         # U1 shares DVDD with R9. Its modeled run current is not a calibration value.
         i_mcu = self.mcu_run_current_a if self.cal_cob_die and v_dvdd >= DVDD_MIN_POWERED_V else 0.0
-        return i_r9 + i_r8 + i_mcu
+        i_vdd = v_dvdd / CAL_COB_R13_VDD_OHMS if self.j7_selected else 0.0
+        return i_r9 + i_r8 + i_mcu + i_vdd
 
     def sync_firmware_monitors(self) -> None:
         """Synchronize INA228 current, ADC dividers, and READY input on SimHardware."""
@@ -2206,7 +2247,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self, rail: str, voltage_v: float, compliance_a: float
     ) -> tuple[float, float, bool]:
         r_ohms = self._nominal_cold_resistance_ohms(rail)
-        ideal_i = voltage_v / r_ohms
+        ideal_i = voltage_v / max(r_ohms, 1e-12)
         if abs(ideal_i) >= compliance_a:
             meas_i = math.copysign(compliance_a, voltage_v)
             meas_v = meas_i * r_ohms
@@ -2226,6 +2267,12 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self.sync_firmware_monitors()
 
     def read_supply_rail(self, rail: str) -> tuple[float, float]:
+        if rail == "VDIE_BENCH":
+            src = self.supplies[rail]
+            input_v = src.voltage_v if src.enabled else 0.0
+            # R42/R43 are downstream of Q1 but upstream of the INA228 shunt.
+            input_i = self._compute_dvdd_current_a() + self.effective_dvdd_v / BOARD_R_VDIE_MON_DIV_OHMS
+            return input_v, input_i if src.enabled else 0.0
         if rail == "DVDD":
             return self.effective_dvdd_v, self._compute_dvdd_current_a()
         if rail == "VDD":
@@ -2406,7 +2453,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         box = self.jumper_box if self.cal_cob_die is not None else None
 
         # With F1 and F2 isolated from each other, each reads its permanent standard to GND.
-        if channel in ("F1", "F2") and box in (None, "100PF"):
+        if channel in ("F1", "F2") and box is None:
             r_std = CAL_COB_R1_50G_OHMS if channel == "F1" else CAL_COB_R5_1G_OHMS
             leak = 0.0 if guard_ok else self.open_guard_leakage_a
             i_meas = v_force / r_std + (math.copysign(leak, v_force) if v_force != 0.0 else 0.0)
@@ -2438,7 +2485,9 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 if use_4w_short
                 else (v_ret + i_clamped * r_2w)
             )
-            return GuardedSmuSample(channel, v_force, v_sensed, i_clamped, guard_ok, use_4w_short)
+            permanent_r = CAL_COB_R1_50G_OHMS if channel in ("F1", "S1") else CAL_COB_R5_1G_OHMS
+            i_measured = self._clamp_compliance(i_clamped + v_force / permanent_r, ch.current_limit_a)
+            return GuardedSmuSample(channel, v_force, v_sensed, i_measured, guard_ok, use_4w_short)
 
         # Box 1K: 4-wire Kelvin bridge (F1 -> R2 22R -> S1/R3 1.000k -> S2/R4 22R -> F2)
         if box == "1K" and channel in ("F1", "F2"):
@@ -2465,7 +2514,9 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 if use_4w_k
                 else (v_ret + i_clamped * r_total)
             )
-            return GuardedSmuSample(channel, v_force, v_sensed, i_clamped, guard_ok, use_4w_k)
+            permanent_r = CAL_COB_R1_50G_OHMS if channel in ("F1", "S1") else CAL_COB_R5_1G_OHMS
+            i_measured = self._clamp_compliance(i_clamped + v_force / permanent_r, ch.current_limit_a)
+            return GuardedSmuSample(channel, v_force, v_sensed, i_measured, guard_ok, use_4w_k)
 
         # Box 100PF: floating C4 = 100.0 pF C0G across F1/S1 <-> F2/S2
         if box == "100PF" and channel in ("F1", "S1", "F2", "S2"):
@@ -2478,6 +2529,10 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             i_dc = v_diff / CAL_COB_C5_DC_IR_OHMS + (
                 math.copysign(open_leak, v_diff) if v_diff != 0.0 else 0.0
             )
+            if channel in ("F1", "S1"):
+                i_dc += v_force / CAL_COB_R1_50G_OHMS
+            else:
+                i_dc += v_force / CAL_COB_R5_1G_OHMS
             return GuardedSmuSample(
                 channel,
                 v_force,
@@ -2750,6 +2805,8 @@ class ColdCobSafetySequencer:
         supply_current_limit_a: float = DEFAULT_SUPPLY_CURRENT_LIMIT_A,
         max_quiescent_current_a: float = DEFAULT_MAX_QUIESCENT_CURRENT_A,
         rails: tuple[str, ...] = COLD_SCREEN_RAILS,
+        cold_resistance_windows: Mapping[str, tuple[float, float]] | None = None,
+        switched_die_board: Board | None = None,
     ) -> None:
         if not (0.0 < probe_voltage_v <= MAX_COLD_PROBE_VOLTAGE_V):
             raise ValueError(
@@ -2768,14 +2825,20 @@ class ColdCobSafetySequencer:
         self.supply_current_limit_a = supply_current_limit_a
         self.max_quiescent_current_a = max_quiescent_current_a
         self.rails = rails
+        self.cold_resistance_windows = dict(cold_resistance_windows or {})
+        self.switched_die_board = switched_die_board
+        self.supply_inputs = ("VDIE_BENCH",) if switched_die_board is not None else SUPPLY_RAILS
 
         self.io_released: bool = False
         self.last_cold_report: ColdCheckReport | None = None
         self.sequence_log: list[PowerSequenceEvent] = []
 
     def _log(self, phase: str, action: str, target: str, detail: str) -> None:
-        dvdd_v, _ = self.bench.read_supply_rail("DVDD")
-        vdd_v, _ = self.bench.read_supply_rail("VDD")
+        if self.switched_die_board is None:
+            dvdd_v, _ = self.bench.read_supply_rail("DVDD")
+            vdd_v, _ = self.bench.read_supply_rail("VDD")
+        else:
+            dvdd_v = vdd_v = self.switched_die_board.monitors()["VDIE_MON"] * 1e-3
         self.sequence_log.append(
             PowerSequenceEvent(
                 step=len(self.sequence_log) + 1,
@@ -2798,14 +2861,13 @@ class ColdCobSafetySequencer:
         """Execute Step-0 cold impedance screen (`<= 20 mV`, `<= 1.0 mA`) across all rails.
 
         Ensures the board and all bench supplies/SMUs are parked at ``0 V`` first, then
-        probes each rail in order and aborts immediately if ``R_shunt < min_shunt_ohms``
-        or ``|I| >= abort_current_a``.
+        probes each rail in order and aborts on compliance, excess current, or a
+        resistance outside the configured window (default: at least min_shunt_ohms).
         """
         self.io_released = False
         if board is not None and board.power_on():
             self.safe_power_down(board)
-        else:
-            self.bench.park_all_outputs()
+        self.bench.park_all_outputs()
 
         self._log(
             "cold-check",
@@ -2814,6 +2876,10 @@ class ColdCobSafetySequencer:
             f"All rails at 0 V before {self.probe_voltage_v * 1e3:.1f} mV / "
             f"{self.compliance_a * 1e3:.2f} mA cold impedance screen",
         )
+
+        if self.switched_die_board is not None:
+            self.switched_die_board.hv_disarm()
+            self.switched_die_board.pump_short()
 
         samples: list[RailColdSample] = []
         aborted_rail: str | None = None
@@ -2827,19 +2893,22 @@ class ColdCobSafetySequencer:
             )
             abs_i = abs(meas_i)
             r_shunt = math.inf if abs_i < 1e-15 else abs(meas_v) / abs_i
+            low, high = self.cold_resistance_windows.get(rail, (self.min_shunt_ohms, math.inf))
             short_detected = (
                 tripped
                 or abs_i >= self.abort_current_a
-                or r_shunt < self.min_shunt_ohms
+                or not low <= r_shunt <= high
             )
             if short_detected:
                 detail = (
-                    f"SHORT / LOW IMPEDANCE: R_shunt={r_shunt:.2f} ohm (< {self.min_shunt_ohms:.0f} ohm) "
-                    f"or |I|={abs_i * 1e3:.3f} mA (>= {self.abort_current_a * 1e3:.2f} mA)"
+                    f"R_shunt={r_shunt:.2f} ohm (expected {low:g}..{high:g} ohm), "
+                    f"|I|={abs_i * 1e3:.3f} mA (limit {self.abort_current_a * 1e3:.2f} mA), compliance={tripped}"
                 )
             else:
                 r_txt = ">1 Gohm" if r_shunt >= 1e9 else f"{r_shunt:.1f} ohm"
                 detail = f"Cold shunt {r_txt} within safe envelope"
+                if rail in self.cold_resistance_windows:
+                    detail += f" ({low:g}..{high:g} ohm)"
 
             sample = RailColdSample(
                 rail=rail,
@@ -2869,6 +2938,7 @@ class ColdCobSafetySequencer:
             samples=tuple(samples),
             aborted_rail=aborted_rail,
             reason=abort_reason,
+            resistance_windows_ohms=dict(self.cold_resistance_windows),
         )
         self.last_cold_report = report
         if not report.passed and raise_on_short:
@@ -2882,40 +2952,30 @@ class ColdCobSafetySequencer:
         cabling_hook: Callable[[str | None], None] | None = None,
     ) -> ColdCheckReport:
         """Execute full Step-0 cold check -> supply ramp -> quiescent check -> IO release."""
+        if self.switched_die_board is not None and board is not self.switched_die_board:
+            raise ValueError("switched supply requires its controller for power-up")
         # 1. Step-0 cold impedance screen across all 8 supply & HV rails (aborts on short)
         report = self.run_cold_check(board, raise_on_short=True, cabling_hook=cabling_hook)
         if cabling_hook is not None:
             cabling_hook(None)  # screen done: restore the supply leads before the ramp
 
         try:
-            # 2. Ramp DVDD first (pad-ring ESD clamp reference!) then VDD to 3.3 V with current limit
-            self.bench.set_supply_rail(
-                "DVDD", self.supply_voltage_v, self.supply_current_limit_a, True
-            )
-            self._log(
-                "power-up",
-                "ramp_supply",
-                "DVDD",
-                f"DVDD ramped to {self.supply_voltage_v:.3f} V (limit {self.supply_current_limit_a * 1e3:.1f} mA)",
-            )
-            self.bench.set_supply_rail(
-                "VDD", self.supply_voltage_v, self.supply_current_limit_a, True
-            )
-            self._log(
-                "power-up",
-                "ramp_supply",
-                "VDD",
-                f"VDD ramped to {self.supply_voltage_v:.3f} V (limit {self.supply_current_limit_a * 1e3:.1f} mA)",
-            )
-
-            # 3. Verify supply voltage & quiescent I_DD before releasing controller GPIOs or SMUs
-            dvdd_v, dvdd_i = self.bench.read_supply_rail("DVDD")
-            vdd_v, vdd_i = self.bench.read_supply_rail("VDD")
-            total_idd = abs(dvdd_i) + abs(vdd_i)
-            if dvdd_v < DVDD_MIN_POWERED_V:
-                raise QuiescentCurrentError(
-                    f"DVDD collapsed to {dvdd_v:.3f} V (< {DVDD_MIN_POWERED_V:.1f} V) during ramp"
-                )
+            # For the populated motherboard, CH1 feeds J7 upstream of Q1.
+            # Its input can be verified while the switched die rail is still cold.
+            for rail in self.supply_inputs:
+                self.bench.set_supply_rail(rail, self.supply_voltage_v, self.supply_current_limit_a, True)
+                self._log("power-up", "ramp_supply", rail, f"{rail} set to {self.supply_voltage_v:.3f} V")
+            total_idd = 0.0
+            for rail in self.supply_inputs:
+                voltage, current = self.bench.read_supply_rail(rail)
+                min_input = self.supply_voltage_v - 0.1 if self.switched_die_board else DVDD_MIN_POWERED_V
+                if not min_input <= voltage <= self.supply_voltage_v + 0.1:
+                    raise QuiescentCurrentError(f"{rail} measured {voltage:.3f} V during ramp")
+                total_idd += abs(current)
+            if self.switched_die_board is not None:
+                cold_mv = board.monitors()["VDIE_MON"]
+                if abs(cold_mv) >= 50:
+                    raise QuiescentCurrentError(f"Q1 off but VDIE_MON={cold_mv} mV with J7 energized")
             if total_idd > self.max_quiescent_current_a:
                 raise QuiescentCurrentError(
                     f"Quiescent I_DD={total_idd * 1e3:.3f} mA exceeds {self.max_quiescent_current_a * 1e3:.2f} mA limit"
@@ -2923,14 +2983,16 @@ class ColdCobSafetySequencer:
             self._log(
                 "power-up",
                 "verify_quiescent",
-                "DVDD+VDD",
+                "+".join(self.supply_inputs),
                 f"Quiescent I_DD={total_idd * 1e3:.4f} mA <= {self.max_quiescent_current_a * 1e3:.2f} mA",
             )
 
-            # 4. Now that DVDD is stable at 3.3 V, bring up board controller power/clock/reset & release SMU interlock
+            # PWR UP closes Q1. Verify downstream voltage and shunt current before unlocking the SMUs.
             if board is not None:
                 board.power_up()
                 sup = board.supplies()
+                if self.switched_die_board is not None and not 3200 <= sup.vdie_millivolts <= 3400:
+                    raise QuiescentCurrentError(f"Switched VDIE_MON={sup.vdie_millivolts} mV after PWR UP")
                 ina_i = abs(sup.current_nanoamps) * 1e-9
                 if ina_i > self.max_quiescent_current_a:
                     raise QuiescentCurrentError(
@@ -2960,39 +3022,41 @@ class ColdCobSafetySequencer:
         """Zero HV SMUs -> zero F1-F4 SMUs -> park digital IOs low (`RST_N=0`) -> ramp VDD/DVDD to 0 V."""
         self.io_released = False
 
-        # 1. Zero & disable HV SMUs (VPP, VPROG, VDDH_I..III, PUMP_OUT) and disarm board HV relays
+        # A disconnected controller or a failed readback must not prevent the
+        # independent instrument endpoints from receiving their shutdown commands.
+        errors: list[Exception] = []
+
+        def attempt(operation: Callable, *args: object) -> None:
+            try:
+                operation(*args)
+            except Exception as exc:
+                errors.append(exc)
+
         for rail in HV_RAILS:
-            self.bench.set_hv_channel(rail, 0.0, 1.0e-3, False)
+            attempt(self.bench.set_hv_channel, rail, 0.0, 1.0e-3, False)
         if board is not None:
-            try:
-                if board.power_on():
-                    board.hv_disarm()
-                    board.pump_short()
-            except Exception:
-                pass
-        self._log("power-down", "disable_hv_smus", "HV_RAILS", "All HV SMUs 0 V / OFF, K1/K2 disarmed, K3 shorted")
+            attempt(board.hv_disarm)
+            attempt(board.pump_short)
+        attempt(self._log, "power-down", "disable_hv_smus", "HV_RAILS", "Requested HV outputs off and relays at rest")
 
-        # 2. Zero & disable all guarded analog SMUs (F1..F4, S1..S4, GUARD)
-        for ch in GUARDED_CHANNELS:
-            self.bench.set_guarded_smu(ch, 0.0, 1.0e-3, False)
-        self._log("power-down", "disable_guarded_smus", "F1..S4,GUARD", "All guarded SMUs 0 V / OFF")
+        attempt(self.bench.park_guarded_smus)
+        attempt(self._log, "power-down", "disable_guarded_smus", "F1..S4,GUARD", "Requested all guarded outputs off")
 
-        # 3. Park controller digital IOs low / Hi-Z (RST_N = 0, CLK = OFF, SPI = 0, DIE_EN = 0)
         if board is not None:
-            try:
-                board.power_down()
-            except Exception:
-                pass
-        self._log("power-down", "park_digital_ios", "CONTROLLER", "RST_N=0, CLK=OFF, selects safe, DIE_EN=0")
+            attempt(board.power_down)
+        attempt(self._log, "power-down", "park_digital_ios", "CONTROLLER", "Requested controller outputs parked")
 
-        # 4. Ramp VDD to 0 V, then DVDD last so pad-ring ESD clamp rail never lags core/signals!
-        self.bench.set_supply_rail("VDD", 0.0, self.supply_current_limit_a, False)
-        self._log("power-down", "ramp_down_supply", "VDD", "VDD ramped to 0.000 V / OFF")
-        self.bench.set_supply_rail("DVDD", 0.0, self.supply_current_limit_a, False)
-        self._log("power-down", "ramp_down_supply", "DVDD", "DVDD ramped to 0.000 V / OFF (zero back-powering)")
+        for rail in reversed(self.supply_inputs):
+            attempt(self.bench.set_supply_rail, rail, 0.0, self.supply_current_limit_a, False)
+            attempt(self._log, "power-down", "ramp_down_supply", rail, f"Requested {rail} at 0 V / OFF")
+        if errors:
+            raise errors[0]
 
     def _require_powered_for_signal_drive(self, target: str, voltage_v: float) -> None:
-        dvdd_v, _ = self.bench.read_supply_rail("DVDD")
+        if self.switched_die_board is not None:
+            dvdd_v = self.switched_die_board.monitors()["VDIE_MON"] * 1e-3
+        else:
+            dvdd_v, _ = self.bench.read_supply_rail("DVDD")
         if not self.io_released or dvdd_v < DVDD_MIN_POWERED_V:
             raise BackPoweringError(
                 f"Refusing to drive {target} to {voltage_v:.3f} V while io_released={self.io_released} "

@@ -123,6 +123,7 @@ TEENSY_DIE_SIGNALS: tuple[tuple[str, int, str], ...] = (
     ("BUSY_AF", 17, "in_hiz"),
 )
 MCU_DIE_PG_PIN = 13
+MCU_VDIE_MON_PIN = 11
 
 
 @dataclass
@@ -896,6 +897,11 @@ def audit_hiz_boot_and_cold_cob(
             return state["die_pg"]
         return 0
 
+    @_Cb._fields_[3][1]
+    def _on_adc_read_raw(_ctx: int, pin: int) -> int:
+        # A healthy switched 3.3 V rail gives half-scale at the 2:1 divider.
+        return 2048 if pin == MCU_VDIE_MON_PIN and state["die_pg"] else 0
+
     @_Cb._fields_[4][1]
     def _on_i2c_write(_ctx: int, _addr: int, _data: Any, _len: int, _stop: int) -> int:
         return 1
@@ -908,6 +914,7 @@ def audit_hiz_boot_and_cold_cob(
 
     cb = _Cb()
     cb.on_pin_read = _on_pin_read
+    cb.on_adc_read_raw = _on_adc_read_raw
     cb.on_i2c_write = _on_i2c_write
     cb.on_i2c_read = _on_i2c_read
 

@@ -6,14 +6,23 @@ import argparse
 import shlex
 import sys
 from collections.abc import Callable
-
+from dataclasses import replace
 from pathlib import Path
 
 from .client import Board
 from .firmware_sim import FirmwareSimTransport
 from .protocol import HV_PATHS, SELECTS, ProtocolError, ProtocolViolation
-from .qualification import FixtureStep, qualify_fixture
+from .fixture import (
+    FIXED_CABLING, FIXED_SMU_CHANNELS, J7_POWER_CABLING, NMOS_STEP, FixtureStep, bridge_step, fixture_power_step,
+    fixture_sequencer, require_paired_bench, set_up_step, single_ended_step,
+)
+from .qualification import qualify_fixture
 from .safety import (
+    CAL_COB_CABLE_ALLOWANCE_OHMS,
+    CAL_COB_KELVIN_STAR_OHMS,
+    CAL_COB_MB_FORCE_LOOP_OHMS,
+    CAL_COB_SHUNT_OHMS,
+    CAL_COB_V2_SLOT_ID,
     DEFAULT_ABORT_CURRENT_A,
     DEFAULT_COLD_COMPLIANCE_A,
     DEFAULT_COLD_PROBE_VOLTAGE_V,
@@ -207,6 +216,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="simulated CS_N_AUX 0x23 slot signature in --simulate mode (default: slot_a)",
     )
     sweep_list.add_argument(
+        "--cal-cob", action="store_true",
+        help="use the jumper coupon cold probe and J7 supply setup on a live bench; verify SLOT_ID 0xC2",
+    )
+    sweep_list.add_argument(
         "--supply-addr",
         "--scpi-supply",
         dest="supply_addr",
@@ -241,7 +254,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sweep_list.add_argument(
         "--channel",
-        default="F1",
         help="guarded sweep/force SMU channel (F1..F4, S1..S4; default: F1)",
     )
     sweep_list.add_argument(
@@ -464,6 +476,7 @@ def _make_bench(board: Board, args: argparse.Namespace) -> BenchInstrumentSuite:
     tsp_addr = getattr(args, "tsp_smu", None)
     if bool(scpi_addr) != bool(tsp_addr):
         raise ValueError("give both --scpi-supply and --tsp-smu for live bench instruments, or neither for simulation")
+    require_paired_bench(board, live=bool(scpi_addr))
     if scpi_addr and tsp_addr:
         return ScpiTspBenchAdapter.from_addresses(
             scpi_addr,
@@ -559,6 +572,51 @@ def _parse_voltage_list(
     return [round(start + i * step, 9) for i in range(points)]
 
 
+def _coupon_sweep_setup(dut: DutDescriptor, channel: str | None) -> tuple[DutDescriptor, FixtureStep]:
+    """Resolve the conventional coupon address to its actual terminals and shunt box."""
+    permanent = {2: "F1", 3: "F2", 452: "F4", 510: "S4"}
+    bridge = {1: "1K", 454: "100PF", 511: "SHORT"}
+    if dut.mux_addr in permanent:
+        line = permanent[dut.mux_addr]
+        step = single_ended_step(line)
+        if dut.four_wire_sense:
+            raise ValueError(f"cal_cob {line} is a permanent single-ended witness; use local sense")
+        result = replace(dut, force_channel=line)
+    elif dut.mux_addr in bridge:
+        line = "F1"
+        step = bridge_step(bridge[dut.mux_addr])
+        result = replace(dut, return_channel="F2")
+    elif dut.mux_addr == 256:
+        line = "F1"
+        step = NMOS_STEP
+        if dut.gate_channel != "F2":
+            raise ValueError("cal_cob Q1 uses --gate-channel F2 and --gate-voltages")
+        result = dut
+    else:
+        raise ValueError(f"no cal_cob standard assigned to address {dut.mux_addr}")
+    if channel is not None and channel != line:
+        raise ValueError(f"cal_cob address {dut.mux_addr} requires force channel {line}")
+    if dut.return_channel is not None and (dut.mux_addr not in bridge or dut.return_channel != "F2"):
+        raise ValueError("only the floating cal_cob standards take a return channel (F2)")
+    if (dut.gate_channel and dut.mux_addr != 256) or dut.source_channel or dut.body_channel:
+        raise ValueError("cal_cob only has a driven gate on Q1; the source and body are grounded")
+    return result, step
+
+
+def _confirm_silicon_cabling(board: Board, bench: ScpiTspBenchAdapter, rail: str | None) -> None:
+    if rail is None:
+        instruction = f"Mate the silicon COB with all outputs off, then {J7_POWER_CABLING}."
+    else:
+        smu = bench.hv_smu_channels.get(rail, "smua")
+        instruction = (f"On the unmated silicon jig, route {smu} HI to {rail} "
+                       "and LO to COB ground. All other probe and supply leads open.")
+    token = rail or "POWER"
+    print(f"{instruction} Close the lid and type {token}: ",
+          end="", file=sys.stderr, flush=True)
+    if sys.stdin.readline().strip().upper() != token or not board.lid_closed():
+        raise ValueError(f"silicon setup for {token} was not confirmed with the lid closed")
+
+
 def _sweep_list(board: Board, args: argparse.Namespace) -> str:
     supply_addr = getattr(args, "supply_addr", None)
     smu_addr = getattr(args, "smu_addr", None)
@@ -569,34 +627,10 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             "give both --supply-addr and --smu-addr for live instruments, or --simulate for offline mode"
         )
 
-    if supply_addr and smu_addr:
-        bench: BenchInstrumentSuite = ScpiTspBenchAdapter.from_addresses(
-            supply_addr,
-            smu_addr,
-            smu_dialect=args.smu_dialect,
-            timeout=getattr(args, "timeout", 5.0),
-            current_monitor=lambda _rail: board.supplies().current_nanoamps * 1e-9,
-        )
-        if isinstance(board.transport, FirmwareSimTransport):
-            board.transport.hardware.inputs.setdefault("READY", True)
-        verify_readback = True
-    else:
-        slot_map = {"slot_a": 0xA0, "slot_b": 0xB0, "cal_cob": None}
-        sim_slot_id = slot_map[args.sim_slot]
-        sim_duts = default_silicon_dut_models() if sim_slot_id is not None else None
-        sim_bench = SimulatedCalCobBench(
-            silicon_slot_id=sim_slot_id,
-            dut_models=sim_duts,
-        )
-        if isinstance(board.transport, FirmwareSimTransport):
-            if sim_slot_id is not None:
-                sim_bench.attach_silicon_transport(
-                    board.transport, slot_id=sim_slot_id, dut_models=sim_duts
-                )
-            else:
-                sim_bench.attach_firmware_transport(board.transport)
-        bench = sim_bench
-        verify_readback = True
+    live = bool(supply_addr and smu_addr)
+    require_paired_bench(board, live=live)
+    if args.cal_cob and not live and args.sim_slot != "cal_cob":
+        raise ValueError("use --simulate --sim-slot cal_cob for an offline jumper coupon sweep")
 
     voltages = _parse_voltage_list(
         args.voltages, start=args.v_start, stop=args.v_stop, points=args.v_points
@@ -613,7 +647,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
         name=args.dut_name,
         mux_addr=args.mux_addr,
         voltage_domain=args.voltage_domain,
-        force_channel=args.channel,
+        force_channel=args.channel or "F1",
         gate_channel=args.gate_channel,
         return_channel=args.return_channel,
         source_channel=args.source_channel,
@@ -627,24 +661,71 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
     ):
         raise ValueError("source and body options apply only to 2D sweeps (--gate-channel)")
 
-    auto_powered = False
-    sequencer = ColdCobSafetySequencer(bench)
-    try:
-        if not board.power_on():
-            sequencer.safe_power_up(board)
-            auto_powered = True
-        else:
-            dvdd_v, _ = bench.read_supply_rail("DVDD")
-            if isinstance(bench, SimulatedCalCobBench) and dvdd_v < 2.7:
-                bench.set_supply_rail("DVDD", 3.3, 0.05, True)
-                bench.set_supply_rail("VDD", 3.3, 0.05, True)
-
-        runner = GuardedDutSweepRunner(
-            board,
-            bench,
-            quiet_digital=not args.no_quiet_digital,
-            verify_mux_readback=verify_readback,
+    if live:
+        bench: BenchInstrumentSuite = ScpiTspBenchAdapter.from_addresses(
+            supply_addr,
+            smu_addr,
+            smu_dialect=args.smu_dialect,
+            timeout=getattr(args, "timeout", 5.0),
+            current_monitor=lambda _rail: board.supplies().current_nanoamps * 1e-9,
         )
+    else:
+        slot_map = {"slot_a": 0xA0, "slot_b": 0xB0, "cal_cob": None}
+        sim_slot_id = slot_map[args.sim_slot]
+        sim_duts = default_silicon_dut_models() if sim_slot_id is not None else None
+        sim_bench = SimulatedCalCobBench(
+            silicon_slot_id=sim_slot_id,
+            dut_models=sim_duts,
+        )
+        if isinstance(board.transport, FirmwareSimTransport):
+            if sim_slot_id is not None:
+                sim_bench.attach_silicon_transport(
+                    board.transport, slot_id=sim_slot_id, dut_models=sim_duts
+                )
+            else:
+                sim_bench.attach_firmware_transport(board.transport)
+        bench = sim_bench
+
+    auto_powered = False
+    coupon_start = args.cal_cob or (not live and args.sim_slot == "cal_cob")
+    sequencer = ColdCobSafetySequencer(bench, switched_die_board=board if live else None)
+    confirm = _confirm_fixture_step if live else None
+
+    def setup(step: FixtureStep) -> None:
+        set_up_step(board, bench, step, confirm)
+
+    try:
+        powered = board.power_on()
+        if powered and isinstance(bench, SimulatedCalCobBench):
+            # A multi-command session may attach this model to a controller already on.
+            board.transport.die.set_power(True)
+        if live and not powered and not coupon_start:
+            print("Cold assembly: type CAL_COB for the jumper coupon, or SILICON for a prewired "
+                  "isolated silicon cold-screen jig: ", end="", file=sys.stderr, flush=True)
+            assembly = sys.stdin.readline().strip().upper()
+            if assembly not in ("CAL_COB", "SILICON"):
+                raise ValueError("cold assembly was not confirmed")
+            coupon_start = assembly == "CAL_COB"
+        if not powered:
+            if coupon_start:
+                sequencer = fixture_sequencer(board, bench)
+                sequencer.safe_power_up(board, cabling_hook=lambda rail: setup(fixture_power_step(bench, rail)))
+            elif isinstance(bench, ScpiTspBenchAdapter):
+                sequencer.safe_power_up(board, cabling_hook=lambda rail: _confirm_silicon_cabling(board, bench, rail))
+            else:
+                sequencer.safe_power_up(board)
+            auto_powered = True
+
+        runner = GuardedDutSweepRunner(board, bench, quiet_digital=not args.no_quiet_digital)
+        coupon = runner.detect_slot()[1] == CAL_COB_V2_SLOT_ID
+        if coupon_start and not coupon:
+            raise SafetyError("expected cal_cob SLOT_ID 0xC2 after power-up")
+        if coupon:
+            dut, dut_step = _coupon_sweep_setup(dut, args.channel)
+            if powered:
+                bench.park_guarded_smus()
+                board.hv_disarm()
+                board.pump_short()
         ilim_a = args.current_limit_ma / 1000.0
         ig_lim_a = args.gate_limit_ua * 1e-6
         settle_s = args.settling_ms / 1000.0
@@ -657,27 +738,54 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
                 dut, step_voltages_v=gate_voltages, sweep_voltages_v=voltages, **bias
             )
         if args.deembed:
+            open_channel = dut.force_channel
+            if coupon:
+                if dut.gate_channel:
+                    setup(FixtureStep("open calibration", None, FIXED_CABLING, FIXED_SMU_CHANNELS))
+                elif dut_step.box is not None:
+                    setup(bridge_step(None))
+                else:
+                    # The permanent standards cannot be removed from their lines.
+                    open_channel = "S4"
+                    setup(single_ended_step(open_channel))
             open_cal = runner.capture_open_calibration(
                 voltages,
-                channel=dut.force_channel,
+                channel=open_channel,
                 gate_channel=dut.gate_channel,
                 step_voltages_v=gate_voltages,
                 current_limit_a=min(ilim_a, 1.0e-3),
                 nplc=args.nplc,
                 settling_delay_s=settle_s,
-                four_wire_sense=dut.four_wire_sense,
+                four_wire_sense=dut.four_wire_sense and not coupon,
                 return_channel=dut.return_channel,
                 voltage_domain=dut.voltage_domain,
             )
+            if coupon:
+                # A resistor accidentally left in the open setup invalidates the baseline.
+                if max(map(abs, open_cal.currents_a)) > 1e-9:
+                    raise SafetyError("cal_cob open baseline exceeds 1 nA; check shunts and cabling")
+                setup(bridge_step("SHORT"))
             short_cal = runner.capture_short_calibration(
-                channel=dut.force_channel,
+                (-0.0001, 0.0001) if coupon else None,
+                channel="F1" if coupon else dut.force_channel,
                 current_limit_a=max(ilim_a, 2.0e-3),
                 nplc=args.nplc,
                 settling_delay_s=settle_s,
                 four_wire_sense=dut.four_wire_sense,
-                return_channel=dut.return_channel,
+                return_channel="F2" if coupon else dut.return_channel,
             )
 
+            if coupon:
+                short_r = short_cal.series_resistance_ohms(four_wire_sense=dut.four_wire_sense)
+                max_r = 0.005 if dut.four_wire_sense else (
+                    2 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS
+                    + CAL_COB_MB_FORCE_LOOP_OHMS + CAL_COB_CABLE_ALLOWANCE_OHMS
+                )
+                if not 0 <= short_r <= max_r:
+                    raise SafetyError(f"cal_cob SHORT measured {short_r:g} ohm (limit {max_r:g} ohm)")
+
+        if coupon:
+            setup(dut_step)
         if gate_voltages is not None:
             result = runner.sweep_2d(
                 dut,

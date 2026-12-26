@@ -75,6 +75,7 @@ namespace {
 constexpr uint32_t kClockSourceHz = 150000000U;
 constexpr uint32_t kAdcFullScale = 4095;
 constexpr int32_t kDefaultVrefMillivolts = 3300;
+constexpr int32_t kMinDieMillivolts = 2700;
 constexpr uint32_t kGateMicrosPerMs = 1000;
 #ifndef ARDUINO_ARCH_STM32
 constexpr uint32_t kPwmResolution = 16;
@@ -304,7 +305,10 @@ void Stm32IO::write(Sig sig, bool level) {
 bool Stm32IO::read(Sig sig) {
   const bool val = digitalRead(pin(sig)) == HIGH;
   if (sig == Sig::DIE_PG) {
-    const bool newPg = dieEn_ && val;
+    // DIE_PG belongs to the regulator even when JP4 selects J7. Keep the
+    // die pins clamped until the switched supply beyond Q1 is also present.
+    const bool newPg = dieEn_ && val &&
+        adcMillivolts(Sig::VDIE_MON) * WS_DIV_VDIE_MON_NUM >= kMinDieMillivolts * WS_DIV_VDIE_MON_DEN;
     if (newPg != diePg_) {
       diePg_ = newPg;
       if (!diePg_) {
@@ -313,6 +317,7 @@ bool Stm32IO::read(Sig sig) {
         syncAllSelectPins();
       }
     }
+    return newPg;
   }
   return val;
 }

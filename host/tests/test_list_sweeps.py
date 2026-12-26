@@ -1443,7 +1443,7 @@ def test_mux_readback_mismatch_and_not_ready_abort_before_smu_sweep():
         nr_transport.close()
 
 
-def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Path):
+def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Path, recording_port, link):
     """Verify `wsboard sweep-list` CLI across --simulate (Slot A/B, JSON/CSV) and live SCPI TCP."""
     # 1. Offline 1D Slot A JSON
     code, out = _run_cli(
@@ -1560,8 +1560,14 @@ def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Pa
     sup_srv, sup_port, sup_th = _serve_endpoint(supply_mock)
     smu_srv, smu_port, smu_th = _serve_endpoint(smu_mock)
     try:
+        # The serial endpoint represents an already powered board with a separate
+        # SCPI supply and SMU, so the test only needs one list buffer fetch.
+        recording_port(link)
+        Board(link).power_up()
+        link.hardware.inputs["READY"] = True
+        link.hardware.adc_millivolts["VDIE_MON"] = 1650
         live_code, live_out = _run_cli(
-            "sweep-list",
+            "--port", "recording", "sweep-list",
             "--supply-addr",
             f"127.0.0.1:{sup_port}",
             "--smu-addr",
@@ -1798,3 +1804,90 @@ def test_slot_a_thin_oxide_nnative_13_codes_enforced_as_03v3_domain(capsys):
         board.transport.close()
 
 
+def test_cal_cob_sweep_exports_deembedded_q1_curves_and_kelvin_resistance(tmp_path):
+    q1 = tmp_path / "q1.csv"
+    code, _ = _run_cli(
+        "sweep-list", "--simulate", "--sim-slot", "cal_cob", "--mux-addr", "256",
+        "--channel", "F1", "--gate-channel", "F2", "--gate-voltages", "0,0.625,1.25,1.875,2.5",
+        "--v-points", "41", "--deembed", "--format", "csv", "--output", str(q1),
+    )
+    assert code == 0
+    rows = list(csv.DictReader(q1.read_text().splitlines()))
+    assert len(rows) == 205 and {r["slot_id_hex"] for r in rows} == {"0xC2"}
+    at_1v = [r for r in rows if float(r["sweep_forced_v"]) == 1]
+    assert len(at_1v) == 5
+    ids = [float(r["i_corr_a"]) for r in at_1v]
+    assert all(float(r["i_open_a"]) == pytest.approx(20e-12, rel=0.01, abs=1e-15) for r in at_1v)
+    assert abs(ids[0]) < 50e-12 and ids[-1] > 0.5e-3
+    assert ids == sorted(ids)
+
+    code, out = _run_cli(
+        "sweep-list", "--simulate", "--sim-slot", "cal_cob", "--mux-addr", "1",
+        "--voltages", "0.25,0.5,1", "--four-wire", "--deembed",
+    )
+    assert code == 0
+    data = json.loads(out)
+    assert data["deembedded_open"] and data["deembedded_short"]
+    assert 0 < data["r_short_ohms"] < 0.005
+    assert all(p["r_corr_ohms"] == pytest.approx(1000, abs=0.01) for p in data["points"])
+
+
+def test_live_coupon_sweep_confirms_cabling_and_rejects_resistor_as_open(monkeypatch, recording_port, capsys):
+    coupon = SimulatedCalCobBench()
+    with coupon.create_firmware_transport() as transport:
+        Board(transport).power_up()
+        recording_port(transport)
+        smu = _RecordingTspSmu()
+        adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu)
+        monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+        steps = []
+
+        def confirm(step):
+            assert not any(smu.output_on.values())
+            steps.append(step)
+            return True
+
+        monkeypatch.setattr(cli, "_confirm_fixture_step", confirm)
+        base = ["--port", "recording", "sweep-list", "--supply-addr", "supply", "--smu-addr", "smu"]
+        code, out = _run_cli(*base, "--mux-addr", "256", "--gate-channel", "F2",
+                             "--gate-voltages", "0,2.5", "--voltages", "1")
+        assert code == 0, out
+        assert [s.box for s in steps] == ["NMOS"]
+        assert adapter.guarded_smu_channels["F1"] == "smua"
+        assert adapter.guarded_smu_channels["F2"] == "smub"
+        points = json.loads(out)["points"]
+        assert points[0]["i_corr_a"] == 0 and points[1]["i_corr_a"] > 0.5e-3
+
+        # This endpoint keeps returning 1 kohm on F1 despite confirming no shunts.
+        steps.clear()
+        code, out = _run_cli(*base, "--mux-addr", "1", "--four-wire", "--voltages", "1", "--deembed")
+        assert code == 1 and "open baseline" in capsys.readouterr().err
+        assert not out and [s.box for s in steps] == [None]
+        assert not any(smu.output_on.values())
+
+
+def test_prepowered_coupon_list_sweep_identifies_std_and_keeps_die_on():
+    code, out = _run_cli("-c", "power up", "-c",
+                         "sweep-list --simulate --sim-slot cal_cob --mux-addr 3 --voltages 1",
+                         "-c", "power")
+    assert code == 0
+    first = out.index("{")
+    data, _ = json.JSONDecoder().raw_decode(out[first:])
+    assert data["slot_id_hex"] == "0xC2"
+    assert data["points"][0]["i_raw_a"] == pytest.approx(1e-9, rel=0.01, abs=1e-14)
+    assert out.strip().endswith("on")
+
+
+def test_live_low_die_voltage_refuses_slot_identification_before_clock(monkeypatch, recording_port, link, capsys):
+    Board(link).power_up()
+    link.hardware.adc_millivolts["VDIE_MON"] = 25
+    requests = recording_port(link)
+    smu = _RecordingTspSmu()
+    adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu)
+    monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+    code, _ = _run_cli("--port", "recording", "sweep-list", "--supply-addr", "supply",
+                       "--smu-addr", "smu", "--voltages", "1")
+    assert code == 1 and "too low to clock" in capsys.readouterr().err
+    assert "MON?" in requests
+    assert not any(command.startswith(("CLK ", "XFER ")) for command in requests)
+    assert not any(smu.output_on.values())

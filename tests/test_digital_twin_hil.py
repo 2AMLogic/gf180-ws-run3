@@ -13,6 +13,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import run_digital_twin_hil as hil  # noqa: E402
+from wsboard.protocol import ProtocolError  # noqa: E402
 
 
 class TestDigitalTwinHil(unittest.TestCase):
@@ -50,6 +51,20 @@ class TestDigitalTwinHil(unittest.TestCase):
             self.assertEqual(w.template_instance, inst)
             self.assertEqual(w.chip_port, port)
             self.assertEqual(w.chip_bit_index, bit)
+
+    def test_regulator_pg_cannot_release_pins_with_j7_missing(self) -> None:
+        # The pin model asserts regulator PG with DIE_EN, independently of J7.
+        bench = hil.SimulatedCalCobBench()
+        bench.j7_selected = True
+        target = hil.CalCobPinEdgeTarget(REPO_ROOT)
+        with hil.TeensyPinHilTransport(target, self.wire_map, REPO_ROOT) as transport:
+            transport.coupled_bench = bench
+            board = hil.Board(transport)
+            with self.assertRaises(ProtocolError):
+                board.power_up()
+            self.assertFalse(board.power_on())
+            self.assertEqual(transport.sclk_rising_edges, 0)
+            self.assertEqual(transport.backpower_violations, [])
 
     def test_cal_cob_v2_pin_edge_hil_and_guarded_sweep(self) -> None:
         res = hil.run_cal_cob_hil_scenario(self.wire_map, REPO_ROOT)

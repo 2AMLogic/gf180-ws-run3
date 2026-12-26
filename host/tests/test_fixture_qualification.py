@@ -183,7 +183,8 @@ def test_fault_injection_cob_power_to_gnd_short_aborts_before_3v3_ramp(
     assert q_report.passed is False
     assert q_report.aborted is True
     assert q_report.cold_check is not None
-    assert q_report.cold_check.aborted_rail == shorted_rail
+    # With R44 fitted, a VDD short appears at the first common-rail tap.
+    assert q_report.cold_check.aborted_rail == ("DVDD" if shorted_rail == "VDD" else shorted_rail)
     assert q_report.checks[0].name == "step0_cold_screen"
     assert q_report.checks[0].status == "FAIL"
 
@@ -356,7 +357,8 @@ def test_r9_cold_signature_and_powered_mcu_current_are_checked_separately():
         supply = next(c for c in report.checks if c.name == "dvdd_quiescent_r9_3k3")
         assert supply.status == expected
         assert f"{r9_ohms:.1f} ohm" in supply.measured
-        assert "I_INA228=5.00" in supply.measured
+        # R44 also routes the 0.330 mA core signature through R41.
+        assert "I_INA228=5.33" in supply.measured
 
     overloaded = SimulatedCalCobBench(mcu_run_current_a=0.025)
     report = qualify_fixture(bench=overloaded, r9_cold_ohms=3300)
@@ -514,24 +516,13 @@ def test_fault_injection_two_wire_vs_four_wire_22_ohm_kelvin_lead_error():
 
 
 def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
-    """Un-mirrored mating fails HV and SPI checks and prevents guarded sampling."""
+    """Un-mirrored mating opens the VDDH signature before the 3.3 V ramp."""
     bench = SimulatedCalCobBench(reversed_pin_mating=True)
-    report = qualify_fixture(bench=bench, smu_mode="2636b")
-    assert not report.passed and report.aborted
-    failed_names = {c.name for c in report.checks if c.status == "FAIL"}
-    expected_failures = {
-        "pump_out_k3_r8_100k",
-        "vpp_k1_r6_100k",
-        "vprog_k2_r7_220r",
-        "spi_4cs_id_and_sha256_kat",
-        "digital_ro_divider_and_freq_counter",
-        "guarded_dark_mode",
-    }
-    assert expected_failures.issubset(failed_names)
-    # Sequencer still powered down cleanly with zero back-powering!
-    by_name = {c.name: c for c in report.checks}
-    assert "guarded_open_s4_leakage_floor" not in by_name
-    assert by_name["safe_power_down_zero_backpower"].status == "PASS"
+    with bench.create_firmware_transport() as transport:
+        report = qualify_fixture(board=Board(transport), bench=bench, smu_mode="2636b")
+        assert not report.passed and report.aborted
+        assert report.cold_check.aborted_rail == "VDDH_I"
+        assert True not in transport.hardware.writes("DIE_EN")
 
 
 def test_cal_cob_v2_native_ready_handshake_and_2d_nmos_sweep(monkeypatch):
@@ -697,7 +688,7 @@ class _MockTcpInstrumentServer:
                         conn.sendall((reply + "\n").encode("ascii"))
 
 
-def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsys):
+def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsys, recording_port, link):
     assert parse_host_port("192.168.1.50") == ("192.168.1.50", 5025)
     assert parse_host_port("127.0.0.1:15025") == ("127.0.0.1", 15025)
 
@@ -741,8 +732,9 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
     with _MockTcpInstrumentServer(scpi_handler) as scpi_srv, _MockTcpInstrumentServer(
         tsp_handler
     ) as tsp_srv:
+        recording_port(link)
         code, out = _run_cli(
-            "cold-check",
+            "--port", "recording", "cold-check",
             "--format",
             "json",
             "--scpi-supply",
@@ -988,3 +980,147 @@ def test_live_instruments_without_a_physical_controller_enable_no_output(capsys)
     assert code == 1
     assert "physical controller" in capsys.readouterr().err
     assert not [ln for ln in scpi.received + tsp.received if "OUTP ON" in ln or "OUTPUT_ON" in ln]
+
+
+def test_serial_controller_requires_live_meters_before_actuation(recording_port, link, capsys):
+    requests = recording_port(link)
+    code, _ = _run_cli("--port", "recording", "qualify-fixture", "--r9-cold-ohms", "3300")
+    assert code == 1 and "both live instrument addresses" in capsys.readouterr().err
+    assert requests == ["*IDN?"]
+    board = Board(cli.SerialTransport("recording"), check_version=False)
+    with pytest.raises(ValueError, match="physical controller"):
+        qualify_fixture(board=board)
+    assert requests == ["*IDN?"]
+
+
+def test_offset_cancels_on_b_with_guard_driven_at_both_polarities(monkeypatch):
+    bench = SimulatedCalCobBench()
+    measure = bench.measure_guarded_smu
+    levels = []
+
+    def with_offset(channel, **kwargs):
+        sample = measure(channel, **kwargs)
+        if channel == "F2" and bench.jumper_box is None:
+            a = bench.guarded_smus["F1"]
+            assert a.enabled and a.guard_enabled and a.voltage_v == sample.forced_v
+            levels.append(a.voltage_v)
+            return dataclasses.replace(sample, current_a=sample.current_a + 90e-12)
+        return sample
+
+    monkeypatch.setattr(bench, "measure_guarded_smu", with_offset)
+    report = qualify_fixture(bench=bench, smu_mode="2602b")
+    assert report.passed, report.to_markdown()
+    assert levels == [1, -1]
+    assert "1.0000 nA" in next(c.measured for c in report.checks if c.name == "antifuse_1g_r5")
+
+
+def test_failed_power_interlock_blocks_reversal_and_parks_both_sources(monkeypatch):
+    bench = SimulatedCalCobBench()
+    measure = bench.measure_guarded_smu
+    drive = bench.set_guarded_smu
+    attempts = []
+
+    def collapse_after_read(channel, **kwargs):
+        sample = measure(channel, **kwargs)
+        if channel == "F1" and sample.forced_v == 1:
+            # J7 remains at 3.3 V while downstream DVDD falls to 50 mV.
+            bench.rail_shunt_ohms["DVDD"] = 1
+            assert bench.read_supply_rail("VDIE_BENCH")[0] == 3.3
+        return sample
+
+    def record(channel, voltage, limit, enabled, **kwargs):
+        if enabled:
+            attempts.append((channel, voltage))
+        drive(channel, voltage, limit, enabled, **kwargs)
+
+    monkeypatch.setattr(bench, "measure_guarded_smu", collapse_after_read)
+    monkeypatch.setattr(bench, "set_guarded_smu", record)
+    report = qualify_fixture(bench=bench, smu_mode="2602b")
+    assert report.aborted and any(c.name == "die_power_interlock" for c in report.checks)
+    assert attempts == [("F1", 1), ("F2", 1)]
+    assert bench.active_guarded_smus() == {} and bench.read_supply_rail("VDIE_BENCH")[0] == 0
+
+
+@pytest.mark.parametrize("fault", [None, "coupon_short", "mated_short", "J33_cold", "J34_cold"])
+def test_relay_probe_points_distinguish_open_source_grounded_jack_and_coupon(fault):
+    # Resolve the *instructed probe point*, independently of the rail requested by software.
+    # K2 NC grounds its common, J33 is NO. K3 NC grounds J34 behind the 10k R50.
+    class Contacts(_PatchPanelBench):
+        def patch(self, step):
+            self.cabling = step.cabling
+            if step.name == "power-up":
+                assert "J7 pin 1" in step.cabling and "JP4 pins 2-3" in step.cabling
+                assert "CH2 and CH3 disconnected" in step.cabling
+            if step.name.startswith("powered"):
+                assert self.effective_dvdd_v == pytest.approx(3.3)
+                assert ("J32 centre" if step.answer == "VPP" else "J33 centre") in step.cabling
+            return super().patch(step)
+
+        def set_supply_rail(self, rail, voltage_v, current_limit_a, enabled):
+            if enabled:
+                assert rail == "VDIE_BENCH"  # R44 already joins DVDD and VDD.
+            super().set_supply_rail(rail, voltage_v, current_limit_a, enabled)
+            if enabled:
+                assert self.effective_dvdd_v == self.effective_vdd_v == 0  # Q1 off
+
+        def cold_probe_rail(self, rail, voltage_v, compliance_a):
+            if rail not in ("VPROG", "VPP", "PUMP_OUT"):
+                return super().cold_probe_rail(rail, voltage_v, compliance_a)
+            assert not any(self._transport.hardware.hv_relays_energized.values())
+            assert self._transport.hardware.pump_shorted
+            if rail == "VPROG":
+                assert "unmated coupon R7 pad 1" in self.cabling and "J2 pin 3" in self.cabling
+                resistance = {"coupon_short": 0.1, "J33_cold": math.inf}.get(fault, 220)
+            elif rail == "PUMP_OUT":
+                assert "R50 pad 1" in self.cabling and "J1 pin 20" in self.cabling
+                resistance = 0.1 if fault == "J34_cold" else 1 / (1 / 10000.1 + 1 / 102000)
+            else:
+                assert "R45 pad 1" in self.cabling and "J1 pin 11" in self.cabling
+                resistance = 1 / (1 / 10000.1 + 1 / 100000)
+            if voltage_v / resistance >= compliance_a:
+                return compliance_a * resistance, compliance_a, True
+            return voltage_v, voltage_v / resistance, False
+
+        def measure_hv_channel(self, rail):
+            if fault == "mated_short" and rail == "VPROG" and self._transport.hardware.hv_relays_energized[rail]:
+                # A solder bridge on K2 common behind the 1-ohm series resistor.
+                return 0.0011, 0.001
+            return super().measure_hv_channel(rail)
+
+        def set_hv_channel(self, rail, voltage_v, current_limit_a, enabled):
+            if fault and enabled and rail == "VPROG":
+                assert abs(voltage_v) <= 0.020
+            super().set_hv_channel(rail, voltage_v, current_limit_a, enabled)
+
+    bench = Contacts()
+    report = _run_patched(bench, "2602b")
+    assert report.passed is (fault is None), report.to_markdown()
+    if fault == "mated_short":
+        assert report.aborted and report.checks[-1].name == "vprog_k2_r7_220r"
+    elif fault:
+        assert report.aborted and not report.cold_check.passed
+        assert report.cold_check.aborted_rail == ("PUMP_OUT" if fault == "J34_cold" else "VPROG")
+    assert not any(ch.enabled for ch in bench.supplies.values())
+
+
+def test_failed_controller_readback_still_parks_sources_and_disconnects_j7(monkeypatch):
+    from wsboard.fixture import fixture_sequencer
+
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+        seq = fixture_sequencer(board, bench)
+        cold = seq.safe_power_up(board)
+        assert cold.to_dict()["resistance_windows_ohms"]["VPROG"] == (198, 242)
+        assert "198..242 ohm" in cold.to_markdown()
+        seq.drive_guarded_smu("F1", 1.0, 1e-6)
+
+        def lost_readback():
+            raise OSError("monitor link unavailable")
+
+        monkeypatch.setattr(board, "monitors", lost_readback)
+        with pytest.raises(OSError, match="monitor link unavailable"):
+            seq.safe_power_down(board)
+        assert not board.power_on() and not seq.io_released
+        assert not bench.active_guarded_smus()
+        assert not any(src.enabled for src in bench.supplies.values())

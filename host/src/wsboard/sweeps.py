@@ -880,7 +880,10 @@ class GuardedDutSweepRunner:
         return "custom"
 
     def detect_slot(self) -> tuple[SlotTag, int]:
-        """Auto-identify ``slot_a`` (`0xA0`/`0x90`), ``slot_b`` (`0xB0`), or ``cal_cob`` (`0x00`)."""
+        """Read the slot ID with the switched rail present before starting the clock."""
+        if isinstance(self.bench, ScpiTspBenchAdapter):
+            if self.board.monitors()["VDIE_MON"] < DVDD_MIN_POWERED_V * 1000:
+                raise BackPoweringError("switched die supply is too low to clock the slot ID")
         return identify_die_slot(self.board)
 
     def validate_voltage_envelope(
@@ -902,7 +905,10 @@ class GuardedDutSweepRunner:
         if terminals is None:
             terminals = {f"force ({dut.force_channel})": voltages_v}
 
-        dvdd_v, _ = self.bench.read_supply_rail("DVDD")
+        if isinstance(self.bench, ScpiTspBenchAdapter):
+            dvdd_v = self.board.monitors()["VDIE_MON"] * 1e-3
+        else:
+            dvdd_v, _ = self.bench.read_supply_rail("DVDD")
         if not self.board.power_on() or dvdd_v < DVDD_MIN_POWERED_V:
             raise BackPoweringError(
                 f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}): "
@@ -1132,7 +1138,7 @@ class GuardedDutSweepRunner:
                     self.board.select_register.commit(
                         addr=0, meas_en=False, ro_en=False, ro_read=False
                     )
-                    audit.append("post_sweep_mux_park: CS_N_SEL returned to all_branches_open (0)")
+                    audit.append("post_sweep_mux_park: CS_N_SEL parked at address 0 with MEAS_EN clear")
                 if not initial_clk.on:
                     self.board.set_clock(False)
                 else:
