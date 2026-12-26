@@ -25,6 +25,9 @@ Covers:
     series mux resistance) de-embedding + `resolved = abs(i_corr_a) > f95_a` tagging
   * Slot A (`0xA0` / `0x90`) vs Slot B (`0xB0`) vs `cal_cob` (`0x00`) `CS_N_AUX`
     `0x23` auto-identification in JSON/CSV outputs and `wsboard sweep-list` CLI
+  * One firmware monitor wiring shared by the `cal_cob` coupon and silicon paths:
+    `attach_firmware_transport` die selection by slot or model table, live adapters
+    on both attachment routes, and die identity across reattachment
 """
 
 from __future__ import annotations
@@ -47,11 +50,14 @@ from wsboard import (
     MUX_CODE_SHORT,
     BackPoweringError,
     Board,
+    CalCobCouponDieInterface,
     ColdCobSafetySequencer,
     DutDescriptor,
     DutSweepResult,
+    FirmwareSimTransport,
     GuardedDutSweepRunner,
     HotSwitchError,
+    Ina228Model,
     MosfetDutModel,
     MuxNotReadyError,
     MuxReadbackError,
@@ -60,6 +66,7 @@ from wsboard import (
     ScpiListSmuEndpoint,
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
+    SiliconBenchDieInterface,
     SweepPoint1D,
     SweepPoint2D,
     cli,
@@ -1633,6 +1640,156 @@ def test_passive_cal_cob_list_sweeps_and_cal_cob_slot_tag():
         payload = json.loads(out)
         assert payload["slot"] == "cal_cob"
         assert payload["slot_id_hex"] == "0xC2"
+    finally:
+        transport.close()
+
+
+def _monitor_wiring(
+    bench: SimulatedCalCobBench, transport: FirmwareSimTransport
+) -> dict[str, object]:
+    """The monitor adapters a transport carries and the first reading each was installed with."""
+    hw = transport.hardware
+    ina = hw.i2c_devices[Ina228Model.address]
+    adapters = (hw.edge_counts, hw.adc_millivolts, hw.inputs, ina)
+    return {
+        "adapters": tuple(type(adapter) for adapter in adapters),
+        "bound_to_bench": all(getattr(adapter, "_bench", None) is bench for adapter in adapters),
+        "adc_millivolts": dict(hw.adc_millivolts),
+        "inputs": dict(hw.inputs),
+        "ina_current_a": ina.current_a,
+    }
+
+
+@pytest.mark.parametrize(
+    ("slot_id", "models", "is_silicon", "die_slot"),
+    [
+        (None, "absent", False, None),
+        (None, "empty", False, None),
+        (None, "default", True, 0xA0),
+        (0, "absent", True, 0x00),
+        (0xA0, "absent", True, 0xA0),
+        (0xB0, "absent", True, 0xB0),
+        (0xB0, "default", True, 0xB0),
+        (0x1B1, "absent", True, 0xB1),
+    ],
+)
+def test_attach_firmware_transport_selects_die_from_slot_or_models(
+    slot_id: int | None, models: str, is_silicon: bool, die_slot: int | None
+):
+    """Verify one attachment entry point picks silicon or the coupon and wires both routes alike."""
+    dut_models = {"absent": None, "empty": {}, "default": default_silicon_dut_models()}[models]
+    wired: list[tuple[SimulatedCalCobBench, FirmwareSimTransport]] = []
+    for route in ("create", "attach"):
+        bench = SimulatedCalCobBench(silicon_slot_id=slot_id, dut_models=dut_models)
+        if route == "create":
+            transport = bench.create_firmware_transport()
+        else:
+            transport = FirmwareSimTransport()
+            bench.attach_firmware_transport(transport)
+        wired.append((bench, transport))
+    try:
+        wiring = _monitor_wiring(*wired[0])
+        assert wiring == _monitor_wiring(*wired[1])
+        assert wiring["bound_to_bench"] is True
+        assert wiring["adc_millivolts"] == {
+            "VDIE_MON": 0,
+            "VPP_MON": 0,
+            "VPROG_MON": 0,
+            "PUMP_MON": 0,
+        }
+        assert wiring["inputs"] == {"READY": False}
+        assert wiring["ina_current_a"] == 0.0
+        for bench, transport in wired:
+            die = transport.die
+            assert die is transport.hardware.die
+            assert die.bench is bench
+            assert isinstance(die, SiliconBenchDieInterface) is is_silicon
+            assert isinstance(die, CalCobCouponDieInterface) is not is_silicon
+            assert (bench.silicon_die is die) is is_silicon
+            assert (bench.cal_cob_die is die) is not is_silicon
+            if is_silicon:
+                assert die.aux_model.slot_id == die_slot
+    finally:
+        for _bench, transport in wired:
+            transport.close()
+
+
+@pytest.mark.parametrize("silicon", [True, False])
+def test_attached_monitors_track_the_bench_live(silicon: bool):
+    """Verify installed adapters read the bench when accessed, not a snapshot from attachment."""
+    bench = SimulatedCalCobBench(silicon_slot_id=0xA0 if silicon else None)
+    transport = FirmwareSimTransport()
+    bench.attach_firmware_transport(transport)
+    try:
+        hw = transport.hardware
+        ina = hw.i2c_devices[Ina228Model.address]
+        assert hw.adc_millivolts.get("VDIE_MON") == 0
+        assert hw.inputs.get("READY") is False
+        assert ina.current_a == 0.0
+
+        bench.supplies["DVDD"].enabled = True
+        bench.supplies["DVDD"].voltage_v = 3.3
+        assert hw.adc_millivolts.get("VDIE_MON") == 1650
+        assert hw.inputs.get("READY") is True
+        expected_current = bench.read_supply_rail("DVDD")[1]
+        assert expected_current > 0.0
+        assert ina.current_a == expected_current
+
+        hw.clock_on = True
+        hw.clock_hz = 1_000_000
+        if silicon:
+            assert hw.edge_counts.get("RO_OUT") == 100_000
+    finally:
+        transport.close()
+
+
+def test_reattaching_a_transport_keeps_its_die_and_an_explicit_silicon_rebind_moves_it():
+    """Verify reattachment keeps the die; an explicit rebind moves its slot and adds models."""
+    bench = SimulatedCalCobBench(silicon_slot_id=0xA0, dut_models=default_silicon_dut_models())
+    transport = FirmwareSimTransport()
+    bench.attach_firmware_transport(transport)
+    try:
+        die = transport.die
+
+        bench.attach_firmware_transport(transport)
+        assert transport.die is die
+        assert die.aux_model.slot_id == 0xA0
+
+        custom = MosfetDutModel(polarity="pmos", voltage_domain="03v3", vth_v=0.75)
+        bench.attach_silicon_transport(transport, slot_id=0x1B1, dut_models={777: custom})
+        assert transport.die is die
+        assert die.aux_model.slot_id == 0xB1
+        assert bench.silicon_slot_id == 0x1B1
+        assert bench.dut_models[777] is custom
+        assert set(bench.dut_models) == set(default_silicon_dut_models()) | {777}
+
+        bench.attach_firmware_transport(transport)
+        assert transport.die is die
+        assert die.aux_model.slot_id == 0xB1
+    finally:
+        transport.close()
+
+
+def test_create_silicon_transport_applies_its_slot_and_models():
+    """Verify the factory installs the die behind its own slot and model table."""
+    preset = default_silicon_dut_models()
+    bench = SimulatedCalCobBench(silicon_slot_id=0xA0, dut_models=preset)
+    transport = bench.create_silicon_transport(slot_id=0xB0)
+    try:
+        assert bench.silicon_slot_id == 0xB0
+        assert bench.dut_models == preset
+        assert bench.silicon_die is transport.die
+        assert transport.die.aux_model.slot_id == 0xB0
+    finally:
+        transport.close()
+
+    custom = {777: MosfetDutModel(polarity="pmos", voltage_domain="03v3", vth_v=0.75)}
+    bench = SimulatedCalCobBench()
+    transport = bench.create_silicon_transport(slot_id=0xA0, dut_models=custom)
+    try:
+        assert bench.dut_models == custom
+        assert bench.silicon_die is transport.die
+        assert transport.die.aux_model.slot_id == 0xA0
     finally:
         transport.close()
 
