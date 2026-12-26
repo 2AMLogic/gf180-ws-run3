@@ -40,7 +40,6 @@ from __future__ import annotations
 import argparse
 import csv
 import ctypes
-import fnmatch
 import hashlib
 import json
 import math
@@ -60,6 +59,7 @@ from board_3dmodels import (  # noqa: E402
     PIN_HEADER_254_TAIL_LENGTH_MM,
 )
 from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
+from pcb_common import jlcpcb_rotation  # noqa: E402
 
 UPSTREAM_SHA256 = {
     "netlist.ipc": "0306a442bc3474cbbabb3b151fc8b69ad430702df77618da817d52f0872cba95",
@@ -99,29 +99,12 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "Fiducial_1mm_Mask3mm": 0.05,
 }
 
-# Standard KiCad -> JLCPCB rotation corrections (deg CCW).
-# Note: 3-pin SOT-23 transistors use +180 deg, whereas 5/6-pin SOT-23 ICs in EIA-481
-# Quadrant-3 (Pin 1 bottom-left, e.g. TI DDC LMR16006 C962072) typically use +270 deg
-# (or +180 deg if vendor EasyEDA footprint is -BR; flagged for 3D viewer confirmation).
-STANDARD_JLCPCB_OFFSETS: tuple[tuple[str, tuple[float, ...]], ...] = (
-    ("SOT-23-6*", (270.0,)),
-    ("SOT-23-5*", (270.0,)),
-    ("SOT-23", (180.0,)),
-    ("D_SOD-*", (180.0,)),
-    ("D_SMA*", (180.0,)),
-    ("LED_0603*", (180.0,)),
-    ("SOIC-*", (270.0,)),
-    ("TSSOP-*", (270.0,)),
-    ("DFN-*", (270.0,)),
-    ("QFN-*", (270.0,)),
-    ("LQFP-*", (270.0,)),
-    ("Crystal_SMD_3225*", (0.0,)),
-    ("USB_C_Receptacle_HRO_TYPE-C-31-M-12*", (0.0,)),
-    ("CONN-SMD_70P-*", (0.0,)),
-    ("PinHeader_2x05_P1.27mm_Vertical_SMD", (0.0, 90.0, 270.0)),
-    ("PinHeader_1x05_P2.54mm_Vertical", (0.0, 90.0, 180.0, 270.0)),
-    ("PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Right", (0.0, 90.0, 180.0, 270.0)),
-)
+
+def lcsc_by_ref(bom: Path) -> dict[str, str]:
+    """Return the LCSC code of every designator in a JLCPCB BOM."""
+    with bom.open(encoding="utf-8", newline="") as f:
+        return {ref: row["LCSC Part #"] for row in csv.DictReader(f) for ref in row["Designator"].split(",")}
+
 
 # STM32G431RBT6 U1 LQFP-64 package pin numbers (1..64) matching board_pins.h.
 TEENSY_DIE_SIGNALS: tuple[tuple[str, int, str], ...] = (
@@ -1123,6 +1106,7 @@ def audit_jlcpcb_cpl_and_polarity(
     bd_pcb = _unwrap_sexp(
         parse_sexp((repo_root / "board/board.kicad_pcb").read_text(encoding="utf-8"), "board.kicad_pcb")
     )
+    bd_lcsc = lcsc_by_ref(repo_root / "board/fab/board-jlcpcb-bom.csv")
     bd_fp_rot: dict[str, tuple[float, float, float]] = {}
     for fp in find_all(bd_pcb, "footprint"):
         props = {c[1]: c[2] for c in find_all(fp, "property") if len(c) >= 3}
@@ -1158,22 +1142,16 @@ def audit_jlcpcb_cpl_and_polarity(
             findings.append(
                 AuditFinding("6.3", f"MISSING_D356_PAD1_{ref}", "ERROR", f"{ref} Pad 1 missing in board.d356")
             )
-        for pat, allowed_offsets in STANDARD_JLCPCB_OFFSETS:
-            if fnmatch.fnmatch(pkg, pat):
-                actual_offset = (cpl_rot - krot) % 360.0
-                if all(abs((actual_offset - off + 180.0) % 360.0 - 180.0) > 0.5 for off in allowed_offsets):
-                    sev = "ADVISORY_PENDING_PCB_PR" if ref == "U2" else "ERROR"
-                    findings.append(
-                        AuditFinding(
-                            "6.3",
-                            f"CPL_ROTATION_OFFSET_{ref}",
-                            sev,
-                            f"board CPL {ref} ({pkg}): KiCad={krot} deg, CPL={cpl_rot} deg "
-                            f"(offset +{actual_offset} deg vs expected {allowed_offsets} deg; "
-                            f"TI DDC LMR16006 C962072 is EIA-481 Q3 Pin-1 BL -> +270 deg).",
-                        )
-                    )
-                break
+        want = jlcpcb_rotation(pkg, krot, bd_lcsc.get(ref, ""))
+        if abs((cpl_rot - want + 180.0) % 360.0 - 180.0) > 0.5:
+            findings.append(
+                AuditFinding(
+                    "6.3",
+                    f"CPL_ROTATION_OFFSET_{ref}",
+                    "ERROR",
+                    f"board CPL {ref} ({pkg}): KiCad={krot} deg, CPL={cpl_rot} deg, expected {want} deg",
+                )
+            )
 
     # 3. Verify cal_cob v2 turnkey CPL (cal_cob-jlcpcb-cpl.csv if present, else audit cal_cob-pos.csv)
     cc_jlc_cpl = repo_root / "board/fab/cal_cob/cal_cob-jlcpcb-cpl.csv"
@@ -1182,6 +1160,7 @@ def audit_jlcpcb_cpl_and_polarity(
         cc_pcb = _unwrap_sexp(
             parse_sexp((repo_root / "board/cal_cob.kicad_pcb").read_text(encoding="utf-8"), "cal_cob.kicad_pcb")
         )
+        cc_lcsc = lcsc_by_ref(cc_jlc_cpl.with_name("cal_cob-jlcpcb-bom.csv"))
         cc_fp_rot = {}
         for fp in find_all(cc_pcb, "footprint"):
             props = {c[1]: c[2] for c in find_all(fp, "property") if len(c) >= 3}
@@ -1209,19 +1188,16 @@ def audit_jlcpcb_cpl_and_polarity(
             pkg = (row.get("Package") or "").strip()
             cpl_rot = float(str(row.get("Rotation") or row.get("Rot")).replace("deg", "")) % 360.0
             _, _, krot = cc_fp_rot[ref]
-            for pat, allowed_offsets in STANDARD_JLCPCB_OFFSETS:
-                if fnmatch.fnmatch(pkg, pat):
-                    actual_offset = (cpl_rot - krot) % 360.0
-                    if all(abs((actual_offset - off + 180.0) % 360.0 - 180.0) > 0.5 for off in allowed_offsets):
-                        findings.append(
-                            AuditFinding(
-                                "6.3",
-                                f"CAL_COB_CPL_ROTATION_{ref}",
-                                "ERROR",
-                                f"cal_cob CPL {ref} ({pkg}): KiCad={krot}, CPL={cpl_rot}, expected offset {allowed_offsets}",
-                            )
-                        )
-                    break
+            want = jlcpcb_rotation(pkg, krot, cc_lcsc.get(ref, ""))
+            if abs((cpl_rot - want + 180.0) % 360.0 - 180.0) > 0.5:
+                findings.append(
+                    AuditFinding(
+                        "6.3",
+                        f"CAL_COB_CPL_ROTATION_{ref}",
+                        "ERROR",
+                        f"cal_cob CPL {ref} ({pkg}): KiCad={krot}, CPL={cpl_rot}, expected {want}",
+                    )
+                )
     else:
         findings.append(
             AuditFinding(
