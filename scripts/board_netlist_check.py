@@ -258,16 +258,29 @@ class Netlist:
         )
 
 
+def _records(parent, keyword):
+    return [
+        child
+        for child in parent[1:]
+        if isinstance(child, list) and child and child[0] == keyword
+    ]
+
+
 def read_netlist(path):
     if not path.is_file():
         raise NetlistError(
             f"netlist not found: {path}; run kicad-cli sch export netlist (see board/README.md)"
         )
     root = parse_sexp(path.read_text(encoding="utf-8"), path)
-    if len(root) != 1 or root[0][0] != "export":
+    if len(root) != 1 or not isinstance(root[0], list) or root[0][:1] != ["export"]:
         raise NetlistError(f"{path}: not a KiCad s-expression netlist")
+    components = _records(root[0], "components")
+    nets = _records(root[0], "nets")
+    if len(components) != 1 or len(nets) != 1:
+        raise NetlistError(f"{path}: expected one 'components' and one 'nets' section")
+
     netlist = Netlist()
-    for comp in find_all(root[0], "comp"):
+    for comp in _records(components[0], "comp"):
         ref = value(comp, "ref")
         sources = find_all(comp, "libsource")
         lib = value(sources[0], "lib") if sources else None
@@ -292,17 +305,39 @@ def read_netlist(path):
             ),
             any(value(p, "name") == "dnp" for p in find_all(comp, "property")),
         )
+    if not netlist.components:
+        raise NetlistError(f"{path}: no records in 'components' section")
+
+    codes_by_name = {}
+    names_by_code = {}
     pin_nets = {}
-    for net in find_all(root[0], "net"):
+    for net in _records(nets[0], "net"):
         name = value(net, "name")
-        for node in find_all(net, "node"):
+        code = value(net, "code")
+        if not (isinstance(name, str) and name and isinstance(code, str) and code):
+            raise NetlistError(f"{path}: net without a name or code")
+        if name in codes_by_name:
+            raise NetlistError(
+                f"{path}: duplicate net name {name!r} (codes {codes_by_name[name]!r} and {code!r})"
+            )
+        if code in names_by_code:
+            raise NetlistError(
+                f"{path}: duplicate net code {code!r} (names {names_by_code[code]!r} and {name!r})"
+            )
+        codes_by_name[name] = code
+        names_by_code[code] = name
+
+        pins = []
+        for node in _records(net, "node"):
             ref, pin = value(node, "ref"), value(node, "pin")
             other = pin_nets.setdefault((ref, pin), name)
             if other != name:
                 raise NetlistError(f"{path}: {ref} pin {pin} is on both {other} and {name}")
-            netlist.nets.setdefault(name, []).append((ref, pin))
-    if not netlist.components or not netlist.nets:
-        raise NetlistError(f"{path}: no components or no nets")
+            pins.append((ref, pin))
+        if pins:
+            netlist.nets[name] = pins
+    if not netlist.nets:
+        raise NetlistError(f"{path}: no records in 'nets' section with pins")
     return netlist
 
 

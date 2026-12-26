@@ -941,6 +941,33 @@ class FailureTest(unittest.TestCase):
             self.remove_node(self.text, tvs, "1"), "VPROG: 6.0 V unidirectional TVS"
         )
 
+    def test_conflicting_net_declarations_with_disjoint_pins_are_rejected(self):
+        clock = re.search(r'\(net\s+\(code "(\d+)"\)\s+\(name "T_CLK"\)', self.text)
+        self.assertIsNotNone(clock)
+        clock_code = clock.group(1)
+        # Leave JP1 on T_CLK and put U1.42 in a separate record.
+        text = self.remove_node(self.text, "U1", "42")
+        mcu_pin = self.node_block("U1", "42")
+        for code, name, error in (
+            ("999", "T_CLK", "duplicate net name 'T_CLK'"),
+            (clock_code, "T_CLK_COPY", f"duplicate net code '{clock_code}'"),
+        ):
+            with self.subTest(code=code, name=name):
+                extra = f'\n\t\t(net (code "{code}") (name "{name}"){mcu_pin})'
+                malformed = text.replace("\n\t(nets\n", f"\n\t(nets{extra}\n", 1)
+                with self.assertRaisesRegex(check.NetlistError, error):
+                    check.read_netlist(self.write(malformed))
+
+    def test_records_outside_their_empty_section_are_rejected(self):
+        for section in ("components", "nets"):
+            with self.subTest(section=section):
+                start = self.text.index(f"\n\t({section}\n") + 2
+                original = check.block(self.text, start)
+                header, records = original[:-1].split("\n", 1)
+                malformed = self.text.replace(original, f"{header})\n{records}", 1)
+                with self.assertRaisesRegex(check.NetlistError, f"no records in '{section}'"):
+                    check.read_netlist(self.write(malformed))
+
     def test_unparseable_netlist_is_rejected(self):
         report, error = run_check(self.write('(export (version "E") (nets'))
         self.assertIsNone(report)
