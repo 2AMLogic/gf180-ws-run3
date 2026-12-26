@@ -25,7 +25,7 @@ and compiled firmware sources:
        pin leakage.
      - Exercises compiled TeensyIO + BoardController (libwsboard_teensy_hw.so) across
        boot, DVDD ramp (DIE_EN=1, DIE_PG=0), active run (DIE_EN=1, DIE_PG=1),
-       power-down, and DIE_PG timeout fault, solving the 0-ohm bridge + 10-kohm DVDD
+       power-down, and DIE_PG timeout fault, solving the direct line + 10-kohm DVDD
        pull-up + GF180MCU pad ESD diode network to prove 0.000 uA cold-COB back-powering.
 
   3. Turnkey JLCPCB Pick-and-Place (CPL) Pin-1 & Diode Cathode Orientation Audit:
@@ -659,7 +659,7 @@ def solve_cold_cob_backpower_network(
       mode: 0=INPUT (Hi-Z, <=1 uA leakage), 1=OUTPUT (push-pull 3.3V / 50 ohm CMOS driver),
             2=INPUT_PULLUP (3.3V / 33 kohm internal pull-up).
     Models the five 10 kohm pull-ups to DVDD on CS_N_* (R13, R16, R19, R22, R29), the
-    10 kohm pull-down on RST_N (R4), the thirteen 0-ohm translator bypass bridges, and
+    10 kohm pull-down on RST_N (R4), the direct 3.3 V lines, and
     the thirteen GF180MCU gf180mcu_fd_io__bi_24t pad-to-DVDD ESD diodes (Vf ~= 0.55 V).
     """
     cs_signals = {"CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF"}
@@ -827,7 +827,7 @@ def audit_hiz_boot_and_cold_cob(
                 )
             )
 
-    # Check RST_N pull-down and CS_N_* pull-ups to DVDD + 0R translator bridges
+    # Check RST_N pull-down and CS_N_* pull-ups to DVDD
     rst_pulls = pull_resistors_on_net("RST_N", "GND")
     cs_pulls = {
         s: pull_resistors_on_net(s, "DVDD")

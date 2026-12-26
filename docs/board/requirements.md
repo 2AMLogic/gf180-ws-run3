@@ -136,8 +136,8 @@ with each block's supply needs). The board is simplest at 3.3 V.
 Board requirement, whichever level the die gets:
 
 - The controller is 3.3 V and not 5 V tolerant. Every line between the
-  controller and the die passes through a level-translator footprint rated for
-  5 V, fitted with a bridge at 3.3 V.
+  controller and the die runs at 3.3 V. The Run 3 dies join their supplies and
+  use 3.3 V transistors, so the board has no 5 V option.
 - Direction: controller to die on `CLK`, `SPI_SCLK`, `SPI_MOSI` and the four
   selects; die to controller on `SPI_MISO`, `RO_OUT` and `READY`; `RST_N` from
   the controller, with the bench-drive jumper of the previous section.
@@ -147,8 +147,8 @@ Who must answer: #2.
 
 ## Power
 
-- **Die supply.** One on-board regulator makes the die supply: 3.3 V by
-  default, 5 V by link, low noise and linear, with a switcher in front when the
+- **Die supply.** One on-board regulator makes the die supply: 3.3 V
+  only, low noise and linear, with a switcher in front when the
   input is above 5 V. Provisional rating 500 mA, until the blocks publish their
   currents.
 - **Supply pins.** The COB brings its eight supply pads out on separate pins

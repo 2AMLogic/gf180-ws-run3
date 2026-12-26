@@ -191,7 +191,7 @@ void Stm32IO::syncSelectPin(int idx) {
     pinMode(p, OUTPUT);
   } else {
     // Keep active-low CS_N_* Hi-Z (with internal pull-ups disabled) whenever
-    // DVDD is off or ramping so the five 0R translator bypass bridges never
+    // DVDD is off or ramping so the direct 3.3 V select lines never
     // back-power an unpowered COB via the 10k DVDD pull-ups or pad ESD diodes.
     digitalWrite(p, LOW);
     pinMode(p, INPUT);

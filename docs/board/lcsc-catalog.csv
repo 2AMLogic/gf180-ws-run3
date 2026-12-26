@@ -6,7 +6,6 @@ C2287,KT-0603Y,Hubei KENTO Elec,0603,-40℃~+85℃ 120° 175mcd 2.4V 40mW 584nm~
 C2337,2.54-1*40PStraight pin,BOOMELE(Boom Precision Elec),"Plugin,P=2.54mm","-25℃~+85℃ 1 1x40P 2.54mm 2.5mm 3A 3mm 40P 6mm Black Brass Gold Pin Header Through Hole 插件,P=2.54mm Pin Headers ROHS"
 C4190,0603WAF2201T5E,UNI-ROYAL(Uniroyal Elec),0603,-55℃~+155℃ 100mW 2.2kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C7519,USBLC6-2SC6,STMicroelectronics,SOT-23-6L,-40℃~+125℃ 150nA 17V 2 3.5pF 5.25V 5A 6V ESD IEC 61000-4-2 Unidirectional SOT-23-6L ESD and Surge Protection (TVS/ESD) ROHS
-C7843,SN74LVC1T45DBVR,Texas Instruments,SOT-23-6,"-40℃~+85℃ 1 1 1.65V~5.5V 1.65V~5.5V 420Mbps Bidirectional Tri-State SOT-23-6 Translators, Level Shifters ROHS"
 C8545,2N7002,"Jiangsu Changjing Electronics Technology Co., Ltd.",SOT-23,1 N-channel 115mA 2.5V 225mW 25pF 50pF 5pF 5Ω@10V 60V N-Channel ±20V SOT-23 MOSFETs ROHS
 C8678,SS34,MDD(Microdiode Semiconductor),SMA(DO-214AC),-55℃~+125℃ 3A 40V 500uA@40V 550mV@3A Independent SMA(DO-214AC) Schottky Diodes ROHS
 C9006,X322525MOB4SI,YXC Crystal Oscillators,SMD3225-4P,-40℃~+85℃ 12pF 25MHz 50Ω Crystal Oscillator ±10ppm ±20ppm SMD3225-4P Crystals ROHS
@@ -57,7 +56,6 @@ C586225,1050570001,MOLEX,Plugin,"-40℃~+85℃ 1 1.5A 20,000 times 30V 4P Black 
 C705774,RT0603BRD07402KL,YAGEO,0603,-55℃~+155℃ 100mW 402kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C705780,RT0603BRD0749K9L,YAGEO,0603,-55℃~+155℃ 100mW 49.9kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C723637,RT0603BRD0720KL,YAGEO,0603,-55℃~+155℃ 100mW 20kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
-C861451,RT0603BRD0750KL,YAGEO,0603,-55℃~+155℃ 100mW 50kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C962072,LMR16006YQ5DDCRQ1,Texas Instruments,TSOT-23-6,-40℃~+125℃@(TJ) 1 1.785MHz~2.415MHz 28uA 4V~40V 5V 600mA Buck Built-in Fixed No Overcurrent Protection、Light load efficient mode、Cycle-by-cycle current limiting Step-down type TSOT-23-6 DC-DC Converters ROHS
 C1863024,ERA-3VRW1001V,PANASONIC,0603,-55℃~+155℃ 100V 125mW 1kΩ Thin Film Resistor ±0.05% ±10ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C2044314,SRN6045TA-220M,BOURNS,"SMD,6x6mm","2.3A 22uH 3.3A 96mΩ ±20% SMD,6x6mm Power Inductors ROHS"
