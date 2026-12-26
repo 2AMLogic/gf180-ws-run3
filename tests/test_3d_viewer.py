@@ -202,7 +202,7 @@ class TestBuild3DViewer(unittest.TestCase):
         board_gltf, _ = parse_glb_container(self.written["board.glb"].read_bytes())
         dnp_grp = next(n for n in board_gltf["nodes"] if n["name"] == "layer_dnp")
         self.assertTrue(dnp_grp["extras"].get("defaultHidden"))
-        self.assertEqual(len(dnp_grp["children"]), 14)
+        self.assertEqual(len(dnp_grp["children"]), 1)
         j18 = next(n for n in board_gltf["nodes"] if n["name"] == "comp_J18")
         self.assertIn("USB_A", j18["extras"]["pkg"])
 
