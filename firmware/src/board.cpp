@@ -102,6 +102,7 @@ bool BoardController::lidClosed() {
 }
 
 void BoardController::poll() {
+  checkDiePower();
   const bool closed = lidClosed();
   if ((hvVppArmed_ || hvVprogArmed_) && !closed) {
     disarmHv();
@@ -208,7 +209,31 @@ void BoardController::latchFault() {
   }
 }
 
+void BoardController::checkDiePower() {
+  if (powerOn_ && !io_.read(Sig::DIE_PG)) {
+    tripPowerInterlock();
+  }
+}
+
+void BoardController::tripPowerInterlock() {
+  disarmHv();
+  disableDie();
+  latchFault();
+}
+
+const char *BoardController::abortWait(WaitStatus status) {
+  if (status == WaitStatus::PowerLost) {
+    tripPowerInterlock();
+  } else {
+    safeState();  // USB disconnect with a healthy rail preserves the die power state.
+  }
+  formatError(reply_, kMaxReply, Err::NotReady);
+  return reply_;
+}
+
 void BoardController::safeState() {
+  // Link loss can enter here between polls. Recheck before clearing the mux.
+  checkDiePower();
   disarmHv();
   faultLatched_ = false;
   ledsEnabled_ = false;
@@ -226,15 +251,20 @@ void BoardController::safeState() {
   }
 }
 
-void BoardController::powerOff() {
-  safeState();
+void BoardController::disableDie() {
   io_.write(Sig::RST_N, false);
   clockOn_ = false;
   applyClock();
   io_.write(Sig::DIE_EN, false);
   powerOn_ = false;
   selZero_ = false;
+  selectsHigh();
   applyLedOutputs();
+}
+
+void BoardController::powerOff() {
+  safeState();
+  disableDie();
 }
 
 BoardController::PowerResult BoardController::powerUp() {
@@ -461,7 +491,11 @@ const char *BoardController::execute(const Command &cmd) {
         formatError(reply_, kMaxReply, Err::NotReady);
         return reply_;
       }
-      const uint32_t count = io_.countEdges(Sig::RO_OUT, cmd.arg);
+      uint32_t count = 0;
+      const WaitStatus status = io_.countEdges(Sig::RO_OUT, cmd.arg, count);
+      if (status != WaitStatus::Ok) {
+        return abortWait(status);
+      }
       const auto freq = static_cast<unsigned long>(static_cast<uint64_t>(count) * 1000U / cmd.arg);
       snprintf(reply_, kMaxReply, "OK RO count=%lu gate_ms=%lu freq_hz=%lu",
                static_cast<unsigned long>(count), static_cast<unsigned long>(cmd.arg), freq);
@@ -553,7 +587,7 @@ const char *BoardController::execute(const Command &cmd) {
       return cmd.flag ? "OK LED ON" : "OK LED OFF";
     case Op::LedQuery:
       return ledsEnabled_ ? "OK LED ON" : "OK LED OFF";
-    case Op::Quiet:
+    case Op::Quiet: {
       // Never suspend the Faraday-lid HV safety poll loop while HV is armed.
       if (hvVppArmed_ || hvVprogArmed_) {
         formatError(reply_, kMaxReply, Err::NotReady);
@@ -561,12 +595,19 @@ const char *BoardController::execute(const Command &cmd) {
       }
       forceAllLedsDark();
       io_.clock(false, 0);
-      io_.quietSleepMs(cmd.arg);
+      const WaitStatus status = io_.quietSleepMs(cmd.arg);
+      if (status != WaitStatus::Ok) {
+        return abortWait(status);
+      }
+      if (powerOn_ && !io_.read(Sig::DIE_PG)) {
+        return abortWait(WaitStatus::PowerLost);
+      }
       applyClock();
       applyLedOutputs();
       poll();
       snprintf(reply_, kMaxReply, "OK QUIET %lu", static_cast<unsigned long>(cmd.arg));
       return reply_;
+    }
   }
   formatError(reply_, kMaxReply, Err::Internal);
   return reply_;

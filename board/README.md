@@ -37,7 +37,8 @@ or the library files under `lib/`, and regenerate.
 | `board.kicad_pcb`, `board.kicad_dru` | Generated 4-layer main test PCB (`240 × 180 mm`) and custom design rules (`0.50 mm` HV clearance, `0.20 mm` guarded-bus clearance) |
 | `fab/bulkhead/bulkhead-plate.{dxf,svg}`, `bulkhead-fit-check.stl`, `bulkhead-bom.csv` | Generated TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) CNC / laser-cut `144.0 × 57.0 × 1.6 mm` bare or clear-chromate (`MIL-DTL-5541 Type II Class 3`, non-anodized) `5052-H32`/`6061-T6` aluminum Faraday Bulkhead Plate (`12 × Ø3.40 +0.10/-0.05 mm` M3 clearance holes `⌖ Ø0.15(M) | A | B | C`, `5 ×` symmetrically centered official Trompeter `D3` `Ø12.85 +0.13/-0.05 mm` `+5.54 +0.10/-0.03 mm` flat anti-rotation cutouts `⌖ Ø0.20(M) | A | B | C` for passive `BJ78` female-to-female 3-lug TRB passthroughs, and `Y = 11.20 mm` etched header label clear of M3 fastener heads; `2` identical plates/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines, USB/DC power, and motherboard `J2` lid interlock) |
 | `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `60.0 × 21.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax bare-PCB adapter (`J1` single-row 8-pin `5.08 mm` `1758076` vertical pin header on `B.Cu` at `(36.0, 17.3)` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` at `16.0 mm` pitch on `F.Cu` + inward `LO`-wing 2-pole `5.00 mm` `MKDS 1,5/ 2` screw terminal `J5` `1=FORCE_LO, 2=CHASSIS_GND` facing `-X` and bridged externally by default, unconditional `>= 1.50 mm` `42 Vpk` isolation moat across 100% of the board with zero waivers, `0` SMT parts) |
-| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `66.0 × 57.0 mm` true `100%` single-sided (`50/50` SMD parts on `F.Cu`, `0` SMD on `B.Cu`, `28/28` `Top`-only JLCPCB SMT PCBA) upside-down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `F.Cu` `70DP` mezzanine plug (`pin 71 − n`, mating upside down onto motherboard `4.0 mm` `J1` with `+0.40 mm` nominal / `+0.15 mm` min-stack downward relay air gap over the `0`-component motherboard keepout), `STM32G031G8U6` 4-CS SPI surrogate, 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`) with `1.0 × 1.0 mm` `B.Mask` translucent FR-4 optical glow window, `2 × ULN2003LVPWR` drivers, `18 ×` post-clean `F.Cu` 10-terminal Non-BGA `Standex CRF03-1A` (`3.60 ± 0.10 mm`) `10 TΩ` coaxial-shielded reed relays switching fA/pA/4-wire-Kelvin/C0G/MOSFET standards, and upward-facing `B.Cu` `0.1"` (`2.54 mm`) `1×05` vertical through-hole SWD header `J2` (`SWD_1x05_THT`) |
+| `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `66.0 × 57.0 mm` true `100%` single-sided (`31/31` SMD parts on `F.Cu`, `0` SMD on `B.Cu`, `31/31` `Top`-only JLCPCB SMT PCBA) upside-down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `F.Cu` `70DP` mezzanine plug (`pin 71 − n`, mating upside down onto motherboard `4.0 mm` `J1` with `+2.60 mm` nominal / `+2.45 mm` min-stack air gap over the `0`-component motherboard keepout), `STM32G031G8U6` 4-CS SPI surrogate, 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`) with `1.0 × 1.0 mm` `B.Mask` translucent FR-4 optical glow window, and upward-facing `B.Cu` `0.1"` (`2.54 mm`) through-hole SWD header `J2` and color-coded `2×04` jumper boxes `J3`–`J6` that select the Kelvin short, `1.000 kΩ`, `100 pF` and MOSFET standards by hand |
+| `j1_riser.kicad_pcb`, `j1_riser.kicad_dru`, `j1_riser.kicad_pro` | Generated 4-layer `34.0 × 14.0 mm` wear riser for `J1`: `70DP` plug below, `70DS` receptacle on top, all 70 pins straight through. The connector series is rated for 30 matings; a riser stays on the motherboard and takes the wear of COB swaps. `scripts/j1_riser_pcb.py --write --fab` also writes `fab/j1_riser/` |
 | `controller.kicad_sch` | On-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`), `25.000 MHz` quartz crystal `Y1`, vertical THT USB 2.0 Type-A `J18` (`Molex 105057-0001`, mating the `MS4345-C` `79PS` interior USB-A feedthrough) + inline flow-through `USBLC6-2SC6` `U8` + `JP_USB` VBUS isolation jumper, `0.1"` `1×05` THT SWD header `J12` + `JP_BOOT`, RC-filtered `VDDA_MCU`, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and 5 MCU/bus/fault LEDs (`D23` `PWR`, `D24` `LID`, `D25` `CLK`, `D26` `50 ms`-stretched `SPI`, `D27` `FLT`) |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, `JP1` (`CLK`) jumper + `R59`–`R66` `0 Ω` links, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers (`J8` DNP probe footprint, `J11` `2 × 18` analog/antifuse through-hole header with `R87`–`R89` `100 Ω` + `D38`–`D40` `SD18C` ESD clamps on bare above-`3.3 V` `VDDH_I`–`VDDH_III` and `R90/R92/R94` `1 kΩ` + desolderable `0 Ω` `R91/R93/R95` + `D41`–`D43` `SD18C` ESD clamps on `BLG_I_MON`/`BLG_II`/`BLG_III`) and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` (no standalone test-point rings; probing uses the `0.1"` through-hole headers) |
@@ -48,7 +49,7 @@ or the library files under `lib/`, and regenerate.
 | `lib/board.kicad_sym` | Project symbols: the mezzanine, `STM32G431RBT6`, `USB_A`, `USBLC6-2SC6`, `AP2112K-3.3`, `Crystal_GND24`, triaxial/coaxial connectors, the translator, and the KiCad standard symbols the board uses |
 | `lib/Connector_Mezzanine.pretty/` | The `70DS` 70-pad receptacle footprint (`y = ±1.54 mm`) and `70DP` 74-pad COB plug footprint (`y = ±1.355 mm` + 4 `MP` hold-down anchor tabs, matching `docs/board/upstream/netlist.ipc` `U101`) |
 | `lib/board.pretty/` | Project footprints: `Triax_Trompeter_CBJ70` (3-lug TRB vertical THT PCB jack), `Triax_Bulkhead_BJ78` (`D3`-cutout passive 3-lug TRB bulkhead passthrough), `Phoenix_MSTBV_2.5_8-G-5.08_1758076` (single-row 8-position vertical `B.Cu` pin header with `-Y` latch-wall keying), and `Phoenix_ICV_2.5_8-GF-5.08_1825750` / `Lug_Chassis_M3_4mm` / `Teensy_4_1_Socket` (retained for library archival) |
-| `lib/kicad/` | Vendored copies of the KiCad 10.0.8 + coaxial SMA + Standex-Meder `CRF03-1A` footprints used by the boards so generators run offline in CI without KiCad installed |
+| `lib/kicad/` | Vendored copies of the KiCad 10.0.8 + coaxial SMA footprints used by the boards so generators run offline in CI without KiCad installed |
 | `lib/3dmodels/` | Self-contained deterministic VRML 2.0 (`.wrl`) 3D component model library (`66` models generated by `scripts/board_3dmodels.py --write`) giving 100% 3D render & glTF 2.0 (`scripts/build_3d_viewer.py`) coverage across all three PCBs and the bulkhead assembly via `${KIPRJMOD}/lib/3dmodels/*.wrl` |
 | `build/board.net` | Netlist exported from the schematic with `kicad-cli` |
 | `build/board-erc.rpt` | The ERC report |
@@ -62,7 +63,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/board.d356` | IPC-D-356A netlist re-exported from `board.kicad_pcb` for schematic-to-PCB connectivity parity verification |
 | `fab/bulkhead/` | 1:1 metric R12 CNC/laser DXF (`bulkhead-plate.dxf`, 18 closed cut loops: perimeter + `12 × Ø3.40 mm` M3 clearance holes + `5 × D3` `Ø12.85 mm` `BJ78` cutouts), ASME Y14.5-2018 GD&T dimensioned vector drawing (`bulkhead-plate.svg`), BOM (`bulkhead-bom.csv`), and watertight 3D-printable mock fit-check gauge (`bulkhead-fit-check.stl`) generated by `scripts/bulkhead_plate.py --write` |
 | `fab/smu_triax/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL, PDF, and IPC-D-356 netlist for `smu_triax.kicad_pcb` (the legacy enclosure STLs drawn for the superseded `62.0 × 35.6 mm` `1825750` outline have been removed; a new enclosure is deferred until after a physical fit check) |
-| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`50/50` SMD parts + `3` fiducials on `Top`, `0` SMD on `Bottom`, only `J2` THT SWD header on upward-facing `Bottom`), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`28/28` `Top`-only single-sided Bucket-1 LCSC SMT placements across `20` BOM lines), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
+| `fab/cal_cob/` | Full DRC report (`0` violations, `0` unconnected), 11 Gerbers + `.gbrjob`, PTH/NPTH drills, BOM, CPL (`31/31` SMD parts + `3` fiducials on `Top`, `0` SMD on `Bottom`, only the THT headers `J2`–`J6` on upward-facing `Bottom`), turnkey `cal_cob-jlcpcb-{bom,cpl}.csv` (`31/31` `Top`-only single-sided LCSC SMT placements across `22` BOM lines), PDF, and IPC-D-356 netlist for `cal_cob.kicad_pcb` |
 
 The schematic netlist has 234 electrical components (`220` fitted plus `14` DNP:
 the `13` unpopulated `SN74LVC1T45` translators `U10`–`U22` and `J8` `2 × 16`
@@ -141,8 +142,55 @@ The three block records are proposals or simulations. They were re-read on
   `HC-PBB40C-70DS-0.4V-4.0-02` HCTL receptacle (second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`;
   `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land
   pattern) and mates with wafer.space COBs (`C19089236` / `C55084521`, `3.40 mm` nominal Z-clearance).
-  The upside-down `cal_cob` (`66.0 × 57.0 mm`, `50/50` SMD parts on `F.Cu` including the `18 ×` 10-terminal Non-BGA `Standex CRF03-1A` `3.60 ± 0.10 mm` coaxial reed relays, `28/28` single-sided `Top` JLCPCB PCBA rows, `0` SMD on `B.Cu`, and only `0.1"` `1×05` THT `J2` SWD on upward-facing `B.Cu`) achieves `+0.40 mm` nominal (`+0.30 mm` max-part @ `4.00 mm`, `+0.22 mm` RSS, `+0.15 mm` min-stack) downward relay clearance inside `board`'s
-  `[84.5..150.5] × [23.5..80.5] mm` `0`-component keepout (`>= 2.60 mm` nominal on turnkey SMT & `J2` pin tails); see the [ordering guide](../docs/board/jlcpcb-ordering.md#3-key-component-verifications-from-live-lcsc-catalog-audit) for the official 10-pad Non-BGA `CRF03-1A` land pattern verification.
+  The upside-down `cal_cob` (`66.0 × 57.0 mm`, `31/31` SMD parts on `F.Cu`, `31/31` single-sided `Top` JLCPCB PCBA rows, `0` SMD on `B.Cu`, and only THT headers `J2`–`J6` on upward-facing `B.Cu`) keeps `+2.60 mm` nominal / `+2.45 mm` min-stack clearance to the board inside its
+  `[84.5..150.5] × [23.5..80.5] mm` `0`-component keepout, set by the header solder tails (`<= 1.40 mm` protrusion).
+
+### `J1` mating wear and the riser
+
+The `HC-PBB40C` drawing gives a durability of **30 matings**, and every COB or `cal_cob` swap uses one. Fit a
+`j1_riser` and swap parts on top of it; replace the riser after 30 swaps, which costs the motherboard one mating.
+
+- Log each mating against the riser serial number and the motherboard.
+- Clamp both notched ends with M2 screws, like an M.2 SSD. The standoffs are brass M2 male-female, `4.0 mm` body with a
+  `3 mm` stud (sold as `M2*4+3mm`), in motherboard holes `H5` and `H6`. Specify **4.00 mm maximum
+  across flats** for both the hex body and the nut. The stud section inside the PCB must be at least
+  `1.50 mm` in diameter, including thread roots and any undercut. Allow at most `0.05 mm` radial offset
+  of either hex centre from the stud axis, including nut play.
+- For fabrication, specify `2.20 mm` nominal NPTHs at `H5` and `H6`, `2.30 mm` maximum finished diameter,
+  and at most `0.10 mm` radial drill-to-finished-copper registration error, including copper edge tolerance.
+  The maximum reach from the nominal centre is `4.00/√3 + (2.30 − 1.50)/2 + 0.05 + 0.10 = 2.86 mm`
+  rounded up. Both outer copper layers reserve `2.90 mm` around each hole.
+- Align the two standoffs **before locking the nuts**. Insert the studs from above and finger-tighten the M2 nuts
+  underneath, with both standoff faces seated flat. The studs project about `1.4 mm` below the board. Omit washers.
+  Thread an M2 locating pin with a concentric cylindrical tip into each standoff. Register a calibrated XY measuring
+  microscope to the centre and long axis of the **fitted motherboard J1 mating interface**. In PCB top view
+  (+X toward H6, +Y toward the offset row), the pin targets are `H5 (−16.00, +0.55)` and `H6 (+18.00, +0.55) mm`.
+  Adjust each pin to within **0.20 mm radial** of its target, including measurement uncertainty. Check over the
+  thickness occupied by the riser (nominally `4.0–5.6 mm` above the motherboard) to include tilt. Hold the bodies
+  while tightening the nuts and repeat both measurements. Recenter any pin outside the limit before applying
+  wicking threadlocker to the nuts only. Keep it off the connectors.
+- Use M2 × 3 mm clamp screws with shanks at most `2.00 mm` across. Allow at most `0.05 mm` from locating-pin
+  axis to fitted screw axis over the riser thickness, including thread play and runout. This bounds each
+  installed screw axis to `0.25 mm` radial. About that axis, the screw head must fit inside `Ø5.00 mm`.
+  Its flat bearing face must reach at least `2.20 mm` radially all around, and the standoff's flat top face
+  at least `1.90 mm`, excluding chamfers. Leave these screws free of threadlocker so a worn riser comes off from above.
+- Each end notch has a **1.55 mm radius**. Inspect each assembled riser fully seated on a reference J1. At both
+  ends, the finished profile must lie within `0.15 mm` of the drawing in the mating frame, including routing,
+  plug placement, seating play, rotation and measurement uncertainty. At the two inward screw extremes, the
+  shanks leave `31.50 mm` between them and the laminate spans at most `34.00 − 2 × (1.55 − 0.15) = 31.20 mm`. Each shank clears
+  by at least `0.15 mm` in any direction. Even at the outward limit, the head overlaps the inboard rim by
+  at least `2.20 − 1.55 − 0.15 − 0.25 = 0.25 mm`. Turned 180° about J1, the longer end puts solid laminate
+  over the H5 screw axis. For each installation, fully seat J1 by hand with the screws out. Both screws must
+  start freely and clamp the supported laminate at the notch shoulders with J1 still fully seated.
+- With the standoffs fitted, a COB can still plug straight into `J1`, but `cal_cob` cannot: they fill the gap beneath
+  it. Always measure `cal_cob` through a riser, or do its direct comparison before fitting the standoffs.
+- On the riser, `VPP`, `VPROG` and `PUMP_OUT` use `0.50 mm` clearance on all four copper layers.
+  Adjacent lands on the fixed `0.40 mm` pitch have `0.17 mm` clearance on the plug and
+  `0.20 mm` on the socket. A neighbouring pad can approach within `0.20 mm` of the first `0.60 mm` of
+  a breakout track. Vias, pours and track-to-track gaps use the full clearance.
+- The riser raises the COB by `5.6 mm` (`4.0 mm` stack + `1.6 mm` board). Check the lid clearance.
+- It adds one more contact, at most `90 mΩ` per pin by the series drawing, and one more leakage path. Measure
+  `cal_cob`, and one or two COBs, with and without it before relying on it.
 
 ## Regenerate and check
 
@@ -785,7 +833,7 @@ The `COB 1` mark follows the Run 2 artwork.
   crystal, `70DS`/`70DP` mezzanine connectors, `CBJ70` 3-lug TRB vertical THT PCB
   jacks, `BJ78` passive female-to-female 3-lug triaxial bulkhead passthroughs,
   Phoenix `1758076` vertical rear pin header and archived `1825750`/`1825378` pair, `Amphenol` THT Virgin-PTFE Gold SMAs,
-  `CRF03-1A` coaxial reed relays, `RY612005` SPDT relays, `0.1"` through-hole
+  `RY612005` SPDT relays, `0.1"` through-hole
   headers and shunted `2.54 mm` jumpers, and leaded/leadless ICs and passives), generated by
   `python3 scripts/board_3dmodels.py --write` (and verified in CI via
   `python3 scripts/board_3dmodels.py --check`).
@@ -992,21 +1040,21 @@ release:
 ## Single-Sided Upside-Down Surrogate Silicon Metrology Mezzanine (`cal_cob.kicad_pcb`, `66.0 × 57.0 mm`)
 
 `scripts/cal_cob_pcb.py` deterministically generates the 4-layer `1.6 mm` ENIG
-`66.0 × 57.0 mm` **True `100%` Single-Sided (`50/50` `F.Cu` SMD, `Top`-Only JLCPCB PCBA) Upside-Down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2)** so
+`66.0 × 57.0 mm` **True `100%` Single-Sided (`31/31` `F.Cu` SMD, `Top`-Only JLCPCB PCBA) Upside-Down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2)** so
 the entire mated bench chain (`SMU / LCR / Pulser / Counter` →
 bare-metal `BJ78` bulkhead plate → `board.kicad_pcb` → `4.0 mm` `70DS/70DP` mezzanine → active 4-CS
 SPI protocol + zero-hot-switching DUT sweeps) can be assembled on a single SMD board side and qualified
 end-to-end before silicon arrives:
 
-- **True `100%` single-sided `F.Cu` SMD layout (`50/50` SMD parts on `F.Cu`, `0` SMD on `B.Cu`) + upside-down `Ry(180°)` `SO(3)` mating & mechanical
+- **True `100%` single-sided `F.Cu` SMD layout (`31/31` SMD parts on `F.Cu`, `0` SMD on `B.Cu`) + upside-down `Ry(180°)` `SO(3)` mating & mechanical
   Z-clearance proof.** Mounts
   `Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02` (LCSC
-  `C19089236`) on **`F.Cu` (`Top`)** at `(34.50, 50.50, 180°)` alongside all `27` other SMT turnkey parts
-  (`28/28` rows in `cal_cob-jlcpcb-cpl.csv` on `Top`, `0` `Bottom` PCBA parts) **plus** all `22` post-clean Bucket-3 SMD parts (`18 ×` 10-terminal Non-BGA `Standex CRF03-1A` `3.60 ± 0.10 mm` coaxial reed relays `K1`–`K18` + `4` ultra-high-Z/porcelain standards `R1, R5, C3, C5`) on `F.Cu`. When flipped upside down
+  `C19089236`) on **`F.Cu` (`Top`)** at `(34.50, 50.50, 180°)` alongside the other SMT parts
+  (`31/31` turnkey rows in `cal_cob-jlcpcb-cpl.csv` on `Top`, `0` `Bottom` PCBA parts, including the standards `R1, R31–R34, R5, C5`). When flipped upside down
   (`Ry(180°)` so `cal_cob` `F.Cu` faces `-Z` onto `board` `F.Cu` at the `4.00 mm` `C19089322` `J1` stack height),
   `cal_cob` spans `X = [84.50 .. 150.50] mm, Y = [23.50 .. 80.50] mm` directly inside `board.kicad_pcb`'s
   `cal_cob_mating_keepout` zone (`0` motherboard components inside the footprint shadow, framed by 4 `F.SilkS`
-  Poka-Yoke corner alignment brackets). Over the `0`-component motherboard keepout, the Non-BGA `CRF03-1A` relays (`3.60 ± 0.10 mm` height — explicitly Non-BGA `CRF03-1A`, not `"S"`-suffix BGA `CRF03-1AS` `4.10 mm` max) clear the bare motherboard surface by **`+0.40 mm` nominal (`+0.30 mm` max-relay @ `4.00 mm`, `+0.22 mm` 3σ RSS, `+0.15 mm` worst-case arithmetic extreme at `3.85 mm` min stack & `3.70 mm` max relay)**, while all turnkey `F.Cu` SMT packages (`<= 1.20 mm`) clear by `>= 2.80 mm` nominal (`>= 2.65 mm` min-stack) and the `B.Cu`-inserted `0.1"` `1×05` vertical THT `J2` SWD header faces straight up (`+Z`) into open air with `+2.60 mm` nominal (`+2.45 mm` min-stack) solder-tail clearance (`<= 1.40 mm` protrusion).
+  Poka-Yoke corner alignment brackets). All `F.Cu` packages (`<= 1.35 mm`) clear the motherboard by `>= 2.65 mm` nominal, and the solder tails of the `B.Cu`-inserted THT headers `J2`–`J6` (`<= 1.40 mm` protrusion) by `+2.60 mm` nominal (`+2.45 mm` min-stack). Those headers face straight up (`+Z`) into open air.
   `tests/test_cal_cob_pcb.py` and `scripts/audit_board_prefab_safety.py` prove under the exact 3D `SO(3)` upside-down mating
   rotation (`det = +1`, zero reflection) against `board.kicad_pcb` and KiCad's
   exported `cal_cob.d356` / `board.d356` netlists that every COB pin `71 − n`
@@ -1020,13 +1068,8 @@ end-to-end before silicon arrives:
     `SWD_1x05_THT`, inserted from `B.Cu` at `(63.25, 50.66)` so when `cal_cob` is mated upside down its `8.6 mm` SWD pins point **straight up (`+Z`)** for live ST-Link debugging; identical pinout to `board` `J12`) and one `0603` SPI-activity bring-up
     LED (`D1` `GREEN_SPI` on `F.Cu` at `(62.15, 7.90)` over a copper-free translucent FR-4 optical aperture and `1.0 × 1.0 mm` `B.Mask` glow window so flashes remain visible from above while mated; cathode on `PB8`: firmware drives `PB8` low for 20 ms
     after each SPI frame and holds it high, 0 V across the LED, whenever `MEAS_EN`
-    is set, so it is dark during every `< 20 fA` measurement). There is no
-    relay-active LED: one on `COIL_DRV1` would conduct whenever `ADDR=2` selects
-    the `100 GΩ` standard, regardless of any dark-mode setting. Drives `2 × ULN2003LVPWR` (`U2`, `U3`, LCSC `C2870605`,
-    `TSSOP-16` with `COM` flyback clamps to `VDD`) to sequence `18 × CRF03-1A`
-    (`3.0 V` coil, `2.25 V` pull-in) coaxial-shielded reed relays with strict
-    hardware break-before-make (`500 µs` all-open break + `2.0 ms` contact-bounce
-    settle before asserting `READY = 1`).
+    is set, so it is dark during every `< 20 fA` measurement). A committed
+    selection asserts `READY = 1` after `2.5 ms`; it has no effect on the analog standards.
   - Implements the four digital-spine chip-selects on `U1` (`SPI_MISO` tri-stated
     whenever all `CS_N_*` lines are high): `CS_N_SEL` (`SEL0`/`SEL1` `ADDR[9:0]`,
     `MEAS_EN`, `RO_EN`, `RO_READ`), `CS_N_AUX` (`0x22 = 'W'`, `0x23 = 0xC2`
@@ -1037,33 +1080,29 @@ end-to-end before silicon arrives:
     Qualification exercises SEL, AUX, AF and EF.
   - `make -C firmware native` builds `firmware/cal_cob/build/native/libcal_cob_fw.so`,
     which `wsboard.safety.CalCobCouponDieInterface` loads directly via `ctypes`.
-- **Coaxial-guarded `10 TΩ` 10-pad Non-BGA reed-relay metrology bay (`K1`–`K18` `CRF03-1A`,
-  `F1`–`F4`, `S1`–`S4`, `GUARD`):** all 18 relays sit on `F.Cu` straddling a U-shaped 2-bay 4-layer stitched
-  bare-ENIG `GUARD` boundary with a central non-guarded coil peninsula (`In1.Cu`/`In2.Cu` copper completely cutout under
-  the guarded bay; official Standex `CRF00-1A` 10-terminal land pattern places all 6 coaxial/magnetic shield terminals `Pads 1, 4, 6, 7, 8, 9` directly onto a 360° `F.Cu` + 4-layer stitched `GUARD` cage, keeping both `3.0 V` non-polarized coil terminals `Pads 2 & 3` strictly outside the guard ring while SPST-NO switch terminals `Pads 10 & 5` sit inside the guarded bay):
-  - **Permanent unswitched witnesses:** `S4` open pad inside bare-ENIG `GUARD`
-    (`< 20 fA` open-circuit system leakage floor) and `F4 → C5` (`10.0 pF ±0.05 pF`
-    Murata `GJM1885C1H100WB01D` Hi-Q C0G witness to `GND`).
-  - **`ADDR = 510` (or `MEAS_EN = 0`):** all 18 coaxial reed switches open
-    (`≥ 10 TΩ` switch insulation baseline for Open de-embedding).
-  - **`ADDR = 511` (`K1`–`K4`):** true 4-wire Kelvin solid-copper `KELVIN_STAR`
-    short across `F1`/`S1`/`S2`/`F2` (`< 0.5 mΩ` 4-wire residual, `~70 mΩ`
-    2-wire reed $R_{\text{on}}$).
-  - **`ADDR = 1` (`K7`–`K10`):** true 4-wire Kelvin bridge `F1 → R2 (22 Ω) → S1
-    tap → R3 (1.000 kΩ ±0.05 % 10 ppm/°C Panasonic ERA-3VRW1001V, C1863024) →
-    S2 tap → R4 (22 Ω) → F2`.
-  - **`ADDR = 2` (`K1/K2 + K11`):** `F1`/`S1 → R1` (`100 GΩ` Ohmite
-    `HVC1206T1009JET`) `→ GND` (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`).
-  - **`ADDR = 3` (`K1/K2 + K12`):** `F1`/`S1 → R5` (`1.00 GΩ` Ohmite
-    `HVC0805T1007FET`) `→ GND` (`1.00 nA @ 1.0 V`).
-  - **`ADDR = 452` (`K1/K2 + K5/K6 + K13`) & `ADDR = 454` (`+ K14`):** floating
-    4-terminal-pair C0G capacitance standards `C3` (`10.0 pF ±0.05 pF`
-    `GJM1885C`) and `C4` (`100.0 pF ±1 %` `CC0603FRNPO9BN101`, `C513648`)
-    between `F1`/`S1` and `F2`/`S2`.
-  - **`ADDR = 256` (`K1/K2 + K5/K6 + K15`–`K18`):** discrete reference N-channel
-    MOSFET `Q1` (`BSS138`, `C52895`) with 4-wire Kelvin Drain (`F1`/`S1`), Gate
-    (`F2`/`S2`), and Source (`F3`/`S3`) for end-to-end 2D `(V_G × V_D)` `LIST`
-    sweep + Open/Short de-embedding verification.
+- **Guarded metrology bay with hand-fitted jumpers (`J3`–`J6`, `F1`–`F4`, `S1`–`S4`, `GUARD`):** a 4-layer
+  stitched bare-ENIG `GUARD` ring surrounds every standard, with no `In1.Cu` ground plane underneath.
+  - **Permanent standards, no switch or jumper in the path:** `S4`, `F3` and `S3` are open pads (`S4` is the
+    `< 20 fA` system leakage floor), `F4 → C5` (`10.0 pF ±1%` KEMET `CBR06C100F5GAC`) `→ GND`,
+    `F1 → R1, R31…R34` (five `10 GΩ ±10%` TE `RH73X2B10GKTN` in series, `50 GΩ`) `→ GND` (`20 pA @ 1.0 V`, `1 pA @ 50 mV`), and
+    `F2 → R5` (`1.00 GΩ ±1%` Vishay `CRHV2010AF1G00FKE1`) `→ GND` (`1.00 nA @ 1.0 V`). JLCPCB fits all of them.
+    The `50 GΩ` is wide-tolerance, so measure each board once and compare it with its own value. Other copper is
+    at least `2.2 mm` from the middle nodes on every layer, except the first, which is `0.83 mm` from `GUARD`.
+  - **Jumper boxes on `F1`/`S1`/`F2`/`S2`:** each box is a `2×04` `0.1"` header on the face that points up when
+    mated. **Four shunts of one color in one box select one standard; never fit two boxes at once.**
+
+    | Box | Shunts | Standard |
+    | :--- | :--- | :--- |
+    | none | none | only `R1` on `F1` and `R5` on `F2` |
+    | `J3` `SHORT` | red | 4-wire solid-copper `KELVIN_STAR` short |
+    | `J4` `1K` | yellow | `F1 → R2 (22 Ω) → S1 → R3 (1.000 kΩ ±0.05 %, C1863024) → S2 → R4 (22 Ω) → F2` |
+    | `J5` `100PF` | blue | `F1`/`S1 → C4` (`100.0 pF ±1 %`, `C513648`) `→ F2`/`S2` |
+    | `J6` `NMOS` | green | `Q1` (`BSS138`, `C52895`): drain `F1`/`S1`, gate `F2`/`S2`, source `GND` |
+
+  - **Nothing on the board senses the shunts.** The operator checks them by eye at each step; see the
+    [test plan](../host/README.md#cal_cob-jumper-test-plan). The SMU cables stay put: `smua` drives
+    `F1`/`S1` and `smub` drives `F2`/`S2` in every step except the `2636B`-only `S4`/`F4` leakage step.
+  - Shunts must be `0.1"` (`2.54 mm`) pitch. Four each of red, yellow, blue and green cover one board.
 - **HV, supply & analog-SMA qualification loads:** `R6` (`100 kΩ` 0805 on
   `VPP → GND`), `R7` (`220 Ω` 1206 on `VPROG → GND`), `R8` (`100 kΩ` `DVDD →
   PUMP_OUT`), `R9` (`3.3 kΩ` `0.1 %` on `DVDD → GND`), `R13` (`10.0 kΩ` `0.1 %`

@@ -5,13 +5,13 @@
       "Application": "Pcbnew",
       "Version": "10.0.9"
     },
-    "CreationDate": "2026-12-08T00:00:00+00:00"
+    "CreationDate": "2026-12-25T00:00:00+00:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "cal_cob",
       "GUID": "63616c5f-636f-4622-9e6b-696361645f70",
-      "Revision": "C"
+      "Revision": "D"
     },
     "Size": {
       "X": 66.15,

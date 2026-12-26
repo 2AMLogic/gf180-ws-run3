@@ -11,7 +11,7 @@ Builds interactive 3D hardware browsers for every PCB and mechanical assembly in
                                  motherboard (all 4 copper layers, buried ``In1.Cu``
                                  coaxial guard tunnels + ``GND`` zone, bare-ENIG guard
                                  rings, silkscreen text, and instanced 3D packages).
-  3. ``models/cal_cob.glb``    — 66.0 x 57.0 mm true single-sided (50/50 ``F.Cu`` SMD)
+  3. ``models/cal_cob.glb``    — 66.0 x 57.0 mm true single-sided (27/27 ``F.Cu`` SMD)
                                  upside-down calibration & HIL surrogate mezzanine
                                  with ``B.Cu``-inserted vertical ``J2`` SWD header and
                                  ``D1`` translucent FR-4 optical glow window.
@@ -47,6 +47,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from kicad_sexp import SexpError, parse_sexp  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BOARD_DIR = REPO_ROOT / "board"
@@ -170,54 +174,14 @@ _GLYPH_STROKES: dict[str, tuple[tuple[tuple[float, float], ...], ...]] = {
 
 
 # ---------------------------------------------------------------------------
-# Fast S-Expression Parser for KiCad .kicad_pcb
+# KiCad .kicad_pcb board loading through the shared strict reader
 # ---------------------------------------------------------------------------
-def parse_sexp(text: str) -> list[Any]:
-    """Parse a KiCad S-expression string into nested Python lists of strings."""
-    stack: list[list[Any]] = [[]]
-    cur = stack[0]
-    i = 0
-    n = len(text)
-    while i < n:
-        c = text[i]
-        if c in " \t\r\n":
-            i += 1
-        elif c == "(":
-            sub: list[Any] = []
-            cur.append(sub)
-            stack.append(sub)
-            cur = sub
-            i += 1
-        elif c == ")":
-            stack.pop()
-            cur = stack[-1]
-            i += 1
-        elif c == '"':
-            j = i + 1
-            buf: list[str] = []
-            while j < n:
-                ch = text[j]
-                if ch == "\\":
-                    if j + 1 < n:
-                        buf.append(text[j + 1])
-                        j += 2
-                    else:
-                        j += 1
-                elif ch == '"':
-                    j += 1
-                    break
-                else:
-                    buf.append(ch)
-                    j += 1
-            cur.append("".join(buf))
-            i = j
-        else:
-            j = i
-            while j < n and text[j] not in " \t\r\n()\"":
-                j += 1
-            cur.append(text[i:j])
-            i = j
-    return stack[0][0] if stack[0] else []
+def load_pcb(pcb_path: Path) -> list[Any]:
+    """Return the one ``kicad_pcb`` root of a board file; refuse a malformed one."""
+    root = parse_sexp(pcb_path.read_text(encoding="utf-8"), str(pcb_path))
+    if len(root) != 1 or not isinstance(root[0], list) or root[0][:1] != ["kicad_pcb"]:
+        raise SexpError(f"{pcb_path}: not a KiCad s-expression board")
+    return root[0]
 
 
 def _find_child(node: list[Any], tag: str) -> list[Any] | None:
@@ -1177,7 +1141,7 @@ def add_kicad_pcb_to_glb(
     group_extras: dict[str, Any] | None = None,
 ) -> PcbAssemblyNodes:
     """Parse a KiCad .kicad_pcb and emit layered PCB meshes + instanced 3D components."""
-    tree = parse_sexp(pcb_path.read_text(encoding="utf-8"))
+    tree = load_pcb(pcb_path)
 
     # 1. Board bounding box from Edge.Cuts
     edge_xs: list[float] = []
@@ -2414,9 +2378,9 @@ MODEL_CATALOG: list[dict[str, Any]] = [
             {"id": "overview", "label": "Mated cal_cob Surrogate Overview", "cam": [24.0, 145.0, 178.0], "target": [0.0, 2.0, 0.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
             {"id": "silicon-cob", "label": "Swap to Run 3 Silicon COB (14×16mm)", "cam": [16.0, 32.0, 16.0], "target": [-4.0, 6.2, -16.0], "xray": False, "lift": 0.0, "mezzanine": "silicon_cob", "shellAlpha": 0.28},
             {"id": "silicon-die-j1", "label": "Zoom: Silicon Die & Wirebonds on J1", "cam": [3.5, 16.5, -5.5], "target": [-4.0, 6.6, -16.0], "xray": False, "lift": 0.0, "mezzanine": "silicon_cob", "shellAlpha": 0.0},
-            {"id": "j1-clearance", "label": "4.0mm J1 (+0.4mm Relay Air Gap)", "cam": [42.0, 9.5, -6.0], "target": [-2.5, 3.0, -28.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
+            {"id": "j1-clearance", "label": "4.0mm J1 Mated Air Gap", "cam": [42.0, 9.5, -6.0], "target": [-2.5, 3.0, -28.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
             {"id": "exploded-mate", "label": "Exploded Mating Stack (+18mm)", "cam": [48.0, 36.0, 24.0], "target": [-2.5, 11.0, -32.0], "xray": False, "lift": 18.0},
-            {"id": "swd-led", "label": "Upward J2 SWD & D1 Glow Window", "cam": [-64.0, 34.0, -10.0], "target": [-32.0, 6.5, -36.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
+            {"id": "swd-led", "label": "Upward J2 SWD, J3-J6 Jumpers & D1 Glow Window", "cam": [-64.0, 34.0, -10.0], "target": [-32.0, 6.5, -36.0], "xray": False, "lift": 0.0, "mezzanine": "cal_cob"},
             {"id": "coax-xray", "label": "3-Layer Coaxial Guard Bus (X-Ray)", "cam": [18.0, 58.0, -36.0], "target": [18.0, 0.6, -54.0], "xray": True, "lift": 0.0},
             {"id": "usb-a", "label": "Vertical USB-A J18 90Ω Diff Pair", "cam": [-138.0, 28.0, -8.0], "target": [-112.0, 4.0, -31.0], "xray": False, "lift": 0.0},
         ],
@@ -2463,16 +2427,16 @@ MODEL_CATALOG: list[dict[str, Any]] = [
         "id": "cal_cob",
         "offline_slug": "cal-cob-3d-viewer",
         "tab": "cal_cob Surrogate",
-        "title": "True Single-Sided (50/50 F.Cu SMD) Calibration & HIL Surrogate Mezzanine",
-        "dims": "66.0 × 57.0 × 1.6 mm • 50/50 Top F.Cu SMD + Upward B.Cu THT SWD",
+        "title": "True Single-Sided (27/27 F.Cu SMD) Calibration & HIL Surrogate Mezzanine",
+        "dims": "66.0 × 57.0 × 1.6 mm • 27/27 Top F.Cu SMD + Upward B.Cu THT SWD & Jumpers",
         "glb": "models/cal_cob.glb",
         "cam": [22.0, 68.0, 64.0],
         "target": [0.0, 1.5, 0.0],
         "presets": [
-            {"id": "top-smt", "label": "100% Top F.Cu SMD Assembly (50/50)", "cam": [18.0, 66.0, 60.0], "target": [0.0, 1.8, 0.0], "xray": False},
+            {"id": "top-smt", "label": "100% Top F.Cu SMD Assembly (27/27)", "cam": [18.0, 66.0, 60.0], "target": [0.0, 1.8, 0.0], "xray": False},
             {"id": "j1-south", "label": "Top-Side J1 70DP Plug & Bare S4 Pad", "cam": [6.0, 26.0, 42.0], "target": [1.5, 1.2, 22.0], "xray": False},
-            {"id": "reed-matrix", "label": "18× Non-BGA CRF03-1A Coax Relays", "cam": [-16.0, 52.0, 32.0], "target": [-8.0, 2.0, 0.0], "xray": False},
-            {"id": "bottom-up", "label": "Mated-Upward Face (J2 SWD & D1 Glow)", "cam": [16.0, -60.0, 44.0], "target": [0.0, -1.0, 0.0], "xray": False},
+            {"id": "jumper-boxes", "label": "J3-J6 Jumper Boxes (SHORT / 1K / 100PF / NMOS)", "cam": [0.0, -72.0, 18.0], "target": [0.0, -1.0, 0.0], "xray": False},
+            {"id": "bottom-up", "label": "Mated-Upward Face (J2 SWD, J3-J6 & D1 Glow)", "cam": [16.0, -60.0, 44.0], "target": [0.0, -1.0, 0.0], "xray": False},
             {"id": "guard-xray", "label": "2-Bay Guarded Keepout (X-Ray)", "cam": [0.0, 68.0, 14.0], "target": [-6.0, 0.4, 0.0], "xray": True},
         ],
     },
@@ -2902,7 +2866,7 @@ def render_viewer_html(
 
     <div class="sec">
       <div class="sec-title"><span>Component Search</span><span id="comp-count"></span></div>
-      <input class="search-input" id="comp-search" type="text" placeholder="Filter ref, value, LCSC (e.g. J1, J18, K18, 100G)…" />
+      <input class="search-input" id="comp-search" type="text" placeholder="Filter ref, value, LCSC (e.g. J1, J18, 100G)…" />
       <div class="search-results" id="search-results"></div>
     </div>
 

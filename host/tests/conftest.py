@@ -93,3 +93,38 @@ def aux_rtl_link(aux_spine_sim):
 @pytest.fixture
 def aux_rtl_board(aux_rtl_link):
     return Board(aux_rtl_link)
+
+
+@pytest.fixture
+def recording_port(monkeypatch):
+    """Run the serial framing against a supplied firmware model and record controller requests."""
+    from functools import partial
+    from types import SimpleNamespace
+
+    from wsboard import cli
+    from wsboard.transport import SerialTransport
+
+    def attach(model):
+        requests = []
+
+        class Endpoint:
+            def __init__(self, timeout, write_timeout, **kwargs):
+                self.timeout = timeout
+                self.write_timeout = write_timeout
+
+            def reset_input_buffer(self):
+                pass
+
+            def write(self, data):
+                requests.append(data.decode("ascii").strip())
+
+            def readline(self):
+                return (model.query(requests[-1]) + "\n").encode("ascii")
+
+            def close(self):
+                pass
+
+        monkeypatch.setattr(cli, "SerialTransport", partial(SerialTransport, serial=SimpleNamespace(Serial=Endpoint)))
+        return requests
+
+    return attach
