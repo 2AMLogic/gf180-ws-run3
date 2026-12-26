@@ -148,7 +148,6 @@ JUMPER_PREFIX = "T_"
 HEADER_SUFFIX = "_H"
 
 MCU_PART = "STM32G431RBT6"
-TEENSY_PART = MCU_PART  # backward-compatible constant alias for controller part queries
 CONTROLLER_TABLE = {
     "18": "VPP_EN",
     "19": "VPROG_EN",

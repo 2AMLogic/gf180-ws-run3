@@ -12,12 +12,10 @@ NATIVE_FLAGS := -std=c++17 -O1 -g -Wall -Wextra -Werror -fPIC -shared
 
 .DEFAULT_GOAL := stm32
 
-.PHONY: stm32 teensy native pins check clean
+.PHONY: stm32 native pins check clean
 
 stm32: $(PINS) ## Build the controller firmware for the on-board STM32G431RBT6 with PlatformIO
 	$(PIO) run
-
-teensy: stm32 ## Backward-compatible target alias for CI / scripts
 
 native: $(NATIVE) $(MCU_HW_NATIVE) ## Build the protocol core and pin-level Stm32IO shared libraries
 	$(MAKE) -C cal_cob native
