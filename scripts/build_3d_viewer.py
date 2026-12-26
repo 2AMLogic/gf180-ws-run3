@@ -15,9 +15,9 @@ Builds interactive 3D hardware browsers for every PCB and mechanical assembly in
                                  upside-down calibration & HIL surrogate mezzanine
                                  with ``B.Cu``-inserted vertical ``J2`` SWD header and
                                  ``D1`` translucent FR-4 optical glow window.
-  4. ``models/smu_triax.glb``  — 62.0 x 35.6 mm Keithley 2600B-to-3-lug-triax adapter
-                                 PCB inside its 4-piece snap-fit PETG + conductive
-                                 Electrifi inner Faraday liner clamshell (explodable).
+  4. ``models/smu_triax.glb``  — 60.0 x 21.5 mm Keithley 2600B-to-3-lug-triax 4-layer
+                                 guarded bare-PCB adapter (single-row B.Cu 1758076 header,
+                                 3 x CBJ70 triax jacks, and LO-wing J5 screw terminal).
   5. ``models/bulkhead.glb``   — 144.0 x 57.0 x 1.6 mm bare conductive aluminum
                                  TOJOIN MS4345-C bulkhead plate with 5x passive
                                  ``BJ78`` female-to-female 3-lug PTFE triax passthroughs
@@ -2289,54 +2289,10 @@ def build_mated_glb() -> bytes:
 
 
 def build_smu_triax_glb() -> bytes:
-    """Keithley 2600B-to-Triax PCB + 4-part explodable PETG & Electrifi Faraday housing."""
+    """Keithley 2600B-to-Triax 60.0 x 21.5 mm 4-layer bare-PCB adapter."""
     doc = GlbDocument()
-    pcb = add_kicad_pcb_to_glb(doc, BOARD_DIR / "smu_triax.kicad_pcb", "smu_triax", {})
-    cx, cy = 0.5 * pcb.width_mm, 0.5 * pcb.height_mm  # 31.0, 17.8
-
-    # Map all 4 fabrication STLs into assembled PCB frame (Y_gltf = Z_pcb_smu - 0.80):
-    stl_specs = [
-        (
-            "enclosure_liner_base",
-            SMU_FAB_DIR / "smu-triax-inner-liner-base.stl",
-            MAT_ELECTRIFI,
-            lambda x, y, z: (x - cx, z - 6.55, y - cy),
-            True,  # det = -1 -> reverse triangle winding
-            {"enclosurePart": "liner_base", "explodeFactor": -0.55},
-        ),
-        (
-            "enclosure_liner_lid",
-            SMU_FAB_DIR / "smu-triax-inner-liner-lid.stl",
-            MAT_ELECTRIFI,
-            lambda x, y, z: (x - cx, 12.25 - z, y - cy),
-            False,  # det = +1 -> preserve triangle winding
-            {"enclosurePart": "liner_lid", "explodeFactor": +0.55},
-        ),
-        (
-            "enclosure_shell_base",
-            SMU_FAB_DIR / "smu-triax-outer-shell-base.stl",
-            MAT_PETG_SHELL,
-            lambda x, y, z: (x - cx, z - 10.35, y - cy),
-            True,  # det = -1 -> reverse triangle winding
-            {"enclosurePart": "shell_base", "explodeFactor": -1.15},
-        ),
-        (
-            "enclosure_shell_lid",
-            SMU_FAB_DIR / "smu-triax-outer-shell-lid.stl",
-            MAT_PETG_SHELL,
-            lambda x, y, z: (x - cx, 14.90 - z, y - cy),
-            False,  # det = +1 -> preserve triangle winding
-            {"enclosurePart": "shell_lid", "explodeFactor": +1.15},
-        ),
-    ]
-    for node_name, stl_path, mat, fn, rev, extras in stl_specs:
-        if stl_path.is_file():
-            b = load_binary_stl_mesh(stl_path, fn, reverse_winding=rev)
-            midx = doc.add_mesh(f"{node_name}_mesh", [(mat, b)])
-            if midx is not None:
-                doc.add_node(node_name, mesh=midx, extras=extras, root=True)
-
-    return doc.to_glb_bytes({"modelId": "smu_triax", "title": "Keithley 2600B Triax Adapter + Faraday Housing"})
+    add_kicad_pcb_to_glb(doc, BOARD_DIR / "smu_triax.kicad_pcb", "smu_triax", {})
+    return doc.to_glb_bytes({"modelId": "smu_triax", "title": "Keithley 2600B Rear-Panel Triax Adapter PCB"})
 
 
 def build_bulkhead_glb() -> bytes:
@@ -2524,17 +2480,16 @@ MODEL_CATALOG: list[dict[str, Any]] = [
         "id": "smu_triax",
         "offline_slug": "smu-triax-3d-viewer",
         "tab": "2600B Triax Adapter",
-        "title": "Keithley 2600B Rear-Panel Triax Adapter + Dual-Layer Faraday Housing",
-        "dims": "62.0 × 35.6 mm 4-Layer PCB + PETG / Electrifi Clamshell",
+        "title": "Keithley 2600B Rear-Panel Triax Adapter PCB",
+        "dims": "60.0 × 21.5 mm 4-Layer THT-Only Guarded PCB",
         "glb": "models/smu_triax.glb",
-        "cam": [42.0, 52.0, 68.0],
+        "cam": [36.0, 46.0, 58.0],
         "target": [0.0, 2.0, 0.0],
         "presets": [
-            {"id": "clamshell", "label": "Assembled Snap-Fit Housing", "cam": [44.0, 48.0, 66.0], "target": [0.0, 2.0, 0.0], "xray": False, "explode": 0.0, "shellAlpha": 1.0},
-            {"id": "exploded", "label": "Exploded 4-Piece Faraday Stack", "cam": [56.0, 44.0, 78.0], "target": [0.0, 2.0, 0.0], "xray": False, "explode": 22.0, "shellAlpha": 0.45},
-            {"id": "cutaway", "label": "Translucent Shell + PCB View", "cam": [32.0, 42.0, 52.0], "target": [0.0, 2.0, 0.0], "xray": False, "explode": 0.0, "shellAlpha": 0.24},
-            {"id": "j5-terminal", "label": "External Bridged J5 LO/SHD Terminal", "cam": [14.0, 26.0, 46.0], "target": [0.0, 4.0, 12.0], "xray": False, "explode": 0.0, "shellAlpha": 0.35},
-            {"id": "coax-pcb", "label": "Bare PCB Coaxial Guard Routing (X-Ray)", "cam": [0.0, 54.0, 18.0], "target": [0.0, 0.5, 0.0], "xray": True, "explode": 0.0, "shellAlpha": 0.0},
+            {"id": "top-triax", "label": "Top F.Cu Triax Jacks & LO Terminal", "cam": [36.0, 46.0, 58.0], "target": [0.0, 2.0, 0.0], "xray": False},
+            {"id": "bottom-j1", "label": "Bottom B.Cu Single-Row 1758076 Header", "cam": [24.0, -44.0, 48.0], "target": [6.0, -4.0, 4.0], "xray": False},
+            {"id": "j5-terminal", "label": "Inward LO-End J5 LO/SHD Terminal", "cam": [-38.0, 26.0, 32.0], "target": [-24.0, 4.0, 0.0], "xray": False},
+            {"id": "coax-pcb", "label": "4-Layer Guard & 42 Vpk Moat (X-Ray)", "cam": [0.0, 52.0, 14.0], "target": [0.0, 0.5, 0.0], "xray": True},
         ],
     },
     {
