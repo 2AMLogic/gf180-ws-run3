@@ -377,7 +377,7 @@ class StackupAndPlacementTest(unittest.TestCase):
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
     def test_all_schematic_and_mechanical_footprints_placed_inside_board(self):
-        mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
+        mech_refs = {"H1", "H2", "H3", "H4", "H5", "H6", "FID1", "FID2", "FID3", "FID4"}
         sch_fp_refs = {
             ref
             for ref, comp in self.pcb.netlist.components.items()
@@ -387,7 +387,7 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 240)
+        self.assertEqual(len(self.pcb.footprints), 242)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -1057,6 +1057,14 @@ class FabricationOutputsTest(unittest.TestCase):
         self.assertIn("** Found 0 unconnected pads **", rpt)
         self.assertIn("** Found 0 Footprint errors **", rpt)
 
+    def test_motherboard_pdf_matches_riser_holes_and_current_r56_value(self):
+        pdf = (FAB_DIR / "board-pcb.pdf").read_bytes()
+        for ref in ("H5", "H6", "R56"):
+            value = self.pcb.footprints[ref]["props"]["Value"]
+            # KiCad 10 writes these two adjacent fields into each footprint's PDF annotation.
+            annotation = f'["Reference designator = {ref}"],\n["Value = {value}"]'.encode()
+            self.assertTrue(annotation in pdf, f"board-pcb.pdf is missing {ref} with value {value}; rerun --write --fab")
+
     @staticmethod
     def _parse_excellon_holes(drl_path: Path) -> collections.Counter:
         tools: dict[str, int] = {}
@@ -1236,7 +1244,7 @@ class FabricationOutputsTest(unittest.TestCase):
             "FID4",
         ):
             self.assertIn(must_have, pos_refs)
-        for excluded_ref in ["J8", *(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4"]:
+        for excluded_ref in ["J8", *(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4", "H5", "H6"]:
             self.assertNotIn(excluded_ref, pos_refs)
 
         # Verify every CPL row's (PosX, -PosY, Side) matches committed board.kicad_pcb footprint geometry
@@ -1297,6 +1305,28 @@ class MechanicalAndFiducialTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pcb = get_pcb()
+
+    def test_outer_copper_stays_clear_of_the_metal_riser_standoffs(self):
+        """Budget for the offset of either hex on the stud and of the finished hole relative to copper."""
+        for ref in ("H5", "H6"):
+            hole = self.pcb.footprints[ref]
+            pad, = hole["pads"]
+            self.assertEqual(pad["ptype"], "np_thru_hole")
+            self.assertEqual(pad["drill"], bp.RISER_DRILL_DIAM)
+            max_play = (pad["drill"] + 0.10 - 1.50) / 2
+            worst_corner = 4.00 / math.sqrt(3) + max_play + 0.05 + 0.10
+            self.assertGreaterEqual(bp.RISER_STANDOFF_RAD, worst_corner)
+            x, y = pad["wx"], pad["wy"]
+            for s in self.pcb.segments:
+                if s["layer"] in ("F.Cu", "B.Cu"):
+                    gap = math.sqrt(bp.seg_dist_sq(s["x1"], s["y1"], s["x2"], s["y2"], x, y)) - s["w"] / 2
+                    self.assertGreaterEqual(gap, bp.RISER_STANDOFF_RAD, (ref, s))
+            for v in self.pcb.vias:
+                self.assertGreaterEqual(math.hypot(v["x"] - x, v["y"] - y) - v["size"] / 2, bp.RISER_STANDOFF_RAD, (ref, v))
+            for p in self.pcb.pads:
+                if p["ref"] != ref:
+                    gap = math.hypot(p["wx"] - x, p["wy"] - y) - math.hypot(p["w"], p["h"]) / 2
+                    self.assertGreaterEqual(gap, bp.RISER_STANDOFF_RAD, (ref, p["ref"], p["num"]))
 
     def test_four_corner_m3_holes_and_164mm_flat_subble_foot_zones(self):
         expected_corners = {

@@ -38,6 +38,7 @@ or the library files under `lib/`, and regenerate.
 | `fab/bulkhead/bulkhead-plate.{dxf,svg}`, `bulkhead-fit-check.stl`, `bulkhead-bom.csv` | Generated TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) CNC / laser-cut `144.0 × 57.0 × 1.6 mm` bare or clear-chromate (`MIL-DTL-5541 Type II Class 3`, non-anodized) `5052-H32`/`6061-T6` aluminum Faraday Bulkhead Plate (`12 × Ø3.40 +0.10/-0.05 mm` M3 clearance holes `⌖ Ø0.15(M) | A | B | C`, `5 ×` symmetrically centered official Trompeter `D3` `Ø12.85 +0.13/-0.05 mm` `+5.54 +0.10/-0.03 mm` flat anti-rotation cutouts `⌖ Ø0.20(M) | A | B | C` for passive `BJ78` female-to-female 3-lug TRB passthroughs, and `Y = 11.20 mm` etched header label clear of M3 fastener heads; `2` identical plates/box = `10` guarded channels while built-in `CH1`–`CH8` SMAs and `79PS` EMI filter serve the 7 `50 Ω` coax lines, USB/DC power, and motherboard `J2` lid interlock) |
 | `smu_triax.kicad_pcb`, `smu_triax.kicad_dru`, `smu_triax.kicad_pro` | Generated 4-layer ENIG `60.0 × 21.5 mm` THT-only Keithley 2600/2600B (`2602B`) rear Phoenix-to-3-lug-triax bare-PCB adapter (`J1` single-row 8-pin `5.08 mm` `1758076` vertical pin header on `B.Cu` at `(36.0, 17.3)` -> `3 × CBJ70` `SENSE LO`, `HI`, `SENSE HI` at `16.0 mm` pitch on `F.Cu` + inward `LO`-wing 2-pole `5.00 mm` `MKDS 1,5/ 2` screw terminal `J5` `1=FORCE_LO, 2=CHASSIS_GND` facing `-X` and bridged externally by default, unconditional `>= 1.50 mm` `42 Vpk` isolation moat across 100% of the board with zero waivers, `0` SMT parts) |
 | `cal_cob.kicad_pcb`, `cal_cob.kicad_dru`, `cal_cob.kicad_pro` | Generated 4-layer ENIG `66.0 × 57.0 mm` true `100%` single-sided (`31/31` SMD parts on `F.Cu`, `0` SMD on `B.Cu`, `31/31` `Top`-only JLCPCB SMT PCBA) upside-down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2) with `F.Cu` `70DP` mezzanine plug (`pin 71 − n`, mating upside down onto motherboard `4.0 mm` `J1` with `+2.60 mm` nominal / `+2.45 mm` min-stack air gap over the `0`-component motherboard keepout), `STM32G031G8U6` 4-CS SPI surrogate, 1 zero-quiescent `0603` SPI-activity bring-up LED (`D1`) with `1.0 × 1.0 mm` `B.Mask` translucent FR-4 optical glow window, and upward-facing `B.Cu` `0.1"` (`2.54 mm`) through-hole SWD header `J2` and color-coded `2×04` jumper boxes `J3`–`J6` that select the Kelvin short, `1.000 kΩ`, `100 pF` and MOSFET standards by hand |
+| `j1_riser.kicad_pcb`, `j1_riser.kicad_dru`, `j1_riser.kicad_pro` | Generated 4-layer `34.0 × 14.0 mm` wear riser for `J1`: `70DP` plug below, `70DS` receptacle on top, all 70 pins straight through. The connector series is rated for 30 matings; a riser stays on the motherboard and takes the wear of COB swaps. `scripts/j1_riser_pcb.py --write --fab` also writes `fab/j1_riser/` |
 | `controller.kicad_sch` | On-board low-noise `STM32G431RBT6` (`U1`, `LQFP-64`), `25.000 MHz` quartz crystal `Y1`, vertical THT USB 2.0 Type-A `J18` (`Molex 105057-0001`, mating the `MS4345-C` `79PS` interior USB-A feedthrough) + inline flow-through `USBLC6-2SC6` `U8` + `JP_USB` VBUS isolation jumper, `0.1"` `1×05` THT SWD header `J12` + `JP_BOOT`, RC-filtered `VDDA_MCU`, `J2` (`1 × 2`) Faraday lid interlock (`LID_CLOSED_N`), and 5 MCU/bus/fault LEDs (`D23` `PWR`, `D24` `LID`, `D25` `CLK`, `D26` `50 ms`-stretched `SPI`, `D27` `FLT`) |
 | `control.kicad_sch` | The 13 control lines: translator footprints with bridges, `JP1` (`CLK`) jumper + `R59`–`R66` `0 Ω` links, safe defaults, series resistors and ESD parts |
 | `headers.kicad_sch` | Bench headers (`J8` DNP probe footprint, `J11` `2 × 18` analog/antifuse through-hole header with `R87`–`R89` `100 Ω` + `D38`–`D40` `SD18C` ESD clamps on bare above-`3.3 V` `VDDH_I`–`VDDH_III` and `R90/R92/R94` `1 kΩ` + desolderable `0 Ω` `R91/R93/R95` + `D41`–`D43` `SD18C` ESD clamps on `BLG_I_MON`/`BLG_II`/`BLG_III`) and 50 Ω SMA jacks on `CLK_H`, `RO_OUT_H`, `IREF`, and `VCLAMP` (no standalone test-point rings; probing uses the `0.1"` through-hole headers) |
@@ -141,8 +142,55 @@ The three block records are proposals or simulations. They were re-read on
   `HC-PBB40C-70DS-0.4V-4.0-02` HCTL receptacle (second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`;
   `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land
   pattern) and mates with wafer.space COBs (`C19089236` / `C55084521`, `3.40 mm` nominal Z-clearance).
-  The upside-down `cal_cob` (`66.0 × 57.0 mm`, `27/27` SMD parts on `F.Cu`, `24/24` single-sided `Top` JLCPCB PCBA rows, `0` SMD on `B.Cu`, and only THT headers `J2`–`J6` on upward-facing `B.Cu`) keeps `+2.60 mm` nominal / `+2.45 mm` min-stack clearance to the board inside its
+  The upside-down `cal_cob` (`66.0 × 57.0 mm`, `31/31` SMD parts on `F.Cu`, `31/31` single-sided `Top` JLCPCB PCBA rows, `0` SMD on `B.Cu`, and only THT headers `J2`–`J6` on upward-facing `B.Cu`) keeps `+2.60 mm` nominal / `+2.45 mm` min-stack clearance to the board inside its
   `[84.5..150.5] × [23.5..80.5] mm` `0`-component keepout, set by the header solder tails (`<= 1.40 mm` protrusion).
+
+### `J1` mating wear and the riser
+
+The `HC-PBB40C` drawing gives a durability of **30 matings**, and every COB or `cal_cob` swap uses one. Fit a
+`j1_riser` and swap parts on top of it; replace the riser after 30 swaps, which costs the motherboard one mating.
+
+- Log each mating against the riser serial number and the motherboard.
+- Clamp both notched ends with M2 screws, like an M.2 SSD. The standoffs are brass M2 male-female, `4.0 mm` body with a
+  `3 mm` stud (sold as `M2*4+3mm`), in motherboard holes `H5` and `H6`. Specify **4.00 mm maximum
+  across flats** for both the hex body and the nut. The stud section inside the PCB must be at least
+  `1.50 mm` in diameter, including thread roots and any undercut. Allow at most `0.05 mm` radial offset
+  of either hex centre from the stud axis, including nut play.
+- For fabrication, specify `2.20 mm` nominal NPTHs at `H5` and `H6`, `2.30 mm` maximum finished diameter,
+  and at most `0.10 mm` radial drill-to-finished-copper registration error, including copper edge tolerance.
+  The maximum reach from the nominal centre is `4.00/√3 + (2.30 − 1.50)/2 + 0.05 + 0.10 = 2.86 mm`
+  rounded up. Both outer copper layers reserve `2.90 mm` around each hole.
+- Align the two standoffs **before locking the nuts**. Insert the studs from above and finger-tighten the M2 nuts
+  underneath, with both standoff faces seated flat. The studs project about `1.4 mm` below the board. Omit washers.
+  Thread an M2 locating pin with a concentric cylindrical tip into each standoff. Register a calibrated XY measuring
+  microscope to the centre and long axis of the **fitted motherboard J1 mating interface**. In PCB top view
+  (+X toward H6, +Y toward the offset row), the pin targets are `H5 (−16.00, +0.55)` and `H6 (+18.00, +0.55) mm`.
+  Adjust each pin to within **0.20 mm radial** of its target, including measurement uncertainty. Check over the
+  thickness occupied by the riser (nominally `4.0–5.6 mm` above the motherboard) to include tilt. Hold the bodies
+  while tightening the nuts and repeat both measurements. Recenter any pin outside the limit before applying
+  wicking threadlocker to the nuts only. Keep it off the connectors.
+- Use M2 × 3 mm clamp screws with shanks at most `2.00 mm` across. Allow at most `0.05 mm` from locating-pin
+  axis to fitted screw axis over the riser thickness, including thread play and runout. This bounds each
+  installed screw axis to `0.25 mm` radial. About that axis, the screw head must fit inside `Ø5.00 mm`.
+  Its flat bearing face must reach at least `2.20 mm` radially all around, and the standoff's flat top face
+  at least `1.90 mm`, excluding chamfers. Leave these screws free of threadlocker so a worn riser comes off from above.
+- Each end notch has a **1.55 mm radius**. Inspect each assembled riser fully seated on a reference J1. At both
+  ends, the finished profile must lie within `0.15 mm` of the drawing in the mating frame, including routing,
+  plug placement, seating play, rotation and measurement uncertainty. At the two inward screw extremes, the
+  shanks leave `31.50 mm` between them and the laminate spans at most `34.00 − 2 × (1.55 − 0.15) = 31.20 mm`. Each shank clears
+  by at least `0.15 mm` in any direction. Even at the outward limit, the head overlaps the inboard rim by
+  at least `2.20 − 1.55 − 0.15 − 0.25 = 0.25 mm`. Turned 180° about J1, the longer end puts solid laminate
+  over the H5 screw axis. For each installation, fully seat J1 by hand with the screws out. Both screws must
+  start freely and clamp the supported laminate at the notch shoulders with J1 still fully seated.
+- With the standoffs fitted, a COB can still plug straight into `J1`, but `cal_cob` cannot: they fill the gap beneath
+  it. Always measure `cal_cob` through a riser, or do its direct comparison before fitting the standoffs.
+- On the riser, `VPP`, `VPROG` and `PUMP_OUT` use `0.50 mm` clearance on all four copper layers.
+  Adjacent lands on the fixed `0.40 mm` pitch have `0.17 mm` clearance on the plug and
+  `0.20 mm` on the socket. A neighbouring pad can approach within `0.20 mm` of the first `0.60 mm` of
+  a breakout track. Vias, pours and track-to-track gaps use the full clearance.
+- The riser raises the COB by `5.6 mm` (`4.0 mm` stack + `1.6 mm` board). Check the lid clearance.
+- It adds one more contact, at most `90 mΩ` per pin by the series drawing, and one more leakage path. Measure
+  `cal_cob`, and one or two COBs, with and without it before relying on it.
 
 ## Regenerate and check
 

@@ -60,6 +60,8 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.60)
         self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.60)
         self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.45)
+        self.assertIn("before installing the H5/H6 riser standoffs", m["cal_cob_clearance_configuration"])
+        self.assertIn(m["cal_cob_clearance_configuration"], prefab.format_markdown_report(self.report))
 
     def test_opposing_components_must_clear_at_minimum_connector_stack(self) -> None:
         cases = (

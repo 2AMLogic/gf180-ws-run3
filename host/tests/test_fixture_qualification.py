@@ -189,6 +189,47 @@ def test_fault_injection_cob_power_to_gnd_short_aborts_before_3v3_ramp(
     assert q_report.checks[0].status == "FAIL"
 
 
+@pytest.mark.parametrize(
+    ("shorted_rail", "short_ohms", "ext_enabled", "board_on", "limit_a", "expected_v"),
+    [
+        ("DVDD", 0.8, True, False, 0.020, 0.016),
+        ("VDD", 0.8, True, False, 0.020, 0.016),
+        ("DVDD", 0.8, False, True, 0.321, 0.040),
+        ("VDD", 0.8, False, True, 0.321, 0.040),
+        ("DVDD", 0.8, True, True, 0.020, 0.016),
+        ("VDD", 0.8, True, True, 0.020, 0.016),
+        ("DVDD", 0.0, True, False, 0.020, 2.0e-8),
+        ("VDD", 0.0, True, False, 0.020, 2.0e-8),
+        ("DVDD", 0.0, False, True, 0.321, 5.0e-8),
+        ("VDD", 0.0, False, True, 0.321, 5.0e-8),
+    ],
+)
+def test_fault_injection_one_rail_short_clamps_only_that_rail(
+    shorted_rail: str,
+    short_ohms: float,
+    ext_enabled: bool,
+    board_on: bool,
+    limit_a: float,
+    expected_v: float,
+):
+    """A shunt on one rail clamps only that rail, by its own shunt and by its external limit or
+    the board default; the other rail stays at 3.3 V."""
+    other = "VDD" if shorted_rail == "DVDD" else "DVDD"
+    bench = SimulatedCalCobBench(rail_shunt_ohms={shorted_rail: short_ohms})
+    bench.set_supply_rail(shorted_rail, 3.3, limit_a, ext_enabled)
+    bench.set_supply_rail(other, 3.3, 0.123, ext_enabled)
+    bench.on_board_die_enable(board_on)
+    shorted_v, other_v = (
+        (bench.effective_dvdd_v, bench.effective_vdd_v)
+        if shorted_rail == "DVDD"
+        else (bench.effective_vdd_v, bench.effective_dvdd_v)
+    )
+    assert shorted_v == pytest.approx(expected_v)
+    assert bench.read_supply_rail(shorted_rail)[0] == pytest.approx(expected_v)
+    assert other_v == pytest.approx(3.3)
+    assert bench.read_supply_rail(other)[0] == pytest.approx(3.3)
+
+
 def test_backpowering_prevention_and_strict_power_up_down_ordering():
     """Verify DVDD is energized first and powered down last, preventing diode_pd2nw_06v0 conduction."""
     bench = SimulatedCalCobBench()

@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-25T14:00:40Z (snapshot; compare against live labels)_
+_Generated: 2026-12-26T16:26:08Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -25,16 +25,12 @@ _None._
 `loom:important`; taken before unlabelled work.
 
 - **#124**: Verify numbered channel-1 SCPI SMU addressing on the instrument (follow-up to #117 / #119) *(held)*
-- **#132**: Make the host sweep runner enforce and express the frozen 0 to 3.3 V measurement envelope
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#132**: Make the host sweep runner enforce and express the frozen 0 to 3.3 V measurement envelope
-- **#134**: Record the MOSFET model-card comparison the silicon plan requires before any verdict
-- **#140**: Share one copy of the PCB geometry helpers and JLCPCB rotation table, whose two copies have drifted
-- **#143**: test_whole_die_lvs: end-to-end LVS test fails with KeyError 'overall_matched' on main
+_None._
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -46,34 +42,35 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#133**: Run the simulation and equivalence tests that CI can silently skip
+- **#174**: Use the shared KiCad parser in the 3D hardware browser
+- **#175**: Share the In1.Cu ground-plane contour tracer between the motherboard and cal_cob
+- **#176**: Remove ten unused imports and the unused SmuDialect alias
+- **#177**: Share the simulated DVDD and VDD voltage calculation
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#178**: refactor: remove unused imports and the unused SmuDialect alias
+- **#179**: refactor(board): read 3D browser boards through the shared KiCad parser
+- **#180**: refactor(safety): share the simulated DVDD and VDD voltage calculation
 
 ## Approved (Awaiting Merge)
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-_None._
+- **#166**: fix(board): make the motherboard 3.3 V only and move its power capacitors to the pins
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
-- **#132**: Make the host sweep runner enforce and express the frozen 0 to 3.3 V measurement envelope *(curated)*
-- **#133**: Run the simulation and equivalence tests that CI can silently skip *(curated)*
-- **#134**: Record the MOSFET model-card comparison the silicon plan requires before any verdict *(curated)*
-- **#143**: test_whole_die_lvs: end-to-end LVS test fails with KeyError 'overall_matched' on main *(curated)*
+_None._
 
 ## Proposed (Architect / Hermit)
 
-- **#140**: Share one copy of the PCB geometry helpers and JLCPCB rotation table, whose two copies have drifted *(hermit)*
-- **#142**: Delete the unused config_padring.yaml and the unused imports and debug prints in scripts/padring.py *(hermit)*
 - **#144**: Remove the unused Teensy compatibility aliases left by the STM32 port: teensy_io.h, the teensy make target and TEENSY_PART *(hermit)*
+- **#152**: Remove the three half-size slot variants inherited from the template, which the current macros cannot fit *(hermit)* *(held)*
 
 ## Epics
 
@@ -85,13 +82,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 2 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 4 |
-| In Progress (`loom:building`) | 1 |
+| Important | 1 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
+| In Progress (`loom:building`) | 4 |
 | Held, no other bucket | 1 |
-| PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 0 |
-| Curated | 4 |
-| Architect / Hermit proposals | 3 |
+| PRs awaiting review | 3 |
+| Approved PRs awaiting merge | 1 |
+| Curated | 0 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

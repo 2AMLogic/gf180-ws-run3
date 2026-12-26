@@ -61,7 +61,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
 from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
-from pcb_common import jlcpcb_rotation, point_in_poly, regular_ngon, seg_dist_sq  # noqa: E402
+from pcb_common import (  # noqa: E402
+    boundary_loops,
+    jlcpcb_rotation,
+    keyhole_polygon,
+    point_in_poly,
+    regular_ngon,
+    seg_dist_sq,
+)
 import board_netlist_check as bnc  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
@@ -135,7 +142,8 @@ GUARD_KEEPOUT_POLY = (
 )
 J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
 
-# Component-free F.Cu keepout under the 66.0 x 57.0 mm single-sided cal_cob mated upside-down onto 4.0 mm J1 (116.0, 74.0)
+# Component-free F.Cu keepout under the 66.0 x 57.0 mm single-sided cal_cob mated upside-down onto 4.0 mm J1 (116.0, 74.0).
+# The polygon leaves openings for J1 itself and for the two riser standoff holes.
 CAL_COB_MATING_BOX = (84.5, 23.5, 150.5, 80.5)
 # Silkscreen dot just outside the silicon COB corner brackets, at the corner of the pinned Run 2 COB's printed "1". The brackets
 # clear both the 14 x 16 mm COB (108..124, 67..81) and a 15 x 16 mm one (108..124, 66.5..81.5).
@@ -145,8 +153,16 @@ CAL_COB_MATING_KEEPOUT_POLY = (
     (150.5, 23.5),
     (150.5, 80.5),
     (125.5, 80.5),
+    (125.5, 77.1),
+    (136.6, 77.1),
+    (136.6, 71.9),
+    (125.5, 71.9),
     (125.5, 71.0),
     (106.5, 71.0),
+    (106.5, 71.9),
+    (97.4, 71.9),
+    (97.4, 77.1),
+    (106.5, 77.1),
     (106.5, 80.5),
     (84.5, 80.5),
 )
@@ -162,6 +178,16 @@ CORNER_MOUNTING_HOLES = (
     ("H2", 230.5, 9.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (NE)"),
     ("H3", 9.5, 170.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (SW)"),
     ("H4", 230.5, 170.5, "M3 corner mounting hole & 16.4 mm Subble silicone foot center (SE)"),
+)
+# M2 standoff holes for the ends of the J1 wear riser (scripts/j1_riser_pcb.py), clamped like an M.2 SSD.
+# They are 16 mm and 18 mm from J1, so a riser turned by 180 degrees cannot be screwed down.
+# Design radius about the nominal hole centre. The hardware and fabrication limits
+# in board/README.md bound the installed 4 mm AF hex corners to 2.86 mm.
+RISER_STANDOFF_RAD = 2.9
+RISER_DRILL_DIAM = 2.2
+RISER_HOLES = (
+    ("H5", 100.0, 74.55, "M2 standoff hole for the J1 riser (W)"),
+    ("H6", 134.0, 74.55, "M2 standoff hole for the J1 riser (E)"),
 )
 CORNER_FIDUCIALS = (
     ("FID1", 22.5, 5.5, "Global SMT optical fiducial (NW, +3.0 mm asymmetric X offset for rotation detection)"),
@@ -810,6 +836,23 @@ def place_components(
             excl_bom=True,
         )
         placements[href] = (round(hx, 3), round(hy, 3), 0.0)
+    for href, hx, hy, hfunc in RISER_HOLES:
+        all_metas[href] = CompMeta(
+            ref=href,
+            value="MountingHole_2.2mm_M2",
+            fp_id="MountingHole:MountingHole_2.2mm_M2",
+            part="MountingHole",
+            sheetname="",
+            sheetfile="",
+            full_path=f"/{uid('mech:' + href)}",
+            datasheet="",
+            description="Mounting Hole 2.2mm, M2, non-plated, J1 riser standoff",
+            function=hfunc,
+            lcsc="",
+            is_dnp=False,
+            excl_bom=True,
+        )
+        placements[href] = (hx, hy, 0.0)
     for fref, fx, fy, ffunc in CORNER_FIDUCIALS:
         all_metas[fref] = CompMeta(
             ref=fref,
@@ -1112,7 +1155,7 @@ def fanout_mezzanine_and_gnd(
         pad = j1_pads[pin]
         if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
             continue
-        yi = round(76.5 + 0.40 * idx, 4)  # 76.50 .. 80.10
+        yi = round(77.53 + 0.32 * idx, 4)  # 77.53 .. 80.41, south of the riser standoff at H5
         vx = round(83.0 + 1.50 * idx, 4)  # 83.00 .. 96.50
         vy = 81.5
         segments.append(Segment(pad.wx, pad.wy, pad.wx, yi, 0.15, "F.Cu", pad.net))
@@ -1133,7 +1176,7 @@ def fanout_mezzanine_and_gnd(
         pad = j1_pads[pin]
         if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
             continue
-        ym = round(76.5 + 0.40 * m, 4)  # 76.50 .. 81.70
+        ym = round(77.53 + 0.332 * m, 4)  # 77.53 .. 81.846, south of the riser standoff at H6
         vx = round(147.5 - 1.50 * m, 4)  # 147.50 .. 128.00
         vy = 83.0
         segments.append(Segment(pad.wx, pad.wy, pad.wx, ym, 0.15, "F.Cu", pad.net))
@@ -1614,6 +1657,12 @@ class GridRouter:
             for l in (0, 1):
                 self._mark_seg(self.halo[l], hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.35, -1)
                 self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.65, -1)
+        for _href, hx, hy, _hfunc in RISER_HOLES:
+            self._mark_seg(self.via_halo, hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.45, -1)
+            self._mark_seg(self.hv_via_halo, hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.65, -1)
+            for l in (0, 2):  # In2.Cu is buried, so only the hole itself matters there
+                self._mark_seg(self.halo[l], hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.25, -1)
+                self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.65, -1)
         for _fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
             self._mark_seg(self.via_halo, fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.45, -1)
             self._mark_seg(self.hv_via_halo, fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.65, -1)
@@ -2211,105 +2260,11 @@ def build_in1_gnd_zone(
             if not (0 <= ix < nx and 0 <= iy < ny and free[ix][iy]):
                 raise PcbError(f"GND via at ({v.x},{v.y}) disconnected from In1.Cu")
 
-    # 4. Trace directed rectilinear boundary loops keeping True cell on the interior:
-    #    Screen/KiCad coords (+X right, +Y down):
-    #      Top edge of True cell (ix, iy) when (ix, iy-1) is False: (ix, iy) -> (ix+1, iy)
-    #      Right edge when (ix+1, iy) is False: (ix+1, iy) -> (ix+1, iy+1)
-    #      Bottom edge when (ix, iy+1) is False: (ix+1, iy+1) -> (ix, iy+1)
-    #      Left edge when (ix-1, iy) is False: (ix, iy+1) -> (ix, iy)
-    out_edges: dict[tuple[int, int], list[tuple[int, int]]] = collections.defaultdict(list)
-    for ix in range(nx):
-        for iy in range(ny):
-            if not free[ix][iy]:
-                continue
-            if iy == 0 or not free[ix][iy - 1]:
-                out_edges[(ix, iy)].append((ix + 1, iy))
-            if ix + 1 == nx or not free[ix + 1][iy]:
-                out_edges[(ix + 1, iy)].append((ix + 1, iy + 1))
-            if iy + 1 == ny or not free[ix][iy + 1]:
-                out_edges[(ix + 1, iy + 1)].append((ix, iy + 1))
-            if ix == 0 or not free[ix - 1][iy]:
-                out_edges[(ix, iy + 1)].append((ix, iy))
-
-    # Resolve degree-2 pinch vertices deterministically using right-turn priority (keeps holes simple & separate!)
-    dir_order = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}
-    used_edges: set[tuple[tuple[int, int], tuple[int, int]]] = set()
-    loops: list[list[tuple[int, int]]] = []
-
-    for start_v in sorted(out_edges):
-        for nxt_v in out_edges[start_v]:
-            if (start_v, nxt_v) in used_edges:
-                continue
-            loop = [start_v]
-            u, v = start_v, nxt_v
-            used_edges.add((u, v))
-            while v != start_v:
-                loop.append(v)
-                in_d = dir_order[(v[0] - u[0], v[1] - u[1])]
-                cands = [w for w in out_edges[v] if (v, w) not in used_edges]
-                if not cands:
-                    raise PcbError("broken contour in In1.Cu polygon tracer")
-                # Right-turn first ((in_d + 1) % 4) keeps touching corners cleanly pinched apart
-                cands.sort(key=lambda w: (dir_order[(w[0] - v[0], w[1] - v[1])] - in_d - 1) % 4)
-                w = cands[0]
-                used_edges.add((v, w))
-                u, v = v, w
-            loops.append(loop)
-
-    def signed_area2(lp: list[tuple[int, int]]) -> int:
-        s = 0
-        m = len(lp)
-        for i in range(m):
-            x1, y1 = lp[i]
-            x2, y2 = lp[(i + 1) % m]
-            s += x1 * y2 - x2 * y1
-        return s
-
-    # Outer boundary has positive signed_area2 (> 0 in +X right, +Y down), holes have negative signed_area2 (< 0)
-    outers = [lp for lp in loops if signed_area2(lp) > 0]
-    holes = [lp for lp in loops if signed_area2(lp) < 0]
+    # 4. Trace the boundary loops (True cell on the interior) and splice the holes into the outer loop as keyholes
+    outers, holes = boundary_loops(free, PcbError)
     if len(outers) != 1:
         raise PcbError(f"expected 1 outer In1.Cu loop, found {len(outers)}")
-
-    # Keep un-compressed unit-step vertices while splicing horizontal keyholes so every grid row y is a vertex!
-    master = list(outers[0])
-    # Index vertical down-up/up-down vertices? Even simpler: since master has unit-grid vertices on EVERY y along
-    # every vertical segment, any horizontal ray left from hole's leftmost vertex (hx, hy) hits an exact vertex (bx, hy)
-    # already present in master!
-    holes.sort(key=lambda lp: min(pt[0] for pt in lp))
-
-    # Maintain fast lookup: for each grid vertex (vx, vy), its last index in master
-    v_pos: dict[tuple[int, int], int] = {pt: idx for idx, pt in enumerate(master)}
-
-    for hloop in holes:
-        # Pick topmost among leftmost vertices of this hole: at (hx, hy), (hx-1, hy) is guaranteed True!
-        hx, hy = min(hloop, key=lambda pt: (pt[0], pt[1]))
-        h_idx = hloop.index((hx, hy))
-        rotated_hole = hloop[h_idx:] + hloop[:h_idx] + [(hx, hy)]
-        # Walk left through True copper until hitting the first boundary vertex (bx, hy) in master
-        bx = hx - 1
-        while bx >= 0 and (bx, hy) not in v_pos:
-            bx -= 1
-        if bx < 0:
-            raise PcbError(f"keyhole ray from ({hx},{hy}) missed In1.Cu boundary")
-        ins_at = v_pos[(bx, hy)]
-        splice = [(bx, hy)] + rotated_hole + [(bx, hy)]
-        master = master[:ins_at] + splice + master[ins_at + 1 :]
-        v_pos = {pt: idx for idx, pt in enumerate(master)}
-
-    # Compress collinear consecutive segments (keeping keyhole turnarounds intact!)
-    compressed: list[tuple[int, int]] = []
-    for pt in master:
-        if len(compressed) >= 2:
-            p0, p1 = compressed[-2], compressed[-1]
-            dx1, dy1 = p1[0] - p0[0], p1[1] - p0[1]
-            dx2, dy2 = pt[0] - p1[0], pt[1] - p1[1]
-            # Only merge when strictly continuing in the SAME non-zero direction (never collapse a 180-deg keyhole reversal!)
-            if (dx1 == 0 and dx2 == 0 and dy1 * dy2 > 0) or (dy1 == 0 and dy2 == 0 and dx1 * dx2 > 0):
-                compressed[-1] = pt
-                continue
-        if not compressed or compressed[-1] != pt:
-            compressed.append(pt)
+    compressed = keyhole_polygon(outers[0], holes, PcbError)
 
     pts_lines = []
     chunk = []
@@ -2563,6 +2518,7 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "LED_SMD:LED_0603_1608Metric",
             "Capacitor_SMD:C_0603_1608Metric",
             "MountingHole:MountingHole_3.2mm_M3",
+            "MountingHole:MountingHole_2.2mm_M2",
             "Fiducial:Fiducial_1mm_Mask3mm",
         ):
             if "(hide yes)" not in rblk_new:
@@ -2740,6 +2696,12 @@ def render_dru() -> str:
         '(rule "guarded_bus_f_cu_clearance"\n'
         f'\t(condition "({guard_cond}) && !(A.insideArea(\'J1_fanout\') && B.insideArea(\'J1_fanout\'))")\n'
         "\t(constraint clearance (min 0.20mm))\n"
+        ")\n\n"
+        '# Reserve the metal standoff and nut landing faces on both sides of the PCB.\n'
+        '(rule "riser_standoff_hole_clearance"\n'
+        '\t(layer outer)\n'
+        "\t(condition \"A.memberOfFootprint('H5') || A.memberOfFootprint('H6')\")\n"
+        f"\t(constraint hole_clearance (min {RISER_STANDOFF_RAD - RISER_DRILL_DIAM / 2:.2f}mm))\n"
         ")\n"
     )
 

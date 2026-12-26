@@ -48,6 +48,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from kicad_sexp import SexpError, parse_sexp  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BOARD_DIR = REPO_ROOT / "board"
 MODELS_WRL_DIR = BOARD_DIR / "lib" / "3dmodels"
@@ -170,54 +174,14 @@ _GLYPH_STROKES: dict[str, tuple[tuple[tuple[float, float], ...], ...]] = {
 
 
 # ---------------------------------------------------------------------------
-# Fast S-Expression Parser for KiCad .kicad_pcb
+# KiCad .kicad_pcb board loading through the shared strict reader
 # ---------------------------------------------------------------------------
-def parse_sexp(text: str) -> list[Any]:
-    """Parse a KiCad S-expression string into nested Python lists of strings."""
-    stack: list[list[Any]] = [[]]
-    cur = stack[0]
-    i = 0
-    n = len(text)
-    while i < n:
-        c = text[i]
-        if c in " \t\r\n":
-            i += 1
-        elif c == "(":
-            sub: list[Any] = []
-            cur.append(sub)
-            stack.append(sub)
-            cur = sub
-            i += 1
-        elif c == ")":
-            stack.pop()
-            cur = stack[-1]
-            i += 1
-        elif c == '"':
-            j = i + 1
-            buf: list[str] = []
-            while j < n:
-                ch = text[j]
-                if ch == "\\":
-                    if j + 1 < n:
-                        buf.append(text[j + 1])
-                        j += 2
-                    else:
-                        j += 1
-                elif ch == '"':
-                    j += 1
-                    break
-                else:
-                    buf.append(ch)
-                    j += 1
-            cur.append("".join(buf))
-            i = j
-        else:
-            j = i
-            while j < n and text[j] not in " \t\r\n()\"":
-                j += 1
-            cur.append(text[i:j])
-            i = j
-    return stack[0][0] if stack[0] else []
+def load_pcb(pcb_path: Path) -> list[Any]:
+    """Return the one ``kicad_pcb`` root of a board file; refuse a malformed one."""
+    root = parse_sexp(pcb_path.read_text(encoding="utf-8"), str(pcb_path))
+    if len(root) != 1 or not isinstance(root[0], list) or root[0][:1] != ["kicad_pcb"]:
+        raise SexpError(f"{pcb_path}: not a KiCad s-expression board")
+    return root[0]
 
 
 def _find_child(node: list[Any], tag: str) -> list[Any] | None:
@@ -1177,7 +1141,7 @@ def add_kicad_pcb_to_glb(
     group_extras: dict[str, Any] | None = None,
 ) -> PcbAssemblyNodes:
     """Parse a KiCad .kicad_pcb and emit layered PCB meshes + instanced 3D components."""
-    tree = parse_sexp(pcb_path.read_text(encoding="utf-8"))
+    tree = load_pcb(pcb_path)
 
     # 1. Board bounding box from Edge.Cuts
     edge_xs: list[float] = []
