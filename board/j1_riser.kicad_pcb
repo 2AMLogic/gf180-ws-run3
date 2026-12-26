@@ -891,7 +891,7 @@
 				(justify mirror) (font (size 0.8 0.8) (thickness 0.12))))
 		(pad "1" smd rect
 			(at -6.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 8 "CS_N_AF")
@@ -899,7 +899,7 @@
 		)
 		(pad "2" smd rect
 			(at -6.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 48 "SPI_MISO")
@@ -907,7 +907,7 @@
 		)
 		(pad "3" smd rect
 			(at -6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 49 "SPI_MOSI")
@@ -915,7 +915,7 @@
 		)
 		(pad "4" smd rect
 			(at -5.6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 50 "SPI_SCLK")
@@ -923,7 +923,7 @@
 		)
 		(pad "5" smd rect
 			(at -5.2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 27 "READY")
@@ -931,7 +931,7 @@
 		)
 		(pad "6" smd rect
 			(at -4.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 28 "RO_OUT")
@@ -939,7 +939,7 @@
 		)
 		(pad "7" smd rect
 			(at -4.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 29 "RST_N")
@@ -947,7 +947,7 @@
 		)
 		(pad "8" smd rect
 			(at -4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 7 "CLK")
@@ -955,7 +955,7 @@
 		)
 		(pad "9" smd rect
 			(at -3.6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 13 "DVDD")
@@ -963,7 +963,7 @@
 		)
 		(pad "10" smd rect
 			(at -3.2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 18 "GND")
@@ -971,7 +971,7 @@
 		)
 		(pad "11" smd rect
 			(at -2.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 52 "VDD")
@@ -979,7 +979,7 @@
 		)
 		(pad "12" smd rect
 			(at -2.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 46 "SPARE_P59")
@@ -987,7 +987,7 @@
 		)
 		(pad "13" smd rect
 			(at -2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 45 "SPARE_P58")
@@ -995,7 +995,7 @@
 		)
 		(pad "14" smd rect
 			(at -1.6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 44 "SPARE_P57")
@@ -1003,7 +1003,7 @@
 		)
 		(pad "15" smd rect
 			(at -1.2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 43 "SPARE_P56")
@@ -1011,7 +1011,7 @@
 		)
 		(pad "16" smd rect
 			(at -0.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 42 "SPARE_P55")
@@ -1019,7 +1019,7 @@
 		)
 		(pad "17" smd rect
 			(at -0.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 41 "SPARE_P54")
@@ -1027,7 +1027,7 @@
 		)
 		(pad "18" smd rect
 			(at 0 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 18 "GND")
@@ -1035,7 +1035,7 @@
 		)
 		(pad "19" smd rect
 			(at 0.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 13 "DVDD")
@@ -1043,7 +1043,7 @@
 		)
 		(pad "20" smd rect
 			(at 0.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 40 "SPARE_P51")
@@ -1051,7 +1051,7 @@
 		)
 		(pad "21" smd rect
 			(at 1.2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 39 "SPARE_P50")
@@ -1059,7 +1059,7 @@
 		)
 		(pad "22" smd rect
 			(at 1.6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 38 "SPARE_P49")
@@ -1067,7 +1067,7 @@
 		)
 		(pad "23" smd rect
 			(at 2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 37 "SPARE_P48")
@@ -1075,7 +1075,7 @@
 		)
 		(pad "24" smd rect
 			(at 2.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 13 "DVDD")
@@ -1083,7 +1083,7 @@
 		)
 		(pad "25" smd rect
 			(at 2.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 18 "GND")
@@ -1091,7 +1091,7 @@
 		)
 		(pad "26" smd rect
 			(at 3.2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 36 "SPARE_P45")
@@ -1099,7 +1099,7 @@
 		)
 		(pad "27" smd rect
 			(at 3.6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 35 "SPARE_P44")
@@ -1107,7 +1107,7 @@
 		)
 		(pad "28" smd rect
 			(at 4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 30 "S1")
@@ -1115,7 +1115,7 @@
 		)
 		(pad "29" smd rect
 			(at 4.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 14 "F1")
@@ -1123,7 +1123,7 @@
 		)
 		(pad "30" smd rect
 			(at 4.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 15 "F2")
@@ -1131,7 +1131,7 @@
 		)
 		(pad "31" smd rect
 			(at 5.2 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 31 "S2")
@@ -1139,7 +1139,7 @@
 		)
 		(pad "32" smd rect
 			(at 5.6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 16 "F3")
@@ -1147,7 +1147,7 @@
 		)
 		(pad "33" smd rect
 			(at 6 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 32 "S3")
@@ -1155,7 +1155,7 @@
 		)
 		(pad "34" smd rect
 			(at 6.4 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 17 "F4")
@@ -1163,7 +1163,7 @@
 		)
 		(pad "35" smd rect
 			(at 6.8 -1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 33 "S4")
@@ -1171,7 +1171,7 @@
 		)
 		(pad "36" smd rect
 			(at 6.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 19 "GUARD")
@@ -1179,7 +1179,7 @@
 		)
 		(pad "37" smd rect
 			(at 6.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 34 "SPARE_P34")
@@ -1187,7 +1187,7 @@
 		)
 		(pad "38" smd rect
 			(at 6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 22 "PLG_I")
@@ -1195,7 +1195,7 @@
 		)
 		(pad "39" smd rect
 			(at 5.6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 5 "BLG_I_MON")
@@ -1203,7 +1203,7 @@
 		)
 		(pad "40" smd rect
 			(at 5.2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 23 "PLG_II")
@@ -1211,7 +1211,7 @@
 		)
 		(pad "41" smd rect
 			(at 4.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 3 "BLG_II")
@@ -1219,7 +1219,7 @@
 		)
 		(pad "42" smd rect
 			(at 4.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 24 "PLG_III")
@@ -1227,7 +1227,7 @@
 		)
 		(pad "43" smd rect
 			(at 4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 4 "BLG_III")
@@ -1235,7 +1235,7 @@
 		)
 		(pad "44" smd rect
 			(at 3.6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 13 "DVDD")
@@ -1243,7 +1243,7 @@
 		)
 		(pad "45" smd rect
 			(at 3.2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 18 "GND")
@@ -1251,7 +1251,7 @@
 		)
 		(pad "46" smd rect
 			(at 2.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 52 "VDD")
@@ -1259,7 +1259,7 @@
 		)
 		(pad "47" smd rect
 			(at 2.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 59 "VSS_ANALOG")
@@ -1267,7 +1267,7 @@
 		)
 		(pad "48" smd rect
 			(at 2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 56 "VDDL")
@@ -1275,7 +1275,7 @@
 		)
 		(pad "49" smd rect
 			(at 1.6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 21 "LEG_VDD")
@@ -1283,7 +1283,7 @@
 		)
 		(pad "50" smd rect
 			(at 1.2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 26 "PUMP_PGOOD")
@@ -1291,7 +1291,7 @@
 		)
 		(pad "51" smd rect
 			(at 0.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 25 "PUMP_OUT")
@@ -1299,7 +1299,7 @@
 		)
 		(pad "52" smd rect
 			(at 0.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 58 "VPROG")
@@ -1307,7 +1307,7 @@
 		)
 		(pad "53" smd rect
 			(at 0 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 18 "GND")
@@ -1315,7 +1315,7 @@
 		)
 		(pad "54" smd rect
 			(at -0.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 13 "DVDD")
@@ -1323,7 +1323,7 @@
 		)
 		(pad "55" smd rect
 			(at -0.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 20 "IREF")
@@ -1331,7 +1331,7 @@
 		)
 		(pad "56" smd rect
 			(at -1.2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 51 "VCLAMP")
@@ -1339,7 +1339,7 @@
 		)
 		(pad "57" smd rect
 			(at -1.6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 55 "VDDH_III")
@@ -1347,7 +1347,7 @@
 		)
 		(pad "58" smd rect
 			(at -2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 54 "VDDH_II")
@@ -1355,7 +1355,7 @@
 		)
 		(pad "59" smd rect
 			(at -2.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 53 "VDDH_I")
@@ -1363,7 +1363,7 @@
 		)
 		(pad "60" smd rect
 			(at -2.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 57 "VPP")
@@ -1371,7 +1371,7 @@
 		)
 		(pad "61" smd rect
 			(at -3.2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 18 "GND")
@@ -1379,7 +1379,7 @@
 		)
 		(pad "62" smd rect
 			(at -3.6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 13 "DVDD")
@@ -1387,7 +1387,7 @@
 		)
 		(pad "63" smd rect
 			(at -4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 1 "ADC_IN")
@@ -1395,7 +1395,7 @@
 		)
 		(pad "64" smd rect
 			(at -4.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 2 "ADC_VBIAS")
@@ -1403,7 +1403,7 @@
 		)
 		(pad "65" smd rect
 			(at -4.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 47 "SPARE_P6")
@@ -1411,7 +1411,7 @@
 		)
 		(pad "66" smd rect
 			(at -5.2 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 6 "BUSY_AF")
@@ -1419,7 +1419,7 @@
 		)
 		(pad "67" smd rect
 			(at -5.6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 11 "CS_N_RF")
@@ -1427,7 +1427,7 @@
 		)
 		(pad "68" smd rect
 			(at -6 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 12 "CS_N_SEL")
@@ -1435,7 +1435,7 @@
 		)
 		(pad "69" smd rect
 			(at -6.4 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 9 "CS_N_AUX")
@@ -1443,7 +1443,7 @@
 		)
 		(pad "70" smd rect
 			(at -6.8 1.355)
-			(size 0.2 0.66)
+			(size 0.23 0.66)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 		
 			(net 10 "CS_N_EF")
