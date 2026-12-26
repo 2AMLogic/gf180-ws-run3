@@ -272,17 +272,60 @@ class SmuTriaxPcbTest(unittest.TestCase):
             self.assertEqual(list(fab.glob("*.stl")), [unrelated])
             self.assertEqual(unrelated.read_text(encoding="utf-8"), "keep")
 
-    def test_sense_hi_trace_is_exposed_in_top_mask_gerber(self):
+    def test_documented_mask_openings_match_pcb_and_gerber(self):
+        guide = (REPO_ROOT / "docs/board/jlcpcb-ordering.md").read_text(encoding="utf-8")
+        reviewed = re.findall(
+            r"^\| `([0-9a-f]{8})` \| `([A-Z_]+)` \| (\d+) \| ([\d.]+) \|", guide, re.MULTILINE
+        )
+        openings = {
+            value(line, "uuid")[:8]: line
+            for line in find_all(self.pcb.tree, "gr_line")
+            if value(line, "layer") == "F.Mask"
+        }
+        self.assertCountEqual([uuid for uuid, _, _, _ in reviewed], openings.keys())
+        pins = {pad["num"]: pad for pad in self.pcb.footprints["J1"]["pads"]}
+        endpoints = {}
+
+        # KiCad plots in millionths of a millimeter with Y inverted.
+        expected = []
+        for uuid, net, pin, width in reviewed:
+            line = openings[uuid]
+            start, end = _xy(line, "start"), _xy(line, "end")
+            endpoints.setdefault(pin, []).extend([start, end])
+            self.assertEqual(pins[pin]["net"], net, uuid)
+            self.assertEqual(float(value(_child(line, "stroke"), "width")), float(width), uuid)
+            # Both ends must follow the same copper segment, including the clipped end.
+            traces = [
+                s for s in self.pcb.segments
+                if s["layer"] == "F.Cu"
+                and all(
+                    _pt_seg_dist(*point, s["x1"], s["y1"], s["x2"], s["y2"]) < 0.0001
+                    for point in (start, end)
+                )
+            ]
+            self.assertEqual([s["net"] for s in traces], [net], uuid)
+            self.assertAlmostEqual(float(width), traces[0]["w"] + 0.14)
+            points = [f"X{round(x * 1e6)}Y{round(-y * 1e6)}" for x, y in (start, end)]
+            expected.append((float(width), sorted(points)))
+
+        for pin, points in endpoints.items():
+            self.assertEqual(min(y for _, y in points), 13.45, pin)
+            self.assertIn((pins[pin]["wx"], pins[pin]["wy"]), points, pin)
+
         mask = (FAB_DIR / "gerbers" / "smu_triax-F_Mask.gts").read_text(encoding="utf-8")
         self.assertIn("%FSLAX46Y46*%", mask)
-        # KiCad plots in millionths of a millimeter with Y inverted. Require
-        # both strokes from the mask cutoff (Y=13.45) through the bend (52.00, 13.70) to J1 pin 8 (53.78, 17.30).
-        for start, end in (
-            ("X52000000Y-13450000", "X52000000Y-13700000"),
-            ("X52000000Y-13700000", "X53780000Y-17300000"),
-        ):
-            with self.subTest(start=start, end=end):
-                self.assertRegex(mask, rf"(?m)^(?:{start}D02\*\n{end}D01|{end}D02\*\n{start}D01)\*$")
+        apertures = dict(re.findall(r"%ADD(\d+)C,([\d.]+)\*%", mask))
+        plotted = []
+        for command in mask.splitlines():
+            if command.startswith("D"):
+                aperture = command[1:-1]
+            elif command.endswith("D02*"):
+                cursor = command[:-4]
+            elif command.endswith("D01*"):
+                end = command[:-4]
+                plotted.append((float(apertures[aperture]), sorted([cursor, end])))
+                cursor = end
+        self.assertCountEqual(plotted, expected)
 
     def test_tht_only_zero_smt_architecture_and_triax_pitch(self):
         smd_pads = [p for p in self.pcb.pads if p["ptype"] == "smd"]
