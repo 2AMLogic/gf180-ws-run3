@@ -97,11 +97,33 @@ jobs:
       # A missing tool, or a skip not in tests/ci_skips.txt, fails the job.
       REQUIRE_SIM_TOOLS: "1"
       PDK_ROOT: ${{ github.workspace }}/gf180mcu
+      KLAYOUT_DEB: klayout_0.30.12-1_amd64.deb
+      KLAYOUT_DEB_SHA256: 23480767fec91bc9a15e075a9bd6906ba85cd7fdda8b4040dde4ffc95c26a742
+      KLAYOUT_DEB_URL: https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.12-1_amd64.deb
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore the cached KLayout package
+        id: klayout_cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/${{ env.KLAYOUT_DEB }}
+          key: klayout-deb-${{ env.KLAYOUT_DEB_SHA256 }}
+      - name: Fetch the pinned KLayout package, from the cache or www.klayout.org
+        run: |
+          python scripts/fetch_pinned.py --label KLayout --timeout 20 --retry 3 \
+            --out "$RUNNER_TEMP/$KLAYOUT_DEB" --sha256 "$KLAYOUT_DEB_SHA256" \
+            "$KLAYOUT_DEB_URL"
+      - name: Cache the KLayout package for a run that cannot reach www.klayout.org
+        if: steps.klayout_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/${{ env.KLAYOUT_DEB }}
+          key: klayout-deb-${{ env.KLAYOUT_DEB_SHA256 }}
       - name: Install the pinned tools
         run: |
           cd "$RUNNER_TEMP"
@@ -112,13 +134,11 @@ jobs:
           # Lean, at the version in formal/lean/lean-toolchain
           fetch https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
             2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
-          fetch https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.12-1_amd64.deb \
-            23480767fec91bc9a15e075a9bd6906ba85cd7fdda8b4040dde4ffc95c26a742
           tar -xzf oss-cad-suite-linux-x64-20261001.tgz
           tar --zstd -xf lean-4.36.0-linux.tar.zst
           rm oss-cad-suite-linux-x64-20261001.tgz lean-4.36.0-linux.tar.zst
           sudo apt-get update
-          sudo apt-get install -y ./klayout_0.30.12-1_amd64.deb ngspice=42+ds-3build1
+          sudo apt-get install -y "./$KLAYOUT_DEB" ngspice=42+ds-3build1
           python -m pip install klayout==0.30.12 ciel==3.3.0
           echo "$RUNNER_TEMP/oss-cad-suite/bin" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
