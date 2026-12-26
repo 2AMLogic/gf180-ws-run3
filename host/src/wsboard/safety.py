@@ -1889,7 +1889,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             self.dut_models.update(dut_models)
         die = SiliconBenchDieInterface(self, slot_id=slot_id)
         transport = FirmwareSimTransport(die=die)
-        self.attach_silicon_transport(transport, slot_id=slot_id, dut_models=dut_models)
+        self.attach_silicon_transport(transport, slot_id=slot_id)
         return transport
 
     def attach_silicon_transport(
@@ -1903,31 +1903,35 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         self.silicon_slot_id = slot_id
         if dut_models is not None:
             self.dut_models.update(dut_models)
-        self._transport = transport
         if not isinstance(transport.die, SiliconBenchDieInterface) or transport.die.bench is not self:
             si_die = SiliconBenchDieInterface(self, slot_id=slot_id)
             transport.die = si_die
             transport.hardware.die = si_die
         else:
             transport.die.aux_model.slot_id = slot_id & 0xFF
-        transport.hardware.edge_counts = _DynamicEdgeCounts(self)
-        transport.hardware.adc_millivolts = _DynamicAdcMillivolts(self)
-        transport.hardware.inputs = _DynamicInputs(self)
-        transport.hardware.i2c_devices[Ina228Model.address] = _DynamicIna228Model(self)
-        self.sync_firmware_monitors()
+        self._bind_firmware_transport(transport)
 
     def attach_firmware_transport(self, transport: FirmwareSimTransport) -> None:
+        """Bind an existing :class:`FirmwareSimTransport` to the die this bench selects.
+
+        An explicit ``silicon_slot_id`` (``0`` included) or a nonempty ``dut_models`` table
+        selects :class:`SiliconBenchDieInterface`; with neither, the ``cal_cob`` coupon.
+        """
         if self.silicon_slot_id is not None or self.dut_models:
             self.attach_silicon_transport(
                 transport,
                 slot_id=0xA0 if self.silicon_slot_id is None else self.silicon_slot_id,
             )
             return
-        self._transport = transport
         if not isinstance(transport.die, CalCobCouponDieInterface) or transport.die.bench is not self:
             coupon_die = CalCobCouponDieInterface(self)
             transport.die = coupon_die
             transport.hardware.die = coupon_die
+        self._bind_firmware_transport(transport)
+
+    def _bind_firmware_transport(self, transport: FirmwareSimTransport) -> None:
+        """Bind ``transport`` to this bench, install its live monitors and take a first reading."""
+        self._transport = transport
         transport.hardware.edge_counts = _DynamicEdgeCounts(self)
         transport.hardware.adc_millivolts = _DynamicAdcMillivolts(self)
         transport.hardware.inputs = _DynamicInputs(self)
