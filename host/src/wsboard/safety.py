@@ -140,6 +140,11 @@ CAL_COB_C5_F4_10PF: float = 10.0e-12
 CAL_COB_C5_DC_IR_OHMS: float = 1.0e15
 CAL_COB_SHUNT_OHMS: float = 0.035  # one 0.1-inch shunt, two contacts
 CAL_COB_KELVIN_STAR_OHMS: float = 0.0002
+# Copper resistance of the motherboard F1 (0.430 ohm) plus F2 (0.363 ohm) force tracks, in series with any
+# two-wire F1-F2 reading. tests keep this in step with board/board.kicad_pcb.
+CAL_COB_MB_FORCE_LOOP_OHMS: float = 0.793
+# Allowance on top of copper and shunts for both SMU cables, connectors and contacts.
+CAL_COB_CABLE_ALLOWANCE_OHMS: float = 1.0
 
 # Hand-fitted shunt boxes J3..J6 and their shunt colors. Four shunts sit in one box, or none is fitted.
 CAL_COB_JUMPER_BOXES: Mapping[str, str] = {
@@ -1808,8 +1813,11 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         mcu_run_current_a: float = 4.0e-3,
         sel_readback_corrupt: bool = False,
         jumper_box: str | None = None,
+        force_loop_ohms: float = 0.0,
     ) -> None:
         self.jumper_box = jumper_box
+        # Motherboard and cable resistance in series with a two-wire F1-F2 reading.
+        self.force_loop_ohms = force_loop_ohms
         self.rail_shunt_ohms: dict[str, float] = dict(rail_shunt_ohms or {})
         self.open_guard = open_guard
         self.open_guard_leakage_a = open_guard_leakage_a
@@ -2419,7 +2427,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 else 0.0
             )
             v_diff = v_force - v_ret
-            r_2w = 2.0 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS
+            r_2w = 2.0 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS + self.force_loop_ohms
             i_raw = v_diff / r_2w
             i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
             use_4w_short = four_wire_sense or (
@@ -2445,6 +2453,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 + CAL_COB_R3_KELVIN_OHMS
                 + CAL_COB_R4_MUX_OHMS
                 + 2.0 * CAL_COB_SHUNT_OHMS
+                + self.force_loop_ohms
             )
             i_raw = v_diff / r_total
             i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
@@ -2780,7 +2789,11 @@ class ColdCobSafetySequencer:
         )
 
     def run_cold_check(
-        self, board: Board | None = None, *, raise_on_short: bool = False
+        self,
+        board: Board | None = None,
+        *,
+        raise_on_short: bool = False,
+        cabling_hook: Callable[[str | None], None] | None = None,
     ) -> ColdCheckReport:
         """Execute Step-0 cold impedance screen (`<= 20 mV`, `<= 1.0 mA`) across all rails.
 
@@ -2807,6 +2820,8 @@ class ColdCobSafetySequencer:
         abort_reason = ""
 
         for rail in self.rails:
+            if cabling_hook is not None:
+                cabling_hook(rail)  # every output is off here
             meas_v, meas_i, tripped = self.bench.cold_probe_rail(
                 rail, self.probe_voltage_v, self.compliance_a
             )
@@ -2860,10 +2875,17 @@ class ColdCobSafetySequencer:
             raise ColdShortError(abort_reason, report)
         return report
 
-    def safe_power_up(self, board: Board | None = None) -> ColdCheckReport:
+    def safe_power_up(
+        self,
+        board: Board | None = None,
+        *,
+        cabling_hook: Callable[[str | None], None] | None = None,
+    ) -> ColdCheckReport:
         """Execute full Step-0 cold check -> supply ramp -> quiescent check -> IO release."""
         # 1. Step-0 cold impedance screen across all 8 supply & HV rails (aborts on short)
-        report = self.run_cold_check(board, raise_on_short=True)
+        report = self.run_cold_check(board, raise_on_short=True, cabling_hook=cabling_hook)
+        if cabling_hook is not None:
+            cabling_hook(None)  # screen done: restore the supply leads before the ramp
 
         try:
             # 2. Ramp DVDD first (pad-ring ESD clamp reference!) then VDD to 3.3 V with current limit

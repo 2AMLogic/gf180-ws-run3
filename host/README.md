@@ -59,11 +59,22 @@ power-up sequencer trips at 20 mA independently of the R9 result.
 
 ### `cal_cob` jumper test plan
 
+A live run needs the real controller (`--port`); with instrument addresses and no `--port` it refuses before
+enabling any output.
+
+The cold screen and the HV pulses use the SMU on the power rails, not on `F1`/`F2`. The run first prompts for
+each cold-screen rail in turn (move the named SMU lead, type the rail name), then for the supply leads
+(`POWER`), and later for `VPP` (`smua`) and `VPROG` (`smub`). All sources are off at each prompt. Keep the
+guard lead off during these steps. The `F1`/`F2` cabling below starts after them.
+
 `qualify-fixture` on a live bench stops at each step below with every guarded source off, prints the shunts
 and cables it expects, and waits for the operator to type the box name. It then checks that the lid is closed.
 
 1. Cable the SMU once: `smua` HI to `F1` and SENSE HI to `S1`; `smub` HI to `F2` and SENSE HI to `S2`; both LO
-   to board GND. These cables do not move again in `2602b` mode.
+   to board GND. Lead the coupon guard jack `J28` (centre) to the inner shield (driven guard) of the `F1` cable
+   at `J20`, through a triax breakout; never to ground or `LO`. Without it the coupon guard ring floats.
+   For the `2636b` witness step take the guard from the `S4` cable instead. The `2602B` limits cannot detect
+   an open guard ring, so check this lead by eye. These cables do not move again in `2602b` mode.
 2. Mate the coupon with **no shunts fitted** and close the lid.
 3. Work through the prompts in order. At each one, open the lid, move the shunts, look at the board, take a
    photo for the record, close the lid and type the box name.
@@ -71,8 +82,8 @@ and cables it expects, and waits for the operator to type the box name. It then 
 | Step | Shunts | Type | What it checks |
 | :--- | :--- | :--- | :--- |
 | `S4` / `F4` leakage (`2636b` only) | none | `NONE` | needs `smua` HI on `S4` and `smub` HI on `F4`; move them back afterwards |
-| `50 GΩ` and `1 GΩ` | none | `NONE` | `R1` chain on `F1`, `R5` on `F2` |
-| Kelvin short | four **red** in `SHORT` | `SHORT` | `≤ 5 mΩ` four-wire, from current reversal |
+| `50 GΩ` and `1 GΩ` | none | `NONE` | `R1` chain on `F1` (settled `±1 V`, offset cancels), `R5` on `F2` |
+| Kelvin short | four **red** in `SHORT` | `SHORT` | `≤ 5 mΩ` four-wire; two-wire `≤ 1.86 Ω` (tracks and cables) |
 | `1 kΩ` Kelvin | four **yellow** in `1K` | `1K` | `1000 ± 5 Ω` four-wire |
 | Reference NMOS | four **green** in `NMOS` | `NMOS` | `Q1` off and on currents |
 

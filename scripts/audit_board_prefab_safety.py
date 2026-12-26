@@ -493,7 +493,7 @@ def audit_cob_3d_mating_and_clearance(
         ref = props.get("Reference", "?")
         if ref == "J1" or ref.startswith("LOGO") or ref.startswith("FID"):
             continue
-        if pkg == "MountingHole_2.2mm_M2":  # bare hole; its standoff is fitted only together with the J1 riser
+        if ref in ("H5", "H6") and pkg == "MountingHole_2.2mm_M2":  # direct-mate check with bare holes
             continue
         at = next((c for c in fp if isinstance(c, list) and c and c[0] == "at"), None)
         if not at:
@@ -593,6 +593,7 @@ def audit_cob_3d_mating_and_clearance(
         "max_cal_cob_downward_part_height_mm": round(max_cal_cob_downward_h_mm, 3),
         "under_ws_cob_components": under_ws_cob,
         "min_ws_cob_z_clearance_mm": round(min_ws_clearance_mm, 3),
+        "cal_cob_clearance_configuration": "directly mated to J1 before installing the H5/H6 riser standoffs",
         "under_cal_cob_components": under_cal_cob,
         "nominal_cal_cob_z_clearance_mm": round(nominal_cc_clearance_mm, 3),
         "min_cal_cob_z_clearance_mm": round(min_cc_clearance_mm, 3),
@@ -1246,7 +1247,7 @@ def format_markdown_report(report: PrefabAuditReport) -> str:
         f"- **6.1 3D COB Mating & Z-Clearance** — `{m['mating_pin_formula']}` across all `70` pins / "
         f"`{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches). At nominal connector height, "
         f"wafer.space COB clearance is `{m['min_ws_cob_z_clearance_mm']} mm`. "
-        f"Upside-down cal_cob downward F.Cu clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` nominal "
+        f"With cal_cob {m['cal_cob_clearance_configuration']}, downward F.Cu clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` nominal "
         f"(`{m['min_stack_cal_cob_z_clearance_mm']} mm` at `-0.15 mm` min connector stack, with J2-J6 on upward-facing B.Cu).",
         f"- **6.2 Teensy Hi-Z & Cold-COB Back-Powering**: `DIE_EN <= {h['hiz_die_en_mv']} mV`, `Q1 |V_SG| <= {h['hiz_q1_vsg_mv']} mV`, `K1-K3` NC-shorted to `GND`; active firmware cold-COB back-powering = `{h['firmware_boot_cold_nodal']['backpower_current_ua']} uA` (`DVDD = {h['firmware_boot_cold_nodal']['dvdd_backpowered_v']} V`)",
         f"- **6.3 Netlist Polarity & JLCPCB CPL**: `{c['electrical_polarities_verified']}` polarized active/diode circuits verified in `board.net`; `{c['board_cpl_polarized_parts_verified']}` polarized SMT parts audited in `board-jlcpcb-cpl.csv`",

@@ -46,6 +46,17 @@ FID_FP = "Fiducial:Fiducial_1mm_Mask2mm"
 SOCKET_ROW, PLUG_ROW = 1.54, 1.355
 VIA, DRILL, TRACK = 0.45, 0.25, 0.15
 ROW_IN, ROW_OUT, ROW_FAR = 0.65, 2.35, 3.00  # via rows, distance from the connector axis
+# Socket pin -> (x offset from pad, y from connector axis), in mm. Stagger the
+# two programming breakouts and open passages for the supply taps on the inner layers.
+BREAKOUT_VIAS = {
+    # VPP (11), VPROG (19), PUMP_OUT (20) and their neighbours.
+    9: (-0.12, ROW_IN), 10: (0, 2.70), 11: (0, 0.30), 12: (0, 2.70), 13: (0.12, ROW_IN),
+    17: (-0.12, ROW_IN), 18: (-0.12, 2.70), 19: (0, 0.30), 20: (0, 3.40), 21: (0.22, 0.30),
+    # Opposite row: leave room for the VDD and DVDD taps.
+    45: (0.12, -ROW_IN), 47: (-0.12, -ROW_IN), 52: (0, -0.68),
+    54: (0.12, -ROW_IN), 56: (-0.12, -ROW_IN), 60: (0, -0.68),
+}
+PITCH_ESCAPE_PINS = (10, 11, 12, 18, 19, 20, 21)
 FIDUCIALS = (("FID1", "F.Cu", 2.0, 2.0), ("FID2", "F.Cu", 32.0, 2.0), ("FID3", "F.Cu", 2.0, 12.0),
              ("FID4", "B.Cu", 2.0, 2.0), ("FID5", "B.Cu", 32.0, 2.0), ("FID6", "B.Cu", 2.0, 12.0))
 
@@ -62,6 +73,9 @@ def pin_x(n: int) -> float:
 
 def via_at(n: int) -> tuple[float, float]:
     """Via position. Vias alternate inside and outside the pad rows; GND is outside, DVDD and VDD inside."""
+    if n in BREAKOUT_VIAS:
+        dx, y = BREAKOUT_VIAS[n]
+        return round(pin_x(n) + dx, 4), y
     column = (n - 1) if n <= 35 else (70 - n)
     outer = column % 2 == 1
     if n <= 35:
@@ -74,11 +88,13 @@ def via_at(n: int) -> tuple[float, float]:
 
 
 # Inner-layer copper, relative to the connector centre. None of the shapes contains a via.
-GND_FRAME = ((-13.0, -6.4), (3.3, -6.4), (3.3, -3.4), (-7.4, -3.4), (-7.4, 2.8), (6.65, 2.8), (6.65, 6.4), (-13.0, 6.4))
-CENTRE = ((-7.0, -0.25), (3.4, -0.25), (3.4, 0.25), (-7.0, 0.25))
+GND_FRAME = ((-13.0, -6.4), (3.3, -6.4), (3.3, -3.4), (-7.4, -3.4), (-7.4, 4.25), (6.65, 4.25), (6.65, 6.4), (-13.0, 6.4))
+POWER_RAIL_Y = -1.45
+POWER_STRIP = ((-7.0, POWER_RAIL_Y - 0.25), (3.4, POWER_RAIL_Y - 0.25),
+               (3.4, POWER_RAIL_Y + 0.25), (-7.0, POWER_RAIL_Y + 0.25))
 GUARD = ((3.65, -6.4), (15.0, -6.4), (15.0, 6.4), (7.0, 6.4), (7.0, 2.8), (7.4, 2.8), (7.4, 0.25), (3.75, 0.25),
          (3.75, -0.25), (7.4, -0.25), (7.4, -2.8), (3.65, -2.8))
-CENTRE_NET = {"In1.Cu": "VDD", "In2.Cu": "DVDD"}
+POWER_NET = {"In1.Cu": "VDD", "In2.Cu": "DVDD"}
 
 
 def generate() -> dict[str, str]:
@@ -92,12 +108,15 @@ def generate() -> dict[str, str]:
         *(cc.PlacedPart(ref, "Fiducial", FID_FP, x, y, 0, side, {}) for ref, side, x, y in FIDUCIALS),
     ]
     items: list[str] = []
+    pitch_escapes: list[str] = []
 
-    def track(net: str, layer: str, x1: float, y1: float, x2: float, y2: float, width: float = TRACK) -> None:
+    def track(net: str, layer: str, x1: float, y1: float, x2: float, y2: float, width: float = TRACK) -> str:
+        track_id = cc.uid(f"{STEM}:s{len(items)}")
         items.append(
             f"\t(segment (start {cc.fmt(CX + x1)} {cc.fmt(CY + y1)}) (end {cc.fmt(CX + x2)} {cc.fmt(CY + y2)}) "
-            f'(width {width}) (layer "{layer}") (net {ids[net]}) (uuid "{cc.uid(f"{STEM}:s{len(items)}")}"))'
+            f'(width {width}) (layer "{layer}") (net {ids[net]}) (uuid "{track_id}"))'
         )
+        return track_id
 
     def via(net: str, x: float, y: float) -> None:
         items.append(
@@ -110,7 +129,14 @@ def generate() -> dict[str, str]:
         side = 1 if n <= 35 else -1
         via(net, vx, vy)
         for layer, row in (("F.Cu", SOCKET_ROW), ("B.Cu", PLUG_ROW)):
-            if vx != x:
+            if n in PITCH_ESCAPE_PINS:
+                # Leave opposite tips of adjacent pads. Only this short, pad-attached
+                # neck needs the connector-pitch exception against neighbouring pads.
+                direction = 1 if vy > row else -1
+                neck_end = row + direction * 0.90
+                pitch_escapes.append(track(net, layer, x, row + direction * 0.30, x, neck_end))
+                track(net, layer, x, neck_end, vx, vy)
+            elif n == 48:
                 track(net, layer, x, side * row, x, side * 2.05)
                 track(net, layer, x, side * 2.05, vx, side * 2.4)
                 track(net, layer, vx, side * 2.4, vx, vy)
@@ -118,17 +144,27 @@ def generate() -> dict[str, str]:
                 track(net, layer, x, side * row, vx, vy)
         for layer in ("In1.Cu", "In2.Cu"):
             if net == "GND":
-                track(net, layer, vx, vy, vx, side * 3.6, 0.2)
-            elif net == CENTRE_NET[layer]:
-                track(net, layer, vx, vy, min(vx, 3.25), side * 0.1, 0.2)  # pin 27 is past the strip's end
+                track(net, layer, vx, vy, vx, 4.60 if side > 0 else -3.60, 0.2)
+            elif net == POWER_NET[layer]:
+                # Cross between the two spare vias for pin 17. Pin 27 joins
+                # the same rail through DVDD pin 47 to clear the guard copper.
+                tap_x, tap_y = vx, POWER_RAIL_Y
+                if n == 17:
+                    tap_x = -0.98
+                elif n == 27:
+                    tap_x, tap_y = via_at(47)
+                track(net, layer, vx, vy, tap_x, tap_y, 0.2)
             elif net == "GUARD":
                 track(net, layer, vx, vy, vx, 0.1, 0.2)
+
+    members = " ".join(f'"{track_id}"' for track_id in pitch_escapes)
+    items.append(f'\t(group "pad_necks" (uuid "{cc.uid(f"{STEM}:pad_necks")}") (members {members}))')
 
     zones = []
     for layer in ("In1.Cu", "In2.Cu"):
         for name, net, shape in (
             ("frame", "GND", GND_FRAME),
-            ("centre", CENTRE_NET[layer], CENTRE),
+            ("centre", POWER_NET[layer], POWER_STRIP),
             ("guard", "GUARD", GUARD),
         ):
             pts = " ".join(f"(xy {cc.fmt(CX + x)} {cc.fmt(CY + y)})" for x, y in shape)
@@ -180,7 +216,25 @@ def generate() -> dict[str, str]:
     pro["meta"]["filename"] = f"{STEM}.kicad_pro"
     return {
         f"{STEM}.kicad_pcb": base,
-        f"{STEM}.kicad_dru": "(version 1)\n",
+        f"{STEM}.kicad_dru": """(version 1)
+
+(rule "programming clearance"
+    (condition "A.NetName == 'VPP' || A.NetName == 'VPROG' || A.NetName == 'PUMP_OUT'")
+    (constraint clearance (min 0.50mm)))
+
+# Fixed lands on 0.40 mm pitch: 0.23 mm wide on the plug, 0.20 mm on the socket.
+(rule "fixed plug lands"
+    (condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('J1') && B.memberOfFootprint('J1')")
+    (constraint clearance (min 0.17mm)))
+(rule "fixed socket lands"
+    (condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('J2') && B.memberOfFootprint('J2')")
+    (constraint clearance (min 0.20mm)))
+
+# A neighbouring pad can approach only the short track leaving a land.
+(rule "connector pad to escape neck"
+    (condition "A.Type == 'Pad' && (A.memberOfFootprint('J1') || A.memberOfFootprint('J2')) && B.Type == 'Track' && B.memberOfGroup('pad_necks')")
+    (constraint clearance (min 0.20mm)))
+""",
         f"{STEM}.kicad_pro": json.dumps(pro, indent=2) + "\n",
     }
 

@@ -141,7 +141,7 @@ The three block records are proposals or simulations. They were re-read on
   `HC-PBB40C-70DS-0.4V-4.0-02` HCTL receptacle (second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`;
   `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land
   pattern) and mates with wafer.space COBs (`C19089236` / `C55084521`, `3.40 mm` nominal Z-clearance).
-  The upside-down `cal_cob` (`66.0 × 57.0 mm`, `27/27` SMD parts on `F.Cu`, `24/24` single-sided `Top` JLCPCB PCBA rows, `0` SMD on `B.Cu`, and only THT headers `J2`–`J6` on upward-facing `B.Cu`) keeps `+2.60 mm` nominal / `+2.45 mm` min-stack clearance to the board inside its
+  The upside-down `cal_cob` (`66.0 × 57.0 mm`, `31/31` SMD parts on `F.Cu`, `31/31` single-sided `Top` JLCPCB PCBA rows, `0` SMD on `B.Cu`, and only THT headers `J2`–`J6` on upward-facing `B.Cu`) keeps `+2.60 mm` nominal / `+2.45 mm` min-stack clearance to the board inside its
   `[84.5..150.5] × [23.5..80.5] mm` `0`-component keepout, set by the header solder tails (`<= 1.40 mm` protrusion).
 
 ### `J1` mating wear and the riser
@@ -151,13 +151,24 @@ The `HC-PBB40C` drawing gives a durability of **30 matings**, and every COB or `
 
 - Log each mating against the riser serial number and the motherboard.
 - Clamp both notched ends with M2 screws, like an M.2 SSD. The standoffs are brass M2 male-female, `4.0 mm` body with a
-  `3 mm` stud (sold as `M2*4+3mm`), at most `5.0 mm` across flats, in motherboard holes `H5` and `H6`.
+  `3 mm` stud (sold as `M2*4+3mm`), in motherboard holes `H5` and `H6`. Specify **4.00 mm maximum
+  across flats** for both the hex body and the nut. The stud section inside the PCB must be at least
+  `1.50 mm` in diameter, including thread roots and any undercut. Allow at most `0.05 mm` radial offset
+  of either hex centre from the stud axis, including nut play.
+- For fabrication, specify `2.20 mm` nominal NPTHs at `H5` and `H6`, `2.30 mm` maximum finished diameter,
+  and at most `0.10 mm` radial drill-to-finished-copper registration error, including copper edge tolerance.
+  The maximum reach from the nominal centre is `4.00/√3 + (2.30 − 1.50)/2 + 0.05 + 0.10 = 2.86 mm`
+  rounded up. Both outer copper layers reserve `2.90 mm` around each hole.
 - Fit each standoff once: stud down through the motherboard, M2 nut underneath, and a small drop of threadlocker on
   the nut only. The stud reaches about `1.4 mm` past the board, so use no washer. Keep threadlocker off the connectors.
   A worn riser then comes off from above with the motherboard in place.
 - Clamp the riser with M2 × 3 mm pan or wafer head screws, without threadlocker. They stay in while COBs are swapped.
 - With the standoffs fitted, a COB can still plug straight into `J1`, but `cal_cob` cannot: they fill the gap beneath
   it. Always measure `cal_cob` through a riser, or do its direct comparison before fitting the standoffs.
+- On the riser, `VPP`, `VPROG` and `PUMP_OUT` use `0.50 mm` clearance on all four copper layers.
+  Adjacent lands on the fixed `0.40 mm` pitch have `0.17 mm` clearance on the plug and
+  `0.20 mm` on the socket. A neighbouring pad can approach within `0.20 mm` of the first `0.60 mm` of
+  a breakout track. Vias, pours and track-to-track gaps use the full clearance.
 - The riser raises the COB by `5.6 mm` (`4.0 mm` stack + `1.6 mm` board). Check the lid clearance.
 - It adds one more contact, at most `90 mΩ` per pin by the series drawing, and one more leakage path. Measure
   `cal_cob`, and one or two COBs, with and without it before relying on it.
@@ -997,13 +1008,13 @@ release:
 ## Single-Sided Upside-Down Surrogate Silicon Metrology Mezzanine (`cal_cob.kicad_pcb`, `66.0 × 57.0 mm`)
 
 `scripts/cal_cob_pcb.py` deterministically generates the 4-layer `1.6 mm` ENIG
-`66.0 × 57.0 mm` **True `100%` Single-Sided (`27/27` `F.Cu` SMD, `Top`-Only JLCPCB PCBA) Upside-Down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2)** so
+`66.0 × 57.0 mm` **True `100%` Single-Sided (`31/31` `F.Cu` SMD, `Top`-Only JLCPCB PCBA) Upside-Down Surrogate Silicon Metrology Mezzanine (`cal_cob` v2)** so
 the entire mated bench chain (`SMU / LCR / Pulser / Counter` →
 bare-metal `BJ78` bulkhead plate → `board.kicad_pcb` → `4.0 mm` `70DS/70DP` mezzanine → active 4-CS
 SPI protocol + zero-hot-switching DUT sweeps) can be assembled on a single SMD board side and qualified
 end-to-end before silicon arrives:
 
-- **True `100%` single-sided `F.Cu` SMD layout (`27/27` SMD parts on `F.Cu`, `0` SMD on `B.Cu`) + upside-down `Ry(180°)` `SO(3)` mating & mechanical
+- **True `100%` single-sided `F.Cu` SMD layout (`31/31` SMD parts on `F.Cu`, `0` SMD on `B.Cu`) + upside-down `Ry(180°)` `SO(3)` mating & mechanical
   Z-clearance proof.** Mounts
   `Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02` (LCSC
   `C19089236`) on **`F.Cu` (`Top`)** at `(34.50, 50.50, 180°)` alongside the other SMT parts

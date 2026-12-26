@@ -174,7 +174,10 @@ CORNER_MOUNTING_HOLES = (
 )
 # M2 standoff holes for the ends of the J1 wear riser (scripts/j1_riser_pcb.py), clamped like an M.2 SSD.
 # They are 16 mm and 18 mm from J1, so a riser turned by 180 degrees cannot be screwed down.
-RISER_STANDOFF_RAD = 2.9  # corner radius of a 5.0 mm hex standoff; outer copper stays outside it
+# Design radius about the nominal hole centre. The hardware and fabrication limits
+# in board/README.md bound the installed 4 mm AF hex corners to 2.86 mm.
+RISER_STANDOFF_RAD = 2.9
+RISER_DRILL_DIAM = 2.2
 RISER_HOLES = (
     ("H5", 100.0, 74.55, "M2 standoff hole for the J1 riser (W)"),
     ("H6", 134.0, 74.55, "M2 standoff hole for the J1 riser (E)"),
@@ -2912,6 +2915,12 @@ def render_dru() -> str:
         '(rule "guarded_bus_f_cu_clearance"\n'
         f'\t(condition "({guard_cond}) && !(A.insideArea(\'J1_fanout\') && B.insideArea(\'J1_fanout\'))")\n'
         "\t(constraint clearance (min 0.20mm))\n"
+        ")\n\n"
+        '# Reserve the metal standoff and nut landing faces on both sides of the PCB.\n'
+        '(rule "riser_standoff_hole_clearance"\n'
+        '\t(layer outer)\n'
+        "\t(condition \"A.memberOfFootprint('H5') || A.memberOfFootprint('H6')\")\n"
+        f"\t(constraint hole_clearance (min {RISER_STANDOFF_RAD - RISER_DRILL_DIAM / 2:.2f}mm))\n"
         ")\n"
     )
 
