@@ -134,6 +134,15 @@ class LcscCatalogTest(unittest.TestCase):
                             problem(value, row["Footprint"], row["LCSC Part #"], self.catalog)
                         )
 
+    def test_r56_rejects_the_one_percent_substitute(self) -> None:
+        with BOMS[0].open(encoding="utf-8", newline="") as handle:
+            (r56,) = (row for row in csv.DictReader(handle) if "R56" in row["Designator"].split(","))
+        # Same nominal resistance and package: https://jlcpcb.com/partdetail/C218017
+        substitute = {
+            "C218017": {"MPN": "ARG03FTC4023", "Package": "0603", "Description": "402kΩ ±1%"}
+        }
+        self.assertIsNotNone(problem(r56["Comment"], r56["Footprint"], "C218017", substitute))
+
     def test_the_codes_that_were_once_wrong_are_rejected(self) -> None:
         def part(mpn: str, package: str, description: str) -> dict:
             return {"X": {"MPN": mpn, "Package": package, "Description": description}}

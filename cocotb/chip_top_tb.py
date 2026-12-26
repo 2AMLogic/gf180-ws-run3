@@ -9,14 +9,14 @@ SPI transactions at the 25 MHz die clock (`CLOCK_PERIOD = 40 ns`).
 """
 
 import os
-import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 from cocotb_tools.runner import get_runner
+
+from check_results import check_results
 
 sim = os.getenv("SIM", "icarus")
 gl = os.getenv("GL", False)
@@ -546,18 +546,13 @@ def chip_top_runner():
         waves=True,
     )
 
-    results_xml = runner.test(
+    return runner.test(
         hdl_toplevel=hdl_toplevel,
         test_module="chip_top_tb,",
         plusargs=[],
         waves=True,
     )
 
-    tree = ET.parse(results_xml)
-    failures = list(tree.iter("failure"))
-    if failures:
-        sys.exit(1)
-
 
 if __name__ == "__main__":
-    chip_top_runner()
+    check_results(chip_top_runner(), "chip_top")

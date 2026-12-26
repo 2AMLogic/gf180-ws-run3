@@ -37923,7 +37923,7 @@
 				)
 			)
 		)
-		(property "Value" "402k"
+		(property "Value" "402k_0.1%"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(effects

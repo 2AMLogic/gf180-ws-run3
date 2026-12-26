@@ -98,7 +98,12 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
 def lcsc_by_ref(bom: Path) -> dict[str, str]:
     """Return the LCSC code of every designator in a JLCPCB BOM."""
     with bom.open(encoding="utf-8", newline="") as f:
-        return {ref: row["LCSC Part #"] for row in csv.DictReader(f) for ref in row["Designator"].split(",")}
+        return {
+            ref.strip(): row["LCSC Part #"].strip()
+            for row in csv.DictReader(f)
+            for ref in row["Designator"].split(",")
+            if ref.strip()
+        }
 
 
 # STM32G431RBT6 U1 LQFP-64 package pin numbers (1..64) matching board_pins.h.

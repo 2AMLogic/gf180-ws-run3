@@ -18,14 +18,14 @@ Verifies:
 from __future__ import annotations
 
 import os
-import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 from cocotb_tools.runner import get_runner
+
+from check_results import check_results
 
 CLK_PERIOD_NS = 40
 SCLK_CYCLES = 8
@@ -264,15 +264,12 @@ endmodule
         build_dir=build_dir,
         always=True,
     )
-    results_xml = r.test(
+    return r.test(
         hdl_toplevel="efuse_subsys_tb_wrap",
         test_module="efuse_spi_bridge_tb",
         build_dir=build_dir,
     )
-    tree = ET.parse(results_xml)
-    if list(tree.iter("failure")):
-        sys.exit(1)
 
 
 if __name__ == "__main__":
-    runner()
+    check_results(runner(), "efuse_spi_bridge")

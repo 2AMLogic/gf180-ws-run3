@@ -7631,7 +7631,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "402k"
+		)		(property "Value" "402k_0.1%"
 			(at 172.72 168.91 0)
 			(show_name no)
 			(do_not_autoplace no)
