@@ -44,7 +44,6 @@ import hashlib
 import json
 import math
 import re
-import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -57,6 +56,14 @@ from board_3dmodels import PIN_HEADER_254_TAIL_LENGTH_MM  # noqa: E402
 from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
 from pcb_common import jlcpcb_rotation  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
+from ws_thw_binding import (  # noqa: E402
+    ON_ADC_READ_RAW,
+    ON_I2C_READ,
+    ON_I2C_WRITE,
+    ON_PIN_READ,
+    WsThwCallbacks,
+    load_library,
+)
 
 UPSTREAM_SHA256 = {
     "netlist.ipc": "0306a442bc3474cbbabb3b151fc8b69ad430702df77618da817d52f0872cba95",
@@ -700,13 +707,6 @@ def solve_cold_cob_backpower_network(
     }
 
 
-def _ensure_teensy_hw_lib(repo_root: Path) -> Path:
-    lib_path = repo_root / "firmware/build/native/libwsboard_teensy_hw.so"
-    if not lib_path.exists():
-        subprocess.run(["make", "-C", str(repo_root / "firmware"), "native"], check=True)
-    return lib_path
-
-
 def audit_hiz_boot_and_cold_cob(
     repo_root: Path = REPO_ROOT,
 ) -> tuple[dict[str, Any], list[AuditFinding]]:
@@ -821,30 +821,7 @@ def audit_hiz_boot_and_cold_cob(
     hiz_nodal = solve_cold_cob_backpower_network(hiz_pin_states)
 
     # Active compiled TeensyIO + BoardController verification across lifecycle states
-    lib_path = _ensure_teensy_hw_lib(repo_root)
-    lib = ctypes.CDLL(str(lib_path))
-
-    class _Cb(ctypes.Structure):
-        _fields_ = [
-            ("ctx", ctypes.c_void_p),
-            ("on_pin_change", ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32)),
-            ("on_pin_read", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int)),
-            ("on_adc_read_raw", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int)),
-            ("on_i2c_write", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint8, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.c_int)),
-            ("on_i2c_read", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint8, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t)),
-            ("on_freq_count", ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32)),
-            ("on_delay_us", ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_uint32)),
-        ]
-
-    lib.ws_thw_new.argtypes = [ctypes.POINTER(_Cb), ctypes.c_int]
-    lib.ws_thw_new.restype = ctypes.c_void_p
-    lib.ws_thw_free.argtypes = [ctypes.c_void_p]
-    lib.ws_thw_feed.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
-    lib.ws_thw_feed.restype = ctypes.c_char_p
-    lib.ws_thw_pin_mode.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    lib.ws_thw_pin_mode.restype = ctypes.c_int
-    lib.ws_thw_pin_out.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    lib.ws_thw_pin_out.restype = ctypes.c_int
+    lib = load_library(repo_root)
 
     state = {"die_pg": 0, "ramp_snapshot": None}
 
@@ -856,7 +833,7 @@ def audit_hiz_boot_and_cold_cob(
 
     sim_box: list[int] = [0]
 
-    @_Cb._fields_[2][1]
+    @ON_PIN_READ
     def _on_pin_read(_ctx: int, pin: int) -> int:
         if pin == MCU_DIE_PG_PIN:  # DIE_PG (STM32G431RBT6 PA1, LQFP-64 pin 13)
             if state["ramp_snapshot"] is None and sim_box[0]:
@@ -865,22 +842,22 @@ def audit_hiz_boot_and_cold_cob(
             return state["die_pg"]
         return 0
 
-    @_Cb._fields_[3][1]
+    @ON_ADC_READ_RAW
     def _on_adc_read_raw(_ctx: int, pin: int) -> int:
         # A healthy switched 3.3 V rail gives half-scale at the 2:1 divider.
         return 2048 if pin == MCU_VDIE_MON_PIN and state["die_pg"] else 0
 
-    @_Cb._fields_[4][1]
+    @ON_I2C_WRITE
     def _on_i2c_write(_ctx: int, _addr: int, _data: Any, _len: int, _stop: int) -> int:
         return 1
 
-    @_Cb._fields_[5][1]
+    @ON_I2C_READ
     def _on_i2c_read(_ctx: int, _addr: int, buf: Any, length: int) -> int:
         for i in range(length):
             buf[i] = 0
         return 1
 
-    cb = _Cb()
+    cb = WsThwCallbacks()
     cb.on_pin_read = _on_pin_read
     cb.on_adc_read_raw = _on_adc_read_raw
     cb.on_i2c_write = _on_i2c_write

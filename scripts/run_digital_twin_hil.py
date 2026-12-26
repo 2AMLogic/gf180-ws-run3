@@ -45,6 +45,17 @@ sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import audit_board_prefab_safety as prefab  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
+from ws_thw_binding import (  # noqa: E402
+    ON_ADC_READ_RAW,
+    ON_DELAY_US,
+    ON_FREQ_COUNT,
+    ON_I2C_READ,
+    ON_I2C_WRITE,
+    ON_PIN_CHANGE,
+    ON_PIN_READ,
+    WsThwCallbacks,
+    load_library,
+)
 from wsboard import (  # noqa: E402
     Block,
     Board,
@@ -680,35 +691,7 @@ class TeensyPinHilTransport(Transport):
         super().__init__(timeout=5.0)
         self.target = target
         self.wire_map = wire_map
-        lib_path = prefab._ensure_teensy_hw_lib(repo_root)
-        self._lib = ctypes.CDLL(str(lib_path))
-
-        class _Cb(ctypes.Structure):
-            _fields_ = [
-                ("ctx", ctypes.c_void_p),
-                ("on_pin_change", ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32)),
-                ("on_pin_read", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int)),
-                ("on_adc_read_raw", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int)),
-                ("on_i2c_write", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint8, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.c_int)),
-                ("on_i2c_read", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint8, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t)),
-                ("on_freq_count", ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32)),
-                ("on_delay_us", ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_uint32)),
-            ]
-
-        self._CbType = _Cb
-        self._lib.ws_thw_new.argtypes = [ctypes.POINTER(_Cb), ctypes.c_int]
-        self._lib.ws_thw_new.restype = ctypes.c_void_p
-        self._lib.ws_thw_free.argtypes = [ctypes.c_void_p]
-        self._lib.ws_thw_putc.argtypes = [ctypes.c_void_p, ctypes.c_int]
-        self._lib.ws_thw_putc.restype = ctypes.c_char_p
-        self._lib.ws_thw_pin_mode.argtypes = [ctypes.c_void_p, ctypes.c_int]
-        self._lib.ws_thw_pin_mode.restype = ctypes.c_int
-        self._lib.ws_thw_pin_out.argtypes = [ctypes.c_void_p, ctypes.c_int]
-        self._lib.ws_thw_pin_out.restype = ctypes.c_int
-        self._lib.ws_thw_last_spi_mode.argtypes = [ctypes.c_void_p]
-        self._lib.ws_thw_last_spi_mode.restype = ctypes.c_uint8
-        self._lib.ws_thw_last_spi_bit_order.argtypes = [ctypes.c_void_p]
-        self._lib.ws_thw_last_spi_bit_order.restype = ctypes.c_uint8
+        self._lib = load_library(repo_root)
 
         self.ina228 = Ina228Model(current_a=0.00133)
         self.lm75b = Lm75bModel(temperature_c=24.5)
@@ -736,7 +719,7 @@ class TeensyPinHilTransport(Transport):
         p_vprog_mon = wire_map.pins_by_signal["VPROG_MON"]
         p_pump_mon = wire_map.pins_by_signal["PUMP_MON"]
 
-        @_Cb._fields_[1][1]
+        @ON_PIN_CHANGE
         def _on_pin_change(_ctx: int, tpin: int, mode: int, out: int, pwm_hz: int) -> None:
             if tpin == p_die_en:  # DIE_EN
                 self.die_en = (mode == 1 and out == 1)
@@ -774,7 +757,7 @@ class TeensyPinHilTransport(Transport):
 
             self.target.on_wire_drive(wire, driven, out, int(pwm_hz))
 
-        @_Cb._fields_[2][1]
+        @ON_PIN_READ
         def _on_pin_read(_ctx: int, tpin: int) -> int:
             if tpin == p_die_pg:  # DIE_PG from LT3045
                 return 1 if self.die_en else 0
@@ -783,7 +766,7 @@ class TeensyPinHilTransport(Transport):
                 return self.target.read_wire(wire)
             return 0
 
-        @_Cb._fields_[3][1]
+        @ON_ADC_READ_RAW
         def _on_adc_read_raw(_ctx: int, tpin: int) -> int:
             # Convert board net voltage -> post-divider ADC pin voltage -> 12-bit code (3300 mV FS)
             cb = self.coupled_bench
@@ -820,7 +803,7 @@ class TeensyPinHilTransport(Transport):
                 pin_mv = 0.0
             return max(0, min(4095, int(round(pin_mv * 4095.0 / 3300.0))))
 
-        @_Cb._fields_[4][1]
+        @ON_I2C_WRITE
         def _on_i2c_write(_ctx: int, addr: int, data: Any, length: int, _stop: int) -> int:
             raw = bytes(data[i] for i in range(length))
             if not raw:
@@ -833,7 +816,7 @@ class TeensyPinHilTransport(Transport):
                 return 1 if not payload else 0
             return 0
 
-        @_Cb._fields_[5][1]
+        @ON_I2C_READ
         def _on_i2c_read(_ctx: int, addr: int, buf: Any, length: int) -> int:
             reg = self._i2c_reg.get(addr, 0)
             out: bytes | None = None
@@ -847,15 +830,15 @@ class TeensyPinHilTransport(Transport):
                 buf[i] = b
             return 1
 
-        @_Cb._fields_[6][1]
+        @ON_FREQ_COUNT
         def _on_freq_count(_ctx: int, _tpin: int, gate_us: int) -> int:
             return self.target.count_ro_edges(int(gate_us))
 
-        @_Cb._fields_[7][1]
+        @ON_DELAY_US
         def _on_delay_us(_ctx: int, us: int) -> None:
             self.target.advance_us(int(us))
 
-        self._cb = _Cb()
+        self._cb = WsThwCallbacks()
         self._cb.on_pin_change = _on_pin_change
         self._cb.on_pin_read = _on_pin_read
         self._cb.on_adc_read_raw = _on_adc_read_raw
