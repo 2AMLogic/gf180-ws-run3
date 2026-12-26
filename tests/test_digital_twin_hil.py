@@ -86,6 +86,50 @@ class TestDigitalTwinHil(unittest.TestCase):
             self.assertEqual(transport.sclk_rising_edges, edges)
             self.assertEqual(transport.backpower_violations, [])
 
+    def test_j7_loss_inside_long_command_clamps_before_reply(self) -> None:
+        for cmd in ("RO? GATE 60000", "QUIET 60000"):
+            with self.subTest(cmd=cmd):
+                bench = hil.SimulatedCalCobBench()
+                bench.j7_selected = True
+                target = hil.CalCobPinEdgeTarget(REPO_ROOT)
+                with hil.TeensyPinHilTransport(target, self.wire_map, REPO_ROOT) as transport:
+                    transport.coupled_bench = bench
+                    bench.set_supply_rail("VDIE_BENCH", 3.3, 0.020, True)
+                    board = hil.Board(transport)
+                    board.power_up()
+                    if cmd.startswith("RO?"):
+                        board.hv_arm("VPP")
+                    edges = transport.sclk_rising_edges
+                    elapsed_us = 0
+                    pins = {}
+                    advance = target.advance_us
+                    drive = target.on_wire_drive
+
+                    def lose_j7(us):
+                        nonlocal elapsed_us
+                        elapsed_us += us
+                        if elapsed_us >= 5000:
+                            bench.set_supply_rail("VDIE_BENCH", 0, 0.020, False)
+                        advance(us)
+
+                    def observe(wire, driven, level, pwm):
+                        pins[wire.signal] = (driven, level, pwm)
+                        drive(wire, driven, level, pwm)
+
+                    with patch.object(target, "advance_us", lose_j7), patch.object(target, "on_wire_drive", observe):
+                        reply = transport.query(cmd)
+                    self.assertEqual(reply, "ERR 5 NOT READY")
+                    self.assertGreaterEqual(elapsed_us, 5000)
+                    self.assertLessEqual(elapsed_us, 6000)
+                    # Inspect the pins before sending another command (which would poll).
+                    self.assertFalse(transport.die_en)
+                    self.assertFalse(transport.vpp_en)
+                    self.assertEqual(pins["CLK"], (True, 0, 0))
+                    self.assertEqual(pins["RST_N"], (True, 0, 0))
+                    for select in ("AF", "EF", "AUX", "SEL", "RF"):
+                        self.assertFalse(pins[f"CS_N_{select}"][0])
+                    self.assertEqual(transport.sclk_rising_edges, edges)
+
     def test_dnp_bridge_resistor_does_not_carry_the_clk_wire(self) -> None:
         netlist = hil.bnc.read_netlist(NETLIST)
         netlist.components["R1"].dnp = True

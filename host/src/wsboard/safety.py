@@ -58,7 +58,7 @@ from .hooks import InstrumentHooks
 from .protocol import HV_PATHS, SELECTS
 
 if TYPE_CHECKING:
-    from .client import Board
+    from .client import Board, Supplies
 
 COLD_SCREEN_RAILS: tuple[str, ...] = (
     "DVDD",
@@ -106,6 +106,7 @@ DIODE_PD2NW_06V0_VF_V: float = 0.600
 
 # Exact board/board.kicad_pcb & board/cal_cob.kicad_pcb passive circuit constants
 BOARD_R_VDIE_MON_DIV_OHMS: float = 20.0e3
+BOARD_R_Q1_GATE_PULLUP_OHMS: float = 100.0e3
 BOARD_R_VDDH_HEADER_OHMS: float = 100.0
 BOARD_R_VPP_SERIES_OHMS: float = 10.0e3
 BOARD_R_VPP_MON_DIV_OHMS: float = 1.84e6
@@ -451,6 +452,10 @@ class BenchInstrumentSuite(ABC):
     @abstractmethod
     def read_supply_rail(self, rail: str) -> tuple[float, float]:
         """Return ``(voltage_v, current_a)`` on ``DVDD`` or ``VDD``."""
+
+    def verify_j7_off(self) -> None:
+        """Confirm CH1 is disabled and discharged before touching the cold wiring."""
+        raise SafetyError("This bench cannot verify the J7 supply output")
 
     @abstractmethod
     def set_hv_channel(
@@ -1042,6 +1047,16 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         self.scpi.write(f"VOLT {voltage_v:.6f}")
         self.scpi.write(f"OUTP {'ON' if enabled else 'OFF'}")
 
+    def verify_j7_off(self) -> None:
+        try:
+            self.scpi.write(f"INST:NSEL {self.SUPPLY_CHANNELS['VDIE_BENCH']}")
+            state = self.scpi.query("OUTP?").strip().upper()
+            voltage = float(self.scpi.query("MEAS:VOLT?"))
+        except (OSError, ValueError) as err:
+            raise SafetyError("Could not verify J7 CH1 output state and measured voltage") from err
+        if state not in ("0", "OFF") or not abs(voltage) <= MAX_COLD_PROBE_VOLTAGE_V:
+            raise SafetyError(f"J7 CH1 must be off and discharged (output={state}, {voltage:g} V)")
+
     def read_supply_rail(self, rail: str) -> tuple[float, float]:
         ch = self.SUPPLY_CHANNELS[rail]
         self.scpi.write(f"INST:NSEL {ch}")
@@ -1186,8 +1201,8 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         for ch in list(self._last_forced_v):
             self._last_forced_v[ch] = 0.0
 
-    def verify_physical_smus_parked(self) -> None:
-        """Read both physical outputs before an operator handles bench connections."""
+    def verify_guarded_smus_parked(self) -> None:
+        """Read both physical outputs before a mux change or hand setup."""
         try:
             if self._scpi_smu is not None:
                 states = [
@@ -2294,13 +2309,21 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         )
         self.sync_firmware_monitors()
 
+    def verify_j7_off(self) -> None:
+        voltage, _ = self.read_supply_rail("VDIE_BENCH")
+        if self.supplies["VDIE_BENCH"].enabled or not abs(voltage) <= MAX_COLD_PROBE_VOLTAGE_V:
+            raise SafetyError("J7 CH1 must be off and discharged")
+
     def read_supply_rail(self, rail: str) -> tuple[float, float]:
         if rail == "VDIE_BENCH":
             src = self.supplies[rail]
             input_v = src.voltage_v if src.enabled else 0.0
-            # R42/R43 are downstream of Q1 but upstream of the INA228 shunt.
-            input_i = self._compute_dvdd_current_a() + self.effective_dvdd_v / BOARD_R_VDIE_MON_DIV_OHMS
-            return input_v, input_i if src.enabled else 0.0
+            if not (src.enabled and self.j7_selected and self._board_die_en):
+                return input_v, 0.0
+            # Dark fixture: R39 and R42/R43 draw current outside the INA228 shunt.
+            input_i = (self._compute_dvdd_current_a() + input_v / BOARD_R_Q1_GATE_PULLUP_OHMS
+                       + self.effective_dvdd_v / BOARD_R_VDIE_MON_DIV_OHMS)
+            return input_v, input_i
         if rail == "DVDD":
             return self.effective_dvdd_v, self._compute_dvdd_current_a()
         if rail == "VDD":
@@ -2908,12 +2931,15 @@ class ColdCobSafetySequencer:
         if self.switched_die_board is not None:
             self.switched_die_board.hv_disarm()
             self.switched_die_board.pump_short()
+            self.switched_die_board.enter_dark_mode()  # VDIE bring-up LED is upstream of R41.
 
         samples: list[RailColdSample] = []
         aborted_rail: str | None = None
         abort_reason = ""
 
         for rail in self.rails:
+            if self.switched_die_board is not None:
+                self.bench.verify_j7_off()
             if cabling_hook is not None:
                 cabling_hook(rail)  # every output is off here
             meas_v, meas_i, tripped = self.bench.cold_probe_rail(
@@ -2973,6 +2999,23 @@ class ColdCobSafetySequencer:
             raise ColdShortError(abort_reason, report)
         return report
 
+    def _verify_j7_load(self, supplies: Supplies, *, idle_current_a: float) -> None:
+        if not 3200 <= supplies.vdie_millivolts <= 3400:
+            raise QuiescentCurrentError(f"Switched VDIE_MON={supplies.vdie_millivolts} mV after PWR UP")
+        j7_v, j7_a = self.bench.read_supply_rail("VDIE_BENCH")
+        if not self.supply_voltage_v - 0.1 <= j7_v <= self.supply_voltage_v + 0.1:
+            raise QuiescentCurrentError(f"J7 CH1 measured {j7_v:.3f} V under load")
+        # With the rail LED dark, the load step also includes the Q1 gate pull-up and VDIE divider.
+        divider_a = supplies.vdie_millivolts * 1e-3 / BOARD_R_VDIE_MON_DIV_OHMS
+        expected_a = supplies.current_nanoamps * 1e-9 + divider_a + j7_v / BOARD_R_Q1_GATE_PULLUP_OHMS
+        tolerance_a = 0.5e-3 + 0.02 * abs(expected_a)
+        load_step_a = j7_a - idle_current_a
+        if not (load_step_a > tolerance_a and abs(load_step_a - expected_a) <= tolerance_a):
+            raise QuiescentCurrentError(
+                f"J7 CH1 measured {load_step_a * 1e3:.3f} mA load step after PWR UP, expected "
+                f"{expected_a * 1e3:.3f} +/- {tolerance_a * 1e3:.3f} mA from INA228, R39 and R42/R43"
+            )
+
     def safe_power_up(
         self,
         board: Board | None = None,
@@ -2984,6 +3027,8 @@ class ColdCobSafetySequencer:
             raise ValueError("switched supply requires its controller for power-up")
         try:
             report = self.run_cold_check(board, raise_on_short=True, cabling_hook=cabling_hook)
+            if self.switched_die_board is not None:
+                self.bench.verify_j7_off()
             if cabling_hook is not None:
                 cabling_hook(None)  # screen done: restore the supply leads before the ramp
 
@@ -3018,8 +3063,8 @@ class ColdCobSafetySequencer:
             if board is not None:
                 board.power_up()
                 sup = board.supplies()
-                if self.switched_die_board is not None and not 3200 <= sup.vdie_millivolts <= 3400:
-                    raise QuiescentCurrentError(f"Switched VDIE_MON={sup.vdie_millivolts} mV after PWR UP")
+                if self.switched_die_board is not None:
+                    self._verify_j7_load(sup, idle_current_a=total_idd)
                 ina_i = abs(sup.current_nanoamps) * 1e-9
                 if ina_i > self.max_quiescent_current_a:
                     raise QuiescentCurrentError(

@@ -120,7 +120,10 @@ What the commands do:
   moved the select register.
 - **`RO?`** counts rising edges on `RO_OUT` for the gate time, with the
   controller's hardware counter, and returns the count, the gate and the
-  frequency `count / gate`. A link drop during the gate ends it early.
+  frequency `count / gate`. During the gate the controller samples the switched
+  die supply at millisecond intervals. Rail loss ends the gate, disarms the
+  program paths, clamps the pins and returns `ERR 5 NOT READY`. A link drop
+  ends the gate and puts the controller in its USB-disconnect safe state.
 - **`MON?`** returns each monitor's board-net voltage in millivolts: the
   controller's ADC reading times the ratio of its divider, with the dividers
   of the board ([board](../../board/README.md), "Program paths" and "Die
@@ -178,7 +181,9 @@ What the commands do:
   at `0 Hz` DC, and puts the `STM32G431RBT6` CPU into `__WFI()` sleep for `<ms>`
   (`1` to `60000 ms`) during an external SMU `< 20 fA` integration window,
   restoring the prior clock and LED states before answering `OK QUIET <ms>`. The
-  reply arrives only once the window has elapsed, so a host's reply timeout must
+  switched-rail ADC stays available during sleep. Each SysTick wake checks
+  die power. Rail loss aborts with the same clamp and error as `RO?`.
+  A successful reply arrives once the window has elapsed, so a host's reply timeout must
   outlast `<ms>`; the host library widens its wait for the replies to `QUIET` and
   to `RO? GATE <ms>`, whose gate blocks the same way, to the window plus `1 s`,
   and never shortens a longer configured timeout. If either `VPP` or `VPROG` is

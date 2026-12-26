@@ -37,11 +37,12 @@ connect `cold-check`, `qualify-fixture`, and `sweep-list` to a live Keysight `E3
 
 ## Step-0 Cold-COB Safety Screen & `cal_cob.kicad_pcb` Qualification
 
-Before applying `3.3 V` to a newly delivered wafer.space COB, or on Day-1 bench bring-up with
-the `66.0 × 57.0 mm` active-SPI Surrogate Metrology Mezzanine (`board/cal_cob.kicad_pcb`), run:
+Screen a newly delivered silicon COB on its isolated probe jig before applying `3.3 V`.
+For the `66.0 × 57.0 mm` jumper coupon (`board/cal_cob.kicad_pcb`), rehearse the
+cold screen and qualification scorecard with these commands.
 
 ```
-wsboard cold-check --format markdown
+wsboard cold-check --cal-cob --format markdown
 wsboard qualify-fixture --smu-mode 2636b --format markdown
 wsboard qualify-fixture --smu-mode 2602b --format json
 ```
@@ -58,6 +59,10 @@ power-up, the INA228 reads the combined R9, MCU and other rail loads. The
 power-up sequencer trips at 20 mA independently of the R9 result.
 
 ### `cal_cob` jumper test plan
+
+Use `cold-check --cal-cob` for the standalone Phase 0 screen. A live `cold-check`
+without the flag asks which assembly is present. Choose `SILICON` for the isolated
+silicon probe jig.
 
 A live run requires the serial controller (`--port`), supply (`--scpi-supply`) and SMU
 (`--tsp-smu`). Omitting all three runs the model. Start with all jumper boxes empty.
@@ -83,9 +88,13 @@ be observed. Use an insulated probe or clip that can stay in position with the l
 
 **Power and program-source checks.** At `POWER`, remove both SMU probes. Connect supply
 CH1 to motherboard J7 (pin 1 positive, pin 2 ground). Select JP4 pins 2–3, JP5 open.
-Leave CH2 and CH3 disconnected. CH1 supplies 3.3 V upstream of Q1. The controller
-enables Q1, checks the switched voltage through VDIE_MON, and reads the combined
-DVDD/VDD current through R41 and the INA228. The suite reads the coupon witness
+Leave CH2 and CH3 disconnected. CH1 supplies 3.3 V upstream of Q1. The host
+requires CH1 to report OFF and at most 20 mV in magnitude before each cold probe
+move and the J7 hookup. With the rail LED dark, the sequencer compares the CH1
+current increase when Q1 closes against the INA228 reading plus the calculated
+currents through R39 (100 kΩ) and R42/R43 (20 kΩ total). The acceptance band is
+±(0.5 mA + 2% of the expected increase). The measured increase must also exceed
+that uncertainty, and VDIE_MON must read 3.2–3.4 V. The suite reads the coupon witness
 (`0x57`) and slot ID (`0xC2`) before the program-source checks. **Controller power
 and CH1 stay on during the following SMU cable and shunt moves.** Before each prompt
 the suite reads back both SMUs' output states and zero-voltage setpoints.
@@ -152,9 +161,18 @@ and checks the lid after confirmation. Use `--cal-cob` on a cold live bench to s
 same cold screen and J7 startup as `qualify-fixture`. A powered coupon is identified by
 readback. For a cold silicon COB, choose `SILICON` and route each named rail through an
 isolated probe jig before mating it and connecting J7. After power-up, the `DUT` prompt
-lists the measurement leads to reconnect before calibration or acquisition. Live hand
-setups require both SMUs to report zero-voltage setpoints and output off before the prompt. In simulation,
-use `--simulate --sim-slot cal_cob`.
+lists the measurement leads to reconnect before calibration or acquisition. For a Slot A
+array NMOS, channel A drives drain F1, channel B drives gate F2, and F3 returns to
+channel A LO and board ground. Remote drain sensing uses S1 and S3.
+
+For silicon `--deembed`, capture OPEN with the DUT cabling. At `SHORT`, move A HI to
+F1 and A LO to F2 and ground, and disconnect B. Remote sense uses S1 and S2 for this
+step. Each nonzero probe point must show a conducting force loop of at most 1 kΩ.
+This continuity limit allows margin over the model's 44 Ω switch path. Confirm
+`DUT` again to restore the measurement wiring before acquisition.
+
+Both SMUs must report zero-voltage setpoints and output off before hand setups and
+automatic mux transitions. Use `--simulate --sim-slot cal_cob` to rehearse the coupon sweep.
 
 | Sweep address | Coupon setup |
 | --- | --- |
@@ -192,8 +210,8 @@ by the requested standard. The simulated CLI performs the same changes. Direct
   return that is cabled to a force SMU's LO lead must be declared with
   `ScpiTspBenchAdapter(..., lo_wired_returns={force: return})`; an undeclared
   `return_channel` on the force channel's own SMU is an error. `qualify-fixture` needs no declaration: it
-  puts `F2` on `smub`, as does the coupon NMOS list setup. With the default library channel map, gate `F2` and drain `F1` share `smua`; pass
-  `guarded_smu_channels` to match the cabling.
+  puts `F2` on `smub`, as do the confirmed coupon and Slot A NMOS LIST setups.
+  Direct library users set `guarded_smu_channels` and `lo_wired_returns` to match their cabling.
 - **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
   (`SLOT_ID = 0xA0`, `JP3 = 3.3 V`, `JP4` pins 1–2 to select the onboard regulator,
   and `JP5` open for `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps

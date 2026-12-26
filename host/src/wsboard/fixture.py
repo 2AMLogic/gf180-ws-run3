@@ -78,10 +78,7 @@ class FixtureSetupError(ValueError):
 def park_smus_for_hand_setup(bench: BenchInstrumentSuite) -> None:
     bench.park_guarded_smus()
     try:
-        if isinstance(bench, ScpiTspBenchAdapter):
-            bench.verify_physical_smus_parked()
-        else:
-            bench.verify_guarded_smus_parked()
+        bench.verify_guarded_smus_parked()
     except HotSwitchError as err:
         raise FixtureSetupError(f"SMU outputs could not be verified parked: {err}") from err
 
@@ -131,12 +128,13 @@ def require_paired_bench(board: Board, *, live: bool) -> None:
         raise ValueError("a physical controller requires both live instrument addresses (supply and SMU)")
 
 
-def fixture_sequencer(board: Board, bench: BenchInstrumentSuite) -> ColdCobSafetySequencer:
+def fixture_sequencer(board: Board, bench: BenchInstrumentSuite, **screen_limits: float) -> ColdCobSafetySequencer:
     if isinstance(bench, SimulatedCalCobBench):
         bench.j7_selected = True
     return ColdCobSafetySequencer(
         bench, rails=tuple(COLD_PROBES), switched_die_board=board,
         cold_resistance_windows={rail: (low, high) for rail, (_, low, high) in COLD_PROBES.items()},
+        **screen_limits,
     )
 
 
@@ -154,7 +152,7 @@ def fixture_power_step(bench: BenchInstrumentSuite, rail: str | None) -> Fixture
     smu = _probe_smu(bench, rail)
     return FixtureStep(f"cold {rail}", None, (
         f"all supply and guard leads disconnected; K1/K2 disarmed, K3 shorted. "
-        f"{smu} probe {point}. Expect {low} to {high} ohm at 20 mV"
+        f"{smu} probe {point}. Expect {low} to {high} ohm at the cold probe voltage"
     ), (), rail)
 
 

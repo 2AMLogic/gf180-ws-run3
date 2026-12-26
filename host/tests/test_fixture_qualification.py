@@ -415,6 +415,24 @@ def test_coupon_identity_is_required_before_program_sources(monkeypatch, identit
         assert not board.power_on() and not bench.supplies["VDIE_BENCH"].enabled
 
 
+def test_onboard_regulator_cannot_impersonate_j7_during_qualification():
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+
+        def confirm(step):
+            if step.answer == "POWER":
+                assert not board.leds_enabled()
+                bench.j7_selected = False  # JP4 1-2: regulator powers Q1, J7 is open.
+            return True
+
+        report = qualify_fixture(board=board, bench=bench, confirm_step=confirm)
+        assert report.cold_check.passed
+        assert report.aborted and "J7 CH1 measured 0.000 mA" in report.checks[-1].detail
+        assert not board.power_on() and not bench.supplies["VDIE_BENCH"].enabled
+        assert not any(ch.enabled for ch in bench.hv_channels.values())
+
+
 def test_live_qualification_requires_separate_cold_r9_evidence():
     bench = SimulatedCalCobBench()
     with bench.create_firmware_transport() as transport:
@@ -722,7 +740,7 @@ class _MockTcpInstrumentServer:
                         conn.sendall((reply + "\n").encode("ascii"))
 
 
-def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsys, recording_port, link):
+def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsys, monkeypatch, recording_port, link):
     assert parse_host_port("192.168.1.50") == ("192.168.1.50", 5025)
     assert parse_host_port("127.0.0.1:15025") == ("127.0.0.1", 15025)
 
@@ -738,6 +756,8 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
         if cmd.startswith("OUTP "):
             scpi_state["out"][scpi_state["ch"]] = cmd.split()[1] == "ON"
             return None
+        if cmd == "OUTP?":
+            return str(int(scpi_state["out"][scpi_state["ch"]]))
         if cmd == "MEAS:VOLT?":
             ch = scpi_state["ch"]
             v = scpi_state["volt"][ch] if scpi_state["out"][ch] else 0.0
@@ -749,8 +769,16 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
 
     tsp_level = {"smua": 0.0, "smub": 0.0}
 
+    tsp_on = {"smua": False, "smub": False}
+
     def tsp_handler(cmd: str) -> str | None:
         for smu in ("smua", "smub"):
+            if cmd == f"print({smu}.source.output)":
+                return str(int(tsp_on[smu]))
+            if cmd == f"print({smu}.source.levelv)":
+                return str(tsp_level[smu])
+            if cmd.startswith(f"{smu}.source.output ="):
+                tsp_on[smu] = cmd.endswith(".OUTPUT_ON")
             if cmd.startswith(f"{smu}.source.levelv ="):
                 tsp_level[smu] = float(cmd.split("=")[1].strip())
                 return None
@@ -766,6 +794,7 @@ def test_scpi_tsp_raw_socket_5025_adapter_and_cli_commands(tmp_path: Path, capsy
     with _MockTcpInstrumentServer(scpi_handler) as scpi_srv, _MockTcpInstrumentServer(
         tsp_handler
     ) as tsp_srv:
+        monkeypatch.setattr(cli.sys, "stdin", io.StringIO("\n".join(("SILICON", *COLD_SCREEN_RAILS)) + "\n"))
         recording_port(link)
         code, out = _run_cli(
             "--port", "recording", "cold-check",

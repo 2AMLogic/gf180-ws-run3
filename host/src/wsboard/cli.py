@@ -125,6 +125,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="run Step-0 <=20 mV / <=1 mA Cold-COB power-short safety screen",
     )
     cold_check.add_argument(
+        "--cal-cob", action="store_true",
+        help="screen the jumper coupon at its specified probe points and resistance windows",
+    )
+    cold_check.add_argument(
         "--format",
         choices=("text", "markdown", "json"),
         default="text",
@@ -146,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--min-shunt-ohms",
         type=float,
         default=DEFAULT_MIN_SHUNT_OHMS,
-        help="minimum cold shunt resistance in ohms before abort (default: 500)",
+        help="silicon minimum cold shunt resistance in ohms (default: 500); the coupon uses per-rail windows",
     )
     cold_check.add_argument(
         "--scpi-supply",
@@ -259,7 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sweep_list.add_argument(
         "--gate-channel",
-        help="guarded gate step channel for 2D MOSFET sweeps (e.g. F3)",
+        help="guarded gate step channel for 2D MOSFET sweeps (Slot A: F2)",
     )
     sweep_list.add_argument(
         "--return-channel",
@@ -502,16 +506,26 @@ def _close_bench(bench: BenchInstrumentSuite) -> None:
 def _cold_check(board: Board, args: argparse.Namespace) -> str:
     bench = _make_bench(board, args)
     try:
-        sequencer = ColdCobSafetySequencer(
-            bench,
+        live = isinstance(bench, ScpiTspBenchAdapter)
+        coupon = args.cal_cob or (live and _choose_cold_assembly(bench))
+        limits = dict(
             probe_voltage_v=args.probe_mv / 1000.0,
             compliance_a=args.compliance_ma / 1000.0,
             min_shunt_ohms=args.min_shunt_ohms,
-            abort_current_a=min(
-                DEFAULT_ABORT_CURRENT_A, (args.compliance_ma / 1000.0) * 0.9
-            ),
+            abort_current_a=min(DEFAULT_ABORT_CURRENT_A, args.compliance_ma * 0.9 / 1000.0),
         )
-        report = sequencer.run_cold_check(board, raise_on_short=False)
+        if coupon:
+            sequencer = fixture_sequencer(board, bench, **limits)
+        else:
+            sequencer = ColdCobSafetySequencer(bench, switched_die_board=board if live else None, **limits)
+
+        def confirm_probe(rail: str | None) -> None:
+            if coupon:
+                set_up_step(board, bench, fixture_power_step(bench, rail), _confirm_fixture_step)
+            else:
+                _confirm_silicon_cabling(board, bench, rail)
+
+        report = sequencer.run_cold_check(board, cabling_hook=confirm_probe if live else None)
     finally:
         _close_bench(bench)
     if args.format == "json":
@@ -604,6 +618,16 @@ def _coupon_sweep_setup(dut: DutDescriptor, channel: str | None) -> tuple[DutDes
     return result, step
 
 
+def _choose_cold_assembly(bench: ScpiTspBenchAdapter) -> bool:
+    park_smus_for_hand_setup(bench)
+    print("Cold assembly: type CAL_COB for the jumper coupon, or SILICON for a prewired "
+          "isolated silicon cold-screen jig: ", end="", file=sys.stderr, flush=True)
+    assembly = sys.stdin.readline().strip().upper()
+    if assembly not in ("CAL_COB", "SILICON"):
+        raise ValueError("cold assembly was not confirmed")
+    return assembly == "CAL_COB"
+
+
 def _confirm_silicon_setup(
     board: Board, bench: ScpiTspBenchAdapter, instruction: str, token: str,
 ) -> None:
@@ -625,35 +649,36 @@ def _confirm_silicon_cabling(board: Board, bench: ScpiTspBenchAdapter, rail: str
 
 
 def _confirm_silicon_sweep_cabling(
-    board: Board, bench: ScpiTspBenchAdapter, dut: DutDescriptor,
+    board: Board, bench: ScpiTspBenchAdapter, dut: DutDescriptor, token: str = "DUT",
 ) -> None:
-    mapping = bench.guarded_smu_channels
-    force = mapping.get(dut.force_channel, "smua")
-    ret = dut.return_channel
-    wired_lo = ret is not None and bench.lo_wired_returns.get(dut.force_channel) == ret
-    leads = [(force, dut.force_channel, "sweep")]
-    if dut.gate_channel is not None:
-        leads.append((mapping.get(dut.gate_channel, "smub"), dut.gate_channel, "gate"))
-    if ret is not None and not wired_lo:
-        leads.append((mapping.get(ret, "smub"), ret, "0 V return"))
-    if len({smu for smu, _, _ in leads}) != len(leads):
-        raise ValueError("sweep, gate and driven return leads require distinct SMU channels")
-
-    connections = [
-        f"{smu} FORCE HI to {terminal} ({role}), FORCE LO to "
-        f"{ret if smu == force and wired_lo else 'board GND'}"
-        for smu, terminal, role in leads
-    ]
+    """Use A for the force lead, B for a gate, and a grounded LO for the return."""
+    force = dut.force_channel
+    ret = dut.return_channel or dut.source_channel
+    gate = dut.gate_channel
+    if force == ret or (gate is not None and gate in (force, ret)):
+        raise ValueError("force, gate and return must use distinct terminals")
+    mapping = {force: "smua"}
+    if ret:
+        mapping[ret] = "smua"  # Passive LO, never enable a second source on it.
+    lo = f"{ret} and board GND" if ret else "board GND"
+    connections = [f"smua FORCE HI to {force} ({'drain' if gate else 'sweep'}), FORCE LO to {lo}"]
+    if gate:
+        mapping[gate] = "smub"
+        connections.append(f"smub FORCE HI to {gate} (gate), FORCE LO to board GND, local sense")
+    else:
+        connections.append("disconnect smub")
     if dut.four_wire_sense:
-        sense_hi = dut.sense_hi_channel or f"S{dut.force_channel[1:]}"
+        sense_hi = dut.sense_hi_channel or f"S{force[1:]}"
         sense_lo = dut.sense_lo_channel or (f"S{ret[1:]}" if ret else "board GND")
-        connections.append(f"{force} SENSE HI to {sense_hi}, SENSE LO to {sense_lo}")
+        connections.append(f"smua SENSE HI to {sense_hi}, SENSE LO to {sense_lo}")
         if bench.smu_dialect == "tsp":
             connections.append("on a 2602B, SENSE LO is adapter J2 centre")
     else:
-        connections.append(f"{force} uses local sense")
-    instruction = POWERED_CABLING + "Connect the measurement leads: " + "; ".join(connections) + "."
-    _confirm_silicon_setup(board, bench, instruction, "DUT")
+        connections.append("smua uses local sense")
+    instruction = POWERED_CABLING + f"For {token}, disconnect unused leads. " + ". ".join(connections) + "."
+    _confirm_silicon_setup(board, bench, instruction, token)
+    bench.guarded_smu_channels.update(mapping)
+    bench.lo_wired_returns = {force: ret} if ret else {}
 
 
 def _sweep_list(board: Board, args: argparse.Namespace) -> str:
@@ -734,13 +759,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             # A multi-command session may attach this model to a controller already on.
             board.transport.die.set_power(True)
         if live and not powered and not coupon_start:
-            park_smus_for_hand_setup(bench)
-            print("Cold assembly: type CAL_COB for the jumper coupon, or SILICON for a prewired "
-                  "isolated silicon cold-screen jig: ", end="", file=sys.stderr, flush=True)
-            assembly = sys.stdin.readline().strip().upper()
-            if assembly not in ("CAL_COB", "SILICON"):
-                raise ValueError("cold assembly was not confirmed")
-            coupon_start = assembly == "CAL_COB"
+            coupon_start = _choose_cold_assembly(bench)
         if not powered:
             owns_power = True
             if coupon_start:
@@ -765,15 +784,24 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
         ig_lim_a = args.gate_limit_ua * 1e-6
         settle_s = args.settling_ms / 1000.0
 
+        live_silicon = isinstance(bench, ScpiTspBenchAdapter) and not coupon
+
         open_cal = None
         short_cal = None
         if gate_voltages is not None:
             # Refuse a bad DUT request before calibration enables any output.
-            runner.validate_2d_request(
+            _, plan = runner.validate_2d_request(
                 dut, step_voltages_v=gate_voltages, sweep_voltages_v=voltages, **bias
             )
-        if not coupon and owns_power and isinstance(bench, ScpiTspBenchAdapter):
-            _confirm_silicon_sweep_cabling(board, bench, dut)
+            if plan.return_channel is not None:
+                dut = replace(dut, return_channel=plan.return_channel)
+        if live_silicon:
+            if dut.body_channel or args.source_voltage not in (None, 0.0):
+                raise ValueError("two SMUs cannot also drive an independent body or a nonzero source")
+            if dut.source_channel and dut.return_channel and dut.source_channel != dut.return_channel:
+                raise ValueError("two SMUs require the source and return to share the grounded LO")
+            if owns_power or args.deembed or gate_voltages is not None:
+                _confirm_silicon_sweep_cabling(board, bench, dut)
         if args.deembed:
             open_channel = dut.force_channel
             if coupon:
@@ -802,14 +830,20 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
                 if max(map(abs, open_cal.currents_a)) > 1e-9:
                     raise SafetyError("cal_cob open baseline exceeds 1 nA; check shunts and cabling")
                 setup(bridge_step("SHORT"))
+            elif live_silicon:
+                short_dut = DutDescriptor(
+                    name="code 511 SHORT", mux_addr=511, force_channel="F1", return_channel="F2",
+                    four_wire_sense=dut.four_wire_sense,
+                )
+                _confirm_silicon_sweep_cabling(board, bench, short_dut, "SHORT")
             short_cal = runner.capture_short_calibration(
                 (-0.0001, 0.0001) if coupon else None,
-                channel="F1" if coupon else dut.force_channel,
+                channel="F1",
                 current_limit_a=max(ilim_a, 2.0e-3),
                 nplc=args.nplc,
                 settling_delay_s=settle_s,
                 four_wire_sense=dut.four_wire_sense,
-                return_channel="F2" if coupon else dut.return_channel,
+                return_channel="F2",
             )
 
             if coupon:
@@ -823,6 +857,8 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
 
         if coupon:
             setup(dut_step)
+        elif args.deembed and live_silicon:
+            _confirm_silicon_sweep_cabling(board, bench, dut)
         if gate_voltages is not None:
             result = runner.sweep_2d(
                 dut,
