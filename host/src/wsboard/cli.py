@@ -581,12 +581,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             dut_models=sim_duts,
         )
         if isinstance(board.transport, FirmwareSimTransport):
-            if sim_slot_id is not None:
-                sim_bench.attach_silicon_transport(
-                    board.transport, slot_id=sim_slot_id, dut_models=sim_duts
-                )
-            else:
-                sim_bench.attach_firmware_transport(board.transport)
+            sim_bench.attach_firmware_transport(board.transport)
         bench = sim_bench
         verify_readback = True
 
