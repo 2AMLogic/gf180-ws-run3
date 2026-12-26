@@ -56,6 +56,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from board_3dmodels import PIN_HEADER_254_TAIL_LENGTH_MM  # noqa: E402
 from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
 from pcb_common import jlcpcb_rotation  # noqa: E402
+import board_netlist_check as bnc  # noqa: E402
 
 UPSTREAM_SHA256 = {
     "netlist.ipc": "0306a442bc3474cbbabb3b151fc8b69ad430702df77618da817d52f0872cba95",
@@ -602,42 +603,6 @@ def audit_cob_3d_mating_and_clearance(
     return summary, findings
 
 
-def _parse_board_netlist(net_path: Path) -> tuple[dict[str, dict[str, Any]], dict[str, list[tuple[str, str, str]]], dict[tuple[str, str], str]]:
-    sexp = _unwrap_sexp(parse_sexp(net_path.read_text(encoding="utf-8"), net_path.name))
-    comps_sec = next(x for x in sexp if isinstance(x, list) and x and x[0] == "components")
-    nets_sec = next(x for x in sexp if isinstance(x, list) and x and x[0] == "nets")
-
-    comps: dict[str, dict[str, Any]] = {}
-    for c in find_all(comps_sec, "comp"):
-        ref = value(c, "ref") or ""
-        props = {}
-        for pr in find_all(c, "property"):
-            pn = value(pr, "name")
-            if pn is not None:
-                props[pn] = value(pr, "value") or ""
-        comps[ref] = {
-            "ref": ref,
-            "val": value(c, "value") or "",
-            "fp": value(c, "footprint") or "",
-            "dnp": "dnp" in props,
-            "props": props,
-        }
-
-    net_to_pins: dict[str, list[tuple[str, str, str]]] = {}
-    pin_to_net: dict[tuple[str, str], str] = {}
-    for n in find_all(nets_sec, "net"):
-        nname = value(n, "name") or ""
-        nodes: list[tuple[str, str, str]] = []
-        for nd in find_all(n, "node"):
-            r = value(nd, "ref") or ""
-            p = value(nd, "pin") or ""
-            pf = value(nd, "pinfunction") or ""
-            pin_to_net[(r, p)] = nname
-            nodes.append((r, p, pf))
-        net_to_pins[nname] = nodes
-    return comps, net_to_pins, pin_to_net
-
-
 def _parse_ohms(val: str) -> float | None:
     s = val.strip().upper().replace("OHM", "")
     if s in ("0R", "0"):
@@ -747,18 +712,21 @@ def audit_hiz_boot_and_cold_cob(
 ) -> tuple[dict[str, Any], list[AuditFinding]]:
     """Pillar 6.2: Passive Teensy Hi-Z (±1 uA) netlist proof + live TeensyIO cold-COB check."""
     findings: list[AuditFinding] = []
-    comps, net_to_pins, pin_to_net = _parse_board_netlist(repo_root / "board/build/board.net")
+    netlist = bnc.read_netlist(repo_root / "board/build/board.net")
 
-    def pull_resistors_on_net(net_name: str, target_rail: str) -> list[tuple[str, float]]:
+    def pull_resistors_on_net(net_name: str | None, target_rail: str | None) -> list[tuple[str, float]]:
         found: list[tuple[str, float]] = []
-        for ref, pin, _ in net_to_pins.get(net_name, []):
-            if not ref.startswith("R") or comps[ref]["dnp"]:
+        # A missing net is no rail: two unconnected pins must not compare equal.
+        if target_rail is None:
+            return found
+        for ref, pin in netlist.nets.get(net_name, []):
+            if not ref.startswith("R") or netlist.components[ref].dnp:
                 continue
-            ohms = _parse_ohms(comps[ref]["val"])
+            ohms = _parse_ohms(netlist.components[ref].value)
             if ohms is None or ohms <= 0:
                 continue
             other_pin = "2" if pin == "1" else "1"
-            if pin_to_net.get((ref, other_pin)) == target_rail:
+            if netlist.net_of(ref, other_pin) == target_rail:
                 found.append((ref, ohms))
         return found
 
@@ -784,8 +752,8 @@ def audit_hiz_boot_and_cold_cob(
         )
 
     # Check Q1 (AO3401A P-FET) gate-to-source pull-up
-    q1_g_net = pin_to_net[("Q1", "1")]
-    q1_s_net = pin_to_net[("Q1", "2")]
+    q1_g_net = netlist.net_of("Q1", "1")
+    q1_s_net = netlist.net_of("Q1", "2")
     q1_gs_pulls = pull_resistors_on_net(q1_g_net, q1_s_net)
     r_q1_gs = parallel_ohms(q1_gs_pulls)
     v_q1_sg_hiz = leakage_a * r_q1_gs  # Q2 off-state I_DSS <= 1 uA
@@ -809,8 +777,8 @@ def audit_hiz_boot_and_cold_cob(
         pulls = pull_resistors_on_net(gate_net, "GND")
         r_eq = parallel_ohms(pulls)
         v_gs = leakage_a * r_eq
-        com_net = pin_to_net.get((relay_ref, "11"), "")
-        nc_net = pin_to_net.get((relay_ref, "12"), "")
+        com_net = netlist.net_of(relay_ref, "11") or ""
+        nc_net = netlist.net_of(relay_ref, "12") or ""
         relay_ok = math.isfinite(r_eq) and v_gs < 0.50 and com_net == hv_expected and nc_net == "GND"
         relay_checks[relay_ref] = {
             "fet": fet_ref,
@@ -994,7 +962,7 @@ def audit_jlcpcb_cpl_and_polarity(
 ) -> tuple[dict[str, Any], list[AuditFinding]]:
     """Pillar 6.3: Netlist electrical polarity + JLCPCB CPL world Pad-1 / Cathode orientation."""
     findings: list[AuditFinding] = []
-    comps, _net_to_pins, pin_to_net = _parse_board_netlist(repo_root / "board/build/board.net")
+    netlist = bnc.read_netlist(repo_root / "board/build/board.net")
 
     # 1. Electrical polarity rules on board.net
     expected_polarized_nets: dict[str, dict[str, str]] = {
@@ -1078,7 +1046,7 @@ def audit_jlcpcb_cpl_and_polarity(
     # Plus D1-D13 bidirectional ESD diodes (one side on *_H signal, one side on GND)
     for idx in range(1, 14):
         dref = f"D{idx}"
-        n1, n2 = pin_to_net.get((dref, "1"), ""), pin_to_net.get((dref, "2"), "")
+        n1, n2 = netlist.net_of(dref, "1") or "", netlist.net_of(dref, "2") or ""
         if "GND" not in (n1, n2) or not (n1.endswith("_H") or n2.endswith("_H")):
             findings.append(
                 AuditFinding(
@@ -1093,7 +1061,7 @@ def audit_jlcpcb_cpl_and_polarity(
     for ref, pin_expectations in expected_polarized_nets.items():
         polarity_checked += 1
         for pin_num, exp_net in pin_expectations.items():
-            actual_net = pin_to_net.get((ref, pin_num), "")
+            actual_net = netlist.net_of(ref, pin_num) or ""
             if actual_net != exp_net:
                 findings.append(
                     AuditFinding(

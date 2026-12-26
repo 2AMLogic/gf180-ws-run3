@@ -7,6 +7,7 @@ import shutil
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -14,6 +15,8 @@ sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import run_digital_twin_hil as hil  # noqa: E402
 from wsboard.protocol import ProtocolError  # noqa: E402
+
+NETLIST = REPO_ROOT / "board/build/board.net"
 
 
 class TestDigitalTwinHil(unittest.TestCase):
@@ -65,6 +68,13 @@ class TestDigitalTwinHil(unittest.TestCase):
             self.assertFalse(board.power_on())
             self.assertEqual(transport.sclk_rising_edges, 0)
             self.assertEqual(transport.backpower_violations, [])
+
+    def test_dnp_bridge_resistor_does_not_carry_the_clk_wire(self) -> None:
+        netlist = hil.bnc.read_netlist(NETLIST)
+        netlist.components["R1"].dnp = True
+        with patch.object(hil.bnc, "read_netlist", return_value=netlist):
+            with self.assertRaisesRegex(RuntimeError, r"MCU pin 42 \(T_CLK\) did not reach J1"):
+                hil.PhysicalWireMap.from_repo(REPO_ROOT)
 
     def test_cal_cob_v2_pin_edge_hil_and_guarded_sweep(self) -> None:
         res = hil.run_cal_cob_hil_scenario(self.wire_map, REPO_ROOT)
