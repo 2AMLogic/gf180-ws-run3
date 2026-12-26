@@ -8,9 +8,12 @@ importing or reusing ``wsboard.safety.SimulatedCalCobBench``.
 
 All analog steps are solved directly in ``ngspice`` batch mode (``-b``) using a physical
 circuit netlist extracted from the three generated PCBs (``smu_triax.kicad_pcb``,
-``board.kicad_pcb``, and ``cal_cob.kicad_pcb``), two ``1.3 m`` driven-guard triaxial cable
+``board.kicad_pcb``, and ``cal_cob.kicad_pcb`` @ ``a08554e``), two ``1.3 m`` driven-guard triaxial cable
 paths, ``HC-PBB40C-70DS/70DP`` mezzanine contact resistances, ``0.1"`` jumper shunts,
-Ohmite ``HVC1206``/``HVC0805`` high-Z standards, Panasonic ``ERA-3VRW1001V`` ``1.000 kΩ 0.05%``
+the 5-stage ``50 GΩ`` series chain (``R1 + R31..R34 = 5 × 10 GΩ ±10%`` TE Connectivity ``RH73X2B10GKTN`` / LCSC ``C4168972``
+with PCB-extracted ``R1_N1..R1_N4`` ``GUARD`` and ``GND`` clearances), Vishay ``CRHV2010AF1G00FKE1`` (LCSC ``C3933508``)
+``1.00 GΩ 1%`` standard, KEMET ``CBR06C100F5GAC`` (LCSC ``C2171203``) ``10.0 pF 1% C0G`` witness,
+Panasonic ``ERA-3VRW1001V`` ``1.000 kΩ 0.05%``
 Kelvin bridge, discrete ``BSS138`` TrenchFET model (including body diode and subthreshold
 slope), ``J3..J6`` header inter-pin surface leakage, and FR-4 dielectric absorption, layered
 with official Keithley ``2602B`` 1-year datasheet source/measure offsets, gain tolerances, and
@@ -149,11 +152,12 @@ class PhysicalFixtureParams:
     r3_kelvin_ohms: float = 1000.0
     r4_mux_ohms: float = 22.0
 
-    # Permanent standards
-    r1_100g_ohms: float = 100.0e9  # Ohmite HVC1206T1009JET (5% J tol, -1000 ppm/V VCR)
-    r5_1g_ohms: float = 1.00e9  # Ohmite HVC0805T1007FET (1% F tol)
-    c4_100pf_f: float = 100.0e-12
-    c5_10pf_f: float = 10.0e-12
+    # Permanent standards (ordered a08554e BOM)
+    r1_50g_ohms: float = 50.0e9  # 5 x 10 Gohm 10% TE Connectivity RH73X2B10GKTN (C4168972, R1 + R31..R34, 200 V, 1000 ppm/C)
+    r5_1g_ohms: float = 1.00e9  # Vishay CRHV2010AF1G00FKE1 (C3933508, 1% F tol, 100 ppm/C, 2000 V)
+    c4_100pf_f: float = 100.0e-12  # C513648 (100 pF 1% C0G)
+    c5_10pf_f: float = 10.0e-12  # KEMET CBR06C100F5GAC (C2171203, 10.0 pF 1% C0G)
+    r_ladder_ohm_per_mm: float = 100.0e12  # Clean IPA-rinsed bare-FR4/LPI volume+surface insulation across 4-layer void
 
     # 0.1-inch gold-flash shunt resistance (2 contacts + bridge bar)
     r_shunt_closed: float = 0.0350
@@ -179,7 +183,7 @@ class ShuntState:
     sideways_bus_pairs: list[tuple[str, str]]
     swap_f1_f2_cables: bool = False
     r_header_gap_ohms: float = 80.0e12
-    r1_ohms: float = 100.0e9
+    r1_ohms: float = 50.0e9
     r5_ohms: float = 1.00e9
     r3_ohms: float = 1000.0
     bss138_vth: float = 1.15  # datasheet 0.8..1.5 V
@@ -244,7 +248,7 @@ class NgspiceReadout:
     v_s2_j3: float
     v_q1_d: float
     v_q1_g: float
-    i_r1_100g: float
+    i_r1_50g: float
     i_r5_1g: float
 
 
@@ -457,9 +461,28 @@ def build_fixture_ngspice_deck(
         lines.append(f"R_hop2_{col} {col}_j4 {col}_j5 {params.r_calcob_box_hop:.6f}")
         lines.append(f"R_hop3_{col} {col}_j5 {col}_j6 {params.r_calcob_box_hop:.6f}")
 
-    # Permanent standards tapped off J4 line pins (exact topology in scripts/cal_cob_pcb.py L1432-1434!)
+    # Permanent standards tapped off J4 line pins (exact topology in scripts/cal_cob_pcb.py @ a08554e)
+    # R1 is the 5-stage 5 x 10 Gohm series chain (R1 + R31..R34) with PCB-extracted R1_N1..R1_N4 clearances
     lines.append("V_am_r1 f1_j4 r1_hi 0")
-    lines.append(f"R1_100G r1_hi 0 {state.r1_ohms:.6e}")
+    if state.r1_ohms < 1.0e18:
+        r_stage = state.r1_ohms / 5.0
+        lines.append("E_r1_guard r1_guard 0 r1_hi 0 1.0")
+        lines.append(f"R1_s1 r1_hi r1_n1 {r_stage:.6e}")
+        lines.append(f"R31_s2 r1_n1 r1_n2 {r_stage:.6e}")
+        lines.append(f"R32_s3 r1_n2 r1_n3 {r_stage:.6e}")
+        lines.append(f"R33_s4 r1_n3 r1_n4 {r_stage:.6e}")
+        lines.append(f"R34_s5 r1_n4 0 {r_stage:.6e}")
+        # Exact a08554e PCB-extracted clearances (mm) from R1_N1..R1_N4 to GUARD and GND
+        for nn, dg_mm, dgnd_mm in (
+            ("r1_n1", 0.825, 1.875),
+            ("r1_n2", 4.457, 2.200),
+            ("r1_n3", 4.446, 2.225),
+            ("r1_n4", 4.400, 1.800),
+        ):
+            lines.append(f"R_lg_{nn} r1_guard {nn} {dg_mm * params.r_ladder_ohm_per_mm:.6e}")
+            lines.append(f"R_l0_{nn} {nn} 0 {dgnd_mm * params.r_ladder_ohm_per_mm:.6e}")
+    else:
+        lines.append(f"R1_50G r1_hi 0 {state.r1_ohms:.6e}")
     lines.append("V_am_r5 f2_j4 r5_hi 0")
     lines.append(f"R5_1G r5_hi 0 {state.r5_ohms:.6e}")
 
@@ -664,7 +687,7 @@ def run_ngspice_op(
         v_s2_j3=vals["v(s2_j3)"],
         v_q1_d=vals["v(q1_d)"],
         v_q1_g=vals["v(q1_g)"],
-        i_r1_100g=vals["i(v_am_r1)"],
+        i_r1_50g=vals["i(v_am_r1)"],
         i_r5_1g=vals["i(v_am_r5)"],
     )
 
@@ -673,29 +696,54 @@ def run_lid_settling_transient(
     step_v: float = 10.0,
     q_tribo_pc: float = 5.0,
 ) -> list[dict[str, float]]:
-    """Run an ngspice .tran simulation of 100G F1 settling after lid close + 10 V step.
+    """Run an ngspice .tran simulation of 5-stage 50G F1 settling after lid close + 10 V step.
 
     Models:
       * 2602B 100 nA TIA step bandwidth (tau_tia ~ 4 ms)
       * Driven-guard residual F1 capacitance (1.2 pF)
-      * 3-branch FR-4 / solder-mask / HVC1206 Debye dielectric absorption across unguarded
+      * Exact 5-stage 5 x 10 Gohm (R1 + R31..R34) distributed RC ladder (0.04 pF end-to-end
+        per 1206 + 0.12 pF voided node capacitance + PCB-extracted GUARD/GND leakage on R1_N1..R1_N4)
+      * 3-branch FR-4 / solder-mask Debye dielectric absorption across unguarded
         J3..J6 THT barrel gaps (tau = 50 ms, 0.40 s, 3.0 s)
       * Triboelectric charge injection Q_tribo on nearby floating S1 pin (0.45 pF coupling
         to F1, leaking across 80 Tohm header insulation / air ionization after lid close).
     """
     ngspice = find_ngspice()
     v_s1_init = (q_tribo_pc * 1.0e-12) / 1.5e-12  # ~3.33 V initial static potential on open S1 pin
-    deck = f"""* Lid-close & 10 V step settling transient on F1 (100 Gohm)
+    deck = f"""* Lid-close & 10 V step settling transient on F1 (5-stage 50 Gohm, a08554e)
 .options abstol=1e-16 reltol=1e-6 method=gear
 * 10 V smooth source ramp (1 ms rise) applied after lid closes
 V_step src_in 0 PWL(0 0 0.001 {step_v:.4f} 5.0 {step_v:.4f})
 * 100 nA range feedback TIA effective settling pole (~4 ms) + ammeter
 R_tia src_in f1_node 1.0e4
 C_tia_pole f1_node 0 4.0e-7
-* Wait: measure ONLY DUT-side current leaving f1_node into cal_cob!
+* Measure ONLY DUT-side current leaving f1_node into cal_cob!
 V_am f1_node f1_dut 0
-* True 100 Gohm standard
-R1_100G f1_dut 0 100.0e9
+* Driven GUARD unity buffer tracking F1
+E_guard r1_guard 0 f1_dut 0 1.0
+* True 5-stage 50 Gohm chain (5 x 10 Gohm TE RH73X2B10GKTN 1206, R1 + R31..R34)
+R1_s1  f1_dut r1_n1 10.0e9
+R31_s2 r1_n1  r1_n2 10.0e9
+R32_s3 r1_n2  r1_n3 10.0e9
+R33_s4 r1_n3  r1_n4 10.0e9
+R34_s5 r1_n4  0     10.0e9
+C1_s1  f1_dut r1_n1 0.04e-12
+C31_s2 r1_n1  r1_n2 0.04e-12
+C32_s3 r1_n2  r1_n3 0.04e-12
+C33_s4 r1_n3  r1_n4 0.04e-12
+C34_s5 r1_n4  0     0.04e-12
+C_n1 r1_n1 0 0.12e-12
+C_n2 r1_n2 0 0.12e-12
+C_n3 r1_n3 0 0.12e-12
+C_n4 r1_n4 0 0.12e-12
+R_lg1 r1_guard r1_n1 82.5e12
+R_l01 r1_n1    0     187.5e12
+R_lg2 r1_guard r1_n2 445.7e12
+R_l02 r1_n2    0     220.0e12
+R_lg3 r1_guard r1_n3 444.6e12
+R_l03 r1_n3    0     222.5e12
+R_lg4 r1_guard r1_n4 440.0e12
+R_l04 r1_n4    0     180.0e12
 * Driven-guard residual geometric capacitance to GND
 C_geom f1_dut 0 1.2e-12
 * 3-branch FR-4 / LPI mask Curie-von Schweidler dielectric absorption across J3..J6 barrels
@@ -709,7 +757,7 @@ C_da3 da3 0 0.40e-12
 C_s1_self s1_float 0 1.05e-12
 C_f1_s1 f1_dut s1_float 0.45e-12
 R_s1_bleed s1_float 0 20.0e12
-.ic V(s1_float)={v_s1_init:.4f} V(da1)=0 V(da2)=0 V(da3)=0 V(f1_dut)=0
+.ic V(s1_float)={v_s1_init:.4f} V(da1)=0 V(da2)=0 V(da3)=0 V(f1_dut)=0 V(r1_n1)=0 V(r1_n2)=0 V(r1_n3)=0 V(r1_n4)=0
 
 .control
 tran 0.002 3.0 uic
@@ -736,7 +784,7 @@ quit
     if len(measured_i) != len(sample_times):
         raise RuntimeError(f"unexpected tran parse count {len(measured_i)}: {proc.stdout}")
 
-    i_steady_pa = (step_v / 100.0e9) * 1.0e12
+    i_steady_pa = (step_v / 49.9935e9) * 1.0e12
     out: list[dict[str, float]] = []
     for t_s, i_a in zip(sample_times, measured_i):
         i_pa = i_a * 1.0e12
@@ -761,15 +809,15 @@ def simulate_q1_step_accuracy(trials: int = 2000, seed: int = 20261226) -> dict[
     rng = random.Random(seed)
 
     # Solve exact noiseless physical baselines in ngspice
-    # 1) 100G + 1G (no shunts)
+    # 1) 50G + 1G (no shunts, ordered a08554e 5 x 10 Gohm TE RH73X2B10GKTN + Vishay CRHV2010 1 Gohm 1%)
     st_none = ShuntState.single_box(None)
-    op_100g_1v = run_ngspice_op(
+    op_50g_1v = run_ngspice_op(
         SmuDrive("V", 1.0, 10.0e-9, False), SmuDrive("V", 1.0, 100.0e-9, False), st_none
     )
-    op_100g_p10 = run_ngspice_op(
+    op_50g_p10 = run_ngspice_op(
         SmuDrive("V", 10.0, 100.0e-9, False), SmuDrive("V", 0.0, 100.0e-9, False), st_none
     )
-    op_100g_n10 = run_ngspice_op(
+    op_50g_n10 = run_ngspice_op(
         SmuDrive("V", -10.0, 100.0e-9, False), SmuDrive("V", 0.0, 100.0e-9, False), st_none
     )
     op_1g_p5 = run_ngspice_op(
@@ -855,9 +903,9 @@ def simulate_q1_step_accuracy(trials: int = 2000, seed: int = 20261226) -> dict[
     r_100mv = pick_v_range(0.050)
     r_40v = pick_v_range(10.0)
 
-    pass_100g_1v_raw = 0
-    pass_100g_1v_zeroed = 0
-    pass_100g_pm10v_rec = 0
+    pass_50g_1v_raw = 0
+    pass_50g_1v_zeroed = 0
+    pass_50g_pm10v_rec = 0
     pass_1g_1v_raw = 0
     pass_1g_pm5v_rec = 0
     pass_short_plan = 0
@@ -871,34 +919,38 @@ def simulate_q1_step_accuracy(trials: int = 2000, seed: int = 20261226) -> dict[
         igain_a = 1.0 + rng.uniform(-r_100na.measure_gain, r_100na.measure_gain)
         igain_b = 1.0 + rng.uniform(-r_100na.measure_gain, r_100na.measure_gain)
 
-        # Component tolerances: R1 HVC1206 5% J + VCR -0.1%/V; R5 HVC0805 1% F
-        r1_tol = rng.uniform(-0.05, 0.05)
+        # Component tolerances: R1 = 5 x 10 Gohm 10% TE RH73X2B10GKTN (correlated reel mean +/-6% + per-part +/-4%,
+        # bounded strictly inside +/-10% worst-case reel, plus +/-1000 ppm/C * +/-3 C = +/-0.3% thermal);
+        # R5 = Vishay CRHV2010 1% F (+/-100 ppm/C)
+        reel_bias = rng.uniform(-0.06, 0.06)
+        r1_sum_ohms = sum(10.0e9 * (1.0 + reel_bias + rng.uniform(-0.04, 0.04)) for _ in range(5))
+        r1_tol_frac = (r1_sum_ohms - 50.0e9) / 50.0e9
         r5_tol = rng.uniform(-0.01, 0.01)
 
-        # 100G @ 1 V single-point (current qualification.py: 10.0 +/- 3.5 pA)
-        i_true_1v = op_100g_1v.smua_i_meas / (1.0 + r1_tol)
+        # 50G @ 1 V single-point (current qualification.py @ a08554e: 20.0 +/- 5.8 pA = 14.2..25.8 pA)
+        i_true_1v = op_50g_1v.smua_i_meas / (1.0 + r1_tol_frac)
         i_meas_1v = i_true_1v * igain_a + ios_a + rng.gauss(0.0, r_100na.noise_rms(1.0))
-        if 6.5e-12 <= i_meas_1v <= 13.5e-12:
-            pass_100g_1v_raw += 1
+        if 14.2e-12 <= i_meas_1v <= 25.8e-12:
+            pass_50g_1v_raw += 1
 
-        # 100G @ 1 V with 0 V zero subtraction at 1 NPLC
+        # 50G @ 1 V with 0 V zero subtraction at 1 NPLC
         i_zero = ios_a + rng.gauss(0.0, r_100na.noise_rms(1.0))
-        if 6.5e-12 <= (i_meas_1v - i_zero) <= 13.5e-12:
-            pass_100g_1v_zeroed += 1
+        if 14.2e-12 <= (i_meas_1v - i_zero) <= 25.8e-12:
+            pass_50g_1v_zeroed += 1
 
-        # Recommended: 100G @ +/-10 V, 5 NPLC, VCR = -1.0% at 10 V, pass band 85..115 Gohm
+        # Recommended: 50G @ +/-10 V ABBA, 5 NPLC (each 1206 sees only 2.0 V = 1% of 200 V rating -> VCR ~ -0.2%), pass band 42.5..57.5 Gohm (+/-15%)
         v_p10 = 10.0 * (1.0 + rng.uniform(-r_40v.source_gain, r_40v.source_gain)) + rng.uniform(
             -r_40v.source_offset, r_40v.source_offset
         )
         v_n10 = -10.0 * (1.0 + rng.uniform(-r_40v.source_gain, r_40v.source_gain)) + rng.uniform(
             -r_40v.source_offset, r_40v.source_offset
         )
-        r1_at_10v = 100.0e9 * (1.0 + r1_tol) * (1.0 - 0.001 * 10.0)
+        r1_at_10v = r1_sum_ohms * (1.0 - 0.0002 * 10.0)
         ip = (v_p10 / r1_at_10v) * igain_a + ios_a + rng.gauss(0.0, r_100na.noise_rms(5.0))
         in_ = (v_n10 / r1_at_10v) * igain_a + ios_a + rng.gauss(0.0, r_100na.noise_rms(5.0))
-        r_est_100g = 20.0 / max(ip - in_, 1.0e-15)
-        if 85.0e9 <= r_est_100g <= 115.0e9:
-            pass_100g_pm10v_rec += 1
+        r_est_50g = 20.0 / max(ip - in_, 1.0e-15)
+        if 42.5e9 <= r_est_50g <= 57.5e9:
+            pass_50g_pm10v_rec += 1
 
         # 1G @ 1 V single-point (current qualification.py: 0.92..1.08 nA)
         i_1g_1v = (1.0 / (1.0e9 * (1.0 + r5_tol))) * igain_b + ios_b + rng.gauss(0.0, r_100na.noise_rms(1.0))
@@ -944,8 +996,8 @@ def simulate_q1_step_accuracy(trials: int = 2000, seed: int = 20261226) -> dict[
 
     return {
         "ngspice_baselines": {
-            "100g_1v_current_pa": round(op_100g_1v.smua_i_meas * 1.0e12, 4),
-            "100g_pm10v_delta_i_pa": round((op_100g_p10.smua_i_meas - op_100g_n10.smua_i_meas) * 1.0e12, 3),
+            "50g_1v_current_pa": round(op_50g_1v.smua_i_meas * 1.0e12, 4),
+            "50g_pm10v_delta_i_pa": round((op_50g_p10.smua_i_meas - op_50g_n10.smua_i_meas) * 1.0e12, 3),
             "1g_pm5v_delta_i_na": round((op_1g_p5.smub_i_meas - op_1g_n5.smub_i_meas) * 1.0e9, 4),
             "short_4w_true_mohm": round(rshort_4w_true * 1.0e3, 3),
             "short_5mv_4w_mohm": round(rshort_5mv_4w * 1.0e3, 3),
@@ -963,9 +1015,9 @@ def simulate_q1_step_accuracy(trials: int = 2000, seed: int = 20261226) -> dict[
         },
         "monte_carlo_pass_rates_pct": {
             "trials": trials,
-            "100g_1v_no_zero_tol_3p5pa": round(100.0 * pass_100g_1v_raw / trials, 2),
-            "100g_1v_with_zero_1nplc_tol_3p5pa": round(100.0 * pass_100g_1v_zeroed / trials, 2),
-            "100g_pm10v_5nplc_tol_15pct_recommended": round(100.0 * pass_100g_pm10v_rec / trials, 2),
+            "50g_1v_no_zero_tol_5p8pa": round(100.0 * pass_50g_1v_raw / trials, 2),
+            "50g_1v_with_zero_1nplc_tol_5p8pa": round(100.0 * pass_50g_1v_zeroed / trials, 2),
+            "50g_pm10v_5nplc_tol_15pct_recommended": round(100.0 * pass_50g_pm10v_rec / trials, 2),
             "1g_1v_no_zero_tol_8pct": round(100.0 * pass_1g_1v_raw / trials, 2),
             "1g_pm5v_5nplc_tol_5pct_recommended": round(100.0 * pass_1g_pm5v_rec / trials, 2),
             "short_planned_200uv_5ma_2w250mohm": round(100.0 * pass_short_plan / trials, 2),
@@ -1195,23 +1247,23 @@ def simulate_q3_operator_faults() -> list[FaultCaseResult]:
         )
 
     def eval_highz_step(label: str, st: ShuntState, note: str) -> FaultCaseResult:
-        # Planned: F1=1V, F2=1V simultaneously
+        # Planned (a08554e): F1=1V (20 +/- 5.8 pA), F2=1V simultaneously
         op_pl = run_ngspice_op(SmuDrive("V", 1.0, 10.0e-9, False), SmuDrive("V", 1.0, 100.0e-9, False), st)
-        pl_ok = (6.5e-12 <= op_pl.smua_i_meas <= 13.5e-12) and (0.92e-9 <= op_pl.smub_i_meas <= 1.08e-9)
+        pl_ok = (14.2e-12 <= op_pl.smua_i_meas <= 25.8e-12) and (0.92e-9 <= op_pl.smub_i_meas <= 1.08e-9)
 
         # Recommended: F1=+/-10V with F2=0V (catches F1-F2 shorts!), then F2=+/-5V with F1=0V
         p10 = run_ngspice_op(SmuDrive("V", 10.0, 100.0e-9, False), SmuDrive("V", 0.0, 100.0e-9, False), st)
         n10 = run_ngspice_op(SmuDrive("V", -10.0, 100.0e-9, False), SmuDrive("V", 0.0, 100.0e-9, False), st)
         p5 = run_ngspice_op(SmuDrive("V", 0.0, 100.0e-9, False), SmuDrive("V", 5.0, 100.0e-9, False), st)
         n5 = run_ngspice_op(SmuDrive("V", 0.0, 100.0e-9, False), SmuDrive("V", -5.0, 100.0e-9, False), st)
-        r100_est = 20.0 / max(p10.smua_i_meas - n10.smua_i_meas, 1.0e-16)
+        r50_est = 20.0 / max(p10.smua_i_meas - n10.smua_i_meas, 1.0e-16)
         r1_est = 10.0 / max(p5.smub_i_meas - n5.smub_i_meas, 1.0e-16)
-        rec_ok = (85.0e9 <= r100_est <= 115.0e9) and (0.95e9 <= r1_est <= 1.05e9)
+        rec_ok = (42.5e9 <= r50_est <= 57.5e9) and (0.95e9 <= r1_est <= 1.05e9)
         pk_i = max(abs(p10.smua_i_meas), abs(n10.smua_i_meas), abs(p5.smub_i_meas)) * 1.0e3
         pk_v = 10.0
         return FaultCaseResult(
             scenario=label,
-            step_tested="100G + 1G",
+            step_tested="50G + 1G",
             reading_summary=f"I_F1(+10V)={p10.smua_i_meas * 1e12:.1f} pA, I_F1(-10V)={n10.smua_i_meas * 1e12:.1f} pA, I_F2(+5V)={p5.smub_i_meas * 1e9:.3f} nA",
             caught_by_planned=not pl_ok,
             caught_by_recommended=not rec_ok,
@@ -1274,7 +1326,7 @@ def simulate_q3_operator_faults() -> list[FaultCaseResult]:
     for wrong in ("SHORT", "1K", "100PF", "NMOS"):
         cases.append(
             eval_highz_step(
-                f"Wrong box during 100G+1G: {wrong} fitted",
+                f"Wrong box during 50G+1G: {wrong} fitted",
                 ShuntState.single_box(wrong),  # type: ignore[arg-type]
                 "100 pF C4 has >100 Tohm DC IR -> SILENT PASS at DC!" if wrong == "100PF" else "100 nA compliance protects everything",
             )
@@ -1309,7 +1361,7 @@ def simulate_q3_operator_faults() -> list[FaultCaseResult]:
     st_sw_highz.sideways_bus_pairs = [("F1", "F2")]
     cases.append(
         eval_highz_step(
-            "Sideways shunt across F1-F2 during 100G+1G",
+            "Sideways shunt across F1-F2 during 50G+1G",
             st_sw_highz,
             "SILENT/AMBIGUOUS if F1=F2=+1V (1G shunts F1 only if V_F1!=V_F2); CAUGHT 100% when F1=+/-10V, F2=0V (hits 100 nA limit)!",
         )
@@ -1352,9 +1404,9 @@ def simulate_q3_operator_faults() -> list[FaultCaseResult]:
     st_swap_hz.swap_f1_f2_cables = True
     cases.append(
         eval_highz_step(
-            "F1/S1 <-> F2/S2 cables swapped (during 100G+1G)",
+            "F1/S1 <-> F2/S2 cables swapped (during 50G+1G)",
             st_swap_hz,
-            "smua sees 1G (100x high) and smub sees 100G (100x low) -> CAUGHT immediately!",
+            "smua sees 1G (50x high) and smub sees 50G (50x low) -> CAUGHT immediately!",
         )
     )
     st_swap_1k = ShuntState.single_box("1K")
@@ -1363,7 +1415,7 @@ def simulate_q3_operator_faults() -> list[FaultCaseResult]:
         eval_1k_step(
             "F1/S1 <-> F2/S2 cables swapped (during 1K alone)",
             st_swap_1k,
-            "22R + 1000R + 22R bridge is symmetric -> SILENT PASS on 1K/SHORT alone (caught earlier by 100G/1G and later by NMOS)!",
+            "22R + 1000R + 22R bridge is symmetric -> SILENT PASS on 1K/SHORT alone (caught earlier by 50G/1G and later by NMOS)!",
         )
     )
     st_swap_nmos = ShuntState.single_box("NMOS")
@@ -1403,10 +1455,10 @@ def simulate_q4_header_leakage() -> list[dict[str, float | str]]:
             {
                 "condition": cond,
                 "r_per_header_gap_tohm": round(r_gap * 1.0e-12, 2),
-                "r_100g_apparent_f2_0v_gohm": round(r_meas_f2_0 * 1.0e-9, 2),
-                "err_f2_0v_pct": round(100.0 * (r_meas_f2_0 - 100.0e9) / 100.0e9, 2),
-                "r_100g_apparent_f2_tracking_gohm": round(r_meas_f2_trk * 1.0e-9, 2),
-                "err_f2_tracking_pct": round(100.0 * (r_meas_f2_trk - 100.0e9) / 100.0e9, 2),
+                "r_50g_apparent_f2_0v_gohm": round(r_meas_f2_0 * 1.0e-9, 2),
+                "err_f2_0v_pct": round(100.0 * (r_meas_f2_0 - 50.0e9) / 50.0e9, 2),
+                "r_50g_apparent_f2_tracking_gohm": round(r_meas_f2_trk * 1.0e-9, 2),
+                "err_f2_tracking_pct": round(100.0 * (r_meas_f2_trk - 50.0e9) / 50.0e9, 2),
             }
         )
     return rows
@@ -1418,7 +1470,7 @@ def compute_q5_time_budget() -> dict[str, object]:
         ("Pre-mate unpowered J2.1-J2.3 R9 20 mV probe + mate J1 + close lid", 0.5, 45.0),
         ("Step-0 cold screen + 3.3 V power-up + INA228 + K1/K2/K3 HV relays", 6.5, 0.0),
         ("4-CS SPI ID, SHA-256 KAT, RO_OUT /4 & /8, gated counter, dark mode", 1.5, 0.0),
-        ("Step NONE: USB-cam verify 0 shunts + 1.5s settle + 100G (+/-10V) & 1G (+/-5V) @ 5 NPLC", 4.2, 4.0),
+        ("Step NONE: USB-cam verify 0 shunts + 1.5s settle + 50G (+/-10V) & 1G (+/-5V) @ 5 NPLC", 4.2, 4.0),
         ("Step SHORT: open lid, fit 4 RED in J3, USB-cam check, close, 2w+4w +/-50 mA", 1.2, 36.0),
         ("Step 1K: open lid, move to 4 YELLOW in J4, USB-cam check, close, 2w+4w +/-0.5 V", 0.9, 40.0),
         ("Step NMOS: open lid, move to 4 GREEN in J6, USB-cam check, close, I_off+Rds(on)+shutdown", 1.5, 40.0),
@@ -1444,8 +1496,8 @@ def compute_q5_time_budget() -> dict[str, object]:
 
 
 def simulate_q6_parallel_r1_r5_and_j1_riser() -> dict[str, object]:
-    """Verify in ngspice: (a) R1=100G / R5=1G parallel loading on 1K & NMOS; (b) J1 wear riser (+90 mohm/pin + extra leakage)."""
-    # (a) 1K and NMOS with permanent R1=100G (F1->GND) & R5=1G (F2->GND) vs detached (1e20 ohm)
+    """Verify in ngspice: (a) R1=50G / R5=1G parallel loading on 1K & NMOS; (b) J1 wear riser (+90 mohm/pin + extra leakage)."""
+    # (a) 1K and NMOS with permanent R1=50G (F1->GND) & R5=1G (F2->GND) vs detached (1e20 ohm)
     st_1k_with = ShuntState.single_box("1K")
     st_1k_isolated = ShuntState.single_box("1K")
     st_1k_isolated.r1_ohms = 1.0e20
@@ -1509,7 +1561,7 @@ def simulate_q6_parallel_r1_r5_and_j1_riser() -> dict[str, object]:
     st_hz_riser_clean.r_header_gap_ohms = 1.0 / (1.0 / 80.0e12 + 1.0 / 160.0e12)  # +40 Tohm effective riser path
     hz_p = run_ngspice_op(SmuDrive("V", 10.0, 100.0e-9, False), SmuDrive("V", 0.0, 100.0e-9, False), st_hz_riser_clean, riser_params)
     hz_n = run_ngspice_op(SmuDrive("V", -10.0, 100.0e-9, False), SmuDrive("V", 0.0, 100.0e-9, False), st_hz_riser_clean, riser_params)
-    r100_riser_clean = 20.0 / (hz_p.smua_i_meas - hz_n.smua_i_meas)
+    r50_riser_clean = 20.0 / (hz_p.smua_i_meas - hz_n.smua_i_meas)
 
     return {
         "parallel_r1_r5_loading": {
@@ -1539,7 +1591,7 @@ def simulate_q6_parallel_r1_r5_and_j1_riser() -> dict[str, object]:
                 ((nm_riser_2w.smua_v_remote / nm_riser_2w.smua_i_meas) - (nm_base_2w.smua_v_remote / nm_base_2w.smua_i_meas)) * 1.0e3,
                 4,
             ),
-            "r100g_apparent_clean_riser_gohm": round(r100_riser_clean * 1.0e-9, 3),
+            "r50g_apparent_clean_riser_gohm": round(r50_riser_clean * 1.0e-9, 3),
         },
     }
 
@@ -1594,13 +1646,13 @@ def simulate_q7_campaign_10min_averaging_and_drift() -> dict[str, object]:
             "repeatability_2sigma": "R9 +/-0.04%; rails/SPI deterministic",
         },
         {
-            "step": "NONE: 100G (F1) + 1G (F2) permanent high-Z anchors",
+            "step": "NONE: 50G (F1) + 1G (F2) permanent high-Z anchors",
             "handling_and_cam_s": 4.0,
             "settle_soak_s": 15.0,
             "integration_s": 86.0,
             "total_s": 105.0,
-            "protocol": "3s lid settle; 100G ABBA +/-10V (4x 2.5s soak + 4x 15s avg = 3000 NPLC); 1G ABBA +/-5V (4x 0.5s soak + 4x 6.5s avg)",
-            "repeatability_2sigma": "100G: +/-0.055 pA (+/-0.055% rand, +/-0.12% w/ DA; 1-yr gain +/-0.08%); 1G: +/-0.002% rand (+/-0.08% gain)",
+            "protocol": "3s lid settle; 50G ABBA +/-10V (4x 2.5s soak + 4x 15s avg = 3000 NPLC); 1G ABBA +/-5V (4x 0.5s soak + 4x 6.5s avg)",
+            "repeatability_2sigma": "50G: +/-0.055 pA (+/-0.028% rand, +/-0.08% w/ DA; 1-yr gain +/-0.08%); 1G: +/-0.002% rand (+/-0.08% gain)",
         },
         {
             "step": "J3 SHORT (4 RED shunts): 2-wire + 4-wire Kelvin zero",
@@ -1778,14 +1830,14 @@ def render_markdown_report(data: dict[str, object]) -> str:
     ris = q6["j1_riser_90mohm_and_leakage"]  # type: ignore[index]
 
     lines = [
-        "# End-to-End `ngspice` + Keithley `2602B` Bench Flow Simulation (`cal_cob` Jumper Edition)",
+        "# End-to-End `ngspice` + Keithley `2602B` Bench Flow Simulation (`cal_cob` Jumper Edition, `a08554e` 5-Stage `50 GΩ`)",
         "",
-        "Independent end-to-end verification of the relay-less, `0.1\"`-shunt-selected `board/cal_cob.kicad_pcb` bench flow using `ngspice-46` (zero reuse of `wsboard.safety.SimulatedCalCobBench`), PCB-extracted copper trace resistances (`smu_triax.kicad_pcb`, `board.kicad_pcb`, `cal_cob.kicad_pcb`), and official Keithley `2602B` 1-year accuracy and noise specifications.",
+        "Independent end-to-end verification of the ordered relay-less, `0.1\"`-shunt-selected `board/cal_cob.kicad_pcb` (`a08554e`) bench flow using `ngspice-46` (zero reuse of `wsboard.safety.SimulatedCalCobBench`), PCB-extracted copper trace resistances and 5-stage `50 GΩ` (`R1 + R31..R34 = 5 × 10 GΩ ±10%` TE `RH73X2B10GKTN` / LCSC `C4168972`) + `1.00 GΩ 1%` (`Vishay CRHV2010AF1G00FKE1` / LCSC `C3933508`) + `10.0 pF 1% C0G` (`KEMET CBR06C100F5GAC` / LCSC `C2171203`) clearances (`smu_triax.kicad_pcb`, `board.kicad_pcb`, `cal_cob.kicad_pcb`), and official Keithley `2602B` 1-year accuracy and noise specifications.",
         "",
         "## 0. Executive Summary — Six Real-Hardware Blockers Caught Before First Power-On",
         "",
-        "1. **`100 GΩ` at `1.0 V` (`10 pA`) & `1 GΩ` at `1.0 V` (`1.0 nA`) without zero/reversal fail on a calibrated `2602B`:** The `2602B`'s lowest range (`100 nA`) has a **`±100 pA` 1-year DC offset** (`10×` the `10 pA` signal; Monte Carlo pass rate **`"
-        + f"{mc['100g_1v_no_zero_tol_3p5pa']}%`** at `10.0 ± 3.5 pA`, and **`{mc['1g_1v_no_zero_tol_8pct']}%`** on `1 GΩ` at `±80 pA`). Even `1.0 V` with `0 V` subtraction at `1 NPLC` only passes **`{mc['100g_1v_with_zero_1nplc_tol_3p5pa']}%`** due to `√2 × 1 pA rms` noise + `5%` `HVC1206` tolerance. **Fix:** Bipolar **`±10.0 V` (`5 NPLC`, `0.6 s` soak)** on `F1` (`F2 = 0 V`) and **`±5.0 V` (`5 NPLC`)** on `F2` (`F1 = 0 V`) cancels `±100 pA` offset completely -> **`100.0%` pass rate** (`85–115 GΩ` and `0.95–1.05 GΩ`).",
+        "1. **`50 GΩ` (`5 × 10 GΩ`) at `1.0 V` (`20 pA`) & `1 GΩ` at `1.0 V` (`1.0 nA`) without zero/reversal fail on a calibrated `2602B`:** The `2602B`'s lowest range (`100 nA`) has a **`±100 pA` 1-year DC offset** (`5×` the `20 pA` signal; Monte Carlo pass rate **`"
+        + f"{mc['50g_1v_no_zero_tol_5p8pa']}%`** at `20.0 ± 5.8 pA`, and **`{mc['1g_1v_no_zero_tol_8pct']}%`** on `1 GΩ` at `±80 pA`). Even `1.0 V` with `0 V` subtraction at `1 NPLC` only passes **`{mc['50g_1v_with_zero_1nplc_tol_5p8pa']}%`** due to `√2 × 1 pA rms` noise + `5 × 10 GΩ ±10%` tolerance. **Fix:** Bipolar **`±10.0 V` `ABBA` (`5 NPLC`, `0.6 s` soak)** on `F1` (`F2 = 0 V`) and **`±5.0 V` (`5 NPLC`)** on `F2` (`F1 = 0 V`) cancels `±100 pA` offset completely -> **`{mc['50g_pm10v_5nplc_tol_15pct_recommended']}%` pass rate** (`42.5–57.5 GΩ` and `0.95–1.05 GΩ`).",
         f"2. **`SHORT` (`J3`) fails 100% of real boards (`{mc['short_planned_200uv_5ma_2w250mohm']}%` pass rate) for three independent reasons:** (a) true 2-wire loop resistance at the `2602B` rear terminals is **`{ng['short_2w_true_ohm']:.3f} Ω`** (`797 mΩ` motherboard `F1+F2` guarded tunnels + `640 mΩ` cables/connectors + `70 mΩ` shunts + `65 mΩ` `cal_cob` + `60 mΩ` `J1`), `6.5×` above the `<= 0.250 Ω` check; (b) voltage-sourcing `±200 µV` against `2602B`'s `±250 µV` `100 mV`-range DAC source offset can clamp *both* `+200 µV` and `-200 µV` at `-5.000 mA` (`i_pos = {ng['short_plan_dac_clash_i_pos_ma']:.2f} mA`, `i_neg = {ng['short_plan_dac_clash_i_neg_ma']:.2f} mA` -> `R = inf`!); and (c) `KELVIN_STAR` on `cal_cob.kicad_pcb` is a `0.20 mm`-wide `1 oz` linear bar (`S2–F2–F1–S1`) whose center `F2–F1` span sits *between* `S2` and `S1`, giving **`{ng['short_4w_true_mohm']:.2f} mΩ`** true 4-wire copper resistance (`+ ±2.4 mΩ` `3σ` noise at `5 mA` exceeds `5.0 mΩ`). **Fix:** Source **`±20 mA` DC current** (`0.5 V` compliance, `5 NPLC`) on `smua` while `smub` holds a **`+0.050 V` pedestal (`30 mA` limit)** (`3σ = ±0.27 mΩ`), gate `R_4w ∈ [-1.0, 5.0] mΩ`, and gate `R_2w ∈ [0.50, 4.50] Ω`.",
         f"3. **`NMOS` (`J6`, `BSS138`) fails 100% of real discrete `BSS138` FETs at `V_GS = 2.5 V, V_DS = 1.0 V, I_lim = 5.0 mA`:** Real `BSS138` TrenchFETs have `R_DS(on) ≈ 2.2–6.0 Ω` at `V_GS = 2.5 V` (`ngspice`: `{ng['nmos_on_rec_rdson_ohm']:.2f} Ω`), clamping `smua` hard at **`{ng['nmos_on_plan_vds1_5ma_clamp_ma']:.3f} mA > 4.90 mA` (`FAIL`)**, while `I_DSS` (`{ng['nmos_off_vgs0_vds1_pa']:.0f} pA` typ, up to `5–50 nA` on low-`V_TH = 0.8 V` lots + `±100 pA` `2602B` offset) exceeds `< 50 pA`. **Fix:** Measure `I_off` at `V_DS = 1.0 V, V_GS = 0 V` with `10 µA` limit (`|I_off| < 100 nA`), and measure `I_on` / `R_DS(on)` at **`V_DS = 50 mV`, `V_GS = 2.5 V`, `50 mA` limit** (`I_on ≈ {ng['nmos_on_rec_vds50mv_id_ma']:.1f} mA`, `0.8 <= R_DS(on) <= 12.0 Ω`), plus read `V_remote(S1, S2)` so missing `S1`/`S2` shunts cannot pass silently.",
         f"4. **`smu_triax` `J2` (`SENSE_LO`) must be star-referenced when using 4-wire `SENSE_REMOTE`:** On `smu_triax.kicad_pcb`, `J1 Pin 2 (SENSE_LO)` routes only to `J2` center conductor (isolated from `J5 FORCE_LO`). Leaving `J2` uncabled in `SENSE_REMOTE` leaves `SENSE_LO` floating; capping `J2` locally at each `smu_triax` injects `2 × 834 mΩ + 180 mΩ = 1.85 Ω` of `FORCE_LO` return drop into `hi.sensed_v - lo.sensed_v` (`1K` still passes at `{q2['local_smu_triax']['r_1k_measured_ohm']:.2f} Ω` / `+{q2['local_smu_triax']['r_1k_systematic_err_pct']:.2f}%`, but `SHORT` reads **`{q2['local_smu_triax']['r_short_4w_measured_mohm']:.1f} mΩ` -> `FAIL`**!). **Fix:** Tie `smua J2` (`SENSE_LO`) and `smub J2` (`SENSE_LO`) together at **one** zero-current star `GND` point -> `1K` reads **`{q2['star_gnd']['r_1k_measured_ohm']:.4f} Ω`** (worst-case 1-yr total error **`±{eb['worst_case_linear_sum_pct']:.3f}%`**, `4×` inside `±0.5%`).",
@@ -1799,7 +1851,7 @@ def render_markdown_report(data: dict[str, object]) -> str:
         "| Step | Planned Bias & Limit | `2602B` 1-Yr Pass Rate | Failure Mechanism | Recommended `2602B` Protocol & Pass Limits | Rec. Pass Rate |",
         "| :--- | :--- | :---: | :--- | :--- | :---: |",
         f"| **Pre-mate `R9` (`3.30 kΩ`)** | `20 mV` (`1 mA` limit) on `J2.1–J2.3`, `±6%` | `PASS` *(with autorange + `0.25 s` settle)* | Fixed `1 mA` range has `±400 nA` offset (`±6.6%` of `6.06 µA`); `C1+C6 = 1.1 µF` needs `>= 0.2 s` charge settle | `20 mV` (`1 mA` limit, **`autorangei = ON` -> `10 µA` range**, `0.25 s` settle, `0 V` offset subtract): **`3.30 kΩ ± 5%`** | `100.0%` |",
-        f"| **`100 GΩ` (`R1` on `F1`)** | `+1.0 V` single-pt (`10.0 ± 3.5 pA`), `F2 = +1.0 V` | **`{mc['100g_1v_no_zero_tol_3p5pa']}%`** (`{mc['100g_1v_with_zero_1nplc_tol_3p5pa']}%` w/ `0 V` zero) | `2602B` `100 nA` range `±100 pA` offset + `1 pA rms` noise + `5%` `HVC1206` tol (`F1=F2` also hides sideways `F1-F2` shunt) | **`F1 = +10.0 V / -10.0 V`** (`SENSE_LOCAL`, `100 nA` limit, **`5 NPLC`**, `0.6 s` soak, **`F2 = 0 V`**): **`85–115 GΩ`** (`87–118 pA` eff) | **`{mc['100g_pm10v_5nplc_tol_15pct_recommended']}%`** |",
+        f"| **`50 GΩ` (`R1+R31..R34` on `F1`)** | `+1.0 V` single-pt (`20.0 ± 5.8 pA`), `F2 = +1.0 V` | **`{mc['50g_1v_no_zero_tol_5p8pa']}%`** (`{mc['50g_1v_with_zero_1nplc_tol_5p8pa']}%` w/ `0 V` zero) | `2602B` `100 nA` range `±100 pA` offset + `1 pA rms` noise + `5×10G ±10%` tol (`F1=F2` also hides sideways `F1-F2` shunt) | **`F1 = +10.0 V / -10.0 V`** (`SENSE_LOCAL`, `100 nA` limit, **`5 NPLC`**, `0.6 s` soak, **`F2 = 0 V`**): **`42.5–57.5 GΩ`** (`174–235 pA` eff) | **`{mc['50g_pm10v_5nplc_tol_15pct_recommended']}%`** |",
         f"| **`1.00 GΩ` (`R5` on `F2`)** | `+1.0 V` single-pt (`1.00 ± 0.08 nA`) | **`{mc['1g_1v_no_zero_tol_8pct']}%`** | `±100 pA` offset (`±10%` of `1 nA`) + `1%` `R5` exceeds `±80 pA` | **`F2 = +5.0 V / -5.0 V`** (`SENSE_LOCAL`, `100 nA` limit, **`5 NPLC`**, `0.2 s` soak, `F1 = 0 V`): **`0.95–1.05 GΩ`** | **`{mc['1g_pm5v_5nplc_tol_5pct_recommended']}%`** |",
         f"| **`SHORT` (`J3`, red)** | `±5 mV` (`c2d39de`) / `±200 µV` V-src (`5 mA` lim), `R_2w <= 0.25 Ω`, `0 <= R_4w <= 5 mΩ` | **`{mc['short_planned_200uv_5ma_2w250mohm']}%`** (`{mc['short_pr164_5mv_4w_only_1nplc_5mohm']}%` 4w-only @ `1 NPLC`) | True `R_2w = {ng['short_2w_true_ohm']:.2f} Ω >> 0.25 Ω`; `KELVIN_STAR = {ng['short_4w_true_mohm']:.2f} mΩ` + `±2.4 mΩ` noise @ `5 mA, 1 NPLC` | **`smua` I-src `±20 mA`** (`0.5 V` lim), **`smub` V-src `+0.050 V` pedestal** (`30 mA` lim, **`5 NPLC`**): **`R_4w ∈ [-1.0, 5.0] mΩ`**, **`R_2w ∈ [0.50, 4.50] Ω`**, `|V_rem - 0.05 V| <= 20 mV` | **`{mc['short_recommended_pm50ma_pedestal_5nplc']}%`** |",
         "| **`1K` (`J4`, yellow)** | `±0.500 V` V-src (`1 mA` lim), `R_4w = 1000 ± 5 Ω`, `R_2w = 1044 ± 2%` | **`100.0%`** *(with star `SENSE_LO`)* | Open `smu_triax J2` (`SENSE_LO`) breaks remote sense; check `|V_loc - V_rem| <= 0.1 V` | Keep **`±0.500 V`** (or `±1.000 V`, `2 mA` lim, `2 NPLC`), star `SENSE_LO`: **`R_4w = 1000.0 ± 5.0 Ω` (`±0.5%`)**, **`R_2w ∈ [1023, 1065] Ω`** | **`100.0%`** |",
@@ -1823,7 +1875,7 @@ def render_markdown_report(data: dict[str, object]) -> str:
         "",
         "## 3. Operator-Mistake Fault & Current-Safety Matrix (`ngspice-46`, 28 Scenarios)",
         "",
-        "**Current safety:** Across **every** single-shunt, multi-box, wrong-box, sideways-shunt, and swapped-cable mistake, peak current never exceeds the active SMU compliance (`100 nA` during `100G+1G`, `1 mA` during `1K`, `30 mA` during `SHORT`, `50 mA` during `NMOS`) and peak node voltage stays `<= 10 V` across DUT pads (`<= 13.3 V` internal SMU sense-clamp terminal on open-force/closed-sense `SHORT`, `<< 20 V` `BSS138` $V_{GS,\\max}$, `<< 30 V` `J1` `70DP`, `<< 50 V` `BSS138` $V_{DS,\\max}$).",
+        "**Current safety:** Across **every** single-shunt, multi-box, wrong-box, sideways-shunt, and swapped-cable mistake, peak current never exceeds the active SMU compliance (`100 nA` during `50G+1G`, `1 mA` during `1K`, `30 mA` during `SHORT`, `50 mA` during `NMOS`) and peak node voltage stays `<= 10 V` across DUT pads (`<= 13.3 V` internal SMU sense-clamp terminal on open-force/closed-sense `SHORT`, `<< 20 V` `BSS138` $V_{GS,\\max}$, `<< 30 V` `J1` `70DP`, `<< 50 V` `BSS138` $V_{DS,\\max}$).",
         "",
         "| Scenario | Step | `ngspice` Reading | Caught (Planned)? | Caught (Rec.)? | Peak `I` (`mA`) | Safe? | Notes |",
         "| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :--- |",
@@ -1839,7 +1891,7 @@ def render_markdown_report(data: dict[str, object]) -> str:
     lines.extend(
         [
             "",
-            "*Lid left open:* Motherboard `J2` (`PB12` microswitch) blocks every step in `_set_up_step` with all outputs `OFF`. If `J2` were bypassed with the lid physically open, `32` exposed upward `B.Cu` pins on `J3..J6` pick up `~3 nA pk` of `60 Hz` mains displacement current (`~15–20 pA p-p` beat residual after `1 NPLC` rejection, degrading `100G` noise `4×`) plus humid lab-air drift.",
+            "*Lid left open:* Motherboard `J2` (`PB12` microswitch) blocks every step in `_set_up_step` with all outputs `OFF`. If `J2` were bypassed with the lid physically open, `32` exposed upward `B.Cu` pins on `J3..J6` pick up `~3 nA pk` of `60 Hz` mains displacement current (`~15–20 pA p-p` beat residual after `1 NPLC` rejection, degrading `50G` noise `4×`) plus humid lab-air drift.",
             "",
             "---",
             "",
@@ -1847,23 +1899,23 @@ def render_markdown_report(data: dict[str, object]) -> str:
             "",
             "Inside `GUARD_KEEPOUT_POLY`, the outer `4`-layer `GUARD` ring isolates the bay from `GND`/`DVDD`/`U1`, **but no guard copper separates adjacent pins (`0.84 mm` pad gap) across the four parallel `2×4` `0.1\"` headers `J3..J6`**. Even if `F2` tracks `F1`, `J6` Pin 3 (`F1`) sits `0.84 mm` from `J6` Pin 4 (`Q1_D` -> `BSS138` -> `GND`):",
             "",
-            "| Surface Condition Across `J3..J6` (`4` Parallel `2×4` Headers) | Per-Gap `R_ins` (`TΩ`) | Apparent `100G` (`F2 = 0 V`) | Error (`F2 = 0 V`) | Apparent `100G` (`F2 = F1`) | Error (`F2 = F1`) |",
+            "| Surface Condition Across `J3..J6` (`4` Parallel `2×4` Headers) | Per-Gap `R_ins` (`TΩ`) | Apparent `50G` (`F2 = 0 V`) | Error (`F2 = 0 V`) | Apparent `50G` (`F2 = F1`) | Error (`F2 = F1`) |",
             "| :--- | :---: | :---: | :---: | :---: | :---: |",
         ]
     )
     for row in q4_leak:
         lines.append(
-            f"| {row['condition']} | `{row['r_per_header_gap_tohm']}` | `{row['r_100g_apparent_f2_0v_gohm']} GΩ` | `{row['err_f2_0v_pct']:+.2f}%` | `{row['r_100g_apparent_f2_tracking_gohm']} GΩ` | `{row['err_f2_tracking_pct']:+.2f}%` |"
+            f"| {row['condition']} | `{row['r_per_header_gap_tohm']}` | `{row['r_50g_apparent_f2_0v_gohm']} GΩ` | `{row['err_f2_0v_pct']:+.2f}%` | `{row['r_50g_apparent_f2_tracking_gohm']} GΩ` | `{row['err_f2_tracking_pct']:+.2f}%` |"
         )
 
     lines.extend(
         [
             "",
-            "**Hygiene rule:** Use **LCP or high-IR PBT** `2×4` headers, ultrasonically deflux + `80 °C` bake after hand-soldering `J2..J6`, **handle shunts only with clean tweezers or nitrile gloves** (never bare fingers), and keep silica-gel desiccant (`< 30% RH`) inside `MS4345-C`.",
+            "**Hygiene rule:** Rinse JLCPCB-assembled `cal_cob` boards in anhydrous `99.9%` IPA + `80 °C` bake before THT soldering, use **LCP or high-IR PBT** `2×4` headers, ultrasonically deflux + `80 °C` bake after hand-soldering `J2..J6`, **handle shunts only with clean tweezers or nitrile gloves** (never bare fingers), and keep silica-gel desiccant (`< 30% RH`) inside `MS4345-C`.",
             "",
-            "### Transient Settling After Lid Close + `10 V` Step on `F1` (`100 GΩ`, `5 pC` Triboelectric Static + FR-4 Dielectric Absorption)",
+            "### Transient Settling After Lid Close + `10 V` Step on `F1` (`50 GΩ` 5-Stage Ladder, `5 pC` Triboelectric Static + FR-4 Dielectric Absorption)",
             "",
-            "| Time After Step (`s`) | Total `I(F1)` (`pA`) | Excess Transient (`pA`) | Error vs `100.0 pA` Steady State |",
+            "| Time After Step (`s`) | Total `I(F1)` (`pA`) | Excess Transient (`pA`) | Error vs `200.0 pA` Steady State |",
             "| :---: | :---: | :---: | :---: |",
         ]
     )
@@ -1875,7 +1927,7 @@ def render_markdown_report(data: dict[str, object]) -> str:
     lines.extend(
         [
             "",
-            "**Settling recommendation:** Wait **`1.5–3.0 s` after lid latch closes** before enabling `100G` (lets mechanical cable microphonics ring down), then soak **`1.0–2.5 s` per `±10 V` polarity** (`+1.7%` DA residual at `1.0 s`, `< 0.8%` at `2.0 s`, and linear DA tail cancels to `< 0.15%` under symmetric `ABBA` reversal). On `SHORT`, `1K`, and `NMOS` (`0.5–50 mA`), `20 ms` electrical settle (`1.0 s` mechanical settle) after lid close is sufficient.",
+            "**Settling recommendation:** The 5-stage `5 × 10 GΩ` RC ladder itself settles within `40 ms` (`< 20 ppm`), so FR-4 dielectric absorption dominates after `0.1 s`. Wait **`1.5–3.0 s` after lid latch closes** before enabling `50G` (lets mechanical cable microphonics ring down), then soak **`1.0–2.5 s` per `±10 V` polarity** (`< 1%` DA residual at `1.0 s`, `< 0.5%` at `2.0 s`, and linear DA tail cancels to `< 0.1%` under symmetric `ABBA` reversal). On `SHORT`, `1K`, and `NMOS` (`0.5–50 mA`), `20 ms` electrical settle (`1.0 s` mechanical settle) after lid close is sufficient.",
             "",
             "---",
             "",
@@ -1932,22 +1984,22 @@ def render_markdown_report(data: dict[str, object]) -> str:
             "",
             "## 6. Permanent `R1`/`R5` Parallel Loading, `J1` Wear Riser (`+90 mΩ/pin`), & Adaptive `30–60` Chip Campaign",
             "",
-            "### 6a. `ngspice` Verification of Permanent `R1` (`100 GΩ` on `F1`) & `R5` (`1 GΩ` on `F2`) + `J1` Wear Riser (`+90 mΩ/pin`)",
+            "### 6a. `ngspice` Verification of Permanent `R1` (`50 GΩ` 5-Stage Chain on `F1`) & `R5` (`1 GΩ` on `F2`) + `J1` Wear Riser (`+90 mΩ/pin`)",
             "",
-            f"- **`R1` (`100 GΩ`) & `R5` (`1 GΩ`) parallel loading on `1K` (`J4`):** `R_4w` shifts by **`{par['r_1k_shift_ppm']:+.4f} ppm`** (`{par['r_1k_with_r1_r5_ohm']:.6f} Ω` vs `{par['r_1k_without_r1_r5_ohm']:.6f} Ω`) — completely negligible (`50,000×` below `0.05%` `R3` tolerance).",
-            f"- **`R1` & `R5` parallel loading on `NMOS` (`J6`):** At `V_DS = 1.0 V, V_GS = 0 V`, `R1` (`100 GΩ` on `F1`) adds **`+{par['nmos_ioff_r1_contribution_pa']:.2f} pA`** to `I_D(off)` (negligible on `2602B`'s `100 nA` range; subtract `10.0 pA` in `2636B` mode where the gate is `< 50 pA`). At `V_GS = 2.5 V`, `R5` (`1 GΩ` on `F2`) draws **`{par['nmos_ig_at_2v5_with_r5_na']:.3f} nA`** on `smub` (`I_G`), shifting `4`-wire `R_DS(on)` by **`{par['nmos_rdson_4w_shift_mohm']:+.5f} mΩ`**.",
+            f"- **`R1` (`50 GΩ`) & `R5` (`1 GΩ`) parallel loading on `1K` (`J4`):** `R_4w` shifts by **`{par['r_1k_shift_ppm']:+.4f} ppm`** (`{par['r_1k_with_r1_r5_ohm']:.6f} Ω` vs `{par['r_1k_without_r1_r5_ohm']:.6f} Ω`) — completely negligible (`> 25,000×` below `0.05%` `R3` tolerance).",
+            f"- **`R1` & `R5` parallel loading on `NMOS` (`J6`):** At `V_DS = 1.0 V, V_GS = 0 V`, `R1` (`50 GΩ` on `F1`) adds **`+{par['nmos_ioff_r1_contribution_pa']:.2f} pA`** to `I_D(off)` (`qualification.py` @ `a08554e` subtracts the measured `1.0 V` no-shunt `F1` baseline so `< 50 pA` `2636B` gating remains exact). At `V_GS = 2.5 V`, `R5` (`1 GΩ` on `F2`) draws **`{par['nmos_ig_at_2v5_with_r5_na']:.3f} nA`** on `smub` (`I_G`), shifting `4`-wire `R_DS(on)` by **`{par['nmos_rdson_4w_shift_mohm']:+.5f} mΩ`**.",
             f"- **`J1` Wear Riser (`+90 mΩ/pin` series max + extra guarded connector interface):**",
             f"  - **`SHORT` (`J3`) 4-wire `R_4w`:** shifts by **`{ris['short_4w_shift_mohm']:+.4f} mΩ`** (`{ris['short_4w_base_mohm']:.3f} -> {ris['short_4w_with_riser_mohm']:.3f} mΩ`; 4-wire Kelvin sense completely rejects riser contact resistance!). `2`-wire `R_2w` increases by `+180 mΩ` to **`{ris['short_2w_with_riser_ohm']:.3f} Ω`** (inside `[0.50, 4.50] Ω`).",
             f"  - **`1K` (`J4`) 4-wire `R_4w`:** shifts by **`{ris['kelvin_1k_4w_shift_ppm']:+.4f} ppm`** (`0.0000 Ω`).",
             f"  - **`NMOS` (`J6`) `R_DS(on)`:** `2`-wire shifts by `+{ris['nmos_2w_rdson_shift_mohm']:.1f} mΩ` (`+90 mΩ` on `F1`), whereas using `S1` remote sense shifts by **`{ris['nmos_4w_s1_rdson_shift_mohm']:+.4f} mΩ`**.",
-            f"  - **`100 GΩ` (`R1`) with clean `GUARD`-ringed riser (`40 TΩ` effective boundary path):** reads **`{ris['r100g_apparent_clean_riser_gohm']:.3f} GΩ`** (`-0.25%`, `1–2` direct-plugged reference chips cross-check residual fA floor).",
+            f"  - **`50 GΩ` (`R1+R31..R34`) with clean `GUARD`-ringed riser (`40 TΩ` effective boundary path):** reads **`{ris['r50g_apparent_clean_riser_gohm']:.3f} GΩ`** (`1–2` direct-plugged reference chips cross-check residual fA floor).",
             "",
             "### 6b. Adaptive Surrogate Interval & `J1` Durability (`30`-Cycle Rating) Across `30–60` Chips (`~1 hr / chip`)",
             "",
             "Every silicon chip provides **in-situ codes `510` (`OPEN`) and `511` (`SHORT`)** on every `1 hr` run at zero mating cost:",
             "- **`510` (`OPEN`, ABBA reversal)** tracks live cable + riser + COB leakage and SMU current offset.",
             "- **`R_2w(511) - R_4w(511)`** subtracts out the silicon die's unknown internal CMOS mux `R_on(T)` and directly measures **live off-die lead + `J1` riser contact wear (`mΩ`)** on every single chip!",
-            "- **`cal_cob` (`R3 = 1.000 kΩ 0.05%`, `R1 = 100 GΩ`, `R5 = 1 GΩ`, `KELVIN_STAR`)** is only needed to anchor **SMU V/I gain scale drift** and separate **fixture vs. chip anomalies** when a trigger fires:",
+            "- **`cal_cob` (`R3 = 1.000 kΩ 0.05%`, `R1+R31..R34 = 50 GΩ`, `R5 = 1 GΩ`, `KELVIN_STAR`)** is only needed to anchor **SMU V/I gain scale drift** and separate **fixture vs. chip anomalies** when a trigger fires:",
             "  1. Daily session open & close brackets;",
             "  2. `|ΔI_510| > 1.5 pA` or `2×` noise jump;",
             "  3. `Δ(R_2w(511) - R_4w(511)) > +40 mΩ` (`< 50%` of the `90 mΩ` contact spec);",

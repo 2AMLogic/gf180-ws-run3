@@ -38,10 +38,10 @@ class TestSimCalCobBenchFlow(unittest.TestCase):
         ng = q1["ngspice_baselines"]
         mc = q1["monte_carlo_pass_rates_pct"]
 
-        # 100G @ 1 V without zeroing fails >90% of 2602B units; +/-10 V @ 5 NPLC passes >=99.5%
-        self.assertAlmostEqual(ng["100g_1v_current_pa"], 10.0, delta=0.15)
-        self.assertLess(mc["100g_1v_no_zero_tol_3p5pa"], 15.0)
-        self.assertGreaterEqual(mc["100g_pm10v_5nplc_tol_15pct_recommended"], 99.5)
+        # 50G @ 1 V without zeroing fails >90% of 2602B units; +/-10 V @ 5 NPLC passes >=99.5%
+        self.assertAlmostEqual(ng["50g_1v_current_pa"], 20.0, delta=0.20)
+        self.assertLess(mc["50g_1v_no_zero_tol_5p8pa"], 15.0)
+        self.assertGreaterEqual(mc["50g_pm10v_5nplc_tol_15pct_recommended"], 99.5)
         self.assertGreaterEqual(mc["1g_pm5v_5nplc_tol_5pct_recommended"], 99.5)
 
         # True 2-wire short resistance exceeds 1.0 ohm (motherboard + cables + J1 + shunts)
@@ -91,8 +91,8 @@ class TestSimCalCobBenchFlow(unittest.TestCase):
         # Sideways F1-S1 shorts R2 (22 ohm): R_2w=1025.6 squeaks inside +/-2%, caught by R_2w - R_4w >= 40 ohm!
         self.assertFalse(faults["Sideways shunt shorting F1-S1 alongside J4 1K"]["caught_by_planned"])
         self.assertTrue(faults["Sideways shunt shorting F1-S1 alongside J4 1K"]["caught_by_recommended"])
-        # Cable swap F1<->F2 caught on 100G+1G and NMOS, symmetric on 1K alone
-        self.assertTrue(faults["F1/S1 <-> F2/S2 cables swapped (during 100G+1G)"]["caught_by_recommended"])
+        # Cable swap F1<->F2 caught on 50G+1G and NMOS, symmetric on 1K alone
+        self.assertTrue(faults["F1/S1 <-> F2/S2 cables swapped (during 50G+1G)"]["caught_by_recommended"])
         self.assertFalse(faults["F1/S1 <-> F2/S2 cables swapped (during 1K alone)"]["caught_by_recommended"])
         self.assertTrue(faults["F1/S1 <-> F2/S2 cables swapped (during NMOS)"]["caught_by_recommended"])
 
@@ -116,7 +116,7 @@ class TestSimCalCobBenchFlow(unittest.TestCase):
 
         md = sim.render_markdown_report(self.results)
         self.assertIn("Executive Summary", md)
-        self.assertIn("100 GΩ", md)
+        self.assertIn("50 GΩ", md)
         self.assertIn("Adaptive Surrogate Interval", md)
         self.assertFalse(math.isnan(q5["total_per_board_dc_flow_min"]))
 
@@ -125,9 +125,9 @@ class TestSimCalCobBenchFlow(unittest.TestCase):
         par = q6["parallel_r1_r5_loading"]
         ris = q6["j1_riser_90mohm_and_leakage"]
 
-        # R1 (100G) and R5 (1G) shift 1K by < 0.1 ppm and add +10 pA to NMOS I_off & +2.5 nA to NMOS I_G
+        # R1 (50G) and R5 (1G) shift 1K by < 0.2 ppm and add +20 pA to NMOS I_off & +2.5 nA to NMOS I_G
         self.assertLess(abs(par["r_1k_shift_ppm"]), 0.2)
-        self.assertAlmostEqual(par["nmos_ioff_r1_contribution_pa"], 10.0, delta=0.2)
+        self.assertAlmostEqual(par["nmos_ioff_r1_contribution_pa"], 20.0, delta=0.3)
         self.assertAlmostEqual(par["nmos_ig_at_2v5_with_r5_na"], 2.5, delta=0.05)
 
         # J1 riser (+90 mohm/pin) adds ~0 mohm to 4-wire SHORT & 4-wire 1K, +90 mohm to 2-wire NMOS
