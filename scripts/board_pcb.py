@@ -301,9 +301,7 @@ class CompMeta:
     datasheet: str
     description: str
     function: str
-    lcsc: str
-    is_dnp: bool
-    excl_bom: bool
+    assembly: bnc.AssemblyFields
 
 
 @dataclass
@@ -440,12 +438,7 @@ def load_netlist_metadata(netlist_path: Path) -> tuple[bnc.Netlist, dict[str, Co
         sp_ts = value(sp_nodes[0], "tstamps") if sp_nodes else "/"
         ts_nodes = [c for c in comp if isinstance(c, list) and c and c[0] == "tstamps"]
         sym_ts = ts_nodes[0][1] if ts_nodes and len(ts_nodes[0]) > 1 else ""
-        props = {value(p, "name"): (value(p, "value") or "") for p in find_all(comp, "property")}
-        fields = {
-            f[1][1]: (f[2] if len(f) > 2 else "")
-            for f in find_all(comp, "field")
-            if len(f) > 1 and isinstance(f[1], list) and len(f[1]) > 1
-        }
+        fields, props = bnc.component_fields_and_properties(comp)
         metas[ref] = CompMeta(
             ref=ref,
             value=value(comp, "value") or "",
@@ -457,9 +450,7 @@ def load_netlist_metadata(netlist_path: Path) -> tuple[bnc.Netlist, dict[str, Co
             datasheet=value(comp, "datasheet") or fields.get("Datasheet", ""),
             description=value(comp, "description") or fields.get("Description", ""),
             function=fields.get("Function", props.get("Function", "")),
-            lcsc=fields.get("LCSC", props.get("LCSC", "")),
-            is_dnp="dnp" in props,
-            excl_bom="exclude_from_bom" in props,
+            assembly=nl.components[ref].assembly,
         )
 
     net_names = sorted(nl.nets.keys())
@@ -818,9 +809,7 @@ def place_components(
             datasheet="",
             description="Mounting Hole 3.2mm, M3, non-plated, center of 16.4mm Subble silicone foot landing zone",
             function=hfunc,
-            lcsc="",
-            is_dnp=False,
-            excl_bom=True,
+            assembly=bnc.AssemblyFields(excl_bom=True),
         )
         placements[href] = (round(hx, 3), round(hy, 3), 0.0)
     for href, hx, hy, hfunc in RISER_HOLES:
@@ -835,9 +824,7 @@ def place_components(
             datasheet="",
             description="Mounting Hole 2.2mm, M2, non-plated, J1 riser standoff",
             function=hfunc,
-            lcsc="",
-            is_dnp=False,
-            excl_bom=True,
+            assembly=bnc.AssemblyFields(excl_bom=True),
         )
         placements[href] = (hx, hy, 0.0)
     for fref, fx, fy, ffunc in CORNER_FIDUCIALS:
@@ -852,9 +839,7 @@ def place_components(
             datasheet="",
             description="IPC-7351 global optical fiducial, 1.0mm bare ENIG F.Cu circle, 3.0mm F.Mask opening",
             function=ffunc,
-            lcsc="",
-            is_dnp=False,
-            excl_bom=True,
+            assembly=bnc.AssemblyFields(excl_bom=True),
         )
         placements[fref] = (round(fx, 3), round(fy, 3), 0.0)
 
@@ -2811,8 +2796,8 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "\n\t)"
         )
 
-    if m.lcsc:
-        esc_lcsc = m.lcsc.replace('"', '\\"')
+    if m.assembly.lcsc:
+        esc_lcsc = m.assembly.lcsc.replace('"', '\\"')
         lcsc_uid = uid(f"fp:{m.ref}:lcsc")
         extra_props += (
             f'\n\t(property "LCSC" "{esc_lcsc}"'
@@ -2829,9 +2814,9 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
 
     def sync_attr(am):
         tokens = [t for t in am.group(1).split() if t not in ("exclude_from_bom", "dnp")]
-        if m.excl_bom:
+        if m.assembly.excl_bom:
             tokens.append("exclude_from_bom")
-        if m.is_dnp:
+        if m.assembly.is_dnp:
             tokens.append("dnp")
         return "(attr " + " ".join(tokens) + ")" if tokens else "(attr)"
 
@@ -2895,7 +2880,7 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "LED_0603_1608Metric.wrl",
             "LED_0603_1608Metric_Yellow.wrl",
         )
-    if m.is_dnp:
+    if m.assembly.is_dnp:
         raw = re.sub(r'(\(model\s+"[^"]+")', r"\1\n\t\t(hide yes)", raw)
     return "\n".join("\t" + line for line in raw.strip().splitlines())
 
@@ -3299,18 +3284,14 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
     smt_items: list[PlacedComp] = []
     for ref in sorted(placed, key=ref_sort_key):
         pc = placed[ref]
-        m = pc.meta
-        if m.is_dnp or m.excl_bom or not m.lcsc:
-            continue
-        if all(p.is_tht for p in pc.pads) or not pc.pads:
-            continue
-        smt_items.append(pc)
+        if pc.meta.assembly.in_smt_order(p.layers for p in pc.template.pads):
+            smt_items.append(pc)
 
     # Group BOM rows by (Package, LCSC Part #) so duplicate-LCSC lines never go unticked on JLCPCB
     groups: dict[tuple[str, str], list[PlacedComp]] = collections.defaultdict(list)
     for pc in smt_items:
         pkg = pc.meta.fp_id.split(":", 1)[-1]
-        groups[(pkg, pc.meta.lcsc)].append(pc)
+        groups[(pkg, pc.meta.assembly.lcsc)].append(pc)
 
     bom_buf = io.StringIO()
     bom_writer = csv.writer(bom_buf, lineterminator="\n")
@@ -3330,7 +3311,7 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
     cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
     for pc in sorted(smt_items, key=lambda p: ref_sort_key(p.meta.ref)):
         pkg = pc.meta.fp_id.split(":", 1)[-1]
-        rot = jlcpcb_rotation(pkg, pc.rot, pc.meta.lcsc)
+        rot = jlcpcb_rotation(pkg, pc.rot, pc.meta.assembly.lcsc)
         cpl_writer.writerow(
             [
                 pc.meta.ref,

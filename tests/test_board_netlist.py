@@ -11,6 +11,7 @@ which scripts/board_schematic.py generates from docs/board/pinmap.csv.
 """
 
 import contextlib
+import csv
 import importlib.util
 import io
 import re
@@ -34,6 +35,8 @@ _spec = importlib.util.spec_from_file_location("board_netlist_check", SCRIPT)
 check = importlib.util.module_from_spec(_spec)
 sys.modules["board_netlist_check"] = check
 _spec.loader.exec_module(check)
+
+from board_pcb import export_jlcpcb_assembly_files  # noqa: E402
 
 
 def load_inputs(netlist_path=NETLIST):
@@ -653,6 +656,11 @@ class FailureTest(unittest.TestCase):
         )
         return text[: target.end()] + block_ + text[target.end() :]
 
+    def mark_component(self, text, ref, flag):
+        header = f'(comp\n\t\t\t(ref "{ref}")'
+        self.assertIn(header, text)
+        return text.replace(header, f'{header}\n\t\t\t(property (name "{flag}"))', 1)
+
     def test_rewired_mezzanine_pin_fails(self):
         self.assertFails(
             self.move_node(self.text, "J1", "4", "CLK"), "match their board net"
@@ -763,9 +771,40 @@ class FailureTest(unittest.TestCase):
     def test_second_part_on_the_set_pin_fails(self):
         _report, netlist = run_check()
         cap = check.two_pin_between(netlist, "C", "5V_RAIL", "GND", value="1u")[0]
-        self.assertFails(
-            self.move_node(self.text, cap, "2", "VDIE_SET"), "SET fixed at 3.3 V"
-        )
+        extra_link = self.move_node(self.text, cap, "2", "VDIE_SET")
+        self.assertFails(extra_link, "SET fixed at 3.3 V")
+        self.assertFails(self.mark_component(extra_link, cap, "dnp"), "SET fixed at 3.3 V")
+
+    def test_regulator_parts_excluded_from_assembly_fail(self):
+        required = {"R37", "C5", "C23"}
+        for ref in sorted(required):
+            for flag in ("dnp", "exclude_from_bom"):
+                with self.subTest(ref=ref, flag=flag):
+                    netlist = self.write(self.mark_component(self.text, ref, flag))
+                    export_jlcpcb_assembly_files(netlist, BOARD_DIR / "lib", netlist.parent)
+                    for name in ("board-jlcpcb-bom.csv", "board-jlcpcb-cpl.csv"):
+                        with (netlist.parent / name).open(encoding="utf-8", newline="") as f:
+                            ordered = {
+                                designator for row in csv.DictReader(f)
+                                for designator in row["Designator"].split(",")
+                            }
+                        self.assertEqual(ordered & required, required - {ref}, name)
+                    report, _ = run_check(netlist)
+                    self.assertEqual(len(report.failures), 1, report.failures)
+                    self.assertIn(f"omitted from SMT assembly: {ref}", report.failures[0])
+
+    def test_set_resistor_requires_order_code_and_smt_footprint(self):
+        part = check.read_netlist(NETLIST).components["R37"]
+        start = self.text.index('(comp\n\t\t\t(ref "R37")')
+        comp = check.block(self.text, start)
+        tht = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+        for description, excluded in (
+            ("missing LCSC code", comp.replace(f'"{part.assembly.lcsc}"', '""')),
+            ("missing footprint", comp.replace(f'"{part.footprint}"', '""')),
+            ("through-hole footprint", comp.replace(part.footprint, tht)),
+        ):
+            with self.subTest(reason=description):
+                self.assertFails(self.text.replace(comp, excluded, 1), "omitted from SMT assembly: R37")
 
     def test_pump_out_series_resistor_removed_fails(self):
         _report, netlist = run_check()
