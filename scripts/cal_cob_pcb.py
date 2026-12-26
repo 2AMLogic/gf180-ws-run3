@@ -20,7 +20,7 @@ Architecture ("Surrogate Silicon Metrology Mezzanine"):
       - Permanent standards, with no switch or jumper in the path:
           * ``S4`` (and ``F3``, ``S3``): guarded open
           * ``F4``: ``C5 = 10.0 pF 1% C0G`` -> ``GND``
-          * ``F1``: ``R1 + R31..R34 = 5 x 10 Gohm = 50 Gohm`` (then 0 ohm ``R35..R39``) -> ``GND``
+          * ``F1``: ``R1 + R31..R34 = 5 x 10 Gohm = 50 Gohm`` -> ``GND``
           * ``F2``: ``R5 = 1.00 Gohm`` -> ``GND``
         ``R1`` and ``R5`` sit on the lines the two SMU channels already drive, so no cable
         moves are needed; both are too large to disturb the jumper-selected standards.
@@ -101,37 +101,25 @@ GUARD_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
     (17.92, 49.80),
 )
 
-# The 50 Gohm standard on F1 is five 10 Gohm resistors in series, followed by five 1206 positions fitted with 0 ohm
-# links. Ten 10 Gohm parts in the same positions make 100 Gohm, so the layout keeps the clearances that needs.
-# (ref, x, y, rotation, pad 1 net, pad 2 net)
-# R1 straddles the GUARD wall; the rest run north, west and south through the empty west side to GND at R39.
+# The 50 Gohm standard on F1 is five 10 Gohm 1206 resistors in series: (ref, x, y, rotation, pad 1 net, pad 2 net).
+# R1 straddles the GUARD wall; the rest run north through the empty west side to GND at R34.
 # GUARD (at the F1 potential) stays at the F1 end only: beside a middle node it would feed current into the chain.
 R1_CHAIN: tuple[tuple[str, float, float, float, str, str], ...] = (
     ("R1", 18.00, 38.00, 0.0, "R1_N1", "F1"),
     ("R31", 12.50, 36.5375, 90.0, "R1_N1", "R1_N2"),
     ("R32", 12.50, 31.5375, 90.0, "R1_N2", "R1_N3"),
     ("R33", 12.50, 26.5375, 90.0, "R1_N3", "R1_N4"),
-    ("R34", 12.50, 21.5375, 90.0, "R1_N4", "R1_N5"),
-    ("R35", 9.00, 17.00, 180.0, "R1_N5", "R1_N6"),
-    ("R36", 5.50, 21.5375, 270.0, "R1_N6", "R1_N7"),
-    ("R37", 5.50, 26.5375, 270.0, "R1_N7", "R1_N8"),
-    ("R38", 5.50, 31.5375, 270.0, "R1_N8", "R1_N9"),
-    ("R39", 5.50, 36.5375, 270.0, "R1_N9", "GND"),
+    ("R34", 12.50, 21.5375, 90.0, "R1_N4", "GND"),
 )
-# Positions fitted with 10 Gohm; the others get 0 ohm links.
-R1_CHAIN_10G = frozenset(("R1", "R31", "R32", "R33", "R34"))
-# F.Cu corner of the two nodes whose pads are not in line with each other.
-R1_CHAIN_CORNERS = {"R1_N5": (12.50, 17.00), "R1_N6": (5.50, 17.00)}
+R1_CHAIN_REFS = frozenset(row[0] for row in R1_CHAIN)
 # No pour on any layer, and no routing on the inner and bottom layers, around the middle nodes.
 R1_CHAIN_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
-    (2.10, 13.50),
-    (15.40, 13.50),
+    (9.25, 19.50),
+    (15.40, 19.50),
     (15.40, 35.50),
     (17.55, 35.50),
     (17.55, 40.60),
-    (8.20, 40.60),
-    (8.20, 38.30),
-    (2.10, 38.30),
+    (9.25, 40.60),
 )
 
 # Jumper boxes, south to north. Pins stand on B.Cu, which faces up once mated.
@@ -441,7 +429,7 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         out.append(pblk)
     out.append(raw[pos:])
     raw = "".join(out)
-    if part.ref in R1_CHAIN_10G:
+    if part.ref in R1_CHAIN_REFS:
         raw = raw.replace("R_1206_3216Metric.wrl", "R_1206_3216Metric_HVC.wrl")
     elif part.ref in {"C3", "C5"}:
         raw = raw.replace("C_0603_1608Metric.wrl", "C_0603_1608Metric_Porcelain.wrl")
@@ -1265,20 +1253,16 @@ def generate() -> dict[str, str]:
             *(
                 PlacedPart(
                     ref=ref,
-                    value="10G" if ref in R1_CHAIN_10G else "0R",
+                    value="10G",
                     fp_id="Resistor_SMD:R_1206_3216Metric",
                     x=x,
                     y=y,
                     rot=rot,
                     side="F.Cu",
                     pad_nets={"1": net_1, "2": net_2},
-                    datasheet=f"https://www.lcsc.com/product-detail/{'C4168972' if ref in R1_CHAIN_10G else 'C17888'}.html",
-                    description=(
-                        "TE RH73X2B10GKTN 10 Gohm 10% 1206, one of five in series: 50 Gohm on F1"
-                        if ref in R1_CHAIN_10G
-                        else "UNI-ROYAL 1206W4F0000T5E 0 ohm 1206 link from the F1 standard to GND"
-                    ),
-                    lcsc="C4168972" if ref in R1_CHAIN_10G else "C17888",
+                    datasheet="https://www.lcsc.com/product-detail/C4168972.html",
+                    description="TE RH73X2B10GKTN 10 Gohm 10% 1206, one of five in series: 50 Gohm on F1",
+                    lcsc="C4168972",
                 )
                 for ref, x, y, rot, net_1, net_2 in R1_CHAIN
             ),
@@ -1912,21 +1896,19 @@ def generate() -> dict[str, str]:
             else:
                 net_terminals[net].append((0, tx, ty))
 
-    # Join the ten positions of the R1 chain on F.Cu.
+    # Join the five resistors of the R1 chain on F.Cu.
     chain_pads: dict[str, list[tuple[float, float]]] = collections.defaultdict(list)
     for pd in all_pads:
         if str(pd["net"]).startswith("R1_N"):
             chain_pads[str(pd["net"])].append((float(pd["wx"]), float(pd["wy"])))
     for net, ends in sorted(chain_pads.items()):
         (ax, ay), (bx, by) = ends
-        for x, y in (*((R1_CHAIN_CORNERS[net],) if net in R1_CHAIN_CORNERS else ()), (bx, by)):
-            segments.append(Segment(ax, ay, x, y, 0.20, "F.Cu", net))
-            ax, ay = x, y
+        segments.append(Segment(ax, ay, bx, by, 0.20, "F.Cu", net))
 
     # Connect every F.Cu GND pad to a nearby dedicated GND via outside GUARD_KEEPOUT_POLY
     gnd_via_offsets: dict[tuple[str, str], tuple[float, float]] = {
         ("C5", "1"): (-0.90, 0.0),
-        ("R39", "2"): (0.0, 1.40),
+        ("R34", "2"): (0.0, -1.40),
         ("R5", "1"): (1.20, 0.0),
         ("C7", "2"): (0.0, -0.85),
         ("C6", "2"): (0.0, -0.85),
@@ -2565,22 +2547,13 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "BSS138 discrete reference N-channel MOSFET SOT-23 (LCSC C52895, box J6: D=F1/S1, G=F2/S2, S=GND)",
         },
         {
-            "Refs": ",".join(row[0] for row in R1_CHAIN if row[0] in R1_CHAIN_10G),
+            "Refs": ",".join(row[0] for row in R1_CHAIN),
             "Value": "10G",
             "Footprint": "Resistor_SMD:R_1206_3216Metric",
-            "Qty": str(len(R1_CHAIN_10G)),
+            "Qty": str(len(R1_CHAIN)),
             "DNP": "",
             "Datasheet": "https://www.lcsc.com/product-detail/C4168972.html",
             "Description": "TE RH73X2B10GKTN 10 Gohm 10%, five in series = 50 Gohm standard (F1 -> GND, unswitched, LCSC C4168972)",
-        },
-        {
-            "Refs": ",".join(row[0] for row in R1_CHAIN if row[0] not in R1_CHAIN_10G),
-            "Value": "0R",
-            "Footprint": "Resistor_SMD:R_1206_3216Metric",
-            "Qty": str(len(R1_CHAIN) - len(R1_CHAIN_10G)),
-            "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C17888.html",
-            "Description": "UNI-ROYAL 1206W4F0000T5E 0 ohm links from the F1 standard to GND (LCSC C17888)",
         },
         {
             "Refs": "R2,R4",
