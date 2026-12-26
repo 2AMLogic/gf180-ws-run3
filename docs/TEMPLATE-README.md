@@ -76,34 +76,23 @@ To implement your own design, simply edit `chip_core.sv`. The `chip_core` module
 > [!NOTE]
 > For more comprehensive SystemVerilog support, enable the `USE_SLANG` variable in the LibreLane configuration.
 
-## Choosing a Different Slot Size
+## Slot Size
 
-The template supports the following slot sizes: `1x1`, `0p5x1`, `1x0p5`, `0p5x0p5`.
-By default, the design is implemented using the `1x1` slot definition.
+This project supports only the `1x1` slot size.
+Both dies built here are full `1x1` slots, and the current macros and pads do not fit a smaller slot.
+By default, the design is implemented using the `1x1` slot definition, so `SLOT` does not need to be set.
 
-To select a different slot size, simply set the `SLOT` environment variable.
-This can be done when invoking a make target:
-
-```
-SLOT=0p5x0p5 make librelane
-```
-
-Alternatively, you can export the slot size:
-
-```
-export SLOT=0p5x0p5
-```
-
-You can change the slot that is selected by default in the Makefile by editing the value of `DEFAULT_SLOT`.
+The smaller slot definitions inherited from the template (`0p5x1`, `1x0p5` and `0p5x0p5`) are kept in `librelane/slots/` and in `src/slot_defines.svh`, but the `Makefile` lists only `1x1` in `AVAILABLE_SLOTS`.
+Any other `SLOT` is rejected before a build starts, with a message that names the rejected slot and the accepted one.
 
 ## Selecting Different IP Libraries
 
 The project template has support for selecting libraries with the `SCL`, `PAD`, and `SRAM` environment variables. For possible values, see the sections below.
 
-For example, to build the 0p5x0p5 chip with 3v3 libraries:
+For example, to build the chip with 3v3 libraries:
 
 ```
-SLOT=0p5x0p5 SCL=gf180mcu_as_sc_mcu7t3v3 PAD=gf180mcu_ocd_io SRAM=gf180mcu_ocd_ip_sram make librelane
+SCL=gf180mcu_as_sc_mcu7t3v3 PAD=gf180mcu_ocd_io SRAM=gf180mcu_ocd_ip_sram make librelane
 ```
 
 The default values can be changed in the Makefile.
@@ -141,12 +130,6 @@ To build just the padring without any standard cell rows, digital routing or fil
 
 ```
 make librelane-padring
-```
-
-It is also possible to build the padring for other slot sizes:
-
-```
-SLOT=0p5x0p5 make librelane-padring
 ```
 
 ## Precheck

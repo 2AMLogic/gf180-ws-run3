@@ -127,6 +127,46 @@ class PinFileTest(unittest.TestCase):
         self.assertEqual((x0, y0), (0.0, 0.0))
         self.assertEqual((x1 - x0, y1 - y0), (self.pins["die"]["width_um"], self.pins["die"]["height_um"]))
 
+    def test_the_makefile_offers_only_the_pinned_slot(self):
+        makefile = read_text(REPO_ROOT / "Makefile")
+        offered = re.search(r"^AVAILABLE_SLOTS = (.+)$", makefile, re.MULTILINE)
+        self.assertIsNotNone(offered, "the template's Makefile no longer lists AVAILABLE_SLOTS")
+        self.assertEqual(offered.group(1).split(), [self.pins["die"]["slot"]])
+
+    def test_make_refuses_every_other_kept_slot_before_it_runs_anything(self):
+        """The smaller slot files stay, but the die's macros and pads do not
+        fit them: ``make`` must refuse each one, and build the pinned slot
+        whether ``SLOT`` is unset, ``default`` or named (#183)."""
+        import os
+        import subprocess
+
+        slot = self.pins["die"]["slot"]
+        inherited = ("MAKEFLAGS", "MFLAGS", "MAKEFILES", "MAKEOVERRIDES", "SLOT")
+        env = {key: value for key, value in os.environ.items() if key not in inherited}
+
+        def dry_run(wanted):
+            run_env = dict(env, SLOT=wanted) if wanted else env
+            return subprocess.run(
+                ["make", "-n", "librelane"], cwd=REPO_ROOT, env=run_env, capture_output=True, check=False
+            )
+
+        for wanted in (None, slot, "default"):
+            with self.subTest(slot=wanted):
+                run = dry_run(wanted)
+                self.assertEqual(run.returncode, 0, run.stderr.decode())
+                self.assertIn(f"librelane/slots/slot_{slot}.yaml", run.stdout.decode())
+        kept = sorted(
+            path.stem.removeprefix("slot_")
+            for path in (REPO_ROOT / "librelane" / "slots").glob("slot_*.yaml")
+            if path.stem != f"slot_{slot}"
+        )
+        for refused in kept:
+            with self.subTest(slot=refused):
+                run = dry_run(refused)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertEqual(run.stdout, b"")
+                self.assertIn(f"{refused} does not exist in AVAILABLE_SLOTS: {slot}", run.stderr.decode())
+
     def test_every_pinned_klt_command_is_looked_up(self):
         wanted = self.pins["klt_required_commands"]
         self.assertEqual(toolchain_pin.missing_klt_commands(self.pins, KLT_HELP), [])
