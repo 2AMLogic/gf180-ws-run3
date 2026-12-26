@@ -11,8 +11,9 @@ motherboard and takes the wear of every COB swap: a ``70DP`` plug on the bottom,
     sits under receptacle pin ``n``.
   * Each pin has one via, alternately inside and outside its pad row. ``GND``, ``DVDD`` and ``VDD``
     pins are also joined on the inner layers, and ``GUARD`` surrounds the force and sense vias.
-  * The board is wider than a COB and reaches 3.5 mm past the edge of ``cal_cob``, so it can
-    be held down while the top part is pulled off. The two connectors grip about equally.
+  * Each end has a half-round notch, like an M.2 SSD. An M2 screw clamps it to a 4 mm standoff on
+    motherboard hole ``H5`` or ``H6``, so the riser stays put when the top part is pulled off.
+    The holes are 16 mm and 18 mm from ``J1``: a riser turned by 180 degrees does not line up.
 
 ``--fab`` also runs DRC and writes the fabrication files under ``board/fab/j1_riser/``.
 """
@@ -36,16 +37,17 @@ DATE = "2026-12-25"
 BOARD_DIR = cc.BOARD_DIR
 FAB_DIR = BOARD_DIR / "fab" / STEM
 
-W, H = 44.0, 16.5
-CX, CY = 22.0, 6.5  # connector centre; same orientation as motherboard J1
+W, H = 34.0, 14.0
+CX, CY = 16.0, 7.0  # connector centre; same orientation as motherboard J1
+NOTCH_Y, NOTCH_R = 7.5, 1.2  # M2 screw notches, centred on the two end edges
 SOCKET_FP = "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 PLUG_FP = cc.PLUG_FP
 FID_FP = "Fiducial:Fiducial_1mm_Mask2mm"
 SOCKET_ROW, PLUG_ROW = 1.54, 1.355
 VIA, DRILL, TRACK = 0.45, 0.25, 0.15
 ROW_IN, ROW_OUT, ROW_FAR = 0.65, 2.35, 3.00  # via rows, distance from the connector axis
-FIDUCIALS = (("FID1", "F.Cu", 2.0, 2.0), ("FID2", "F.Cu", 42.0, 2.0), ("FID3", "F.Cu", 2.0, 14.5),
-             ("FID4", "B.Cu", 2.0, 2.0), ("FID5", "B.Cu", 42.0, 2.0), ("FID6", "B.Cu", 2.0, 14.5))
+FIDUCIALS = (("FID1", "F.Cu", 2.0, 2.0), ("FID2", "F.Cu", 32.0, 2.0), ("FID3", "F.Cu", 2.0, 12.0),
+             ("FID4", "B.Cu", 2.0, 2.0), ("FID5", "B.Cu", 32.0, 2.0), ("FID6", "B.Cu", 2.0, 12.0))
 
 
 def pin_nets() -> dict[int, str]:
@@ -72,9 +74,9 @@ def via_at(n: int) -> tuple[float, float]:
 
 
 # Inner-layer copper, relative to the connector centre. None of the shapes contains a via.
-GND_FRAME = ((-21.4, -5.9), (3.3, -5.9), (3.3, -3.4), (-7.4, -3.4), (-7.4, 2.8), (6.65, 2.8), (6.65, 9.4), (-21.4, 9.4))
+GND_FRAME = ((-13.0, -6.4), (3.3, -6.4), (3.3, -3.4), (-7.4, -3.4), (-7.4, 2.8), (6.65, 2.8), (6.65, 6.4), (-13.0, 6.4))
 CENTRE = ((-7.0, -0.25), (3.4, -0.25), (3.4, 0.25), (-7.0, 0.25))
-GUARD = ((3.65, -5.9), (21.4, -5.9), (21.4, 9.4), (7.0, 9.4), (7.0, 2.8), (7.4, 2.8), (7.4, 0.25), (3.75, 0.25),
+GUARD = ((3.65, -6.4), (15.0, -6.4), (15.0, 6.4), (7.0, 6.4), (7.0, 2.8), (7.4, 2.8), (7.4, 0.25), (3.75, 0.25),
          (3.75, -0.25), (7.4, -0.25), (7.4, -2.8), (3.65, -2.8))
 CENTRE_NET = {"In1.Cu": "VDD", "In2.Cu": "DVDD"}
 
@@ -145,14 +147,25 @@ def generate() -> dict[str, str]:
             f"(effects (font (size {size} {size}) (thickness {round(size * 0.16, 3)})){mirror}))"
         )
 
-    graphics = [
-        f'\t(gr_rect (start 0 0) (end {W} {H}) (stroke (width 0.15) (type solid)) (fill no) '
-        f'(layer "Edge.Cuts") (uuid "{cc.uid(f"{STEM}:edge")}"))',
-        text("title", "J1 RISER - CHIP SIDE UP", CX, 11.6, "F.SilkS", 1.0),
-        text("hold", "HOLD THIS EDGE DOWN WHEN UNPLUGGING", CX, 14.8, "F.SilkS", 1.0),
-        text("sn", "SN ____", 7.0, 5.2, "F.SilkS"),
-        text("max", "30 MATES", 7.0, 7.4, "F.SilkS"),
-        text("bottom", "PLUGS INTO MOTHERBOARD J1", CX, 12.5, "B.SilkS", 1.0),
+    top, bottom = NOTCH_Y - NOTCH_R, NOTCH_Y + NOTCH_R
+    outline = [
+        ("line", (0, 0), (W, 0)), ("line", (W, 0), (W, top)),
+        ("arc", (W, top), (W - NOTCH_R, NOTCH_Y), (W, bottom)),
+        ("line", (W, bottom), (W, H)), ("line", (W, H), (0, H)), ("line", (0, H), (0, bottom)),
+        ("arc", (0, bottom), (NOTCH_R, NOTCH_Y), (0, top)), ("line", (0, top), (0, 0)),
+    ]
+    graphics = []
+    for i, (kind, *pts) in enumerate(outline):
+        names = ("start", "mid", "end") if kind == "arc" else ("start", "end")
+        where = " ".join(f"({name} {cc.fmt(x)} {cc.fmt(y)})" for name, (x, y) in zip(names, pts))
+        graphics.append(
+            f'\t(gr_{kind} {where} (stroke (width 0.15) (type solid)) (layer "Edge.Cuts") '
+            f'(uuid "{cc.uid(f"{STEM}:edge{i}")}"))'
+        )
+    graphics += [
+        text("title", "J1 RISER - CHIP SIDE UP", 17.0, 12.2, "F.SilkS"),
+        text("sn", "SN ____    30 MATES", 17.0, 1.8, "F.SilkS"),
+        text("bottom", "PLUGS INTO MOTHERBOARD J1", 17.0, 12.2, "B.SilkS"),
     ]
     cache: dict[str, str] = {}
     base = cc.generate_board_text(

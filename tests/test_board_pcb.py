@@ -377,7 +377,7 @@ class StackupAndPlacementTest(unittest.TestCase):
         self.assertEqual((x0, y0, x1, y1), (0.0, 0.0, 240.0, 180.0))
 
     def test_all_schematic_and_mechanical_footprints_placed_inside_board(self):
-        mech_refs = {"H1", "H2", "H3", "H4", "FID1", "FID2", "FID3", "FID4"}
+        mech_refs = {"H1", "H2", "H3", "H4", "H5", "H6", "FID1", "FID2", "FID3", "FID4"}
         sch_fp_refs = {
             ref
             for ref, comp in self.pcb.netlist.components.items()
@@ -387,7 +387,7 @@ class StackupAndPlacementTest(unittest.TestCase):
             set(self.pcb.footprints.keys()),
             sch_fp_refs | mech_refs,
         )
-        self.assertEqual(len(self.pcb.footprints), 240)
+        self.assertEqual(len(self.pcb.footprints), 242)
         dnp_refs = {
             ref for ref, fp in self.pcb.footprints.items() if "dnp" in fp["attrs"]
         }
@@ -1236,7 +1236,7 @@ class FabricationOutputsTest(unittest.TestCase):
             "FID4",
         ):
             self.assertIn(must_have, pos_refs)
-        for excluded_ref in ["J8", *(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4"]:
+        for excluded_ref in ["J8", *(f"U{n}" for n in range(10, 23)), "H1", "H2", "H3", "H4", "H5", "H6"]:
             self.assertNotIn(excluded_ref, pos_refs)
 
         # Verify every CPL row's (PosX, -PosY, Side) matches committed board.kicad_pcb footprint geometry

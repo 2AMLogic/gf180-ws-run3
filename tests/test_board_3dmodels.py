@@ -24,6 +24,7 @@ NON_BODY_FOOTPRINT_STEMS = frozenset(
     {
         "Fiducial_1mm_Mask2mm",
         "Fiducial_1mm_Mask3mm",
+        "MountingHole_2.2mm_M2",
         "MountingHole_3.2mm_M3",
         "MountingHole_3.2mm_M3_Pad",
         "TestPoint_THTPad_D1.5mm_Drill0.7mm",

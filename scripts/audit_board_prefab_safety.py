@@ -487,6 +487,8 @@ def audit_cob_3d_mating_and_clearance(
         ref = props.get("Reference", "?")
         if ref == "J1" or ref.startswith("LOGO") or ref.startswith("FID"):
             continue
+        if pkg == "MountingHole_2.2mm_M2":  # bare hole; its standoff is fitted only together with the J1 riser
+            continue
         at = next((c for c in fp if isinstance(c, list) and c and c[0] == "at"), None)
         if not at:
             continue

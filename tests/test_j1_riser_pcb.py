@@ -71,20 +71,32 @@ class J1RiserTest(unittest.TestCase):
                 x, y = v["x"] - riser.CX, v["y"] - riser.CY
                 self.assertFalse(point_in_poly(x, y, shape), (net, v))
 
-    def test_it_fits_the_motherboard_and_leaves_an_edge_to_hold(self) -> None:
+    def test_notches_line_up_with_the_motherboard_standoff_holes(self) -> None:
+        j1 = self.board["J1"]
+        for ref, x in (("H5", 0.0), ("H6", riser.W)):
+            hole = self.board[ref]
+            self.assertAlmostEqual(hole["x"] - j1["x"], x - riser.CX)
+            self.assertAlmostEqual(hole["y"] - j1["y"], riser.NOTCH_Y - riser.CY)
+        # Turned by 180 degrees, the riser must miss both holes.
+        self.assertGreaterEqual(abs((riser.W - riser.CX) - riser.CX), 2.0)
+
+    def test_screws_and_board_clear_the_parts_around_them(self) -> None:
         j1 = self.board["J1"]
         x0, y0 = j1["x"] - riser.CX, j1["y"] - riser.CY
-        under = set()
         for ref, fp in self.board.items():
             bx0, by0, bx1, by1 = fp["bbox"]
-            if ref != "J1" and fp["side"] == "F.Cu" and not fp["fp_id"].startswith("Fiducial:"):
-                if not (bx1 < x0 or bx0 > x0 + riser.W or by1 < y0 or by0 > y0 + riser.H):
-                    under.add((ref, fp["fp_id"]))
-        # An 0805 resistor is at most 0.65 mm tall in the 3.85 mm minimum gap.
-        self.assertEqual(under, {("R45", "Resistor_SMD:R_0805_2012Metric")})
-        self.assertEqual({fp["side"] for r, fp in self.pcb.footprints.items() if r in ("J1", "FID4")}, {"B.Cu"})
-        cal_edge = 57.0 - get_cal_pcb().footprints["J1"]["y"]
-        self.assertAlmostEqual((riser.H - riser.CY) - cal_edge, 3.5)
+            if ref not in ("J1", "H5", "H6") and fp["side"] == "F.Cu":
+                self.assertTrue(bx1 < x0 or bx0 > x0 + riser.W or by1 < y0 or by0 > y0 + riser.H, ref)
+        # cal_cob mates upside down, which mirrors it left to right about J1. Nothing on its mating
+        # side may sit above a screw head (up to 5 mm across).
+        cal = get_cal_pcb()
+        cj = cal.footprints["J1"]
+        pads = [p for p in cal.pads if p["ref"] != "J1"]
+        self.assertGreater(len(pads), 20)
+        for screw_x in (-riser.CX, riser.W - riser.CX):
+            for p in pads:
+                dx, dy = -(p["wx"] - cj["x"]) - screw_x, (p["wy"] - cj["y"]) - (riser.NOTCH_Y - riser.CY)
+                self.assertGreater(math.hypot(dx, dy) - math.hypot(p["w"], p["h"]) / 2, 2.5, p["ref"])
 
     def test_fabrication_files(self) -> None:
         report = (riser.FAB_DIR / "j1_riser-drc.rpt").read_text(encoding="utf-8")

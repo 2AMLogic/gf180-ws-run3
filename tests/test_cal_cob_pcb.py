@@ -489,6 +489,8 @@ class CalCobPcbTest(unittest.TestCase):
         for ref, fp in sorted(self.mb_fps.items()):
             if ref == "J1" or fp["side"] != "F.Cu" or fp["fp_id"].startswith("Fiducial:"):
                 continue
+            if ref in ("H5", "H6"):  # bare holes; their standoffs are fitted only together with the J1 riser
+                continue
             bx0, by0, bx1, by1 = fp["bbox"]
             if not (bx1 < env_x0 or bx0 > env_x1 or by1 < env_y0 or by0 > env_y1):
                 under_overhang.append(ref)
