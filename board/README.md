@@ -1055,11 +1055,11 @@ end-to-end before silicon arrives:
   stitched bare-ENIG `GUARD` ring surrounds every standard, with no `In1.Cu` ground plane underneath.
   - **Permanent standards, no switch or jumper in the path:** `S4`, `F3` and `S3` are open pads (`S4` is the
     `< 20 fA` system leakage floor), `F4 → C5` (`10.0 pF ±1%` KEMET `CBR06C100F5GAC`) `→ GND`,
-    `F1 → R1` (`10 GΩ ±10%` TE `RH73X2B10GKTN`) `→ R31…R39` (`0 Ω` links) `→ GND` (`100 pA @ 1.0 V`, `1 pA @ 10 mV`), and
+    `F1 → R1, R31…R34` (five `10 GΩ ±10%` TE `RH73X2B10GKTN` in series, `50 GΩ`) `→ R35…R39` (`0 Ω` links) `→ GND` (`20 pA @ 1.0 V`, `1 pA @ 50 mV`), and
     `F2 → R5` (`1.00 GΩ ±1%` Vishay `CRHV2010AF1G00FKE1`) `→ GND` (`1.00 nA @ 1.0 V`). JLCPCB fits all of them.
-    `R1` is wide-tolerance, so measure each board once and compare it with its own value. Ten `10 GΩ` parts in
-    `R1` and `R31…R39` make `100 GΩ`: other copper is at least `2.2 mm` from the middle nodes on every layer,
-    except the first, which is `0.83 mm` from `GUARD`. That needs new limits in `wsboard.qualification`.
+    The `50 GΩ` is wide-tolerance, so measure each board once and compare it with its own value. Fitting `10 GΩ`
+    in `R35…R39` as well makes `100 GΩ`. Other copper is at least `2.2 mm` from the middle nodes on every layer,
+    except the first, which is `0.83 mm` from `GUARD`. A new value needs new limits in `wsboard.qualification`.
   - **Jumper boxes on `F1`/`S1`/`F2`/`S2`:** each box is a `2×04` `0.1"` header on the face that points up when
     mated. **Four shunts of one color in one box select one standard; never fit two boxes at once.**
 

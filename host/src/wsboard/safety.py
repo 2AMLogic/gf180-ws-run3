@@ -112,7 +112,7 @@ BOARD_R_VPROG_MON_DIV_OHMS: float = 22.0e3
 BOARD_R_PUMP_SERIES_OHMS: float = 10.0e3
 BOARD_R_PUMP_MON_DIV_OHMS: float = 2.002e6
 
-CAL_COB_R1_10G_OHMS: float = 10.0e9
+CAL_COB_R1_50G_OHMS: float = 50.0e9
 CAL_COB_R2_MUX_OHMS: float = 22.0
 CAL_COB_R3_KELVIN_OHMS: float = 1000.0
 CAL_COB_R4_MUX_OHMS: float = 22.0
@@ -2399,7 +2399,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
 
         # With F1 and F2 isolated from each other, each reads its permanent standard to GND.
         if channel in ("F1", "F2") and box in (None, "100PF"):
-            r_std = CAL_COB_R1_10G_OHMS if channel == "F1" else CAL_COB_R5_1G_OHMS
+            r_std = CAL_COB_R1_50G_OHMS if channel == "F1" else CAL_COB_R5_1G_OHMS
             leak = 0.0 if guard_ok else self.open_guard_leakage_a
             i_meas = v_force / r_std + (math.copysign(leak, v_force) if v_force != 0.0 else 0.0)
             return GuardedSmuSample(
@@ -2527,7 +2527,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                     guard_ok,
                     use_4w,
                 )
-            i_drain = i_ch + v_force / CAL_COB_R1_10G_OHMS + (math.copysign(open_leak, v_force) if v_force != 0.0 else 0.0)
+            i_drain = i_ch + v_force / CAL_COB_R1_50G_OHMS + (math.copysign(open_leak, v_force) if v_force != 0.0 else 0.0)
             i_clamped = self._clamp_compliance(i_drain, ch.current_limit_a)
             vd_sensed = (v_force - i_clamped * 2.0 * CAL_COB_SHUNT_OHMS) if use_4w else v_force
             return GuardedSmuSample(channel, v_force, vd_sensed, i_clamped, guard_ok, use_4w)
