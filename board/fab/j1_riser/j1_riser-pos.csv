@@ -1,0 +1,9 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+"FID4","Fiducial","Fiducial_1mm_Mask2mm",2.000000,-2.000000,0.000000,bottom
+"FID5","Fiducial","Fiducial_1mm_Mask2mm",32.000000,-2.000000,0.000000,bottom
+"FID6","Fiducial","Fiducial_1mm_Mask2mm",2.000000,-12.000000,0.000000,bottom
+"J1","HC-PBB40C-70DP-0.4V-02","CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02",16.000000,-7.000000,0.000000,bottom
+"FID1","Fiducial","Fiducial_1mm_Mask2mm",2.000000,-2.000000,0.000000,top
+"FID2","Fiducial","Fiducial_1mm_Mask2mm",32.000000,-2.000000,0.000000,top
+"FID3","Fiducial","Fiducial_1mm_Mask2mm",2.000000,-12.000000,0.000000,top
+"J2","HC-PBB40C-70DS-0.4V-4.0-02","CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02",16.000000,-7.000000,0.000000,top
