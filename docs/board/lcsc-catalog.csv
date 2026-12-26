@@ -16,6 +16,7 @@ C14663,CC0603KRX7R9BB104,YAGEO,0603,100nF 50V X7R ±10% 0603 Multilayer Ceramic 
 C15127,AO3401A,Alpha & Omega Semicon,SOT-23,1 P-Channel 14nC@10V 30V 47mΩ@10V、60mΩ@4.5V、85mΩ@2.5V 4A 55pF 645pF 80pF 900mV SOT-23 MOSFETs ROHS
 C15849,CL10A105KB8NNNC,Samsung Electro-Mechanics,0603,1uF 50V X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS
 C17414,0805W8F1002T5E,UNI-ROYAL(Uniroyal Elec),0805,-55℃~+155℃ 10kΩ 125mW 150V Thick Film Resistor ±1% ±100ppm/℃ 0805 Chip Resistor - Surface Mount ROHS
+C17888,1206W4F0000T5E,UNI-ROYAL(Uniroyal Elec),1206,-55℃~+155℃ 0Ω 200V 250mW Thick Film Resistor ±1% ±800ppm/℃ 1206 Chip Resistor - Surface Mount ROHS
 C17957,1206W4F2200T5E,UNI-ROYAL(Uniroyal Elec),1206,-55℃~+155℃ 200V 220Ω 250mW Thick Film Resistor ±1% ±100ppm/℃ 1206 Chip Resistor - Surface Mount ROHS
 C19224,"PESD5V0S1BA,115",Nexperia,SOD-323,-55℃~+150℃ 12A@8/20us 130W@8/20us 14V 35pF 5V 5nA 9.5V Bidirectional ESD IEC 61000-4-2、IEC 61000-4-5 Single-channel SOD-323 ESD and Surge Protection (TVS/ESD) ROHS
 C21189,0603WAF0000T5E,UNI-ROYAL(Uniroyal Elec),0603,-55℃~+155℃ 0Ω 100mW 75V Thick Film Resistor ±1% 0603 Chip Resistor - Surface Mount ROHS
@@ -62,10 +63,10 @@ C962072,LMR16006YQ5DDCRQ1,Texas Instruments,TSOT-23-6,-40℃~+125℃@(TJ) 1 1.78
 C1863024,ERA-3VRW1001V,PANASONIC,0603,-55℃~+155℃ 100V 125mW 1kΩ Thin Film Resistor ±0.05% ±10ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C2044314,SRN6045TA-220M,BOURNS,"SMD,6x6mm","2.3A 22uH 3.3A 96mΩ ±20% SMD,6x6mm Power Inductors ROHS"
 C2171203,CBR06C100F5GAC,KEMET,0603,10pF C0G ±1% 50V 0603 Ceramic Capacitors RoHS
-C2479301,HVC0805Z1007JET,Ohmite,0805,1000MΩ ±5% 125mW 200V 0805 Chip Resistor - Surface Mount
 C2887910,INA228AIDGSR,Texas Instruments,VSSOP-10-0.5mm,-300mV~85V -40℃~+125℃ 0.01uV/℃ 10mA 154dB 1uV 2.5nA 2.7V~5.5V 640uA High-side detection、Low-side detection、Bidirectional detection、Power monitoring、Digital output interface、Programmable threshold alarm、Integrated ADC、External shunt ±163.84mV VSSOP-10-0.5mm Current Sense Amplifiers ROHS
 C3174425,132134,Amphenol ICC,Plugin,-65℃~+165℃ 1 18GHz 50Ω 9.53mm Board Side Inner Bore Positive Pin SMA 插件 Coaxial Connectors (RF) ROHS
-C3959906,HVC1206Z1008KET,Ohmite,1206,10000MΩ ±10% 250mW 1206 Chip Resistor - Surface Mount
+C3933508,CRHV2010AF1G00FKE1,Vishay Intertech,2010,-55℃~+155℃ 1000MΩ 500mW Thick Film Resistor ±1% ±100ppm/℃ 2010 Chip Resistor - Surface Mount ROHS
+C4168972,RH73X2B10GKTN,TE Connectivity,1206,-55℃~+125℃ 10000MΩ 250mW Thick Film Resistor ±10% ±1000ppm/℃ 1206 Chip Resistor - Surface Mount ROHS
 C5383109,2541WV-2x10P,HanElectricity,"Plugin,P=2.54mm","-55℃~+105℃ 2 2.54mm 2.54mm 2.54mm 20P 2x10P 3A 3mm 6mm Brass Gold Pin Header Through Hole 插件,P=2.54mm Pin Headers ROHS"
 C5383110,2541WV-2x12P,HanElectricity,"Plugin,P=2.54mm","-55℃~+105℃ 2 2.54mm 2.54mm 2.54mm 24P 2x12P 3A 3mm 6mm Brass Gold Pin Header Through Hole 插件,P=2.54mm Pin Headers ROHS"
 C7393980,TCC1206X5R226K100HT,CCTC,1206,10V 22uF X5R ±10% 1206 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS

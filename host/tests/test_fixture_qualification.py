@@ -46,7 +46,7 @@ from wsboard.safety import (
     CAL_COB_C4_4TP_100PF,
     CAL_COB_C5_F4_10PF,
     CAL_COB_JUMPER_BOXES,
-    CAL_COB_R1_100G_OHMS,
+    CAL_COB_R1_10G_OHMS,
     CAL_COB_R2_MUX_OHMS,
     CAL_COB_R3_KELVIN_OHMS,
     CAL_COB_R4_MUX_OHMS,
@@ -94,7 +94,7 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
             bom[ref.strip()] = row["Value"]
 
     chain = [row[0] for row in mod.R1_CHAIN]
-    assert [bom[ref] for ref in chain] == ["10G"] * 10 and CAL_COB_R1_100G_OHMS == 10 * 10.0e9
+    assert [bom[ref] for ref in chain] == ["10G"] + ["0R"] * 9 and CAL_COB_R1_10G_OHMS == 10.0e9
     assert bom["R2"] == "22R" and CAL_COB_R2_MUX_OHMS == 22.0
     assert bom["R3"] == "1.000k_0.05%" and CAL_COB_R3_KELVIN_OHMS == 1000.0
     assert bom["R4"] == "22R" and CAL_COB_R4_MUX_OHMS == 22.0
@@ -457,7 +457,7 @@ def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
     assert rep_2636.pass_count == 16
 
     by_name = {c.name: c for c in rep_2636.checks}
-    assert "100.00 fA" in by_name["femtoamp_100g_r1_100fa_at_10mv"].measured
+    assert "1.000 pA" in by_name["picoamp_10g_r1_1pa_at_10mv"].measured
     assert "3.50 fA" in by_name["guarded_open_s4_leakage_floor"].measured
     assert "4.50 fA" in by_name["guarded_c5_10pf_f4_dc_insulation"].measured
     assert "SLOT=0xC2" in by_name["spi_4cs_id_and_sha256_kat"].measured
@@ -479,7 +479,7 @@ def test_healthy_cal_cob_qualification_passes_in_2636b_and_2602b_modes():
     assert rep_2602.skip_count == 3
     assert rep_2602.pass_count == 13
     by_name_2602 = {c.name: c for c in rep_2602.checks}
-    assert by_name_2602["femtoamp_100g_r1_100fa_at_10mv"].status == "SKIP"
+    assert by_name_2602["picoamp_10g_r1_1pa_at_10mv"].status == "SKIP"
 
 
 def test_fault_injection_open_guard_or_triaxial_leak_above_20fa_on_s4():
@@ -599,7 +599,7 @@ def test_cal_cob_v2_native_ready_handshake_and_2d_nmos_sweep(monkeypatch):
         assert short_cal.r_short_4wire_ohms == pytest.approx(0.0002, abs=1e-4)
 
         sweep_board.set_leds(True)
-        high_z = DutDescriptor(name="cal_cob_100g", mux_addr=2, voltage_domain="06v0", force_channel="F1")
+        high_z = DutDescriptor(name="cal_cob_10g", mux_addr=2, voltage_domain="06v0", force_channel="F1")
         sweep_bench.jumper_box = None
         runner.sweep_1d(high_z, [0.0, 0.01])
         sweep_bench.jumper_box = "NMOS"
@@ -631,6 +631,7 @@ def test_cal_cob_v2_native_ready_handshake_and_2d_nmos_sweep(monkeypatch):
         id_vg0 = res.points_2d[3].i_corr_a
         id_vg15 = res.points_2d[7].i_corr_a
         id_vg25 = res.points_2d[11].i_corr_a
+        # The open calibration removes the 100 pA through R1, which is always across the drain.
         assert abs(id_vg0) < 50.0e-12
         assert 50.0e-6 < id_vg15 < id_vg25
         assert sweep_bench.hot_switch_violations == []
@@ -841,7 +842,7 @@ def test_declined_prompt_or_open_lid_stops_with_sources_off():
     ("fitted", "failed"),
     [
         (None, {"kelvin_short", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
-        ("SHORT", {"high_z_100g_r1_10pa_at_1v", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
+        ("SHORT", {"high_z_10g_r1_100pa_at_1v", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
         ("1K", {"kelvin_short", "reference_nmos_q1"}),
         ("100PF", {"kelvin_short", "kelvin_4wire_r2_r3_r4", "reference_nmos_q1"}),
         ("NMOS", {"kelvin_short", "kelvin_4wire_r2_r3_r4"}),

@@ -10,7 +10,7 @@ and mathematically proves:
      minimum connector stack) over board/board.kicad_pcb's 0-component keepout, with
      the J2 SWD header and J3..J6 jumper boxes facing +Z upward on B.Cu.
   3. Strict guarded metrology bay isolation (permanent S4/F3/S3 opens, F4 10.0 pF,
-     F1 100 Gohm and F2 1 Gohm witnesses; J3..J6 inside GUARD_KEEPOUT_POLY; zero
+     F1 10 Gohm and F2 1 Gohm witnesses; J3..J6 inside GUARD_KEEPOUT_POLY; zero
      In1.Cu GND underneath).
   4. JLCPCB 4-layer DFM compliance (>= 0.50 mm diff-net via drill-to-drill spacing,
      zero via-in-pad on SMD components, and 36/36 Top-only turnkey PCBA placements).
@@ -57,6 +57,7 @@ CAL_COB_FCU_MAX_HEIGHT_MM: dict[str, float] = {
     "Capacitor_SMD:C_1206_3216Metric": 1.35,
     "Resistor_SMD:R_1206_3216Metric": 0.65,
     "Resistor_SMD:R_0805_2012Metric": 0.65,
+    "Resistor_SMD:R_2010_5025Metric": 0.70,
     "Capacitor_SMD:C_0805_2012Metric": 1.25,
     "Resistor_SMD:R_0603_1608Metric": 0.55,
     "Capacitor_SMD:C_0603_1608Metric": 0.90,
@@ -481,8 +482,8 @@ class CalCobPcbTest(unittest.TestCase):
                 ) - s["w"] / 2
                 self.assertGreaterEqual(gap, 0.499, (p["ref"], p["num"], s))
 
-    def test_f1_standard_is_ten_resistors_in_series(self):
-        """F1 reaches GND only through ten 10 Gohm resistors, and no other copper comes near the middle nodes."""
+    def test_f1_standard_reaches_gnd_through_ten_positions(self):
+        """F1 reaches GND only through R1 and its nine links, and no other copper comes near the middle nodes."""
         links = {}
         for ref in (row[0] for row in cc.R1_CHAIN):
             fp = self.pcb.footprints[ref]
@@ -497,31 +498,37 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual(len(seen), 10)
 
         nodes = {f"R1_N{i}" for i in range(1, 10)}
-        copper = []  # (net, layers, x1, y1, x2, y2, radius)
-        every = {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}
         for s in self.pcb.segments:
-            copper.append((s["net"], {s["layer"]}, s["x1"], s["y1"], s["x2"], s["y2"], s["w"] / 2))
-        for v in self.pcb.vias:
-            copper.append((v["net"], every, v["x"], v["y"], v["x"], v["y"], v["size"] / 2))
-        for p in self.pcb.pads:
-            copper.append((p["net"], every, p["wx"], p["wy"], p["wx"], p["wy"], math.hypot(p["w"], p["h"]) / 2))
-        for net, layers, x1, y1, x2, y2, _r in copper:
-            if net in nodes:
-                self.assertEqual(layers & {"In1.Cu", "In2.Cu", "B.Cu"} if len(layers) == 1 else set(), set(), net)
+            if s["net"] in nodes:
+                self.assertEqual(s["layer"], "F.Cu", s["net"])
+        self.assertEqual([v["net"] for v in self.pcb.vias if v["net"] in nodes], [])
+
+        def box(p):
+            """Return the pad's (xmin, ymin, xmax, ymax); every pad here is turned by a multiple of 90 degrees."""
+            turned = round(self.pcb.footprints[p["ref"]]["rot"]) % 180 == 90
+            hw, hh = (p["h"] / 2, p["w"] / 2) if turned else (p["w"] / 2, p["h"] / 2)
+            return p["wx"] - hw, p["wy"] - hh, p["wx"] + hw, p["wy"] + hh
+
+        copper = [(p["net"], *box(p), 0.0) for p in self.pcb.pads]  # (net, xmin, ymin, xmax, ymax, radius)
+        copper += [(v["net"], v["x"], v["y"], v["x"], v["y"], v["size"] / 2) for v in self.pcb.vias]
+        for s in self.pcb.segments:
+            steps = max(1, math.ceil(math.hypot(s["x2"] - s["x1"], s["y2"] - s["y1"]) / 0.05))
+            for k in range(steps + 1):
+                x, y = (s["x1"] + (s["x2"] - s["x1"]) * k / steps, s["y1"] + (s["y2"] - s["y1"]) * k / steps)
+                copper.append((s["net"], x, y, x, y, s["w"] / 2))
         for node in sorted(nodes):
             pads = [p for p in self.pcb.pads if p["net"] == node]
             self.assertEqual(len(pads), 2, node)
             for p in pads:
-                reach = math.hypot(p["w"], p["h"]) / 2
-                for net, _layers, x1, y1, x2, y2, r in copper:
-                    if net in nodes:
-                        continue
+                x0, y0, x1, y1 = box(p)
+                for net, a0, b0, a1, b1, r in copper:
                     # The two ends of the chain sit beside F1, GUARD and GND by design.
-                    if (node == "R1_N1" and net in {"F1", "GUARD"}) or (node == "R1_N9" and net == "GND"):
+                    if net in nodes or (node == "R1_N1" and net in {"F1", "GUARD"}):
                         continue
-                    gap = math.sqrt(cc.seg_dist_sq(x1, y1, x2, y2, p["wx"], p["wy"])) - r - reach
-                    # The first node sits beside R5; the round-pad estimate used here is on the low side.
-                    self.assertGreaterEqual(gap, 1.6 if node == "R1_N1" else 2.0, (node, net, x1, y1))
+                    if node == "R1_N9" and net == "GND":
+                        continue
+                    gap = math.hypot(max(a0 - x1, x0 - a1, 0.0), max(b0 - y1, y0 - b1, 0.0)) - r
+                    self.assertGreaterEqual(gap, 2.0, (node, net, a0, b0))
         plane = next(z for z in find_all(self.pcb.tree, "zone") if value(z, "net_name") == "GND")
         fill = [(float(q[1]), float(q[2])) for q in find_all(find_all(plane, "filled_polygon")[0], "xy")]
         for p in self.pcb.pads:
@@ -639,9 +646,9 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertFalse(any(ref.startswith("K") for ref in self.pcb.footprints), "relays removed")
 
         # 3. Precision standards: R1 and R5 are permanent, the rest sit behind one jumper box each
-        # R1 is the first of ten 10 Gohm resistors in series; see test_f1_standard_is_ten_resistors_in_series.
+        # R1 is followed by nine 0 ohm links; see test_f1_standard_reaches_gnd_through_ten_positions.
         self.assertEqual(part_info("R1"), ("Resistor_SMD:R_1206_3216Metric", "10G", {"1": "R1_N1", "2": "F1"}))
-        self.assertEqual(part_info("R5"), ("Resistor_SMD:R_0805_2012Metric", "1G", {"1": "GND", "2": "F2"}))
+        self.assertEqual(part_info("R5"), ("Resistor_SMD:R_2010_5025Metric", "1G", {"1": "GND", "2": "F2"}))
         self.assertEqual(part_info("R2"), ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "KB_F1", "2": "KB_S1"}))
         self.assertEqual(part_info("R3"), ("Resistor_SMD:R_0603_1608Metric", "1.000k_0.05%", {"1": "KB_S1", "2": "KB_S2"}))
         self.assertEqual(part_info("R4"), ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "KB_S2", "2": "KB_F2"}))
@@ -870,7 +877,7 @@ class CalCobPcbTest(unittest.TestCase):
 
         with (CAL_FAB_DIR / "cal_cob-bom.csv").open(encoding="utf-8", newline="") as f:
             bom_rows = list(csv.DictReader(f))
-        self.assertEqual(len(bom_rows), 28)
+        self.assertEqual(len(bom_rows), 29)
         self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 41)
 
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-bom.csv").open(encoding="utf-8", newline="") as f:
@@ -878,7 +885,7 @@ class CalCobPcbTest(unittest.TestCase):
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             jlc_cpl = list(csv.DictReader(f))
         jlc_bom_refs = [ref for r in jlc_bom for ref in r["Designator"].split(",")]
-        self.assertEqual(len(jlc_bom), 22)
+        self.assertEqual(len(jlc_bom), 23)
         self.assertEqual(len(jlc_bom_refs), 36)
         self.assertEqual(len(jlc_cpl), 36)
         self.assertEqual(set(jlc_bom_refs), {r["Designator"] for r in jlc_cpl})
