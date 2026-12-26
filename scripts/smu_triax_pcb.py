@@ -8,7 +8,7 @@ only, and (with ``--fab``) runs ``kicad-cli`` to verify 0-violation DRC and expo
 Gerbers, Excellon drills, BOM, CPL, IPC-D-356A netlist, and PCB PDF into
 ``board/fab/smu_triax/``.
 
-Electro-mechanical architecture (verified against Keithley 2600BS-901-01 Figure 15/16,
+Electro-mechanical architecture (verified against Keithley 2600BS-901-01 Rev. F Figure 86,
 PA-916 2600-TRIAX Connector Pathway Specification, Phoenix Contact 1758076 / 1786462
 dimensioned drawings, and 2602B rear-panel photogrammetry across both channels):
   * 60.0 x 21.5 x 1.6 mm 4-layer ENIG through-hole-only PCB (0 SMT components —
@@ -17,7 +17,8 @@ dimensioned drawings, and 2602B rear-panel photogrammetry across both channels):
     rear bumper frame and AC mains cord installed:
       - Channel A (0 deg upright): -Y_pcb (17.30 mm from pins; 17.84 mm to 14.48 mm
         triax plug collar) faces up under the ~20.3..22.4 mm top bezel overhang;
-        +Y_pcb (4.20 mm from pins) stops >11 mm above the IEC mains inlet/cord;
+        +Y_pcb (4.20 mm from pins) stops an estimated
+        7.3..11.3 mm (photo-derived, +/-1.5 mm) above the IEC mains cord;
         +X_pcb (+24.00 mm from J1 center) clears the right bezel wall; -X_pcb
         (-36.00 mm from J1 center) extends inward over the open center vent grille.
       - Channel B (180 deg rotated in-plane): +Y_pcb (4.20 mm from pins, 0.40 mm
@@ -691,12 +692,24 @@ def build_bom_rows() -> list[dict[str, str]]:
     ]
 
 
+# Enclosure STLs written for the superseded 62.0 x 35.6 mm board.
+RETIRED_FAB_OUTPUTS = tuple(
+    f"smu-triax-{shell}-{part}.stl" for shell in ("inner-liner", "outer-shell") for part in ("base", "lid")
+)
+
+
 def export_fabrication_outputs(board_dir: Path, fab_dir: Path, quiet: bool = False) -> None:
     # Resolve paths against the caller's cwd before KiCad runs from board_dir.
     board_dir = board_dir.resolve()
     fab_dir = fab_dir.resolve()
     runner = KicadCliRunner(board_dir, quiet=quiet, error_type=SmuTriaxError)
     fab_dir.mkdir(parents=True, exist_ok=True)
+    # A reused directory must not pair this board with the old board's enclosure.
+    for name in RETIRED_FAB_OUTPUTS:
+        stale = fab_dir / name
+        if stale.exists() or stale.is_symlink():
+            stale.unlink()
+            print(f"removed superseded enclosure output {stale}", file=sys.stderr)
 
     def bill_of_materials(cli: KicadCliRunner) -> None:
         bom_path = fab_dir / "smu_triax-bom.csv"

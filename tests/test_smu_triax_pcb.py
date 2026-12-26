@@ -240,6 +240,25 @@ class SmuTriaxPcbTest(unittest.TestCase):
                 output = (cli_cwd / command[command.index("-o") + 1]).resolve()
                 self.assertTrue(output.is_relative_to(project / "fab"), output)
 
+    def test_repeat_export_retires_superseded_enclosure_stls(self):
+        with TemporaryDirectory() as temp_dir:
+            fab = Path(temp_dir) / "fab"
+            fab.mkdir()
+            for name in st.RETIRED_FAB_OUTPUTS:
+                (fab / name).write_text("old enclosure", encoding="utf-8")
+            unrelated = fab / "my-bracket.stl"
+            unrelated.write_text("keep", encoding="utf-8")
+            with (
+                patch("shutil.which", return_value="/usr/bin/kicad-cli"),
+                patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, "")),
+                patch("sys.stderr"),
+            ):
+                st.export_fabrication_outputs(st.BOARD_DIR, fab, quiet=True)
+
+            self.assertEqual(len(st.RETIRED_FAB_OUTPUTS), 4)
+            self.assertEqual(list(fab.glob("*.stl")), [unrelated])
+            self.assertEqual(unrelated.read_text(encoding="utf-8"), "keep")
+
     def test_sense_hi_trace_is_exposed_in_top_mask_gerber(self):
         mask = (FAB_DIR / "gerbers" / "smu_triax-F_Mask.gts").read_text(encoding="utf-8")
         self.assertIn("%FSLAX46Y46*%", mask)

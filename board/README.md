@@ -578,7 +578,7 @@ For `Keithley 2601B / 2602B / 2611B / 2612B` SourceMeters that expose 8-pin
 jacks, `scripts/smu_triax_pcb.py --write --fab` deterministically generates a
 **4-layer `1.6 mm` ENIG through-hole-only (`0` SMT parts) rear triaxial adapter
 PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
-`2600BS-901-01` Figures 15–16 and `PA-916`):
+`2600BS-901-01` Rev. F Figure 86 and `PA-916`):
 
 - **Compact `60.0 × 21.5 mm` single-row `1758076` profile fitting both `2602B` channels.**
   `J1` is the single-row Phoenix Contact `1758076` vertical pin header
@@ -594,8 +594,8 @@ PCB** (`board/smu_triax.kicad_pcb`, equivalent to `Keithley 2600-TRIAX` per
   - The `+Y_pcb` board edge stops **`4.20 mm` past the pin row** (`0.40 mm` past
     `1758076`'s `3.80 mm` flat back wall), clearing Channel B's top rear-panel
     cutout and overhanging plastic bezel ceiling when flipped `180°` and stopping
-    more than `11 mm` above Channel A's IEC mains inlet and power cord when
-    upright. If `1758076` is accidentally inserted backwards on `B.Cu`, its
+    an estimated `7.3–11.3 mm` (photo-derived, `±1.5 mm`; unproven until the
+    fit check) above Channel A's IEC mains power cord when upright. If `1758076` is accidentally inserted backwards on `B.Cu`, its
     `4.80 mm` latch wall visibly overhangs the `+Y_pcb` edge by `0.60 mm` (in
     addition to the double-line `B.SilkS` latch marker and `"LATCH->TRIAX"` legend).
   - The `-Y_pcb` hook-side reach (`17.30 mm` PCB edge; `17.84 mm` to the outer
