@@ -73,7 +73,7 @@ class JlcpcbRotationTest(unittest.TestCase):
             checked = 0
             for row in read(Path(f"{fab}-cpl.csv")):
                 ref = row["Designator"]
-                if UNPOLARISED.match(ref):
+                if UNPOLARISED.match(ref) and code[ref] not in library:
                     continue
                 with self.subTest(board=name, ref=ref, lcsc=code[ref]):
                     pins = library[code[ref]]

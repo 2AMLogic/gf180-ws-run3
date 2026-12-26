@@ -20,7 +20,7 @@ and compiled firmware sources:
 
   2. Hardware Power-Up / Teensy Hi-Z (±1 uA Leakage) & Cold-COB Back-Powering Audit:
      - Parses board/build/board.net to prove Q1 (AO3401A), Q2-Q5 (2N7002), U3 (LT3045),
-       K1-K3 (RY611005 NC shorting contacts), and all 13 digital J1 lines remain in
+       K1-K3 (RY612005 NC shorting contacts), and all 13 digital J1 lines remain in
        their safe OFF / 0 V / GND-shorted state under worst-case ±1 uA Teensy Hi-Z
        pin leakage.
      - Exercises compiled TeensyIO + BoardController (libwsboard_teensy_hw.so) across

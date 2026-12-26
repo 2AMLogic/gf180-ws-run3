@@ -789,8 +789,8 @@ def build_relay_crf03_1a() -> str:
 
 
 def build_relay_schrack_ryii() -> str:
-    """TE / Schrack RY611005 1-Form-C THT gold-contact relay (fab -1.9..26.6 x -8.85..1.25, H=12.3 mm)."""
-    m = VrmlModelBuilder("Relay_1-Form-C_Schrack-RYII_RM3.2mm (TE RY611005)")
+    """TE / Schrack RY612005 1-Form-C THT gold-contact relay (fab -1.9..26.6 x -8.85..1.25, H=12.3 mm)."""
+    m = VrmlModelBuilder("Relay_1-Form-C_Schrack-RYII_RM3.2mm (TE RY612005)")
     # Dark base skirt + classic Schrack orange housing
     m.add_box(MAT_PLASTIC_BLK, -1.90, -8.85, 0.05, 26.60, 1.25, 1.20)
     m.add_chamfered_box(MAT_RELAY_ORG, 12.35, -3.80, 1.20, 28.40, 10.05, 12.30, chamfer_xy=0.40, bevel_top=0.25)
