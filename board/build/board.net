@@ -2,8 +2,8 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-25T23:52:31")
-		(tool "Eeschema 10.0.9")
+		(date "2026-12-26T11:18:19")
+		(tool "Eeschema 10.0.9-10.0.9~ubuntu24.04.1")
 		(sheet
 			(number "1")
 			(name "/")
@@ -7415,7 +7415,7 @@
 		)
 		(comp
 			(ref "R56")
-			(value "402k")
+			(value "402k_0.1%")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field

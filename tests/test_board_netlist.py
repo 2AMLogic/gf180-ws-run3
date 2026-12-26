@@ -423,7 +423,7 @@ class ProgramPathTest(unittest.TestCase):
         }
         top = check.two_pin_between(self.netlist, "R", "PUMP_DIV_IN", "PUMP_DIV")[0]
         bottom = check.two_pin_between(self.netlist, "R", "PUMP_DIV", "GND")[0]
-        self.assertEqual((values[top], values[bottom]), ("1.6M", "402k"))
+        self.assertEqual((values[top], values[bottom]), ("1.6M", "402k_0.1%"))
 
 
 class ControlLineTest(unittest.TestCase):

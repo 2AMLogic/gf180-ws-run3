@@ -1,4 +1,4 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9-10.0.9~ubuntu24.04.1*%
 %TF.CreationDate,2026-12-07T00:00:00+00:00*%
 %TF.ProjectId,board,626f6172-642e-46b6-9963-61645f706362,A*%
 %TF.SameCoordinates,Original*%

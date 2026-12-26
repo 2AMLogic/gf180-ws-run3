@@ -209,6 +209,7 @@ R_VPROG_SERIES = "1R"
 R_PUMP_SERIES = "10k"
 R_PUMP_DIV_TOP = "1.6M"
 R_PUMP_DIV_BOTTOM = "402k"
+R_PUMP_DIV_BOTTOM_SPEC = f"{R_PUMP_DIV_BOTTOM}_0.1%"
 R_VPP_DIV_TOP = "1.6M"
 R_VPP_DIV_BOTTOM = "240k"
 R_VPROG_DIV_TOP = "10k"
@@ -265,8 +266,8 @@ FP = {
 }
 
 # LCSC catalog map, checked against docs/board/lcsc-catalog.csv, for JLCPCB SMT PCBA and LCSC cart ordering.
-# Bucket 3 specialty/post-clean parts (Trompeter CBJ70 3-lug TRB triaxial jacks J20-J28,
-# gold-contact relays K1-K3, and 400 kOhm 0.1% R51) intentionally carry no LCSC SKU so
+# Bucket 3 specialty/post-clean parts (Trompeter CBJ70 3-lug TRB triaxial jacks J20-J28
+# and gold-contact relays K1-K3) intentionally carry no LCSC SKU so
 # turnkey SMT BOM/CPL exports never substitute unverified parts.
 LCSC_BY_VALUE_FP = {
     ("70pin_mezzanine_motherboard", MEZZANINE_FOOTPRINT): "C19089322",
@@ -318,7 +319,7 @@ LCSC_BY_VALUE_FP = {
     ("240k", FP["r"]): "C137765",
     ("270k", FP["r"]): "C22965",
     ("1.6M", FP["r"]): "C22770",
-    ("402k", FP["r"]): "C705774",
+    (R_PUMP_DIV_BOTTOM_SPEC, FP["r"]): "C705774",
     ("0R082", FP["r_big"]): "C246744",
 }
 
@@ -1463,7 +1464,7 @@ def build(rows, grounds):
     program.resistor(
         "PUMP_DIV",
         GROUND_NET,
-        R_PUMP_DIV_BOTTOM,
+        R_PUMP_DIV_BOTTOM_SPEC,
         "PUMP_OUT monitor divider, bottom (402k 0.1%: Yageo RT0603BRD07402KL, LCSC C705774)",
     )
     program.heading(
