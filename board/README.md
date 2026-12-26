@@ -152,13 +152,24 @@ The `HC-PBB40C` drawing gives a durability of **30 matings**, and every COB or `
 
 - Log each mating against the riser serial number and the motherboard.
 - Clamp both notched ends with M2 screws, like an M.2 SSD. The standoffs are brass M2 male-female, `4.0 mm` body with a
-  `3 mm` stud (sold as `M2*4+3mm`), at most `5.0 mm` across flats, in motherboard holes `H5` and `H6`.
+  `3 mm` stud (sold as `M2*4+3mm`), in motherboard holes `H5` and `H6`. Specify **4.00 mm maximum
+  across flats** for both the hex body and the nut. The stud section inside the PCB must be at least
+  `1.50 mm` in diameter, including thread roots and any undercut. Allow at most `0.05 mm` radial offset
+  of either hex centre from the stud axis, including nut play.
+- For fabrication, specify `2.20 mm` nominal NPTHs at `H5` and `H6`, `2.30 mm` maximum finished diameter,
+  and at most `0.10 mm` radial drill-to-finished-copper registration error, including copper edge tolerance.
+  The maximum reach from the nominal centre is `4.00/√3 + (2.30 − 1.50)/2 + 0.05 + 0.10 = 2.86 mm`
+  rounded up. Both outer copper layers reserve `2.90 mm` around each hole.
 - Fit each standoff once: stud down through the motherboard, M2 nut underneath, and a small drop of threadlocker on
   the nut only. The stud reaches about `1.4 mm` past the board, so use no washer. Keep threadlocker off the connectors.
   A worn riser then comes off from above with the motherboard in place.
 - Clamp the riser with M2 × 3 mm pan or wafer head screws, without threadlocker. They stay in while COBs are swapped.
 - With the standoffs fitted, a COB can still plug straight into `J1`, but `cal_cob` cannot: they fill the gap beneath
   it. Always measure `cal_cob` through a riser, or do its direct comparison before fitting the standoffs.
+- On the riser, `VPP`, `VPROG` and `PUMP_OUT` use `0.50 mm` clearance on all four copper layers.
+  Adjacent lands on the fixed `0.40 mm` pitch have `0.17 mm` clearance on the plug and
+  `0.20 mm` on the socket. A neighbouring pad can approach within `0.20 mm` of the first `0.60 mm` of
+  a breakout track. Vias, pours and track-to-track gaps use the full clearance.
 - The riser raises the COB by `5.6 mm` (`4.0 mm` stack + `1.6 mm` board). Check the lid clearance.
 - It adds one more contact, at most `90 mΩ` per pin by the series drawing, and one more leakage path. Measure
   `cal_cob`, and one or two COBs, with and without it before relying on it.

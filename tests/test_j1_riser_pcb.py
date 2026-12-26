@@ -13,8 +13,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO_ROOT / "scripts"), str(REPO_ROOT / "tests")]
 
 import j1_riser_pcb as riser  # noqa: E402
-from pcb_common import point_in_poly  # noqa: E402
+from board_pcb import seg_seg_dist  # noqa: E402
+from kicad_sexp import find_all, value, values  # noqa: E402
+from pcb_common import point_in_poly, seg_dist_sq  # noqa: E402
 from test_cal_cob_pcb import ParsedCouponPcb, get_cal_pcb, get_motherboard_footprints  # noqa: E402
+
+
+PROGRAMMING_NETS = {"VPP", "VPROG", "PUMP_OUT"}
 
 
 class J1RiserTest(unittest.TestCase):
@@ -62,14 +67,70 @@ class J1RiserTest(unittest.TestCase):
             for pad, layer in ((self.top[n], "F.Cu"), (self.bottom[71 - n], "B.Cu")):
                 self.assertTrue(
                     any(s["layer"] == layer and s["net"] == net
-                        and math.dist((s["x1"], s["y1"]), (pad["wx"], pad["wy"])) < 1e-3
+                        and abs(s["x1"] - pad["wx"]) <= pad["w"] / 2
+                        and abs(s["y1"] - pad["wy"]) <= pad["h"] / 2
                         for s in self.pcb.segments), (n, layer))
 
-    def test_no_foreign_via_touches_inner_copper(self) -> None:
-        for net, shape in (("GND", riser.GND_FRAME), ("GUARD", riser.GUARD), (None, riser.CENTRE)):
+    def test_vias_clear_committed_inner_fills(self) -> None:
+        # Measure to the copper boundary, including annular rings on both inner layers.
+        fills = find_all(self.pcb.tree, "filled_polygon")
+        self.assertEqual({value(fill, "layer") for fill in fills}, {"In1.Cu", "In2.Cu"})
+        for fill in fills:
+            poly = [(float(p[1]), float(p[2])) for p in find_all(fill, "xy")]
             for v in self.pcb.vias:
-                x, y = v["x"] - riser.CX, v["y"] - riser.CY
-                self.assertFalse(point_in_poly(x, y, shape), (net, v))
+                x, y = v["x"], v["y"]
+                self.assertFalse(point_in_poly(x, y, poly), v)
+                if v["net"] in PROGRAMMING_NETS:
+                    distance = min(seg_dist_sq(*a, *b, x, y) for a, b in zip(poly, poly[1:] + poly[:1]))
+                    self.assertGreaterEqual(math.sqrt(distance) - v["size"] / 2, 0.50, (v, value(fill, "layer")))
+
+    def test_programming_clearance_between_routed_copper(self) -> None:
+        dru = (riser.BOARD_DIR / "j1_riser.kicad_dru").read_text()
+        self.assertIn("(constraint clearance (min 0.50mm))", dru)
+        for net in PROGRAMMING_NETS:
+            self.assertIn(f"A.NetName == '{net}'", dru)
+        # A via is a zero-length segment with the radius of its annular ring.
+        vias = [(v["net"], (v["x"], v["y"], v["x"], v["y"]), v["size"] / 2) for v in self.pcb.vias]
+        for layer in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"):
+            copper = vias + [
+                (s["net"], (s["x1"], s["y1"], s["x2"], s["y2"]), s["w"] / 2)
+                for s in self.pcb.segments if s["layer"] == layer
+            ]
+            for net, segment, radius in copper:
+                if net not in PROGRAMMING_NETS:
+                    continue
+                for other, path, other_radius in copper:
+                    if other != net:
+                        gap = seg_seg_dist(*segment, *path) - radius - other_radius
+                        self.assertGreaterEqual(gap, 0.50 - 1e-6, (layer, net, other, segment, path))
+
+    def test_programming_via_to_pad_clearance_includes_both_connectors(self) -> None:
+        for v in self.pcb.vias:
+            for p in self.pcb.pads:
+                if v["net"] == p["net"] or PROGRAMMING_NETS.isdisjoint((v["net"], p["net"])):
+                    continue
+                dx = max(0, abs(v["x"] - p["wx"]) - p["w"] / 2)
+                dy = max(0, abs(v["y"] - p["wy"]) - p["h"] / 2)
+                self.assertGreaterEqual(math.hypot(dx, dy) - v["size"] / 2, 0.50 - 1e-6, (v, p))
+
+    def test_pitch_exception_covers_only_short_pad_attached_tracks(self) -> None:
+        group, = [g for g in find_all(self.pcb.tree, "group") if g[1] == "pad_necks"]
+        tracks = {value(s, "uuid"): s for s in find_all(self.pcb.tree, "segment")}
+        expected = []
+        for row in (self.top, self.bottom):
+            hv_pins = [n for n, p in row.items() if p["net"] in PROGRAMMING_NETS]
+            expected.extend((p["ref"], p["num"]) for n, p in row.items() if any(abs(n - hv) <= 1 for hv in hv_pins))
+        attached = []
+        for uid in values(group, "members"):
+            track = tracks[uid]
+            start = tuple(map(float, values(track, "start")))
+            end = tuple(map(float, values(track, "end")))
+            self.assertLessEqual(math.dist(start, end), 0.60 + 1e-6)
+            net = self.pcb.nets_by_id[int(value(track, "net"))]
+            pad, = [p for p in self.pcb.pads if p["net"] == net and value(track, "layer") in p["layers"]
+                    and abs(start[0] - p["wx"]) <= p["w"] / 2 and abs(start[1] - p["wy"]) <= p["h"] / 2]
+            attached.append((pad["ref"], pad["num"]))
+        self.assertCountEqual(attached, expected)
 
     def test_notches_line_up_with_the_motherboard_standoff_holes(self) -> None:
         j1 = self.board["J1"]

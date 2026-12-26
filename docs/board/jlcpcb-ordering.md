@@ -106,6 +106,13 @@ See the [board layout notes](../../board/README.md#floorplan-guarded-low-current
 
 ---
 
+### Motherboard riser mounting hardware
+
+Order two M2 male-female brass standoffs (4 mm body, 3 mm stud) and two M2 nuts. Both hexes must
+measure **4.00 mm across flats or less**. Specify the finished H5/H6 hole and registration tolerances
+with the motherboard order and check the stud and nut dimensions when selecting the hardware.
+[J1 riser dimensions and tolerance budget](../../board/README.md#j1-mating-wear-and-the-riser)
+
 ## 2. Turnkey Assembly Files Committed Under `board/fab/`
 
 Running `python3 scripts/board_pcb.py --write --fab` and `python3 scripts/cal_cob_pcb.py --write --fab` deterministically emits both standard KiCad exports and turnkey JLCPCB SMT upload files:

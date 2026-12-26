@@ -1,4 +1,4 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9-10.0.9~ubuntu24.04.1*%
 %TF.CreationDate,2026-12-25T00:00:00+00:00*%
 %TF.ProjectId,j1_riser,6a315f72-6973-4657-922e-6b696361645f,A*%
 %TF.SameCoordinates,Original*%
