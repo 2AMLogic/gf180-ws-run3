@@ -71,7 +71,7 @@ and cables it expects, and waits for the operator to type the box name. It then 
 | Step | Shunts | Type | What it checks |
 | :--- | :--- | :--- | :--- |
 | `S4` / `F4` leakage (`2636b` only) | none | `NONE` | needs `smua` HI on `S4` and `smub` HI on `F4`; move them back afterwards |
-| `10 GΩ` and `1 GΩ` | none | `NONE` | `R1` on `F1`, `R5` on `F2` |
+| `50 GΩ` and `1 GΩ` | none | `NONE` | `R1` chain on `F1`, `R5` on `F2` |
 | Kelvin short | four **red** in `SHORT` | `SHORT` | `≤ 5 mΩ` four-wire, from current reversal |
 | `1 kΩ` Kelvin | four **yellow** in `1K` | `1K` | `1000 ± 5 Ω` four-wire |
 | Reference NMOS | four **green** in `NMOS` | `NMOS` | `Q1` off and on currents |
@@ -86,8 +86,8 @@ for an LCR meter and is not part of `qualify-fixture`. Typing anything else stop
   `VDD` to `3.3 V`, and enforces strict `HV SMUs → F1–F4 SMUs → controller GPIOs → VDD/DVDD`
   power-down ordering so `gf180mcu_fd_io` upper `diode_pd2nw_06v0` clamps never back-power
   `DVDD`.
-- **`wsboard.qualification` (`qualify_fixture`)** verifies `R1 = 10 GΩ` (`100 pA @ 1.0 V` and
-  `1 pA @ 10 mV`), the `R2 + R3 + R4` (`22 Ω + 1.000 kΩ + 22 Ω`) 4-wire Kelvin bridge,
+- **`wsboard.qualification` (`qualify_fixture`)** verifies the `R1` chain `= 50 GΩ` (`20 pA @ 1.0 V` and
+  `1 pA @ 50 mV`), the `R2 + R3 + R4` (`22 Ω + 1.000 kΩ + 22 Ω`) 4-wire Kelvin bridge,
   `R5 = 1 GΩ`, the `< 20 fA` open-circuit guarded floor on `S4`, `K1`/`K2`/`K3` relays (`R6 =
   100 kΩ`, `R7 = 220 Ω`, `R8 = 100 kΩ`), `R9 = 3.3 kΩ` (unpowered DVDD signature), and
   the STM32 clock divider and `READY` handshake, plus `cal_cob` v2's `F4` `10.0 pF` witness, the

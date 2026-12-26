@@ -2418,7 +2418,7 @@
 				)
 			)
 		)
-		(property "Value" "0R"
+		(property "Value" "10G"
 			(at 0 1.83 0)
 			(layer "F.Fab")
 			(effects
@@ -2430,7 +2430,7 @@
 		
 			(uuid "705cabbc-b388-5f11-9fcb-181341ab12e2")
 		)
-		(property "LCSC" "C17888"
+		(property "LCSC" "C4168972"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2517,7 +2517,7 @@
 			(uuid "a6e11485-1e08-500a-bcbd-1325a5d8446e")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric.wrl"
+		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric_HVC.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2548,7 +2548,7 @@
 				)
 			)
 		)
-		(property "Value" "0R"
+		(property "Value" "10G"
 			(at 0 1.83 0)
 			(layer "F.Fab")
 			(effects
@@ -2560,7 +2560,7 @@
 		
 			(uuid "4251ab50-ef9e-5f9a-8672-d2a85948627b")
 		)
-		(property "LCSC" "C17888"
+		(property "LCSC" "C4168972"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2647,7 +2647,7 @@
 			(uuid "570b789f-2a31-53e1-a707-78c09bb82455")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric.wrl"
+		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric_HVC.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2678,7 +2678,7 @@
 				)
 			)
 		)
-		(property "Value" "0R"
+		(property "Value" "10G"
 			(at 0 1.83 0)
 			(layer "F.Fab")
 			(effects
@@ -2690,7 +2690,7 @@
 		
 			(uuid "dc0f327e-a62d-5904-bf76-c78c40d72e6d")
 		)
-		(property "LCSC" "C17888"
+		(property "LCSC" "C4168972"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2777,7 +2777,7 @@
 			(uuid "6833a1d6-0176-5ec2-993b-f615eb07338d")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric.wrl"
+		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric_HVC.wrl"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2808,7 +2808,7 @@
 				)
 			)
 		)
-		(property "Value" "0R"
+		(property "Value" "10G"
 			(at 0 1.83 0)
 			(layer "F.Fab")
 			(effects
@@ -2820,7 +2820,7 @@
 		
 			(uuid "37296bf4-8c20-5328-867f-229d4a0b60de")
 		)
-		(property "LCSC" "C17888"
+		(property "LCSC" "C4168972"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2907,7 +2907,7 @@
 			(uuid "1f43b22d-4c56-5425-8fe0-cf81dc9732a6")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric.wrl"
+		(model "${KIPRJMOD}/lib/3dmodels/R_1206_3216Metric_HVC.wrl"
 			(offset
 				(xyz 0 0 0)
 			)

@@ -10,7 +10,7 @@ and mathematically proves:
      minimum connector stack) over board/board.kicad_pcb's 0-component keepout, with
      the J2 SWD header and J3..J6 jumper boxes facing +Z upward on B.Cu.
   3. Strict guarded metrology bay isolation (permanent S4/F3/S3 opens, F4 10.0 pF,
-     F1 10 Gohm and F2 1 Gohm witnesses; J3..J6 inside GUARD_KEEPOUT_POLY; zero
+     F1 50 Gohm and F2 1 Gohm witnesses; J3..J6 inside GUARD_KEEPOUT_POLY; zero
      In1.Cu GND underneath).
   4. JLCPCB 4-layer DFM compliance (>= 0.50 mm diff-net via drill-to-drill spacing,
      zero via-in-pad on SMD components, and 36/36 Top-only turnkey PCBA placements).
@@ -483,7 +483,7 @@ class CalCobPcbTest(unittest.TestCase):
                 self.assertGreaterEqual(gap, 0.499, (p["ref"], p["num"], s))
 
     def test_f1_standard_reaches_gnd_through_ten_positions(self):
-        """F1 reaches GND only through R1 and its nine links, and no other copper comes near the middle nodes."""
+        """F1 reaches GND only through five 10 Gohm resistors and five links, and no other copper comes near the middle nodes."""
         links = {}
         for ref in (row[0] for row in cc.R1_CHAIN):
             fp = self.pcb.footprints[ref]
@@ -496,6 +496,7 @@ class CalCobPcbTest(unittest.TestCase):
             seen.append(nxt[0])
             net = next(n for n in links[nxt[0]].values() if n != net)
         self.assertEqual(len(seen), 10)
+        self.assertEqual([r in cc.R1_CHAIN_10G for r in seen], [True] * 5 + [False] * 5)
 
         nodes = {f"R1_N{i}" for i in range(1, 10)}
         for s in self.pcb.segments:
@@ -646,7 +647,7 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertFalse(any(ref.startswith("K") for ref in self.pcb.footprints), "relays removed")
 
         # 3. Precision standards: R1 and R5 are permanent, the rest sit behind one jumper box each
-        # R1 is followed by nine 0 ohm links; see test_f1_standard_reaches_gnd_through_ten_positions.
+        # R1 starts a chain of five 10 Gohm parts and five 0 ohm links; see test_f1_standard_reaches_gnd_through_ten_positions.
         self.assertEqual(part_info("R1"), ("Resistor_SMD:R_1206_3216Metric", "10G", {"1": "R1_N1", "2": "F1"}))
         self.assertEqual(part_info("R5"), ("Resistor_SMD:R_2010_5025Metric", "1G", {"1": "GND", "2": "F2"}))
         self.assertEqual(part_info("R2"), ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "KB_F1", "2": "KB_S1"}))
