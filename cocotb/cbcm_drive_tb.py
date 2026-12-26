@@ -9,14 +9,14 @@ when a test fails, so the results file does not need to be checked afterwards.
 
 import os
 import random
-import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 from cocotb_tools.runner import get_runner
+
+from check_results import check_results
 
 hdl_toplevel = "cbcm_drive"
 sim = os.getenv("SIM", "icarus")
@@ -366,26 +366,5 @@ def cbcm_drive_runner():
     )
 
 
-def failed_tests(results_xml):
-    """The names of the failed tests, or a placeholder when none was recorded."""
-    cases = ET.parse(results_xml).getroot().findall(".//testcase")
-    if not cases:
-        return ["<no test ran>"]
-    return [
-        case.get("name")
-        for case in cases
-        if case.find("failure") is not None or case.find("error") is not None
-    ]
-
-
 if __name__ == "__main__":
-    results_xml = cbcm_drive_runner()
-    try:
-        failed = failed_tests(results_xml)
-    except FileNotFoundError:
-        sys.exit(f"cbcm_drive tests wrote no results file at {results_xml}")
-    if failed:
-        sys.exit(
-            f"cbcm_drive tests failed: {', '.join(failed)} (results in {results_xml})"
-        )
-    print(f"All cbcm_drive tests passed (results in {results_xml})")
+    check_results(cbcm_drive_runner(), "cbcm_drive")
