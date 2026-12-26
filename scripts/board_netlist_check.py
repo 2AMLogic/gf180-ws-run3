@@ -27,8 +27,8 @@ Program paths
     its die net. ``VPROG`` has a series resistor from its source connector.
 
 Control lines, controller and board input
-    Each control line has its translator footprint with a 0 ohm bridge, its
-    series resistor and ESD part to the header, its safe-default pull resistor,
+    Each control line runs at 3.3 V with no translator, and has its series
+    resistor and ESD part to the header, its safe-default pull resistor,
     and the controller pin the design assigns it. USB power reaches the 5 V
     rail through one diode, cathode on the rail, so the bench input has no path
     on the board back into the USB cable.
@@ -133,7 +133,6 @@ CONTROL_LINES = (
 )
 PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
-CTRL_PREFIX = "CTRL_"
 JUMPER_PREFIX = "T_"
 HEADER_SUFFIX = "_H"
 
@@ -152,11 +151,11 @@ CONTROLLER_TABLE = {
     "24": "T_CS_N_EF",
     "25": "T_CS_N_AUX",
     "26": "T_CS_N_SEL",
-    "36": "CTRL_SPI_MISO",
-    "12": "CTRL_RO_OUT",
-    "14": "CTRL_READY",
+    "36": "SPI_MISO",
+    "12": "RO_OUT",
+    "14": "READY",
     "30": "T_CS_N_RF",
-    "17": "CTRL_BUSY_AF",
+    "17": "BUSY_AF",
     "34": "LID_CLOSED_N",
     "39": "LED_EN",
     "38": "STATUS_LED",
@@ -185,7 +184,6 @@ PART = {
     "q_nmos": "Q_NMOS_GSD",
     "q_pmos": "Q_PMOS_GSD",
     "relay": "Relay_SPDT",
-    "translator": "SN74LVC1T45",
     "jumper2": "Jumper_2_Open",
     "jumper3": "Jumper_3_Open",
     "testpoint": "TestPoint",
@@ -701,31 +699,7 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
 
 def check_control_lines(report, netlist):
     for net, driven in CONTROL_LINES:
-        ctrl, hdr = f"{CTRL_PREFIX}{net}", f"{net}{HEADER_SUFFIX}"
-        translators = [
-            ref
-            for ref in netlist.find(part=PART["translator"])
-            if netlist.net_of(ref, "3") == ctrl and netlist.net_of(ref, "4") == net
-        ]
-        ok = len(translators) == 1
-        if translators:
-            t = translators[0]
-            ok = (
-                ok
-                and netlist.net_of(t, "1") == CONTROLLER_3V3
-                and netlist.net_of(t, "6") == DIE_SUPPLY_IO
-                and netlist.net_of(t, "2") == GROUND_NET
-                and netlist.net_of(t, "5") == (CONTROLLER_3V3 if driven else GROUND_NET)
-            )
-        report.check(
-            ok,
-            f"{net}: 5 V translator footprint between the controller side and the die, VCCA on 3.3 V, "
-            f"VCCB on the die supply, direction {'controller to die' if driven else 'die to controller'}",
-        )
-        report.check(
-            len(two_pin_between(netlist, PART["r"], ctrl, net, value="0R")) == 1,
-            f"{net}: 0 ohm bridge fitted at 3.3 V",
-        )
+        hdr = f"{net}{HEADER_SUFFIX}"
         report.check(
             len(two_pin_between(netlist, PART["r"], net, hdr)) == 1
             and len(two_pin_between(netlist, PART["d_tvs"], hdr, GROUND_NET)) == 1,
@@ -768,18 +742,18 @@ def check_control_lines(report, netlist):
             t_net = f"{JUMPER_PREFIX}{net}"
             if net == "CLK":
                 report.check(
-                    len(two_pin_between(netlist, PART["jumper2"], t_net, ctrl)) == 1,
+                    len(two_pin_between(netlist, PART["jumper2"], t_net, net)) == 1,
                     f"{net}: bench-drive jumper in series with the controller",
                 )
             else:
                 report.check(
-                    len(two_pin_between(netlist, PART["r"], t_net, ctrl, value="0R")) == 1,
+                    len(two_pin_between(netlist, PART["r"], t_net, net, value="0R")) == 1,
                     f"{net}: controller-side 0R isolation link in series with the controller",
                 )
         else:
             ctrl_teensy = [
                 ref
-                for ref, _pin in netlist.pins(ctrl)
+                for ref, _pin in netlist.pins(net)
                 if netlist.components[ref].part == PART["teensy"]
             ]
             report.check(
@@ -876,6 +850,35 @@ def check_power_stage(report, netlist):
     report.check(
         len(two_pin_between(netlist, PART["c"], netlist.net_of(u, "7"), GROUND_NET)) == 1,
         "die supply regulator: a bypass capacitor from SET (pin 7) to ground",
+    )
+    set_net = netlist.net_of(u, "7")
+    set_resistors = [
+        ref
+        for ref in netlist.find(part=PART["r"])
+        if set_net in (netlist.net_of(ref, "1"), netlist.net_of(ref, "2"))
+    ]
+    report.check(
+        len(netlist.pins(set_net)) == 3
+        and len(set_resistors) == 1
+        and set_resistors == two_pin_between(netlist, PART["r"], set_net, GROUND_NET, value="33k"),
+        "die supply regulator: SET fixed at 3.3 V by one 33k resistor, with no link on the pin",
+    )
+    die_supply = {"VDIE_REG", "VDIE_SRC", "VDIE_DIE", "VDIE_BENCH", DIE_SUPPLY_IO}
+    on_rail = {ref for ref, _pin in netlist.pins(RAIL_NET)}
+    on_die = {ref for net in die_supply for ref, _pin in netlist.pins(net)}
+    report.check(
+        on_rail & on_die == {u},
+        "only the die supply regulator joins the 5 V rail to the die supply"
+        f" (found {sorted(on_rail & on_die)})",
+    )
+    report.check(
+        len(two_pin_between(netlist, PART["c"], "VDIE_REG", GROUND_NET, value="10u/25V")) == 2,
+        "die supply regulator: two 10u/25V output capacitors in parallel",
+    )
+    report.check(
+        len(two_pin_between(netlist, PART["c"], RAIL_NET, GROUND_NET, value="4.7u")) == 1
+        and len(two_pin_between(netlist, PART["c"], RAIL_NET, GROUND_NET, value="1u")) == 1,
+        "each linear regulator has its own input capacitor (4.7u for the die supply, 1u for the controller)",
     )
 
 

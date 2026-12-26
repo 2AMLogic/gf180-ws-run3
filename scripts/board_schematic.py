@@ -119,7 +119,6 @@ CONTROL_LINES = (
 )
 PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
-CONTROLLER_NET_PREFIX = "CTRL_"
 JUMPER_NET_PREFIX = "T_"
 HEADER_NET_SUFFIX = "_H"
 
@@ -281,7 +280,6 @@ LCSC_BY_VALUE_FP = {
     ("INA228", FP["ina"]): "C2887910",
     ("TLV9062", FP["opamp"]): "C398355",
     ("LM75B", FP["temp"]): "C34565",
-    ("SN74LVC1T45", FP["lvc"]): "C7843",
     ("PESD5V0S1BA", FP["esd"]): "C19224",
     ("SS34", FP["schottky"]): "C8678",
     ("1N4148", FP["esd"]): "C2128",
@@ -834,7 +832,7 @@ def build(rows, grounds):
     control = Sheet(
         "control",
         "A3",
-        "Digital control lines: translator footprints, bridges, safe defaults",
+        "Digital control lines at 3.3 V: series resistors, ESD parts, safe defaults",
         [76.2, 170.18, 264.16],
     )
     headers = Sheet(
@@ -898,7 +896,7 @@ def build(rows, grounds):
     for net, _direction, pin_name in CONTROL_LINES:
         driven = _direction == "out"
         stm32_pins[STM32_PIN_TO_PAD[pin_name]] = (
-            f"{JUMPER_NET_PREFIX}{net}" if driven else f"{CONTROLLER_NET_PREFIX}{net}"
+            f"{JUMPER_NET_PREFIX}{net}" if driven else net
         )
     for net, pin_name in (
         PROGRAM_MONITORS
@@ -925,11 +923,11 @@ def build(rows, grounds):
     )
 
     control.heading(
-        "Level-translator footprints rated for 5 V, bridged at 3.3 V. A = controller side (VCCA = 3.3 V), "
-        "B = die side (VCCB = die I/O supply). Fit the translator and remove its 0R bridge when the die I/O supply is 5 V."
+        "Control lines run at 3.3 V on both sides, directly between the controller and the die. "
+        "There is no 5 V option: the die joins its I/O and core supplies, and its core transistors are 3.3 V parts."
     )
     deferred_ctrl_links = []
-    for index, (net, direction, pin) in enumerate(CONTROL_LINES):
+    for net, direction, _pin in CONTROL_LINES:
         driven = direction == "out"
         if driven:
             if net == "CLK":
@@ -938,7 +936,7 @@ def build(rows, grounds):
                 )
                 control.jumper2(
                     f"{JUMPER_NET_PREFIX}{net}",
-                    f"{CONTROLLER_NET_PREFIX}{net}",
+                    net,
                     f"Bench-drive jumper {net}",
                 )
             else:
@@ -948,30 +946,7 @@ def build(rows, grounds):
                 deferred_ctrl_links.append(net)
         else:
             control.heading(f"{net}: die drives the controller.")
-        control.symbol(
-            "board:SN74LVC1T45",
-            f"U{10 + index}",
-            "SN74LVC1T45",
-            FP["lvc"],
-            {
-                "1": "3V3",
-                "2": GROUND_NET,
-                "3": f"{CONTROLLER_NET_PREFIX}{net}",
-                "4": net,
-                "5": "3V3" if driven else GROUND_NET,
-                "6": DIE_SUPPLY_IO,
-            },
-            dnp=True,
-            function=f"{net} level-translator footprint, not fitted while the die I/O supply is 3.3 V",
-            datasheet="https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf",
-            description="Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V",
-        )
-        control.resistor(
-            f"{CONTROLLER_NET_PREFIX}{net}",
-            net,
-            "0R",
-            f"3.3 V bridge across the {net} translator footprint",
-        )
+        control.ref("R")  # retired translator bridge; keeps later references unchanged
         if net in PULL_UP_NETS:
             control.resistor(net, DIE_SUPPLY_IO, R_PULL, f"Safe-default pull-up {net}")
         if net in PULL_DOWN_NETS:
@@ -1134,7 +1109,7 @@ def build(rows, grounds):
         description="Schottky diode from VUSB into the 5 V rail",
     )
     power.heading(
-        "U3: low-noise linear regulator making the die supply. 3.3 V by default; the SET link gives 5 V when the input allows. "
+        "U3: low-noise linear regulator making the die supply, fixed at 3.3 V. "
         "Enabled by the controller (DIE_EN); power-good goes back on DIE_PG."
     )
     power.symbol(
@@ -1155,7 +1130,7 @@ def build(rows, grounds):
             "10": "VDIE_REG",
             "11": GROUND_NET,
         },
-        function="Die supply regulator: 3.3 V by default, 5 V by link, enabled by the controller",
+        function="Die supply regulator: fixed 3.3 V, enabled by the controller",
         datasheet="https://www.analog.com/en/products/lt3045.html",
         description="Ultralow-noise LDO, 500 mA, Vout = 100 uA x R_SET",
     )
@@ -1178,21 +1153,21 @@ def build(rows, grounds):
     power.capacitor(
         "VDIE_SET", GROUND_NET, "4.7u", "SET pin bypass, low-noise operation", FP["c_big"]
     )
-    power.jumper3(
-        "VDIE_SET_3V3", "VDIE_SET", "VDIE_SET_5V", "Die supply SET link: 3.3 V or 5 V"
-    )
+    power.ref("JP")  # retired 3.3 V / 5 V SET link
     power.resistor(
-        "VDIE_SET_3V3", GROUND_NET, "33k", "SET resistor, 3.3 V (100 uA x 33 kOhm)"
+        "VDIE_SET", GROUND_NET, "33k", "SET resistor, 3.3 V (100 uA x 33 kOhm)"
     )
-    power.resistor(
-        "VDIE_SET_5V", GROUND_NET, "50k", "SET resistor, 5 V (100 uA x 50 kOhm)"
-    )
+    power.ref("R")  # retired 5 V SET resistor
     power.capacitor(
-        "VDIE_REG", GROUND_NET, "10u", "Output capacitor, die supply regulator"
+        "VDIE_REG",
+        GROUND_NET,
+        "10u/25V",
+        "Output capacitor 1 of 2, die supply regulator: at the OUT pin, with OUTS sensing at its pad",
+        FP["c_big"],
     )
     power.heading(
-        "Die supply source: the regulator (default), a bench source through J7 (enters before the enable switch), "
-        "or the 5 V rail by link JP_V5DIE for the 5 V setting."
+        "Die supply source: the regulator (default), or a bench source through J7 "
+        "(enters before the enable switch). Neither link position can reach the 5 V rail."
     )
     power.connector(
         "board:Conn_01x02",
@@ -1208,11 +1183,7 @@ def build(rows, grounds):
         "VDIE_BENCH",
         "Die supply source link: regulator or bench source",
     )
-    power.jumper2(
-        "5V_RAIL",
-        "VDIE_SRC",
-        "Die supply 5 V link: the 5 V rail in place of the regulator",
-    )
+    power.ref("JP")  # retired 5 V rail link
     power.heading(
         "Enable switch: a P-FET after the source select, so the controller still sequences a bench source. "
         "Unpowered controller: gate pull-up holds it off."
@@ -1582,7 +1553,7 @@ def build(rows, grounds):
     for net in deferred_ctrl_links:
         control.resistor(
             f"{JUMPER_NET_PREFIX}{net}",
-            f"{CONTROLLER_NET_PREFIX}{net}",
+            net,
             "0R",
             f"Controller-side 0R isolation link {net}",
         )
@@ -1791,8 +1762,22 @@ def build(rows, grounds):
         datasheet="https://www.diodes.com/assets/Datasheets/AP2112.pdf",
         description="600mA CMOS Low-Noise 3.3V Linear LDO Regulator, SOT-23-5 (Diodes Inc AP2112K-3.3TRG1, LCSC C51118)",
     )
-    power.capacitor(RAIL_NET, GROUND_NET, "1u", "Input capacitor, 3.3 V controller LDO")
+    power.capacitor(
+        RAIL_NET, GROUND_NET, "4.7u", "Input capacitor, die supply regulator U3", FP["c_big"]
+    )
     power.capacitor("3V3", GROUND_NET, "10u", "Output capacitor, 3.3 V controller LDO")
+    power.capacitor(RAIL_NET, GROUND_NET, "1u", "Input capacitor, 3.3 V controller LDO")
+    # Two 25 V parts in parallel: one ceramic loses too much capacitance under bias to
+    # guarantee the 10 uF the LT3045 needs for stability.
+    power.capacitor(
+        "VDIE_REG",
+        GROUND_NET,
+        "10u/25V",
+        "Output capacitor 2 of 2, die supply regulator",
+        FP["c_big"],
+    )
+    for part in ("current monitor U4", "monitor buffer U5", "temperature sensor U6"):
+        power.capacitor("3V3", GROUND_NET, "100n", f"Local bypass, {part}")
 
     power.heading(
         "Bring-up rail LEDs (+5V_RAIL, +3V3 controller LDO, and switched VDIE_DIE upstream of INA228 shunt R_SHUNT) "

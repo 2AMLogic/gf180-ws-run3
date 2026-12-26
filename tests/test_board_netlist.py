@@ -207,7 +207,6 @@ class GuardedBusTest(unittest.TestCase):
             "TestPoint",
             "Teensy_4.1",
             "STM32G431RBT6",
-            "SN74LVC1T45",
             "Jumper_2_Open",
         )
         self.assertEqual(self.netlist.find(footprint="TestPoint"), [])
@@ -431,26 +430,9 @@ class ControlLineTest(unittest.TestCase):
     def setUp(self):
         self.report, self.netlist = run_check()
 
-    def test_every_control_line_has_translator_bridge_series_and_esd(self):
+    def test_every_control_line_has_series_and_esd_and_no_translator(self):
         for net, _driven in check.CONTROL_LINES:
-            ctrl, hdr = f"{check.CTRL_PREFIX}{net}", f"{net}{check.HEADER_SUFFIX}"
-            self.assertEqual(
-                len(
-                    [
-                        r
-                        for r in self.netlist.find(part="SN74LVC1T45")
-                        if self.netlist.net_of(r, "3") == ctrl
-                        and self.netlist.net_of(r, "4") == net
-                    ]
-                ),
-                1,
-                net,
-            )
-            self.assertEqual(
-                len(check.two_pin_between(self.netlist, "R", ctrl, net, value="0R")),
-                1,
-                net,
-            )
+            hdr = f"{net}{check.HEADER_SUFFIX}"
             self.assertEqual(
                 len(check.two_pin_between(self.netlist, "R", net, hdr)), 1, net
             )
@@ -473,13 +455,13 @@ class ControlLineTest(unittest.TestCase):
                 self.netlist,
                 "Jumper_2_Open",
                 f"{check.JUMPER_PREFIX}{net}",
-                f"{check.CTRL_PREFIX}{net}",
+                net,
             )
             links = check.two_pin_between(
                 self.netlist,
                 "R",
                 f"{check.JUMPER_PREFIX}{net}",
-                f"{check.CTRL_PREFIX}{net}",
+                net,
                 value="0R",
             )
             if driven and net == "CLK":
@@ -507,8 +489,8 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(self.netlist.net_of(self.mcu, "42"), "T_CLK")
         self.assertEqual(self.netlist.net_of(self.mcu, "35"), "T_SPI_SCLK")
         self.assertEqual(self.netlist.net_of(self.mcu, "37"), "T_SPI_MOSI")
-        self.assertEqual(self.netlist.net_of(self.mcu, "36"), "CTRL_SPI_MISO")
-        self.assertEqual(self.netlist.net_of(self.mcu, "12"), "CTRL_RO_OUT")
+        self.assertEqual(self.netlist.net_of(self.mcu, "36"), "SPI_MISO")
+        self.assertEqual(self.netlist.net_of(self.mcu, "12"), "RO_OUT")
         self.assertEqual(self.netlist.net_of(self.mcu, "34"), "LID_CLOSED_N")
         self.assertEqual(self.netlist.net_of(self.mcu, "39"), "LED_EN")
         self.assertEqual(self.netlist.net_of(self.mcu, "38"), "STATUS_LED")
@@ -753,14 +735,26 @@ class FailureTest(unittest.TestCase):
         cap = check.two_pin_between(netlist, "C", "VDIE_SET", "GND")[0]
         self.assertFails(self.remove_node(self.text, cap, "1"), "bypass capacitor")
 
-    def test_translator_dir_on_the_die_supply_fails(self):
+    def test_no_translators_or_controller_side_nets_remain(self):
         _report, netlist = run_check()
-        ref = next(
-            r
-            for r in netlist.find(part="SN74LVC1T45")
-            if netlist.net_of(r, "5") == "3V3"
+        self.assertEqual(netlist.find(part="SN74LVC1T45"), [])
+        self.assertNotIn('(name "CTRL_', self.text)
+
+    def test_part_joining_the_5v_rail_to_the_die_supply_fails(self):
+        _report, netlist = run_check()
+        cap = check.two_pin_between(netlist, "C", "5V_RAIL", "GND", value="1u")[0]
+        for net in ("VDIE_SRC", "VDIE_REG", "DVDD"):
+            with self.subTest(net=net):
+                self.assertFails(
+                    self.move_node(self.text, cap, "2", net), "joins the 5 V rail"
+                )
+
+    def test_second_part_on_the_set_pin_fails(self):
+        _report, netlist = run_check()
+        cap = check.two_pin_between(netlist, "C", "5V_RAIL", "GND", value="1u")[0]
+        self.assertFails(
+            self.move_node(self.text, cap, "2", "VDIE_SET"), "SET fixed at 3.3 V"
         )
-        self.assertFails(self.move_node(self.text, ref, "5", "DVDD"), "direction")
 
     def test_pump_out_series_resistor_removed_fails(self):
         _report, netlist = run_check()
@@ -824,18 +818,31 @@ class FailureTest(unittest.TestCase):
             self.remove_node(self.text, resistor, "1"), "VPROG: series resistor"
         )
 
-    def test_bridge_removed_from_a_control_line_fails(self):
-        self.assertFails(self.remove_node(self.text, "R1", "2"), "CLK: 0 ohm bridge")
+    def test_isolation_link_removed_from_a_control_line_fails(self):
+        _report, netlist = run_check()
+        link = check.two_pin_between(netlist, "R", "T_RST_N", "RST_N", value="0R")[0]
+        self.assertFails(
+            self.remove_node(self.text, link, "2"), "RST_N: controller-side 0R isolation link"
+        )
 
-    def test_bridge_value_not_zero_fails(self):
+    def test_isolation_link_value_not_zero_fails(self):
+        _report, netlist = run_check()
+        link = check.two_pin_between(netlist, "R", "T_RST_N", "RST_N", value="0R")[0]
         text = re.sub(
-            r'(\(comp\s+\(ref "R1"\)\s+\(value ")0R("\))',
+            rf'(\(comp\s+\(ref "{link}"\)\s+\(value ")0R("\))',
             r"\g<1>10k\g<2>",
             self.text,
             count=1,
         )
         self.assertNotEqual(text, self.text)
-        self.assertFails(text, "CLK: 0 ohm bridge")
+        self.assertFails(text, "RST_N: controller-side 0R isolation link")
+
+    def test_die_regulator_output_capacitor_removed_fails(self):
+        _report, netlist = run_check()
+        cap = check.two_pin_between(netlist, "C", "VDIE_REG", "GND")[0]
+        self.assertFails(
+            self.remove_node(self.text, cap, "1"), "two 10u/25V output capacitors"
+        )
 
     def test_blg_esd_jumper_value_not_zero_fails(self):
         netlist = check.read_netlist(NETLIST)
