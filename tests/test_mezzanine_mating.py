@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Overlay the wafer.space COB plug on the test board's J1 and check which pins meet.
+"""Overlay the pinned Run 2 wafer.space COB plug on the test board's J1 and check which pins meet.
 
 The plug sits on the back of the COB. KiCad stores both sides as seen from the front,
 so the COB layout, turned but never mirrored, lies on the board exactly as it mates.
-This settles which physical corner is pin 1: turned a quarter, COB pin ``n`` lands on
-board pin ``71 - n`` for all 70 pins. J1 is not keyed, so the other half turn fits too
-and is wrong; the board's "COB 1" silkscreen mark must sit at the right corner.
+A quarter turn maps Run 2 COB pin ``n`` to board pin ``71 - n`` for all 70 pins.
+The board's "COB 1" silkscreen marks that orientation. Run 3 needs its own
+printed-corner check because the unkeyed connector also fits a half-turn away.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ def quarter_turns(point: tuple[float, float], turns: int) -> tuple[float, float]
     return x, y
 
 
-class MezzanineMatingTest(unittest.TestCase):
+class Run2MezzanineMatingTest(unittest.TestCase):
     def setUp(self) -> None:
         self.cob_layer, self.cob_centre, self.cob = connector(COB, "U101")
         self.board_layer, self.board_centre, self.board = connector(BOARD, "J1")

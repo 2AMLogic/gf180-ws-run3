@@ -125,13 +125,18 @@ The three block records are proposals or simulations. They were re-read on
   `F4`–`F1`) sit at the north-east end of the north row (`Y = 72.46 mm`) and pin
   35 (`GUARD`) at the eastmost tip (`X = 122.80 mm`), facing the north triaxial
   bank, while pins 11 (`VPP`), 19 (`VPROG`) and 20 (`PUMP_OUT`) sit on the south
-  row (`Y = 75.54 mm`) escaping south. **Pin 1 is confirmed:**
-  `tests/test_mezzanine_mating.py` overlays the plug of the upstream COB layout on
-  `J1`; turned a quarter, all 70 contacts meet and COB pin *n* lands on board pin
-  71 − *n*. The connector is not keyed, so a COB also fits turned 180°, which is
-  wrong and puts high-voltage pins on other die pads. Fit the COB inside the
-  corner brackets with its printed `1` at the `COB 1` mark (north-west), not at
-  the `J1` pin 1 dot (south-west).
+  row (`Y = 75.54 mm`) escaping south.
+- **Run 2 orientation reference.** In `tests/test_mezzanine_mating.py`, a quarter
+  turn of the [pinned Run 2 layout](#pinned-sources) places COB pin *n* on
+  board pin 71 − *n* for all 70 contacts. The Run 2 printed `1` then aligns
+  with the north-west `COB 1` silkscreen mark. The south-west dot marks
+  motherboard `J1` pin 1. A half-turn also seats the unkeyed connector and
+  routes the programming supply to a different die pad. The same quarter turn
+  on the Run 1 layout aligns all 70 contacts but places COB pin 1 on `J1` pin
+  35. [Run 1 layout](https://github.com/wafer-space/chip-on-board-wire-bonded-pcbs/blob/8572b309f1fed3c847581968b0dd383083680082/run-1/1x1-cob/1x1-mezzanine.kicad_pcb)
+- **Run 3 assembly.** Use the printed corner only after the
+  [Run 3 orientation check](#high-voltage-clearances-and-pending-items)
+  establishes how it maps to the motherboard.
 - **Stack height (`4.0 mm`, LCSC `C19089322`).** `C19089322` is the `4.0 mm`
   `HC-PBB40C-70DS-0.4V-4.0-02` HCTL receptacle (second-source `Hirose DF40HC(4.0)-70DS-0.4V(51)`;
   `C19089292` `3.0 mm` and `C19089262` `2.0 mm` share the identical 70-pad land
@@ -573,6 +578,10 @@ reset. Restore controller operation and disarm both paths before resetting.
 
 #### Keithley 2600/2600B Rear SMU-to-3-Lug-Triax Adapter PCB & Nested Faraday Enclosure (`smu_triax.kicad_pcb`, `62.0 × 35.6 mm`)
 
+**Fabrication hold.** The current outline interferes with the `2602B` rear
+frame and mains-cord area. Hold the adapter order until the revised outline
+clears both channels. See the [ordering guide](../docs/board/jlcpcb-ordering.md).
+
 For `Keithley 2601B / 2602B / 2611B / 2612B` SourceMeters that expose 8-pin
 `5.08 mm`-pitch rear screw-flange headers rather than native rear 3-lug triaxial
 jacks, `scripts/smu_triax_pcb.py --write --fab` deterministically generates a
@@ -752,7 +761,9 @@ rule.
 
 `requirements.md` "ESD protection", item 4. Once a die is on its COB assembly
 the only exposed contacts are the mezzanine pins, and `VPP` and `PUMP_OUT` are
-bare pads with no clamp on the die.
+bare pads with no clamp on the die. Before mating a Run 3 COB, check its
+printed corner against the recorded [Run 3 orientation check](#high-voltage-clearances-and-pending-items).
+The `COB 1` mark follows the Run 2 artwork.
 
 1. Disconnect every bench source from `J3`–`J5` and their parallel SMA jacks
    `J32`–`J34` first. The relays open the source inputs when off, but a cable
@@ -943,9 +954,12 @@ release:
    gated on **Q2** (mezzanine voltage rating) and **Q3** (COB trace spacing).
    Immediately upon exiting `J1`'s south row, `VPP`, `VPROG`, and `PUMP_OUT`
    widen to `≥ 0.50 mm` clearance.
-2. **Mezzanine `J1` pin-1 physical corner (`4.0 mm` `C19089322`) — RESOLVED.**
-   `tests/test_mezzanine_mating.py` overlays the upstream COB layout on `J1` and
-   checks all 70 contacts; see "The mezzanine" above.
+2. **Run 3 mezzanine orientation — hold the motherboard PCB and BOM order.**
+   Before ordering, record a Run 3 production drawing, wafer.space confirmation,
+   or an unpowered check of a production COB that identifies its printed corner
+   and shows which orientation connects COB pin *n* to `J1` pin 71 − *n*
+   (COB pin 1 to `J1` pin 70). If the `COB 1` silkscreen disagrees, correct
+   the mark and fabrication files before release.
 3. **TOJOIN `MS4345-C` (`P/N: 60.06.050.0075`) rear baffle dimensions —
    RESOLVED & fit-checked via 3D-printed gauge.** `scripts/bulkhead_plate.py`
    emits the calipered `144.0 × 57.0 × 1.6 mm` (`143.90 × 57.01 mm`) 12-hole
