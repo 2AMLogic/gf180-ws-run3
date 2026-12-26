@@ -209,7 +209,7 @@ R_VPP_SERIES = "10k"
 R_VPROG_SERIES = "1R"
 R_PUMP_SERIES = "10k"
 R_PUMP_DIV_TOP = "1.6M"
-R_PUMP_DIV_BOTTOM = "400k"
+R_PUMP_DIV_BOTTOM = "402k"
 R_VPP_DIV_TOP = "1.6M"
 R_VPP_DIV_BOTTOM = "240k"
 R_VPROG_DIV_TOP = "10k"
@@ -321,6 +321,7 @@ LCSC_BY_VALUE_FP = {
     ("240k", FP["r"]): "C137765",
     ("270k", FP["r"]): "C22965",
     ("1.6M", FP["r"]): "C22770",
+    ("402k", FP["r"]): "C705774",
     ("0R082", FP["r_big"]): "C246744",
 }
 
@@ -1493,7 +1494,7 @@ def build(rows, grounds):
         "PUMP_DIV",
         GROUND_NET,
         R_PUMP_DIV_BOTTOM,
-        "PUMP_OUT monitor divider, bottom (400k 0.1%: Yageo RT0603BRD07400KL Bucket 3; alt 402k 0.1% LCSC C218017)",
+        "PUMP_OUT monitor divider, bottom (402k 0.1%: Yageo RT0603BRD07402KL, LCSC C705774)",
     )
     program.heading(
         "U5: unity-gain buffers for the two high-impedance dividers (pA input bias), so the ADC sees a low source impedance."

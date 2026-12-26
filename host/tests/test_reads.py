@@ -176,7 +176,7 @@ def test_monitors_are_scaled_by_their_dividers(link, board):
         "VDIE_MON": 3300,
         "VPP_MON": 3833,
         "VPROG_MON": 2750,
-        "PUMP_MON": 4000,
+        "PUMP_MON": 3984,  # 800 mV * 2.002 M / 402 k
     }
     assert board.supplies() == Supplies(3300, 1_000_381)
     assert board.temperature_mc() == 23_500

@@ -324,7 +324,7 @@ def qualify_fixture(
                 status="PASS" if pump_ok else "FAIL",
                 measured=f"K3_short={p_short_mv} mV, K3_open={p_open_mv} mV",
                 expected=f"<= 50 mV shorted, {expected_pump_mv} +/- 180 mV measuring",
-                detail="R8 = 100 kohm DVDD->PUMP_OUT pull-up through 10 kohm series into 2.00 Mohm PUMP_MON divider",
+                detail="R8 = 100 kohm DVDD->PUMP_OUT pull-up through 10 kohm series into 2.002 Mohm PUMP_MON divider",
             )
         )
 

@@ -54,6 +54,7 @@ C432211,STM32G031G8U6,STMicroelectronics,UFQFPN-28(4x4),-40℃~+85℃ 1.7V~3.6V 
 C513648,CC0603FRNPO9BN101,YAGEO,0603,100pF 50V NP0 ±1% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS
 C514420,LT3045EDD#TRPBF,Analog Devices,DFN-10-EP(3x3),"-40℃~+125℃@(Tj) 0.8uVrms 0V~15V 1 2.2mA 20V 350mV@(500mA) 500mA 76dB@(1MHz) Adjustable Over Current Protection、Short Circuit Protection、Thermal shutdown、Enable control、Input under-voltage protection、Operating status indication、Reverse polarity voltage protection、Reverse-polarity current protection、Adjustable current limiting Positive DFN-10-EP(3x3) Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS"
 C586225,1050570001,MOLEX,Plugin,"-40℃~+85℃ 1 1.5A 20,000 times 30V 4P Black Female Through Hole Type-A 插件 USB Connectors ROHS"
+C705774,RT0603BRD07402KL,YAGEO,0603,-55℃~+155℃ 100mW 402kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C705780,RT0603BRD0749K9L,YAGEO,0603,-55℃~+155℃ 100mW 49.9kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C723637,RT0603BRD0720KL,YAGEO,0603,-55℃~+155℃ 100mW 20kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
 C861451,RT0603BRD0750KL,YAGEO,0603,-55℃~+155℃ 100mW 50kΩ 75V Thin Film Resistor ±0.1% ±25ppm/℃ 0603 Chip Resistor - Surface Mount ROHS
