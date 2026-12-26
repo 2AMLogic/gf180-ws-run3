@@ -129,7 +129,7 @@ def test_p_channel_array_runs_positive_rail_with_nwell_at_3v3(session):
         (replace(NFET, source_channel=None), dict(source_v=1.0), "terminal source"),
         (NFET, dict(body_v=1.0), "p-substrate"),
         (replace(NFET, mux_addr=401), dict(), "terminal body has its own pin"),
-        (replace(NFET, source_channel="S2"), dict(source_v=1.0), "independently"),
+        (replace(NFET, source_channel="S2"), dict(source_v=1.0), "source return must use F3"),
     ],
 )
 def test_undrivable_terminal_requests_are_refused(session, dut, kwargs, match):

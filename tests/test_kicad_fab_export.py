@@ -63,7 +63,7 @@ FULL_PDF_LAYERS = (
 BOARD_PDF_LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,F.Mask,B.Mask,F.Fab,Edge.Cuts"
 GENERATORS = (
     ("board_pcb", bp, bp.PcbError, "board", "2026-12-07", BOARD_PDF_LAYERS),
-    ("cal_cob_pcb", cc, cc.CalCobError, "cal_cob", "2026-12-08", FULL_PDF_LAYERS),
+    ("cal_cob_pcb", cc, cc.CalCobError, "cal_cob", "2026-12-25", FULL_PDF_LAYERS),
     ("smu_triax_pcb", st, st.SmuTriaxError, "smu_triax", "2026-12-07", FULL_PDF_LAYERS),
 )
 EXPECTED_EVENTS = {

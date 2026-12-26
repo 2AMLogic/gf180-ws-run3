@@ -115,32 +115,6 @@ void sha256_fips180_4(const uint8_t* msg, size_t len, std::array<uint8_t, 32>& d
     }
 }
 
-uint16_t relay_mask_for_selection(uint16_t addr, bool meas_en) {
-    if (!meas_en) {
-        return 0u;
-    }
-    switch (addr & 0x03FFu) {
-        case 510:  // Open baseline (all coaxial reed relays open >= 10 Tohm)
-            return 0u;
-        case 511:  // True 4-wire Kelvin 0.000-ohm solid-copper KELVIN_STAR short
-            return kDrv1 | kDrv2;
-        case 1:    // 1.000 kohm +/-0.05% 10ppm/C 4-wire Kelvin bridge (F1->22R->S1->1.000k->S2->22R->F2)
-            return kDrv4;
-        case 2:    // 100 Gohm Ohmite HVC1206 electrometer standard (F1/S1 -> 100G -> GND)
-            return kDrv1 | kDrv5;
-        case 3:    // 1.00 Gohm Ohmite HVC0805 high-Z standard (F1/S1 -> 1G -> GND)
-            return kDrv1 | kDrv6;
-        case 452:  // 10.0 pF +/-0.05 pF High-Q C0G/NP0 floating 4TP standard (F1/S1 <-> F2/S2)
-            return kDrv1 | kDrv3 | kDrv7;
-        case 454:  // 100.0 pF +/-0.5% High-Q C0G/NP0 floating 4TP standard (F1/S1 <-> F2/S2)
-            return kDrv1 | kDrv3 | kDrv8;
-        case 256:  // Discrete reference NMOS BSS138 Q1 (D=F1/S1, G=F2/S2, S=F3/S3)
-            return kDrv1 | kDrv3 | kDrv9;
-        default:
-            return 0u;
-    }
-}
-
 Core::Core() {
     reset();
 }
@@ -148,12 +122,9 @@ Core::Core() {
 void Core::reset() {
     sel_shadow_ = 0;
     sel_outputs_ = 0;
-    relay_phase_ = RelayPhase::kSettled;
-    active_relay_mask_ = 0;
-    target_relay_mask_ = 0;
-    phase_remaining_us_ = 0;
+    settle_remaining_us_ = 0;
     ready_ = true;
-    bbm_count_ = 0;
+    select_change_count_ = 0;
     activity_remaining_us_ = 0;
 
     fc_ctrl_ = 0;
@@ -205,44 +176,8 @@ uint32_t Core::ro_out_hz() const {
 
 void Core::advance_us(uint32_t dt_us) {
     activity_remaining_us_ = dt_us >= activity_remaining_us_ ? 0u : activity_remaining_us_ - dt_us;
-    uint32_t rem = dt_us;
-    while (rem > 0 && relay_phase_ != RelayPhase::kSettled) {
-        if (rem < phase_remaining_us_) {
-            phase_remaining_us_ -= rem;
-            rem = 0;
-        } else {
-            rem -= phase_remaining_us_;
-            phase_remaining_us_ = 0;
-            if (relay_phase_ == RelayPhase::kBreakOpen) {
-                active_relay_mask_ = target_relay_mask_;
-                if (target_relay_mask_ == 0u) {
-                    relay_phase_ = RelayPhase::kSettled;
-                    ready_ = true;
-                } else {
-                    relay_phase_ = RelayPhase::kMakeClose;
-                    phase_remaining_us_ = kRelayMakeSettleUs;
-                }
-            } else if (relay_phase_ == RelayPhase::kMakeClose) {
-                relay_phase_ = RelayPhase::kSettled;
-                ready_ = true;
-            }
-        }
-    }
-}
-
-void Core::start_relay_transition(uint16_t next_target) {
-    if (next_target == active_relay_mask_ && next_target == target_relay_mask_ &&
-        relay_phase_ == RelayPhase::kSettled) {
-        ready_ = true;
-        return;
-    }
-    // Strictly enforce hardware break-before-make: open ALL relays first, drop READY=0.
-    ready_ = false;
-    active_relay_mask_ = 0u;
-    target_relay_mask_ = next_target;
-    relay_phase_ = RelayPhase::kBreakOpen;
-    phase_remaining_us_ = kRelayBreakOpenUs;
-    ++bbm_count_;
+    settle_remaining_us_ = dt_us >= settle_remaining_us_ ? 0u : settle_remaining_us_ - dt_us;
+    ready_ = settle_remaining_us_ == 0u;
 }
 
 void Core::spi_transfer(Select sel, const uint8_t* mosi, uint8_t* miso, size_t len) {
@@ -312,9 +247,13 @@ void Core::write_sel(uint8_t addr, uint8_t data) {
     if (addr == 0x00u) {
         sel_shadow_ = data;
     } else if (addr == 0x01u) {
-        sel_outputs_ = static_cast<uint16_t>(((static_cast<uint16_t>(data) & 0x1Fu) << 8) | sel_shadow_);
-        const uint16_t target = relay_mask_for_selection(sel_addr(), sel_meas_en());
-        start_relay_transition(target);
+        const uint16_t next = static_cast<uint16_t>(((static_cast<uint16_t>(data) & 0x1Fu) << 8) | sel_shadow_);
+        if (next != sel_outputs_) {
+            sel_outputs_ = next;
+            settle_remaining_us_ = kSelectSettleUs;
+            ready_ = false;
+            ++select_change_count_;
+        }
     }
 }
 
@@ -364,9 +303,9 @@ uint8_t Core::read_aux(uint8_t addr) const {
         case 0x23u:
             return kSlotIdCalCobV2;
         case 0x24u:
-            return static_cast<uint8_t>(active_relay_mask_ & 0xFFu);
+            return 0u;  // Reserved (was the relay mask)
         case 0x25u:
-            return static_cast<uint8_t>(((active_relay_mask_ >> 8) & 0x01u) | (ready_ ? 0x02u : 0x00u));
+            return ready_ ? 0x02u : 0x00u;
         case 0x30u:
             return ro_ctrl_;
         case 0x6Fu:

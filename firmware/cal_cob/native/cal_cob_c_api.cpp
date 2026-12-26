@@ -64,14 +64,6 @@ uint8_t cal_cob_ready(const CalCobHandle* handle) {
     return (handle != nullptr && handle->core.ready()) ? 1u : 0u;
 }
 
-uint16_t cal_cob_active_relay_mask(const CalCobHandle* handle) {
-    return handle != nullptr ? handle->core.active_relay_mask() : 0u;
-}
-
-uint16_t cal_cob_target_relay_mask(const CalCobHandle* handle) {
-    return handle != nullptr ? handle->core.target_relay_mask() : 0u;
-}
-
 uint32_t cal_cob_ro_out_hz(const CalCobHandle* handle) {
     return handle != nullptr ? handle->core.ro_out_hz() : 0u;
 }
@@ -80,8 +72,8 @@ uint16_t cal_cob_sel_outputs(const CalCobHandle* handle) {
     return handle != nullptr ? handle->core.sel_outputs() : 0u;
 }
 
-uint32_t cal_cob_bbm_count(const CalCobHandle* handle) {
-    return handle != nullptr ? handle->core.break_before_make_count() : 0u;
+uint32_t cal_cob_select_change_count(const CalCobHandle* handle) {
+    return handle != nullptr ? handle->core.select_change_count() : 0u;
 }
 
 uint8_t cal_cob_peek_aux(const CalCobHandle* handle, uint8_t addr) {

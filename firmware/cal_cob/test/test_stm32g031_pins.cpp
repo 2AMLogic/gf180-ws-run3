@@ -71,7 +71,7 @@ unsigned timer_clock_mhz() {
     return 16 * ((pll >> 8) & 0x7f) / (1 + ((pll >> 4) & 7)) / (1 + (pll >> 29));
 }
 
-void test_kelvin_relay_pads() {
+void test_ready_pad_and_unconnected_pads() {
     reset_registers();
     stm32g031::Hardware hw;
     cal_cob::Target<stm32g031::Hardware> target(hw);
@@ -79,24 +79,18 @@ void test_kelvin_relay_pads() {
     for (unsigned address : {511u, 452u, 510u}) {
         frame(target, 4, 0x80, address & 0xff);
         frame(target, 4, 0x81, 0x04 | (address >> 8));
-        assert(!output_high(gpio_a, 3));  // READY low during break
-        assert(!output_high(gpio_a, 11) && !output_high(gpio_a, 12));
+        assert(!output_high(gpio_a, 3));  // READY low while settling
         const unsigned ticks_per_us = timer_clock_mhz();
-        words[systick + 0x08] -= 499 * ticks_per_us;
+        words[systick + 0x08] -= (cal_cob::kSelectSettleUs - 1) * ticks_per_us;
         poll(target);
-        assert(!output_high(gpio_a, 11) && !output_high(gpio_a, 12));
+        assert(!output_high(gpio_a, 3));
         words[systick + 0x08] -= ticks_per_us;
         poll(target);
-        assert(output_high(gpio_a, 3) == (address == 510));  // open needs no make time
-
-        assert(output_high(gpio_c, 6) == (address != 510));
-        assert(output_high(gpio_a, 11) == (address == 511));  // U1 pad 18
-        assert(output_high(gpio_a, 12) == (address == 452));  // U1 pad 19
-        assert((words[0x40010000] & (3u << 3)) == 0);       // default PA11/12 mapping
-
-        words[systick + 0x08] -= 2000 * ticks_per_us;
-        poll(target);
-        assert(output_high(gpio_a, 3));  // READY after contact settling
+        assert(output_high(gpio_a, 3));
+        // U1 pads 17-19 and 22-27 have no net and stay in analog mode.
+        for (unsigned pin : {11u, 12u}) assert(pin_mode(gpio_a, pin) == 3);
+        for (unsigned pin : {3u, 4u, 5u, 6u, 7u}) assert(pin_mode(gpio_b, pin) == 3);
+        assert(pin_mode(gpio_c, 6) == 3);
     }
 }
 
@@ -161,6 +155,6 @@ volatile uint8_t& spi_data() { return spi_byte; }
 }  // namespace stm32g031
 
 int main() {
-    test_kelvin_relay_pads();
+    test_ready_pad_and_unconnected_pads();
     test_clock_to_ro_out();
 }

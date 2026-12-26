@@ -14,7 +14,6 @@
 	(lib (name "Package_DFN_QFN")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Package_DFN_QFN.pretty")(options "")(descr "Vendored KiCad 10 DFN/QFN packages"))
 	(lib (name "Package_SO")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Package_SO.pretty")(options "")(descr "Vendored KiCad 10 SOIC/TSSOP packages"))
 	(lib (name "Package_TO_SOT_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Package_TO_SOT_SMD.pretty")(options "")(descr "Vendored KiCad 10 SOT packages"))
-	(lib (name "Relay_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Relay_SMD.pretty")(options "")(descr "Vendored coaxial-shielded SMD instrumentation reed relays"))
 	(lib (name "Relay_THT")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Relay_THT.pretty")(options "")(descr "Vendored KiCad 10 relays"))
 	(lib (name "Resistor_SMD")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/Resistor_SMD.pretty")(options "")(descr "Vendored KiCad 10 SMD resistors"))
 	(lib (name "TerminalBlock_Phoenix")(type "KiCad")(uri "${KIPRJMOD}/lib/kicad/TerminalBlock_Phoenix.pretty")(options "")(descr "Vendored KiCad 10 Phoenix terminal blocks"))
