@@ -2060,6 +2060,17 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             }
         )
 
+    def _effective_rail_v(self, rail: str) -> float:
+        sup = self.supplies[rail]
+        ext_v = sup.voltage_v if sup.enabled else 0.0
+        board_v = NOMINAL_DIE_SUPPLY_V if self._board_die_en else 0.0
+        raw_v = max(ext_v, board_v)
+        if rail in self.rail_shunt_ohms:
+            r_short = max(self.rail_shunt_ohms[rail], 1e-6)
+            ilim = sup.current_limit_a if sup.enabled else DEFAULT_SUPPLY_CURRENT_LIMIT_A
+            return min(raw_v, ilim * r_short)
+        return raw_v
+
     @property
     def effective_dvdd_v(self) -> float:
         if self.j7_selected:
@@ -2068,29 +2079,13 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 return 0.0
             load = min(self.rail_shunt_ohms.get(rail, math.inf) for rail in SUPPLY_RAILS)
             return min(src.voltage_v, src.current_limit_a * load)
-        sup = self.supplies["DVDD"]
-        ext_v = sup.voltage_v if sup.enabled else 0.0
-        board_v = NOMINAL_DIE_SUPPLY_V if self._board_die_en else 0.0
-        raw_v = max(ext_v, board_v)
-        if "DVDD" in self.rail_shunt_ohms:
-            r_short = max(self.rail_shunt_ohms["DVDD"], 1e-6)
-            ilim = sup.current_limit_a if sup.enabled else DEFAULT_SUPPLY_CURRENT_LIMIT_A
-            return min(raw_v, ilim * r_short)
-        return raw_v
+        return self._effective_rail_v("DVDD")
 
     @property
     def effective_vdd_v(self) -> float:
         if self.j7_selected:
             return self.effective_dvdd_v
-        sup = self.supplies["VDD"]
-        ext_v = sup.voltage_v if sup.enabled else 0.0
-        board_v = NOMINAL_DIE_SUPPLY_V if self._board_die_en else 0.0
-        raw_v = max(ext_v, board_v)
-        if "VDD" in self.rail_shunt_ohms:
-            r_short = max(self.rail_shunt_ohms["VDD"], 1e-6)
-            ilim = sup.current_limit_a if sup.enabled else DEFAULT_SUPPLY_CURRENT_LIMIT_A
-            return min(raw_v, ilim * r_short)
-        return raw_v
+        return self._effective_rail_v("VDD")
 
     def _nominal_cold_resistance_ohms(self, rail: str) -> float:
         """True cold DC shunt resistance seen on ``rail`` for a healthy ``cal_cob`` coupon."""
