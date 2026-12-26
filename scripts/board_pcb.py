@@ -3137,7 +3137,7 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
     cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
     for pc in sorted(smt_items, key=lambda p: ref_sort_key(p.meta.ref)):
         pkg = pc.meta.fp_id.split(":", 1)[-1]
-        rot = jlcpcb_rotation(pkg, pc.rot)
+        rot = jlcpcb_rotation(pkg, pc.rot, pc.meta.lcsc)
         cpl_writer.writerow(
             [
                 pc.meta.ref,

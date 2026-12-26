@@ -3032,7 +3032,7 @@ def export_jlcpcb_assembly_files(pcb_path: Path, fab_dir: Path) -> None:
     cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
     for item in smt_items:
         pkg = str(item["pkg"])
-        rot = jlcpcb_rotation(pkg, float(item["rot"]))
+        rot = jlcpcb_rotation(pkg, float(item["rot"]), str(item["lcsc"]))
         layer = "Top" if item["side"] == "F.Cu" else "Bottom"
         cpl_writer.writerow(
             [

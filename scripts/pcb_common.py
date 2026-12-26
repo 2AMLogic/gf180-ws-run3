@@ -45,14 +45,15 @@ def seg_dist_sq(ax: float, ay: float, bx: float, by: float, px: float, py: float
     return (px - qx) ** 2 + (py - qy) ** 2
 
 
-# Degrees added to the KiCad rotation, by package name. The first match wins.
+# Degrees added to the KiCad rotation, by package name. The first match wins; no match means 0.
+# tests/test_jlcpcb_rotation.py checks the result against the pin positions of JLCPCB's own parts.
 JLCPCB_ROTATION_CORRECTIONS: tuple[tuple[str, float], ...] = (
     ("SOT-23-6*", 270.0),
     ("SOT-23-5*", 270.0),
     ("SOT-23*", 180.0),
-    ("D_SOD-*", 180.0),
-    ("D_SMA*", 180.0),
-    ("LED_0603*", 180.0),
+    ("D_SOD-*", 0.0),
+    ("D_SMA*", 0.0),
+    ("LED_0603*", 0.0),
     ("SOIC-*", 270.0),
     ("TSSOP-*", 270.0),
     ("DFN-*", 270.0),
@@ -66,10 +67,14 @@ JLCPCB_ROTATION_CORRECTIONS: tuple[tuple[str, float], ...] = (
 )
 
 
-def jlcpcb_rotation(pkg: str, kicad_rot: float) -> float:
-    corr = 0.0
-    for pat, offset in JLCPCB_ROTATION_CORRECTIONS:
-        if fnmatch.fnmatch(pkg, pat):
-            corr = offset
-            break
+# Parts whose JLCPCB library footprint is drawn differently from others in the same package.
+JLCPCB_ROTATION_BY_LCSC: dict[str, float] = {
+    "C962072": 180.0,  # LMR16006YQ5, SOT-23-6
+}
+
+
+def jlcpcb_rotation(pkg: str, kicad_rot: float, lcsc: str = "") -> float:
+    corr = JLCPCB_ROTATION_BY_LCSC.get(lcsc)
+    if corr is None:
+        corr = next((offset for pat, offset in JLCPCB_ROTATION_CORRECTIONS if fnmatch.fnmatch(pkg, pat)), 0.0)
     return (kicad_rot + corr) % 360.0

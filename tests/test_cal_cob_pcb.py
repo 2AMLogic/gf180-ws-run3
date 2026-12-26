@@ -826,7 +826,7 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertEqual((cpl_by_ref["U2"]["Layer"], cpl_by_ref["U2"]["Rotation"]), ("Top", "90.0"))
         self.assertEqual((cpl_by_ref["Q1"]["Layer"], cpl_by_ref["Q1"]["Rotation"]), ("Top", "90.0"))
         self.assertNotIn("J2", cpl_by_ref)
-        self.assertEqual((cpl_by_ref["D1"]["Layer"], cpl_by_ref["D1"]["Rotation"]), ("Top", "0.0"))
+        self.assertEqual((cpl_by_ref["D1"]["Layer"], cpl_by_ref["D1"]["Rotation"]), ("Top", "180.0"))
 
         with (CAL_FAB_DIR / "cal_cob-pos.csv").open(encoding="utf-8", newline="") as f:
             pos_rows = list(csv.DictReader(f))
