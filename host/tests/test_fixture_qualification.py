@@ -27,7 +27,6 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 import pytest
-import wsboard
 from wsboard import (
     COLD_SCREEN_RAILS,
     BackPoweringError,
