@@ -213,6 +213,19 @@ class SmuTriaxPcbTest(unittest.TestCase):
         self.assertEqual(gen["smu_triax.kicad_dru"], DRU_FILE.read_text(encoding="utf-8"))
         self.assertEqual(gen["smu_triax.kicad_pro"], PRO_FILE.read_text(encoding="utf-8"))
 
+    def test_fabrication_tables_match_board_outline(self):
+        x0, y0, x1, y1 = self.pcb.edge_bbox
+        for doc in ("docs/board/jlcpcb-ordering.md", "docs/scientific-goals.md"):
+            with self.subTest(doc=doc):
+                lines = (REPO_ROOT / doc).read_text(encoding="utf-8").splitlines()
+                rows = [line.split("|") for line in lines if line.startswith("|")]
+                rows = [row for row in rows if PCB_FILE.name in row[1]]
+                self.assertEqual(len(rows), 1, "expected one adapter row")
+                dimensions = rows[0][2]
+                size = re.search(r"(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)\s*mm", dimensions)
+                self.assertIsNotNone(size, dimensions)
+                self.assertEqual(tuple(map(float, size.groups())), (x1 - x0, y1 - y0))
+
     def test_fabrication_paths_are_relative_to_invoking_directory(self):
         with TemporaryDirectory() as temp_dir:
             project = Path(temp_dir).resolve()

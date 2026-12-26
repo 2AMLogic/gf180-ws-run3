@@ -137,7 +137,7 @@ J1_FANOUT_RULE_BOX = (105.5, 69.0, 126.0, 89.2)
 
 # Component-free F.Cu keepout under the 66.0 x 57.0 mm single-sided cal_cob mated upside-down onto 4.0 mm J1 (116.0, 74.0)
 CAL_COB_MATING_BOX = (84.5, 23.5, 150.5, 80.5)
-# Silkscreen dot just outside the silicon COB corner brackets, at the corner of the COB's printed "1". The brackets
+# Silkscreen dot just outside the silicon COB corner brackets, at the corner of the pinned Run 2 COB's printed "1". The brackets
 # clear both the 14 x 16 mm COB (108..124, 67..81) and a 15 x 16 mm one (108..124, 66.5..81.5).
 COB_ONE_MARK = (106.8, 65.4)
 CAL_COB_MATING_KEEPOUT_POLY = (
@@ -2804,7 +2804,7 @@ def render_pcb(
         f'\t(gr_circle (center 107.6 76.2) (end 108.0 76.2) (stroke (width 0.2) (type solid)) '
         f'(fill yes) (layer "F.SilkS") (uuid "{uid("gr:j1:pin1")}"))',
         # Silicon COB outline corners and "1" mark. J1 is not keyed, so a COB also fits turned 180 degrees,
-        # which puts high-voltage pins on the wrong die pads. The COB's printed "1" belongs at this corner.
+        # which puts high-voltage pins on the wrong die pads. The mark follows the Run 2 reference layout.
         # The north-east corner is left open: it falls on the bare-gold guard collars.
         f'\t(gr_circle (center {fmt(COB_ONE_MARK[0])} {fmt(COB_ONE_MARK[1])}) '
         f'(end {fmt(COB_ONE_MARK[0] + 0.4)} {fmt(COB_ONE_MARK[1])}) (stroke (width 0.2) (type solid)) '
