@@ -94,7 +94,7 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
             bom[ref.strip()] = row["Value"]
 
     chain = [row[0] for row in mod.R1_CHAIN]
-    assert [bom[ref] for ref in chain] == ["10G"] * 5 + ["0R"] * 5 and CAL_COB_R1_50G_OHMS == 5 * 10.0e9
+    assert [bom[ref] for ref in chain] == ["10G"] * 5 and CAL_COB_R1_50G_OHMS == 5 * 10.0e9
     assert bom["R2"] == "22R" and CAL_COB_R2_MUX_OHMS == 22.0
     assert bom["R3"] == "1.000k_0.05%" and CAL_COB_R3_KELVIN_OHMS == 1000.0
     assert bom["R4"] == "22R" and CAL_COB_R4_MUX_OHMS == 22.0
