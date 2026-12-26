@@ -949,7 +949,7 @@ def build_mezzanine_70dp_plug() -> str:
     m.add_box(MAT_LCP_CREAM, -7.05, -0.40, 0.65, -6.70, 0.40, 2.15)
     m.add_box(MAT_LCP_CREAM, 6.70, -0.40, 0.65, 7.05, 0.40, 2.15)
     m.add_box(MAT_PLASTIC_BLK, -7.45, 0.65, 0.65, -7.05, 1.14, 0.68)
-    # 70 signal contacts landing on y = +/-1.355 mm (size 0.20 x 0.66 mm -> y = 1.025..1.685)
+    # 70 signal contacts landing on y = +/-1.355 mm (size 0.23 x 0.66 mm -> y = 1.025..1.685)
     for i in range(35):
         px = -6.80 + i * 0.40
         for sy in (-1.0, 1.0):
