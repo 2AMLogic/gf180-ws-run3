@@ -20,6 +20,10 @@ from test_cal_cob_pcb import ParsedCouponPcb, get_cal_pcb, get_motherboard_footp
 
 
 PROGRAMMING_NETS = {"VPP", "VPROG", "PUMP_OUT"}
+# Radial acceptance limits in board/README.md, measured in the seated J1 mating frame (mm).
+SCREW_AXIS_ERROR = 0.20 + 0.05  # measured locating pin position + pin-to-screw variation
+PROFILE_ERROR = 0.15  # finished outline, including placement and mating play at either end
+CLAMP_TARGETS = {"H5": (-16.0, 0.55), "H6": (18.0, 0.55)}
 
 
 class J1RiserTest(unittest.TestCase):
@@ -29,6 +33,10 @@ class J1RiserTest(unittest.TestCase):
         cls.board = get_motherboard_footprints()
         cls.top = {int(p["num"]): p for p in cls.pcb.footprints["J2"]["pads"] if p["num"].isdigit()}
         cls.bottom = {int(p["num"]): p for p in cls.pcb.footprints["J1"]["pads"] if p["num"].isdigit()}
+        cls.notches = sorted(
+            (arc for arc in find_all(cls.pcb.tree, "gr_arc") if value(arc, "layer") == "Edge.Cuts"),
+            key=lambda arc: float(values(arc, "start")[0]),
+        )
 
     def test_files_are_current(self) -> None:
         self.assertEqual(riser.main(["--check"]), 0)
@@ -132,14 +140,49 @@ class J1RiserTest(unittest.TestCase):
             attached.append((pad["ref"], pad["num"]))
         self.assertCountEqual(attached, expected)
 
-    def test_notches_line_up_with_the_motherboard_standoff_holes(self) -> None:
-        j1 = self.board["J1"]
-        for ref, x in (("H5", 0.0), ("H6", riser.W)):
-            hole = self.board[ref]
-            self.assertAlmostEqual(hole["x"] - j1["x"], x - riser.CX)
-            self.assertAlmostEqual(hole["y"] - j1["y"], riser.NOTCH_Y - riser.CY)
-        # Turned by 180 degrees, the riser must miss both holes.
-        self.assertGreaterEqual(abs((riser.W - riser.CX) - riser.CX), 2.0)
+    def test_clamp_fit_and_capture_at_both_ends(self) -> None:
+        plug = self.pcb.footprints["J1"]
+        socket = self.board["J1"]
+        self.assertEqual(len(self.notches), 2)
+        for (ref, (x, y)), arc in zip(CLAMP_TARGETS.items(), self.notches):
+            with self.subTest(ref=ref):
+                self.assertAlmostEqual(self.board[ref]["x"] - socket["x"], x)
+                self.assertAlmostEqual(self.board[ref]["y"] - socket["y"], y)
+                x1, y1 = map(float, values(arc, "start"))
+                xm, ym = map(float, values(arc, "mid"))
+                x2, y2 = map(float, values(arc, "end"))
+                radius = abs(y2 - y1) / 2
+                self.assertAlmostEqual(x1, x2)
+                self.assertAlmostEqual(x1 - plug["x"], x)
+                self.assertAlmostEqual(ym, (y1 + y2) / 2)
+                self.assertAlmostEqual(ym - plug["y"], y)
+                self.assertAlmostEqual(xm - x1, radius if ref == "H5" else -radius)
+
+                # Any direction of installed screw offset and finished profile error.
+                error = SCREW_AXIS_ERROR + PROFILE_ERROR
+                self.assertGreaterEqual(radius - error - 1.00, 0.15 - 1e-9)
+                self.assertGreaterEqual(2.20 - (radius + error), 0.25 - 1e-9)
+                # A 0.10 mm square of laminate at the nearer notch shoulder lies on
+                # the flat standoff face even when the axis moves towards the open end.
+                shoulder = math.hypot(PROFILE_ERROR + 0.10 + SCREW_AXIS_ERROR,
+                                      radius + PROFILE_ERROR + 0.10)
+                self.assertLess(shoulder, 1.90)
+
+    def test_two_inward_screws_clear_the_laminate_between_the_notches(self) -> None:
+        west_tip, east_tip = (float(values(arc, "mid")[0]) for arc in self.notches)
+        max_laminate = east_tip - west_tip + 2 * PROFILE_ERROR
+        hole_pitch = self.board["H6"]["x"] - self.board["H5"]["x"]
+        min_gap_between_shanks = hole_pitch - 2 * SCREW_AXIS_ERROR - 2.00
+        self.assertGreaterEqual(min_gap_between_shanks - max_laminate, 0.30 - 1e-9)
+
+    def test_reversed_riser_blocks_the_h5_screw(self) -> None:
+        # Rotate the deepest point of the east notch 180° about the mating plug.
+        # Even the westernmost H5 axis then lands in solid laminate beyond that cut.
+        plug = self.pcb.footprints["J1"]
+        east_tip = float(values(self.notches[1], "mid")[0])
+        reversed_tip_x = plug["x"] - east_tip
+        h5_x = self.board["H5"]["x"] - self.board["J1"]["x"]
+        self.assertGreater(h5_x - SCREW_AXIS_ERROR, reversed_tip_x + PROFILE_ERROR)
 
     def test_screws_and_board_clear_the_parts_around_them(self) -> None:
         j1 = self.board["J1"]
@@ -154,10 +197,11 @@ class J1RiserTest(unittest.TestCase):
         cj = cal.footprints["J1"]
         pads = [p for p in cal.pads if p["ref"] != "J1"]
         self.assertGreater(len(pads), 20)
-        for screw_x in (-riser.CX, riser.W - riser.CX):
+        for screw_x, screw_y in CLAMP_TARGETS.values():
             for p in pads:
-                dx, dy = -(p["wx"] - cj["x"]) - screw_x, (p["wy"] - cj["y"]) - (riser.NOTCH_Y - riser.CY)
-                self.assertGreater(math.hypot(dx, dy) - math.hypot(p["w"], p["h"]) / 2, 2.5, p["ref"])
+                dx, dy = -(p["wx"] - cj["x"]) - screw_x, (p["wy"] - cj["y"]) - screw_y
+                self.assertGreater(math.hypot(dx, dy) - math.hypot(p["w"], p["h"]) / 2,
+                                   2.5 + SCREW_AXIS_ERROR, p["ref"])
 
     def test_fabrication_files(self) -> None:
         report = (riser.FAB_DIR / "j1_riser-drc.rpt").read_text(encoding="utf-8")
