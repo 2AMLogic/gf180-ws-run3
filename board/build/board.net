@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-26T08:17:47")
+		(date "2026-12-26T11:18:19")
 		(tool "Eeschema 10.0.9-10.0.9~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -249,7 +249,7 @@
 			(name "/control/")
 			(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			(title_block
-				(title "Digital control lines: translator footprints, bridges, safe defaults")
+				(title "Digital control lines at 3.3 V: series resistors, ESD parts, safe defaults")
 				(company "wafer.space GF180MCU Run 3 shuttle")
 				(rev "A")
 				(date "2026-12-06")
@@ -9046,72 +9046,6 @@
 			)
 		)
 		(comp
-			(ref "R1")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the CLK translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the CLK translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "d6ce9186-5966-59a5-99f9-35a9ca0327e4")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R2")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -9163,72 +9097,6 @@
 				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			)
 			(tstamps "acb77bdd-7ec0-50c5-bbf7-b6fbd7c47798")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R3")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the RST_N translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the RST_N translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "87ecfda1-ddc4-5a23-9090-8a2dd89bd995")
 			(units
 				(unit
 					(name "A")
@@ -9376,72 +9244,6 @@
 			)
 		)
 		(comp
-			(ref "R6")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the SPI_SCLK translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the SPI_SCLK translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "c83f1ac9-65cb-5397-b63a-ee07749a7556")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R7")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -9493,72 +9295,6 @@
 				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			)
 			(tstamps "748d2689-f1b7-5035-aaef-70e85b7197a1")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R8")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the SPI_MOSI translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the SPI_MOSI translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "9bb52981-92ff-5ea3-b01c-c1712765da14")
 			(units
 				(unit
 					(name "A")
@@ -9640,72 +9376,6 @@
 			)
 		)
 		(comp
-			(ref "R10")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the SPI_MISO translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the SPI_MISO translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "190756ef-8083-54ac-9106-7c48222e4159")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R11")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -9757,72 +9427,6 @@
 				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			)
 			(tstamps "1474e7a6-1630-5cec-b577-a92953426f55")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R12")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the CS_N_AF translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the CS_N_AF translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "4638ef32-23e2-5a22-a7c1-5e6fc238b5b8")
 			(units
 				(unit
 					(name "A")
@@ -9970,72 +9574,6 @@
 			)
 		)
 		(comp
-			(ref "R15")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the CS_N_EF translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the CS_N_EF translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "7b9935cb-61d7-50f6-a131-265ca6831e69")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R16")
 			(value "10k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -10153,72 +9691,6 @@
 				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			)
 			(tstamps "857c663f-ca28-56ae-bdfb-84d91216eb96")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R18")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the CS_N_AUX translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the CS_N_AUX translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "eb55d055-fa92-5c17-a25d-6aec3c6b4b30")
 			(units
 				(unit
 					(name "A")
@@ -10366,72 +9838,6 @@
 			)
 		)
 		(comp
-			(ref "R21")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the CS_N_SEL translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the CS_N_SEL translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "609d6b16-5626-5896-9ea4-e5714dcc53be")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R22")
 			(value "10k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -10564,72 +9970,6 @@
 			)
 		)
 		(comp
-			(ref "R24")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the RO_OUT translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the RO_OUT translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "1b00a9c0-a007-5853-8521-e1dc9fbc3dc5")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R25")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -10696,72 +10036,6 @@
 			)
 		)
 		(comp
-			(ref "R26")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the READY translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the READY translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "572e601f-7059-5d2c-93be-c6d14285f85a")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "R27")
 			(value "100R")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
@@ -10813,72 +10087,6 @@
 				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			)
 			(tstamps "bbc38696-0afc-5ace-80b1-421d10bb3326")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R28")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the CS_N_RF translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the CS_N_RF translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "dc19f13c-1d35-57b5-8104-221b452e5215")
 			(units
 				(unit
 					(name "A")
@@ -11011,72 +10219,6 @@
 				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
 			)
 			(tstamps "1214eb07-1a42-53c5-8ef4-f911f96081e5")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R31")
-			(value "0R")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "3.3 V bridge across the BUSY_AF translator footprint")
-				(field
-					(name "LCSC") "C21189")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "3.3 V bridge across the BUSY_AF translator footprint")
-			)
-			(property
-				(name "LCSC")
-				(value "C21189")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "3c8a2277-b292-5025-b180-c390287a0f8c")
 			(units
 				(unit
 					(name "A")
@@ -11686,994 +10828,6 @@
 			)
 		)
 		(comp
-			(ref "U10")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "CLK level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "CLK level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "f7cbfa4d-e058-5309-887b-9cb778d710e6")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U11")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "RST_N level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "RST_N level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "0d351985-85ea-5734-be07-14d50699fa3b")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U12")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "SPI_SCLK level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "SPI_SCLK level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "35969079-1721-593a-8bd1-aed1233b9da1")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U13")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "SPI_MOSI level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "SPI_MOSI level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "4f777e7f-066b-57cc-a974-3c83c3acfe55")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U14")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "SPI_MISO level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "SPI_MISO level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "b38e206c-fc2a-544c-8d79-1e6be7bc8703")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U15")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "CS_N_AF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "CS_N_AF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "bf0c0e96-ef85-561d-bcf7-d2fbc8022857")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U16")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "CS_N_EF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "CS_N_EF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "0776d097-dd91-5165-967d-9b611b7b2755")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U17")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "CS_N_AUX level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "CS_N_AUX level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "905e8402-745d-5bb1-a204-84fd3f547b3c")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U18")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "CS_N_SEL level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "CS_N_SEL level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "84e71f27-6aad-56f5-a50c-fd6ba2c08b8c")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U19")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "RO_OUT level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "RO_OUT level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "b28ce6e4-64de-591d-be12-dffac4c009ad")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U20")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "READY level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "READY level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "b8be55e7-2384-5a03-a452-b5bd547104ae")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U21")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "CS_N_RF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "CS_N_RF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "01c52765-fa73-5157-b0e9-5cf1f92b8cd9")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U22")
-			(value "SN74LVC1T45")
-			(footprint "Package_TO_SOT_SMD:SOT-23-6")
-			(datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(description "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			(fields
-				(field
-					(name "Function") "BUSY_AF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-				(field
-					(name "LCSC") "C7843")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver, 1.65 V to 5.5 V ports; bridged at 3.3 V")
-			)
-			(libsource
-				(lib "board")
-				(part "SN74LVC1T45")
-				(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(property
-				(name "Function")
-				(value "BUSY_AF level-translator footprint, not fitted while the die I/O supply is 3.3 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C7843")
-			)
-			(property
-				(name "Sheetname")
-				(value "control")
-			)
-			(property
-				(name "Sheetfile")
-				(value "control.kicad_sch")
-			)
-			(property
-				(name "exclude_from_bom")
-			)
-			(property
-				(name "dnp")
-			)
-			(sheetpath
-				(names "/control/")
-				(tstamps "/cdcc0979-28af-5412-ae3e-d903407b2fc5/")
-			)
-			(tstamps "8c0d2978-f467-5e0d-9cf6-f6c76147afc6")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "C1")
 			(value "10u/25V")
 			(footprint "Capacitor_SMD:C_1206_3216Metric")
@@ -12939,15 +11093,15 @@
 		)
 		(comp
 			(ref "C5")
-			(value "10u")
-			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(value "10u/25V")
+			(footprint "Capacitor_SMD:C_1206_3216Metric")
 			(fields
 				(field
-					(name "Function") "Output capacitor, die supply regulator")
+					(name "Function") "Output capacitor 1 of 2, die supply regulator: at the OUT pin, with OUTS sensing at its pad")
 				(field
-					(name "LCSC") "C326057")
+					(name "LCSC") "C9807")
 				(field
-					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+					(name "Footprint") "Capacitor_SMD:C_1206_3216Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -12962,11 +11116,11 @@
 			)
 			(property
 				(name "Function")
-				(value "Output capacitor, die supply regulator")
+				(value "Output capacitor 1 of 2, die supply regulator: at the OUT pin, with OUTS sensing at its pad")
 			)
 			(property
 				(name "LCSC")
-				(value "C326057")
+				(value "C9807")
 			)
 			(property
 				(name "Sheetname")
@@ -13203,15 +11357,15 @@
 		)
 		(comp
 			(ref "C20")
-			(value "1u")
-			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(value "4.7u")
+			(footprint "Capacitor_SMD:C_1206_3216Metric")
 			(fields
 				(field
-					(name "Function") "Input capacitor, 3.3 V controller LDO")
+					(name "Function") "Input capacitor, die supply regulator U3")
 				(field
-					(name "LCSC") "C15849")
+					(name "LCSC") "C380365")
 				(field
-					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+					(name "Footprint") "Capacitor_SMD:C_1206_3216Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -13226,11 +11380,11 @@
 			)
 			(property
 				(name "Function")
-				(value "Input capacitor, 3.3 V controller LDO")
+				(value "Input capacitor, die supply regulator U3")
 			)
 			(property
 				(name "LCSC")
-				(value "C15849")
+				(value "C380365")
 			)
 			(property
 				(name "Sheetname")
@@ -13319,6 +11473,336 @@
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
 			(tstamps "b222e5e6-9b7f-54f7-bf7e-f79503cefaa9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C22")
+			(value "1u")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Input capacitor, 3.3 V controller LDO")
+				(field
+					(name "LCSC") "C15849")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "Function")
+				(value "Input capacitor, 3.3 V controller LDO")
+			)
+			(property
+				(name "LCSC")
+				(value "C15849")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "a1cd5d74-03b5-5a6c-8ef9-761cc9305db5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C23")
+			(value "10u/25V")
+			(footprint "Capacitor_SMD:C_1206_3216Metric")
+			(fields
+				(field
+					(name "Function") "Output capacitor 2 of 2, die supply regulator")
+				(field
+					(name "LCSC") "C9807")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_1206_3216Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "Function")
+				(value "Output capacitor 2 of 2, die supply regulator")
+			)
+			(property
+				(name "LCSC")
+				(value "C9807")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "2fe13df7-56fb-55aa-8132-c566c74e0dfe")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C24")
+			(value "100n")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Local bypass, current monitor U4")
+				(field
+					(name "LCSC") "C14663")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "Function")
+				(value "Local bypass, current monitor U4")
+			)
+			(property
+				(name "LCSC")
+				(value "C14663")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "9a1b5705-c198-5668-a71d-05c502cfd4f7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C25")
+			(value "100n")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Local bypass, monitor buffer U5")
+				(field
+					(name "LCSC") "C14663")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "Function")
+				(value "Local bypass, monitor buffer U5")
+			)
+			(property
+				(name "LCSC")
+				(value "C14663")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "b4be3ace-922e-5225-95b9-b1f2fa03f2ff")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C26")
+			(value "100n")
+			(footprint "Capacitor_SMD:C_0603_1608Metric")
+			(fields
+				(field
+					(name "Function") "Local bypass, temperature sensor U6")
+				(field
+					(name "LCSC") "C14663")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "board")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "Function")
+				(value "Local bypass, temperature sensor U6")
+			)
+			(property
+				(name "LCSC")
+				(value "C14663")
+			)
+			(property
+				(name "Sheetname")
+				(value "power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power/")
+				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
+			)
+			(tstamps "4174511e-73e3-5ba4-893d-408c88372425")
 			(units
 				(unit
 					(name "A")
@@ -13928,75 +12412,6 @@
 			)
 		)
 		(comp
-			(ref "JP3")
-			(value "Jumper_3x2.54mm")
-			(footprint "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")
-			(fields
-				(field
-					(name "Function") "Die supply SET link: 3.3 V or 5 V")
-				(field
-					(name "LCSC") "C49257")
-				(field
-					(name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "Jumper_3_Open")
-				(description "Jumper, 3-pole, both open")
-			)
-			(property
-				(name "Function")
-				(value "Die supply SET link: 3.3 V or 5 V")
-			)
-			(property
-				(name "LCSC")
-				(value "C49257")
-			)
-			(property
-				(name "Sheetname")
-				(value "power")
-			)
-			(property
-				(name "Sheetfile")
-				(value "power.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "Jumper SPDT")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "Jumper* TestPoint*3Pads* TestPoint*Bridge*")
-			)
-			(sheetpath
-				(names "/power/")
-				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
-			)
-			(tstamps "794657f4-bd67-5ad4-af98-2877bac3d86e")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-						(pin
-							(num "3")
-						)
-					)
-				)
-			)
-		)
-		(comp
 			(ref "JP4")
 			(value "Jumper_3x2.54mm")
 			(footprint "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")
@@ -14060,72 +12475,6 @@
 						)
 						(pin
 							(num "3")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "JP5")
-			(value "Jumper_2.54mm")
-			(footprint "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
-			(fields
-				(field
-					(name "Function") "Die supply 5 V link: the 5 V rail in place of the regulator")
-				(field
-					(name "LCSC") "C32713268")
-				(field
-					(name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "Jumper_2_Open")
-				(description "Jumper, 2-pole, open")
-			)
-			(property
-				(name "Function")
-				(value "Die supply 5 V link: the 5 V rail in place of the regulator")
-			)
-			(property
-				(name "LCSC")
-				(value "C32713268")
-			)
-			(property
-				(name "Sheetname")
-				(value "power")
-			)
-			(property
-				(name "Sheetfile")
-				(value "power.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "Jumper SPST")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "Jumper* TestPoint*2Pads* TestPoint*Bridge*")
-			)
-			(sheetpath
-				(names "/power/")
-				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
-			)
-			(tstamps "5e64bd29-bce1-5d26-b1a4-c0d7c72877f4")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
 						)
 					)
 				)
@@ -14838,72 +13187,6 @@
 				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
 			)
 			(tstamps "a98c9ef6-e139-54eb-a404-953b163b2a2e")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R38")
-			(value "50k")
-			(footprint "Resistor_SMD:R_0603_1608Metric")
-			(fields
-				(field
-					(name "Function") "SET resistor, 5 V (100 uA x 50 kOhm)")
-				(field
-					(name "LCSC") "C861451")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description")
-				)
-			)
-			(libsource
-				(lib "board")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "Function")
-				(value "SET resistor, 5 V (100 uA x 50 kOhm)")
-			)
-			(property
-				(name "LCSC")
-				(value "C861451")
-			)
-			(property
-				(name "Sheetname")
-				(value "power")
-			)
-			(property
-				(name "Sheetfile")
-				(value "power.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/power/")
-				(tstamps "/c5b4fe7f-9abe-5bad-ac90-1aeb7acce391/")
-			)
-			(tstamps "419258ab-675d-5244-8298-257e156aa42b")
 			(units
 				(unit
 					(name "A")
@@ -15730,7 +14013,7 @@
 			(description "Ultralow-noise LDO, 500 mA, Vout = 100 uA x R_SET")
 			(fields
 				(field
-					(name "Function") "Die supply regulator: 3.3 V by default, 5 V by link, enabled by the controller")
+					(name "Function") "Die supply regulator: fixed 3.3 V, enabled by the controller")
 				(field
 					(name "LCSC") "C514420")
 				(field
@@ -15747,7 +14030,7 @@
 			)
 			(property
 				(name "Function")
-				(value "Die supply regulator: 3.3 V by default, 5 V by link, enabled by the controller")
+				(value "Die supply regulator: fixed 3.3 V, enabled by the controller")
 			)
 			(property
 				(name "LCSC")
@@ -18180,56 +16463,6 @@
 		)
 		(libpart
 			(lib "board")
-			(part "SN74LVC1T45")
-			(description "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			(docs "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-			(fields
-				(field
-					(name "Reference") "U")
-				(field
-					(name "Value") "SN74LVC1T45")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
-				(field
-					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf")
-				(field
-					(name "Description") "Single-bit dual-supply bus transceiver with configurable voltage translation, 1.65 V to 5.5 V ports, SOT-23-6")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "VCCA")
-					(type "power_in")
-				)
-				(pin
-					(num "2")
-					(name "GND")
-					(type "power_in")
-				)
-				(pin
-					(num "3")
-					(name "A")
-					(type "bidirectional")
-				)
-				(pin
-					(num "4")
-					(name "B")
-					(type "bidirectional")
-				)
-				(pin
-					(num "5")
-					(name "DIR")
-					(type "input")
-				)
-				(pin
-					(num "6")
-					(name "VCCB")
-					(type "power_in")
-				)
-			)
-		)
-		(libpart
-			(lib "board")
 			(part "STM32G431RBT6")
 			(description "STMicroelectronics STM32G431RBT6 Arm Cortex-M4F 170 MHz MCU, 128 KB Flash, 32 KB SRAM, pure linear LDO core, USB FS, LQFP-64")
 			(docs "https://www.st.com/resource/en/datasheet/stm32g431rb.pdf")
@@ -18778,6 +17011,21 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "C24")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C25")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C26")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
 				(ref "J12")
 				(pin "1")
 				(pinfunction "Pin_1_1")
@@ -18855,138 +17103,6 @@
 				(pintype "power_in")
 			)
 			(node
-				(ref "U10")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U10")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U11")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U11")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U12")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U12")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U13")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U13")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U14")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U15")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U15")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U16")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U16")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U17")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U17")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U18")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U18")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U19")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U20")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U21")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U21")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U22")
-				(pin "1")
-				(pinfunction "VCCA_1")
-				(pintype "power_in")
-			)
-			(node
 				(ref "U4")
 				(pin "6")
 				(pinfunction "VS_6")
@@ -19021,6 +17137,11 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "C22")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
 				(ref "C3")
 				(pin "1")
 				(pintype "passive")
@@ -19041,12 +17162,6 @@
 				(ref "J19")
 				(pin "1")
 				(pinfunction "Pin_1_1")
-				(pintype "passive")
-			)
-			(node
-				(ref "JP5")
-				(pin "1")
-				(pinfunction "A_1")
 				(pintype "passive")
 			)
 			(node
@@ -19367,19 +17482,14 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R31")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R32")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "U22")
-				(pin "4")
-				(pinfunction "B_4")
+				(ref "U1")
+				(pin "17")
+				(pinfunction "PA3_17")
 				(pintype "bidirectional")
 			)
 		)
@@ -19416,20 +17526,15 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R1")
+				(ref "JP1")
 				(pin "2")
+				(pinfunction "B_2")
 				(pintype "passive")
 			)
 			(node
 				(ref "R2")
 				(pin "1")
 				(pintype "passive")
-			)
-			(node
-				(ref "U10")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
 			)
 		)
 		(net
@@ -19503,11 +17608,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R12")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R13")
 				(pin "1")
 				(pintype "passive")
@@ -19518,10 +17618,9 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U15")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
+				(ref "R62")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
@@ -19557,11 +17656,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R18")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R19")
 				(pin "1")
 				(pintype "passive")
@@ -19572,10 +17666,9 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U17")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
+				(ref "R64")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
@@ -19611,11 +17704,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R15")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R16")
 				(pin "1")
 				(pintype "passive")
@@ -19626,10 +17714,9 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U16")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
+				(ref "R63")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
@@ -19665,11 +17752,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R28")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R29")
 				(pin "1")
 				(pintype "passive")
@@ -19680,10 +17762,9 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U21")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
+				(ref "R66")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
@@ -19719,11 +17800,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R21")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R22")
 				(pin "1")
 				(pintype "passive")
@@ -19734,10 +17810,9 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U18")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
+				(ref "R65")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
@@ -19764,284 +17839,6 @@
 		)
 		(net
 			(code "33")
-			(name "CTRL_BUSY_AF")
-			(class "Default")
-			(node
-				(ref "R31")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U1")
-				(pin "17")
-				(pinfunction "PA3_17")
-				(pintype "bidirectional")
-			)
-			(node
-				(ref "U22")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "34")
-			(name "CTRL_CLK")
-			(class "Default")
-			(node
-				(ref "JP1")
-				(pin "2")
-				(pinfunction "B_2")
-				(pintype "passive")
-			)
-			(node
-				(ref "R1")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U10")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "35")
-			(name "CTRL_CS_N_AF")
-			(class "Default")
-			(node
-				(ref "R12")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R62")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U15")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "36")
-			(name "CTRL_CS_N_AUX")
-			(class "Default")
-			(node
-				(ref "R18")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R64")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U17")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "37")
-			(name "CTRL_CS_N_EF")
-			(class "Default")
-			(node
-				(ref "R15")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R63")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U16")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "38")
-			(name "CTRL_CS_N_RF")
-			(class "Default")
-			(node
-				(ref "R28")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R66")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U21")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "39")
-			(name "CTRL_CS_N_SEL")
-			(class "Default")
-			(node
-				(ref "R21")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R65")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U18")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "40")
-			(name "CTRL_READY")
-			(class "Default")
-			(node
-				(ref "R26")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U1")
-				(pin "14")
-				(pinfunction "PA2_14")
-				(pintype "bidirectional")
-			)
-			(node
-				(ref "U20")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "41")
-			(name "CTRL_RO_OUT")
-			(class "Default")
-			(node
-				(ref "R24")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U1")
-				(pin "12")
-				(pinfunction "PA0_12")
-				(pintype "bidirectional")
-			)
-			(node
-				(ref "U19")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "42")
-			(name "CTRL_RST_N")
-			(class "Default")
-			(node
-				(ref "R3")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R59")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U11")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "43")
-			(name "CTRL_SPI_MISO")
-			(class "Default")
-			(node
-				(ref "R10")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U1")
-				(pin "36")
-				(pinfunction "PB14_36")
-				(pintype "bidirectional")
-			)
-			(node
-				(ref "U14")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "44")
-			(name "CTRL_SPI_MOSI")
-			(class "Default")
-			(node
-				(ref "R61")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "R8")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U13")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "45")
-			(name "CTRL_SPI_SCLK")
-			(class "Default")
-			(node
-				(ref "R6")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R60")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "U12")
-				(pin "3")
-				(pinfunction "A_3")
-				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "46")
 			(name "DIE_EN")
 			(class "Default")
 			(node
@@ -20074,7 +17871,7 @@
 			)
 		)
 		(net
-			(code "47")
+			(code "34")
 			(name "DIE_PG")
 			(class "Default")
 			(node
@@ -20096,7 +17893,7 @@
 			)
 		)
 		(net
-			(code "48")
+			(code "35")
 			(name "DVDD")
 			(class "Default")
 			(node
@@ -20181,84 +17978,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U10")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U11")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U12")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U13")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U14")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U15")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U16")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U17")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U18")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U19")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U20")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U21")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U22")
-				(pin "6")
-				(pinfunction "VCCB_6")
-				(pintype "power_in")
-			)
-			(node
 				(ref "U4")
 				(pin "9")
 				(pinfunction "Vin-_9")
@@ -20266,7 +17985,7 @@
 			)
 		)
 		(net
-			(code "49")
+			(code "36")
 			(name "F1")
 			(class "Default")
 			(node
@@ -20283,7 +18002,7 @@
 			)
 		)
 		(net
-			(code "50")
+			(code "37")
 			(name "F2")
 			(class "Default")
 			(node
@@ -20300,7 +18019,7 @@
 			)
 		)
 		(net
-			(code "51")
+			(code "38")
 			(name "F3")
 			(class "Default")
 			(node
@@ -20317,7 +18036,7 @@
 			)
 		)
 		(net
-			(code "52")
+			(code "39")
 			(name "F4")
 			(class "Default")
 			(node
@@ -20334,7 +18053,7 @@
 			)
 		)
 		(net
-			(code "53")
+			(code "40")
 			(name "FAULT_LED")
 			(class "Default")
 			(node
@@ -20350,7 +18069,7 @@
 			)
 		)
 		(net
-			(code "54")
+			(code "41")
 			(name "FAULT_LED_A")
 			(class "Default")
 			(node
@@ -20366,7 +18085,7 @@
 			)
 		)
 		(net
-			(code "55")
+			(code "42")
 			(name "GND")
 			(class "Default")
 			(node
@@ -20431,6 +18150,31 @@
 			)
 			(node
 				(ref "C21")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C22")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C23")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C24")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C25")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C26")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -21127,11 +18871,6 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R38")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R4")
 				(pin "2")
 				(pintype "passive")
@@ -21217,112 +18956,10 @@
 				(pintype "power_in")
 			)
 			(node
-				(ref "U10")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U11")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U12")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U13")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U14")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U14")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U15")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U16")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U17")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U18")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U19")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U19")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
 				(ref "U2")
 				(pin "2")
 				(pinfunction "GND_2")
 				(pintype "power_in")
-			)
-			(node
-				(ref "U20")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U20")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U21")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U22")
-				(pin "2")
-				(pinfunction "GND_2")
-				(pintype "power_in")
-			)
-			(node
-				(ref "U22")
-				(pin "5")
-				(pinfunction "DIR_5")
-				(pintype "input")
 			)
 			(node
 				(ref "U3")
@@ -21416,7 +19053,7 @@
 			)
 		)
 		(net
-			(code "56")
+			(code "43")
 			(name "GUARD")
 			(class "Default")
 			(node
@@ -21433,7 +19070,7 @@
 			)
 		)
 		(net
-			(code "57")
+			(code "44")
 			(name "HV_COIL_5V")
 			(class "Default")
 			(node
@@ -21479,7 +19116,7 @@
 			)
 		)
 		(net
-			(code "58")
+			(code "45")
 			(name "HV_LED_G")
 			(class "Default")
 			(node
@@ -21501,7 +19138,7 @@
 			)
 		)
 		(net
-			(code "59")
+			(code "46")
 			(name "HV_LED_SUP")
 			(class "Default")
 			(node
@@ -21522,7 +19159,7 @@
 			)
 		)
 		(net
-			(code "60")
+			(code "47")
 			(name "IREF")
 			(class "Default")
 			(node
@@ -21545,7 +19182,7 @@
 			)
 		)
 		(net
-			(code "61")
+			(code "48")
 			(name "LED_3V3_A")
 			(class "Default")
 			(node
@@ -21561,7 +19198,7 @@
 			)
 		)
 		(net
-			(code "62")
+			(code "49")
 			(name "LED_3V3_K")
 			(class "Default")
 			(node
@@ -21578,7 +19215,7 @@
 			)
 		)
 		(net
-			(code "63")
+			(code "50")
 			(name "LED_5V_A")
 			(class "Default")
 			(node
@@ -21594,7 +19231,7 @@
 			)
 		)
 		(net
-			(code "64")
+			(code "51")
 			(name "LED_5V_K")
 			(class "Default")
 			(node
@@ -21611,7 +19248,7 @@
 			)
 		)
 		(net
-			(code "65")
+			(code "52")
 			(name "LED_EN")
 			(class "Default")
 			(node
@@ -21662,7 +19299,7 @@
 			)
 		)
 		(net
-			(code "66")
+			(code "53")
 			(name "LED_VDIE_A")
 			(class "Default")
 			(node
@@ -21678,7 +19315,7 @@
 			)
 		)
 		(net
-			(code "67")
+			(code "54")
 			(name "LED_VDIE_K")
 			(class "Default")
 			(node
@@ -21695,7 +19332,7 @@
 			)
 		)
 		(net
-			(code "68")
+			(code "55")
 			(name "LEG_VDD")
 			(class "Default")
 			(node
@@ -21712,7 +19349,7 @@
 			)
 		)
 		(net
-			(code "69")
+			(code "56")
 			(name "LID_CLOSED_N")
 			(class "Default")
 			(node
@@ -21733,7 +19370,7 @@
 			)
 		)
 		(net
-			(code "70")
+			(code "57")
 			(name "LID_LED")
 			(class "Default")
 			(node
@@ -21749,7 +19386,7 @@
 			)
 		)
 		(net
-			(code "71")
+			(code "58")
 			(name "LID_LED_A")
 			(class "Default")
 			(node
@@ -21765,7 +19402,7 @@
 			)
 		)
 		(net
-			(code "72")
+			(code "59")
 			(name "LID_SW_H")
 			(class "Default")
 			(node
@@ -21787,7 +19424,7 @@
 			)
 		)
 		(net
-			(code "73")
+			(code "60")
 			(name "MCU_BOOT0")
 			(class "Default")
 			(node
@@ -21809,7 +19446,7 @@
 			)
 		)
 		(net
-			(code "74")
+			(code "61")
 			(name "MCU_NRST")
 			(class "Default")
 			(node
@@ -21836,7 +19473,7 @@
 			)
 		)
 		(net
-			(code "75")
+			(code "62")
 			(name "MCU_SWCLK")
 			(class "Default")
 			(node
@@ -21853,7 +19490,7 @@
 			)
 		)
 		(net
-			(code "76")
+			(code "63")
 			(name "MCU_SWDIO")
 			(class "Default")
 			(node
@@ -21870,7 +19507,7 @@
 			)
 		)
 		(net
-			(code "77")
+			(code "64")
 			(name "PLG_I")
 			(class "Default")
 			(node
@@ -21887,7 +19524,7 @@
 			)
 		)
 		(net
-			(code "78")
+			(code "65")
 			(name "PLG_II")
 			(class "Default")
 			(node
@@ -21904,7 +19541,7 @@
 			)
 		)
 		(net
-			(code "79")
+			(code "66")
 			(name "PLG_III")
 			(class "Default")
 			(node
@@ -21921,7 +19558,7 @@
 			)
 		)
 		(net
-			(code "80")
+			(code "67")
 			(name "PUMP_COIL")
 			(class "Default")
 			(node
@@ -21950,7 +19587,7 @@
 			)
 		)
 		(net
-			(code "81")
+			(code "68")
 			(name "PUMP_DIV")
 			(class "Default")
 			(node
@@ -21971,7 +19608,7 @@
 			)
 		)
 		(net
-			(code "82")
+			(code "69")
 			(name "PUMP_DIV_IN")
 			(class "Default")
 			(node
@@ -21987,7 +19624,7 @@
 			)
 		)
 		(net
-			(code "83")
+			(code "70")
 			(name "PUMP_LED_A")
 			(class "Default")
 			(node
@@ -22003,7 +19640,7 @@
 			)
 		)
 		(net
-			(code "84")
+			(code "71")
 			(name "PUMP_LED_G")
 			(class "Default")
 			(node
@@ -22025,7 +19662,7 @@
 			)
 		)
 		(net
-			(code "85")
+			(code "72")
 			(name "PUMP_LED_K")
 			(class "Default")
 			(node
@@ -22042,7 +19679,7 @@
 			)
 		)
 		(net
-			(code "86")
+			(code "73")
 			(name "PUMP_LED_SUP")
 			(class "Default")
 			(node
@@ -22058,7 +19695,7 @@
 			)
 		)
 		(net
-			(code "87")
+			(code "74")
 			(name "PUMP_MON")
 			(class "Default")
 			(node
@@ -22080,7 +19717,7 @@
 			)
 		)
 		(net
-			(code "88")
+			(code "75")
 			(name "PUMP_OUT")
 			(class "Default")
 			(node
@@ -22096,7 +19733,7 @@
 			)
 		)
 		(net
-			(code "89")
+			(code "76")
 			(name "PUMP_PGOOD")
 			(class "Default")
 			(node
@@ -22113,7 +19750,7 @@
 			)
 		)
 		(net
-			(code "90")
+			(code "77")
 			(name "PUMP_PROT")
 			(class "Default")
 			(node
@@ -22147,7 +19784,7 @@
 			)
 		)
 		(net
-			(code "91")
+			(code "78")
 			(name "PUMP_SW")
 			(class "Default")
 			(node
@@ -22169,7 +19806,7 @@
 			)
 		)
 		(net
-			(code "92")
+			(code "79")
 			(name "READY")
 			(class "Default")
 			(node
@@ -22179,24 +19816,19 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R26")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R27")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "U20")
-				(pin "4")
-				(pinfunction "B_4")
+				(ref "U1")
+				(pin "14")
+				(pinfunction "PA2_14")
 				(pintype "bidirectional")
 			)
 		)
 		(net
-			(code "93")
+			(code "80")
 			(name "READY_H")
 			(class "Default")
 			(node
@@ -22218,7 +19850,7 @@
 			)
 		)
 		(net
-			(code "94")
+			(code "81")
 			(name "RO_OUT")
 			(class "Default")
 			(node
@@ -22228,24 +19860,19 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R24")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R25")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "U19")
-				(pin "4")
-				(pinfunction "B_4")
+				(ref "U1")
+				(pin "12")
+				(pinfunction "PA0_12")
 				(pintype "bidirectional")
 			)
 		)
 		(net
-			(code "95")
+			(code "82")
 			(name "RO_OUT_H")
 			(class "Default")
 			(node
@@ -22273,18 +19900,13 @@
 			)
 		)
 		(net
-			(code "96")
+			(code "83")
 			(name "RST_N")
 			(class "Default")
 			(node
 				(ref "J1")
 				(pin "64")
 				(pinfunction "pad_1_64")
-				(pintype "passive")
-			)
-			(node
-				(ref "R3")
-				(pin "2")
 				(pintype "passive")
 			)
 			(node
@@ -22298,14 +19920,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U11")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
+				(ref "R59")
+				(pin "2")
+				(pintype "passive")
 			)
 		)
 		(net
-			(code "97")
+			(code "84")
 			(name "RST_N_H")
 			(class "Default")
 			(node
@@ -22327,7 +19948,7 @@
 			)
 		)
 		(net
-			(code "98")
+			(code "85")
 			(name "S1")
 			(class "Default")
 			(node
@@ -22344,7 +19965,7 @@
 			)
 		)
 		(net
-			(code "99")
+			(code "86")
 			(name "S2")
 			(class "Default")
 			(node
@@ -22361,7 +19982,7 @@
 			)
 		)
 		(net
-			(code "100")
+			(code "87")
 			(name "S3")
 			(class "Default")
 			(node
@@ -22378,7 +19999,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "88")
 			(name "S4")
 			(class "Default")
 			(node
@@ -22395,7 +20016,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "89")
 			(name "SCL0")
 			(class "Default")
 			(node
@@ -22423,7 +20044,7 @@
 			)
 		)
 		(net
-			(code "103")
+			(code "90")
 			(name "SDA0")
 			(class "Default")
 			(node
@@ -22451,7 +20072,7 @@
 			)
 		)
 		(net
-			(code "104")
+			(code "91")
 			(name "SHIELD_F1")
 			(class "Default")
 			(node
@@ -22462,7 +20083,7 @@
 			)
 		)
 		(net
-			(code "105")
+			(code "92")
 			(name "SHIELD_F2")
 			(class "Default")
 			(node
@@ -22473,7 +20094,7 @@
 			)
 		)
 		(net
-			(code "106")
+			(code "93")
 			(name "SHIELD_F3")
 			(class "Default")
 			(node
@@ -22484,7 +20105,7 @@
 			)
 		)
 		(net
-			(code "107")
+			(code "94")
 			(name "SHIELD_F4")
 			(class "Default")
 			(node
@@ -22495,7 +20116,7 @@
 			)
 		)
 		(net
-			(code "108")
+			(code "95")
 			(name "SHIELD_GUARD")
 			(class "Default")
 			(node
@@ -22506,7 +20127,7 @@
 			)
 		)
 		(net
-			(code "109")
+			(code "96")
 			(name "SHIELD_S1")
 			(class "Default")
 			(node
@@ -22517,7 +20138,7 @@
 			)
 		)
 		(net
-			(code "110")
+			(code "97")
 			(name "SHIELD_S2")
 			(class "Default")
 			(node
@@ -22528,7 +20149,7 @@
 			)
 		)
 		(net
-			(code "111")
+			(code "98")
 			(name "SHIELD_S3")
 			(class "Default")
 			(node
@@ -22539,7 +20160,7 @@
 			)
 		)
 		(net
-			(code "112")
+			(code "99")
 			(name "SHIELD_S4")
 			(class "Default")
 			(node
@@ -22550,7 +20171,7 @@
 			)
 		)
 		(net
-			(code "113")
+			(code "100")
 			(name "SPARE_P6")
 			(class "Default")
 			(node
@@ -22561,7 +20182,7 @@
 			)
 		)
 		(net
-			(code "114")
+			(code "101")
 			(name "SPARE_P34")
 			(class "Default")
 			(node
@@ -22572,7 +20193,7 @@
 			)
 		)
 		(net
-			(code "115")
+			(code "102")
 			(name "SPARE_P44")
 			(class "Default")
 			(node
@@ -22583,7 +20204,7 @@
 			)
 		)
 		(net
-			(code "116")
+			(code "103")
 			(name "SPARE_P45")
 			(class "Default")
 			(node
@@ -22594,7 +20215,7 @@
 			)
 		)
 		(net
-			(code "117")
+			(code "104")
 			(name "SPARE_P48")
 			(class "Default")
 			(node
@@ -22605,7 +20226,7 @@
 			)
 		)
 		(net
-			(code "118")
+			(code "105")
 			(name "SPARE_P49")
 			(class "Default")
 			(node
@@ -22616,7 +20237,7 @@
 			)
 		)
 		(net
-			(code "119")
+			(code "106")
 			(name "SPARE_P50")
 			(class "Default")
 			(node
@@ -22627,7 +20248,7 @@
 			)
 		)
 		(net
-			(code "120")
+			(code "107")
 			(name "SPARE_P51")
 			(class "Default")
 			(node
@@ -22638,7 +20259,7 @@
 			)
 		)
 		(net
-			(code "121")
+			(code "108")
 			(name "SPARE_P54")
 			(class "Default")
 			(node
@@ -22649,7 +20270,7 @@
 			)
 		)
 		(net
-			(code "122")
+			(code "109")
 			(name "SPARE_P55")
 			(class "Default")
 			(node
@@ -22660,7 +20281,7 @@
 			)
 		)
 		(net
-			(code "123")
+			(code "110")
 			(name "SPARE_P56")
 			(class "Default")
 			(node
@@ -22671,7 +20292,7 @@
 			)
 		)
 		(net
-			(code "124")
+			(code "111")
 			(name "SPARE_P57")
 			(class "Default")
 			(node
@@ -22682,7 +20303,7 @@
 			)
 		)
 		(net
-			(code "125")
+			(code "112")
 			(name "SPARE_P58")
 			(class "Default")
 			(node
@@ -22693,7 +20314,7 @@
 			)
 		)
 		(net
-			(code "126")
+			(code "113")
 			(name "SPARE_P59")
 			(class "Default")
 			(node
@@ -22704,7 +20325,7 @@
 			)
 		)
 		(net
-			(code "127")
+			(code "114")
 			(name "SPI_LED")
 			(class "Default")
 			(node
@@ -22720,7 +20341,7 @@
 			)
 		)
 		(net
-			(code "128")
+			(code "115")
 			(name "SPI_LED_A")
 			(class "Default")
 			(node
@@ -22736,7 +20357,7 @@
 			)
 		)
 		(net
-			(code "129")
+			(code "116")
 			(name "SPI_MISO")
 			(class "Default")
 			(node
@@ -22746,24 +20367,19 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R10")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
 				(ref "R11")
 				(pin "1")
 				(pintype "passive")
 			)
 			(node
-				(ref "U14")
-				(pin "4")
-				(pinfunction "B_4")
+				(ref "U1")
+				(pin "36")
+				(pinfunction "PB14_36")
 				(pintype "bidirectional")
 			)
 		)
 		(net
-			(code "130")
+			(code "117")
 			(name "SPI_MISO_H")
 			(class "Default")
 			(node
@@ -22785,7 +20401,7 @@
 			)
 		)
 		(net
-			(code "131")
+			(code "118")
 			(name "SPI_MOSI")
 			(class "Default")
 			(node
@@ -22795,7 +20411,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R8")
+				(ref "R61")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -22804,15 +20420,9 @@
 				(pin "1")
 				(pintype "passive")
 			)
-			(node
-				(ref "U13")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
-			)
 		)
 		(net
-			(code "132")
+			(code "119")
 			(name "SPI_MOSI_H")
 			(class "Default")
 			(node
@@ -22834,7 +20444,7 @@
 			)
 		)
 		(net
-			(code "133")
+			(code "120")
 			(name "SPI_SCLK")
 			(class "Default")
 			(node
@@ -22844,7 +20454,7 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R6")
+				(ref "R60")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -22853,15 +20463,9 @@
 				(pin "1")
 				(pintype "passive")
 			)
-			(node
-				(ref "U12")
-				(pin "4")
-				(pinfunction "B_4")
-				(pintype "bidirectional")
-			)
 		)
 		(net
-			(code "134")
+			(code "121")
 			(name "SPI_SCLK_H")
 			(class "Default")
 			(node
@@ -22883,7 +20487,7 @@
 			)
 		)
 		(net
-			(code "135")
+			(code "122")
 			(name "STATUS_LED")
 			(class "Default")
 			(node
@@ -22899,7 +20503,7 @@
 			)
 		)
 		(net
-			(code "136")
+			(code "123")
 			(name "STATUS_LED_A")
 			(class "Default")
 			(node
@@ -22915,7 +20519,7 @@
 			)
 		)
 		(net
-			(code "137")
+			(code "124")
 			(name "SW")
 			(class "Default")
 			(node
@@ -22943,7 +20547,7 @@
 			)
 		)
 		(net
-			(code "138")
+			(code "125")
 			(name "T_CLK")
 			(class "Default")
 			(node
@@ -22960,7 +20564,7 @@
 			)
 		)
 		(net
-			(code "139")
+			(code "126")
 			(name "T_CS_N_AF")
 			(class "Default")
 			(node
@@ -22976,7 +20580,7 @@
 			)
 		)
 		(net
-			(code "140")
+			(code "127")
 			(name "T_CS_N_AUX")
 			(class "Default")
 			(node
@@ -22992,7 +20596,7 @@
 			)
 		)
 		(net
-			(code "141")
+			(code "128")
 			(name "T_CS_N_EF")
 			(class "Default")
 			(node
@@ -23008,7 +20612,7 @@
 			)
 		)
 		(net
-			(code "142")
+			(code "129")
 			(name "T_CS_N_RF")
 			(class "Default")
 			(node
@@ -23024,7 +20628,7 @@
 			)
 		)
 		(net
-			(code "143")
+			(code "130")
 			(name "T_CS_N_SEL")
 			(class "Default")
 			(node
@@ -23040,7 +20644,7 @@
 			)
 		)
 		(net
-			(code "144")
+			(code "131")
 			(name "T_RST_N")
 			(class "Default")
 			(node
@@ -23056,7 +20660,7 @@
 			)
 		)
 		(net
-			(code "145")
+			(code "132")
 			(name "T_SPI_MOSI")
 			(class "Default")
 			(node
@@ -23072,7 +20676,7 @@
 			)
 		)
 		(net
-			(code "146")
+			(code "133")
 			(name "T_SPI_SCLK")
 			(class "Default")
 			(node
@@ -23088,7 +20692,7 @@
 			)
 		)
 		(net
-			(code "147")
+			(code "134")
 			(name "USB_DM")
 			(class "Default")
 			(node
@@ -23117,7 +20721,7 @@
 			)
 		)
 		(net
-			(code "148")
+			(code "135")
 			(name "USB_DP")
 			(class "Default")
 			(node
@@ -23146,7 +20750,7 @@
 			)
 		)
 		(net
-			(code "149")
+			(code "136")
 			(name "VCLAMP")
 			(class "Default")
 			(node
@@ -23169,7 +20773,7 @@
 			)
 		)
 		(net
-			(code "150")
+			(code "137")
 			(name "VDD")
 			(class "Default")
 			(node
@@ -23196,7 +20800,7 @@
 			)
 		)
 		(net
-			(code "151")
+			(code "138")
 			(name "VDDA_MCU")
 			(class "Default")
 			(node
@@ -23228,7 +20832,7 @@
 			)
 		)
 		(net
-			(code "152")
+			(code "139")
 			(name "VDDH_I")
 			(class "Default")
 			(node
@@ -23244,7 +20848,7 @@
 			)
 		)
 		(net
-			(code "153")
+			(code "140")
 			(name "VDDH_II")
 			(class "Default")
 			(node
@@ -23260,7 +20864,7 @@
 			)
 		)
 		(net
-			(code "154")
+			(code "141")
 			(name "VDDH_III")
 			(class "Default")
 			(node
@@ -23276,7 +20880,7 @@
 			)
 		)
 		(net
-			(code "155")
+			(code "142")
 			(name "VDDH_III_H")
 			(class "Default")
 			(node
@@ -23298,7 +20902,7 @@
 			)
 		)
 		(net
-			(code "156")
+			(code "143")
 			(name "VDDH_II_H")
 			(class "Default")
 			(node
@@ -23320,7 +20924,7 @@
 			)
 		)
 		(net
-			(code "157")
+			(code "144")
 			(name "VDDH_I_H")
 			(class "Default")
 			(node
@@ -23342,7 +20946,7 @@
 			)
 		)
 		(net
-			(code "158")
+			(code "145")
 			(name "VDDL")
 			(class "Default")
 			(node
@@ -23359,7 +20963,7 @@
 			)
 		)
 		(net
-			(code "159")
+			(code "146")
 			(name "VDIE_BENCH")
 			(class "Default")
 			(node
@@ -23376,7 +20980,7 @@
 			)
 		)
 		(net
-			(code "160")
+			(code "147")
 			(name "VDIE_DIE")
 			(class "Default")
 			(node
@@ -23414,7 +21018,7 @@
 			)
 		)
 		(net
-			(code "161")
+			(code "148")
 			(name "VDIE_MON")
 			(class "Default")
 			(node
@@ -23435,7 +21039,7 @@
 			)
 		)
 		(net
-			(code "162")
+			(code "149")
 			(name "VDIE_PGFB")
 			(class "Default")
 			(node
@@ -23456,9 +21060,14 @@
 			)
 		)
 		(net
-			(code "163")
+			(code "150")
 			(name "VDIE_REG")
 			(class "Default")
+			(node
+				(ref "C23")
+				(pin "1")
+				(pintype "passive")
+			)
 			(node
 				(ref "C5")
 				(pin "1")
@@ -23489,7 +21098,7 @@
 			)
 		)
 		(net
-			(code "164")
+			(code "151")
 			(name "VDIE_SET")
 			(class "Default")
 			(node
@@ -23498,9 +21107,8 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "JP3")
-				(pin "2")
-				(pinfunction "C_2")
+				(ref "R37")
+				(pin "1")
 				(pintype "passive")
 			)
 			(node
@@ -23511,51 +21119,13 @@
 			)
 		)
 		(net
-			(code "165")
-			(name "VDIE_SET_3V3")
-			(class "Default")
-			(node
-				(ref "JP3")
-				(pin "1")
-				(pinfunction "A_1")
-				(pintype "passive")
-			)
-			(node
-				(ref "R37")
-				(pin "1")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "166")
-			(name "VDIE_SET_5V")
-			(class "Default")
-			(node
-				(ref "JP3")
-				(pin "3")
-				(pinfunction "B_3")
-				(pintype "passive")
-			)
-			(node
-				(ref "R38")
-				(pin "1")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "167")
+			(code "152")
 			(name "VDIE_SRC")
 			(class "Default")
 			(node
 				(ref "JP4")
 				(pin "2")
 				(pinfunction "C_2")
-				(pintype "passive")
-			)
-			(node
-				(ref "JP5")
-				(pin "2")
-				(pinfunction "B_2")
 				(pintype "passive")
 			)
 			(node
@@ -23571,7 +21141,7 @@
 			)
 		)
 		(net
-			(code "168")
+			(code "153")
 			(name "VDIE_SW_G")
 			(class "Default")
 			(node
@@ -23593,7 +21163,7 @@
 			)
 		)
 		(net
-			(code "169")
+			(code "154")
 			(name "VIN")
 			(class "Default")
 			(node
@@ -23621,7 +21191,7 @@
 			)
 		)
 		(net
-			(code "170")
+			(code "155")
 			(name "VPP")
 			(class "Default")
 			(node
@@ -23637,7 +21207,7 @@
 			)
 		)
 		(net
-			(code "171")
+			(code "156")
 			(name "VPP_COIL")
 			(class "Default")
 			(node
@@ -23666,7 +21236,7 @@
 			)
 		)
 		(net
-			(code "172")
+			(code "157")
 			(name "VPP_DIV")
 			(class "Default")
 			(node
@@ -23687,7 +21257,7 @@
 			)
 		)
 		(net
-			(code "173")
+			(code "158")
 			(name "VPP_EN")
 			(class "Default")
 			(node
@@ -23709,7 +21279,7 @@
 			)
 		)
 		(net
-			(code "174")
+			(code "159")
 			(name "VPP_LED_A")
 			(class "Default")
 			(node
@@ -23725,7 +21295,7 @@
 			)
 		)
 		(net
-			(code "175")
+			(code "160")
 			(name "VPP_LED_K")
 			(class "Default")
 			(node
@@ -23742,7 +21312,7 @@
 			)
 		)
 		(net
-			(code "176")
+			(code "161")
 			(name "VPP_MON")
 			(class "Default")
 			(node
@@ -23764,7 +21334,7 @@
 			)
 		)
 		(net
-			(code "177")
+			(code "162")
 			(name "VPP_PROT")
 			(class "Default")
 			(node
@@ -23791,7 +21361,7 @@
 			)
 		)
 		(net
-			(code "178")
+			(code "163")
 			(name "VPP_SRC")
 			(class "Default")
 			(node
@@ -23814,7 +21384,7 @@
 			)
 		)
 		(net
-			(code "179")
+			(code "164")
 			(name "VPROG")
 			(class "Default")
 			(node
@@ -23842,7 +21412,7 @@
 			)
 		)
 		(net
-			(code "180")
+			(code "165")
 			(name "VPROG_COIL")
 			(class "Default")
 			(node
@@ -23871,7 +21441,7 @@
 			)
 		)
 		(net
-			(code "181")
+			(code "166")
 			(name "VPROG_EN")
 			(class "Default")
 			(node
@@ -23893,7 +21463,7 @@
 			)
 		)
 		(net
-			(code "182")
+			(code "167")
 			(name "VPROG_LED_A")
 			(class "Default")
 			(node
@@ -23909,7 +21479,7 @@
 			)
 		)
 		(net
-			(code "183")
+			(code "168")
 			(name "VPROG_LED_K")
 			(class "Default")
 			(node
@@ -23926,7 +21496,7 @@
 			)
 		)
 		(net
-			(code "184")
+			(code "169")
 			(name "VPROG_MON")
 			(class "Default")
 			(node
@@ -23947,7 +21517,7 @@
 			)
 		)
 		(net
-			(code "185")
+			(code "170")
 			(name "VPROG_R")
 			(class "Default")
 			(node
@@ -23963,7 +21533,7 @@
 			)
 		)
 		(net
-			(code "186")
+			(code "171")
 			(name "VPROG_SRC")
 			(class "Default")
 			(node
@@ -23985,7 +21555,7 @@
 			)
 		)
 		(net
-			(code "187")
+			(code "172")
 			(name "VSS_ANALOG")
 			(class "Default")
 			(node
@@ -24002,7 +21572,7 @@
 			)
 		)
 		(net
-			(code "188")
+			(code "173")
 			(name "VUSB")
 			(class "Default")
 			(node
@@ -24019,7 +21589,7 @@
 			)
 		)
 		(net
-			(code "189")
+			(code "174")
 			(name "VUSB_RAW")
 			(class "Default")
 			(node
@@ -24047,7 +21617,7 @@
 			)
 		)
 		(net
-			(code "190")
+			(code "175")
 			(name "XTAL_IN")
 			(class "Default")
 			(node
@@ -24069,7 +21639,7 @@
 			)
 		)
 		(net
-			(code "191")
+			(code "176")
 			(name "XTAL_OUT")
 			(class "Default")
 			(node
@@ -24091,7 +21661,7 @@
 			)
 		)
 		(net
-			(code "192")
+			(code "177")
 			(name "unconnected-(J8-Pin_27-Pad27)")
 			(class "Default")
 			(node
@@ -24102,7 +21672,7 @@
 			)
 		)
 		(net
-			(code "193")
+			(code "178")
 			(name "unconnected-(J8-Pin_29-Pad29)")
 			(class "Default")
 			(node
@@ -24113,7 +21683,7 @@
 			)
 		)
 		(net
-			(code "194")
+			(code "179")
 			(name "unconnected-(J8-Pin_31-Pad31)")
 			(class "Default")
 			(node
@@ -24124,7 +21694,7 @@
 			)
 		)
 		(net
-			(code "195")
+			(code "180")
 			(name "unconnected-(J11-Pin_35-Pad35)")
 			(class "Default")
 			(node
@@ -24135,7 +21705,7 @@
 			)
 		)
 		(net
-			(code "196")
+			(code "181")
 			(name "unconnected-(U1-PA9-Pad43)")
 			(class "Default")
 			(node
@@ -24146,7 +21716,7 @@
 			)
 		)
 		(net
-			(code "197")
+			(code "182")
 			(name "unconnected-(U1-PA10-Pad44)")
 			(class "Default")
 			(node
@@ -24157,7 +21727,7 @@
 			)
 		)
 		(net
-			(code "198")
+			(code "183")
 			(name "unconnected-(U1-PA15-Pad51)")
 			(class "Default")
 			(node
@@ -24168,7 +21738,7 @@
 			)
 		)
 		(net
-			(code "199")
+			(code "184")
 			(name "unconnected-(U1-PB3-Pad56)")
 			(class "Default")
 			(node
@@ -24179,7 +21749,7 @@
 			)
 		)
 		(net
-			(code "200")
+			(code "185")
 			(name "unconnected-(U1-PB4-Pad57)")
 			(class "Default")
 			(node
@@ -24190,7 +21760,7 @@
 			)
 		)
 		(net
-			(code "201")
+			(code "186")
 			(name "unconnected-(U1-PB5-Pad58)")
 			(class "Default")
 			(node
@@ -24201,7 +21771,7 @@
 			)
 		)
 		(net
-			(code "202")
+			(code "187")
 			(name "unconnected-(U1-PB6-Pad59)")
 			(class "Default")
 			(node
@@ -24212,7 +21782,7 @@
 			)
 		)
 		(net
-			(code "203")
+			(code "188")
 			(name "unconnected-(U1-PB7-Pad60)")
 			(class "Default")
 			(node
@@ -24223,7 +21793,7 @@
 			)
 		)
 		(net
-			(code "204")
+			(code "189")
 			(name "unconnected-(U1-PB9-Pad62)")
 			(class "Default")
 			(node
@@ -24234,7 +21804,7 @@
 			)
 		)
 		(net
-			(code "205")
+			(code "190")
 			(name "unconnected-(U1-PB11-Pad33)")
 			(class "Default")
 			(node
@@ -24245,7 +21815,7 @@
 			)
 		)
 		(net
-			(code "206")
+			(code "191")
 			(name "unconnected-(U1-PC13-Pad2)")
 			(class "Default")
 			(node
@@ -24256,7 +21826,7 @@
 			)
 		)
 		(net
-			(code "207")
+			(code "192")
 			(name "unconnected-(U1-PC14-Pad3)")
 			(class "Default")
 			(node
@@ -24267,7 +21837,7 @@
 			)
 		)
 		(net
-			(code "208")
+			(code "193")
 			(name "unconnected-(U1-PC15-Pad4)")
 			(class "Default")
 			(node
@@ -24278,7 +21848,7 @@
 			)
 		)
 		(net
-			(code "209")
+			(code "194")
 			(name "unconnected-(U4-~{Alert}-Pad3)")
 			(class "Default")
 			(node
@@ -24289,7 +21859,7 @@
 			)
 		)
 		(net
-			(code "210")
+			(code "195")
 			(name "unconnected-(U6-O.S.-Pad3)")
 			(class "Default")
 			(node
@@ -24300,7 +21870,7 @@
 			)
 		)
 		(net
-			(code "211")
+			(code "196")
 			(name "unconnected-(U7-NC-Pad4)")
 			(class "Default")
 			(node

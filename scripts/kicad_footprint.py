@@ -18,7 +18,10 @@ from that, so its callers and ``main()`` see the exception they always saw.
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
+
+from kicad_sexp import parse_sexp, values
 
 SYSTEM_FOOTPRINT_DIRS: tuple[Path, ...] = (
     Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"),
@@ -50,3 +53,13 @@ def resolve_footprint_path(fp_id: str, lib_dir: Path) -> Path:
     raise FileNotFoundError(
         f"footprint not found in project or KiCad libraries: {fp_id}"
     )
+
+
+def footprint_pad_layers(fp_id: str, lib_dir: Path) -> Iterator[list[str]]:
+    """Yield each pad's layers for a netlist component with a footprint."""
+    if fp_id:
+        path = resolve_footprint_path(fp_id, lib_dir)
+        footprint = parse_sexp(path.read_text(encoding="utf-8"), path)[0]
+        for pad in footprint:
+            if isinstance(pad, list) and pad and pad[0] == "pad":
+                yield [layer for layer in values(pad, "layers") if isinstance(layer, str)]

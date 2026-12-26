@@ -213,8 +213,8 @@ by the requested standard. The simulated CLI performs the same changes. Direct
   puts `F2` on `smub`, as do the confirmed coupon and Slot A NMOS LIST setups.
   Direct library users set `guarded_smu_channels` and `lo_wired_returns` to match their cabling.
 - **Slot A `Release A.5` thin-oxide native-VT NMOS guard (`codes 368–373, 387–393`):** On Slot A
-  (`SLOT_ID = 0xA0`, `JP3 = 3.3 V`, `JP4` pins 1–2 to select the onboard regulator,
-  and `JP5` open for `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
+  (`SLOT_ID = 0xA0`, `JP4` pins 1–2 to select the onboard regulator
+  for `DVDD = VDD = 3.3 V`, with all `cryo_char_block` sweeps
   bounded to `0–3.3 V`), `SLOT_A_THIN_OXIDE_NATIVE_CODES` (`368–373` and `387–393`, `Dualgate`
   removed) are automatically overridden to `"03v3"` (`|V| ≤ 3.60 V`, `V ≤ DVDD + 0.30 V`) even if
   a caller requests `--voltage-domain 06v0` for the surrounding `array_nnative` bank (`361–400`),

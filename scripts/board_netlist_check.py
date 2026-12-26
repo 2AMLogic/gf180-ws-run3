@@ -27,11 +27,15 @@ Program paths
     its die net. ``VPROG`` has a series resistor from its source connector.
 
 Control lines, controller and board input
-    Each control line has its translator footprint with a 0 ohm bridge, its
-    series resistor and ESD part to the header, its safe-default pull resistor,
+    Each control line runs at 3.3 V with no translator, and has its series
+    resistor and ESD part to the header, its safe-default pull resistor,
     and the controller pin the design assigns it. USB power reaches the 5 V
     rail through one diode, cathode on the rail, so the bench input has no path
     on the board back into the USB cable.
+
+Die supply
+    The 33k SET resistor and both 10u/25V output capacitors must be included in
+    the SMT order. All connections count when checking for unwanted links.
 
 Parts are found by their library part, footprint and connections, never by
 reference designator, so re-annotating the schematic cannot hide a mistake.
@@ -52,6 +56,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -59,12 +64,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kicad_sexp import block, find_all, parse_sexp, value  # noqa: E402
+from kicad_footprint import footprint_pad_layers  # noqa: E402
 import board_pinmap  # noqa: E402
 from board_pinmap import ground_pins, read_pinmap  # noqa: E402
 
 PINMAP_FILE = REPO_ROOT / "docs/board/pinmap.csv"
 NETLIST_FILE = REPO_ROOT / "board/build/board.net"
-SYMBOL_LIB_FILE = REPO_ROOT / "board/lib/board.kicad_sym"
+BOARD_LIB_DIR = REPO_ROOT / "board/lib"
+SYMBOL_LIB_FILE = BOARD_LIB_DIR / "board.kicad_sym"
 
 MEZZANINE_REF = "J1"
 MEZZANINE_PART = "70pin_ws_default_mezzanine_motherboard"
@@ -137,7 +144,6 @@ CONTROL_LINES = (
 )
 PULL_UP_NETS = ("CS_N_AF", "CS_N_EF", "CS_N_AUX", "CS_N_SEL", "CS_N_RF")
 PULL_DOWN_NETS = ("RST_N",)
-CTRL_PREFIX = "CTRL_"
 JUMPER_PREFIX = "T_"
 HEADER_SUFFIX = "_H"
 
@@ -156,11 +162,11 @@ CONTROLLER_TABLE = {
     "24": "T_CS_N_EF",
     "25": "T_CS_N_AUX",
     "26": "T_CS_N_SEL",
-    "36": "CTRL_SPI_MISO",
-    "12": "CTRL_RO_OUT",
-    "14": "CTRL_READY",
+    "36": "SPI_MISO",
+    "12": "RO_OUT",
+    "14": "READY",
     "30": "T_CS_N_RF",
-    "17": "CTRL_BUSY_AF",
+    "17": "BUSY_AF",
     "34": "LID_CLOSED_N",
     "39": "LED_EN",
     "38": "STATUS_LED",
@@ -189,7 +195,6 @@ PART = {
     "q_nmos": "Q_NMOS_GSD",
     "q_pmos": "Q_PMOS_GSD",
     "relay": "Relay_SPDT",
-    "translator": "SN74LVC1T45",
     "jumper2": "Jumper_2_Open",
     "jumper3": "Jumper_3_Open",
     "testpoint": "TestPoint",
@@ -214,6 +219,22 @@ class NetlistError(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class AssemblyFields:
+    lcsc: str = ""
+    is_dnp: bool = False
+    excl_bom: bool = False
+
+    def in_smt_order(self, pad_layers: Iterable[Sequence[str]]) -> bool:
+        """The JLCPCB BOM and placement file include parts with an SMT copper pad."""
+        if self.is_dnp or self.excl_bom or not self.lcsc:
+            return False
+        return any(
+            "*.Cu" not in layers and any(layer.endswith(".Cu") for layer in layers)
+            for layers in pad_layers
+        )
+
+
 @dataclass
 class Component:
     ref: str
@@ -222,7 +243,7 @@ class Component:
     lib: str
     part: str
     function: str
-    dnp: bool = False
+    assembly: AssemblyFields = AssemblyFields()
 
 
 @dataclass
@@ -258,6 +279,16 @@ class Netlist:
         )
 
 
+def component_fields_and_properties(comp):
+    """KiCad exports custom fields as well as valueless properties such as dnp."""
+    fields = {
+        value(f, "name"): f[2] if len(f) > 2 else ""
+        for f in find_all(comp, "field")
+    }
+    props = {value(p, "name"): value(p, "value") or "" for p in find_all(comp, "property")}
+    return fields, props
+
+
 def _records(parent, keyword):
     return [
         child
@@ -289,21 +320,19 @@ def read_netlist(path):
             raise NetlistError(
                 f"{path}: component without a reference or a library part"
             )
+        fields, props = component_fields_and_properties(comp)
         netlist.components[ref] = Component(
             ref,
             value(comp, "value") or "",
             value(comp, "footprint") or "",
             lib or "",
             part or "",
-            next(
-                (
-                    f[2]
-                    for f in find_all(comp, "field")
-                    if f[1][1] == "Function" and len(f) > 2
-                ),
-                "",
+            fields.get("Function", ""),
+            AssemblyFields(
+                lcsc=fields.get("LCSC", props.get("LCSC", "")),
+                is_dnp="dnp" in props,
+                excl_bom="exclude_from_bom" in props,
             ),
-            any(value(p, "name") == "dnp" for p in find_all(comp, "property")),
         )
     if not netlist.components:
         raise NetlistError(f"{path}: no records in 'components' section")
@@ -746,31 +775,7 @@ def check_program_paths(report, netlist, mezz_ref, pump_pin, vpp_pin=None):
 
 def check_control_lines(report, netlist):
     for net, driven in CONTROL_LINES:
-        ctrl, hdr = f"{CTRL_PREFIX}{net}", f"{net}{HEADER_SUFFIX}"
-        translators = [
-            ref
-            for ref in netlist.find(part=PART["translator"])
-            if netlist.net_of(ref, "3") == ctrl and netlist.net_of(ref, "4") == net
-        ]
-        ok = len(translators) == 1
-        if translators:
-            t = translators[0]
-            ok = (
-                ok
-                and netlist.net_of(t, "1") == CONTROLLER_3V3
-                and netlist.net_of(t, "6") == DIE_SUPPLY_IO
-                and netlist.net_of(t, "2") == GROUND_NET
-                and netlist.net_of(t, "5") == (CONTROLLER_3V3 if driven else GROUND_NET)
-            )
-        report.check(
-            ok,
-            f"{net}: 5 V translator footprint between the controller side and the die, VCCA on 3.3 V, "
-            f"VCCB on the die supply, direction {'controller to die' if driven else 'die to controller'}",
-        )
-        report.check(
-            len(two_pin_between(netlist, PART["r"], ctrl, net, value="0R")) == 1,
-            f"{net}: 0 ohm bridge fitted at 3.3 V",
-        )
+        hdr = f"{net}{HEADER_SUFFIX}"
         report.check(
             len(two_pin_between(netlist, PART["r"], net, hdr)) == 1
             and len(two_pin_between(netlist, PART["d_tvs"], hdr, GROUND_NET)) == 1,
@@ -813,18 +818,18 @@ def check_control_lines(report, netlist):
             t_net = f"{JUMPER_PREFIX}{net}"
             if net == "CLK":
                 report.check(
-                    len(two_pin_between(netlist, PART["jumper2"], t_net, ctrl)) == 1,
+                    len(two_pin_between(netlist, PART["jumper2"], t_net, net)) == 1,
                     f"{net}: bench-drive jumper in series with the controller",
                 )
             else:
                 report.check(
-                    len(two_pin_between(netlist, PART["r"], t_net, ctrl, value="0R")) == 1,
+                    len(two_pin_between(netlist, PART["r"], t_net, net, value="0R")) == 1,
                     f"{net}: controller-side 0R isolation link in series with the controller",
                 )
         else:
             ctrl_teensy = [
                 ref
-                for ref, _pin in netlist.pins(ctrl)
+                for ref, _pin in netlist.pins(net)
                 if netlist.components[ref].part == PART["teensy"]
             ]
             report.check(
@@ -918,9 +923,52 @@ def check_power_stage(report, netlist):
         and len(two_pin_between(netlist, PART["r"], pgfb, GROUND_NET)) == 1,
         "die supply regulator: PGFB (pin 6) on a divider from the output, not on the output itself",
     )
+    set_net = netlist.net_of(u, "7")
     report.check(
-        len(two_pin_between(netlist, PART["c"], netlist.net_of(u, "7"), GROUND_NET)) == 1,
+        len(two_pin_between(netlist, PART["c"], set_net, GROUND_NET)) == 1,
         "die supply regulator: a bypass capacitor from SET (pin 7) to ground",
+    )
+
+    def check_fitted(refs, topology_ok, message):
+        omitted = []
+        for ref in refs:
+            part = netlist.components[ref]
+            pad_layers = footprint_pad_layers(part.footprint, BOARD_LIB_DIR)
+            if not part.assembly.in_smt_order(pad_layers):
+                omitted.append(ref)
+        if omitted:
+            message += f" (omitted from SMT assembly: {', '.join(omitted)})"
+        report.check(topology_ok and not omitted, message)
+
+    set_nodes = netlist.pins(set_net)
+    set_resistors = [
+        ref for ref, pin in set_nodes if pin in ("1", "2") and netlist.part(ref) == PART["r"]
+    ]
+    check_fitted(
+        set_resistors,
+        len(set_nodes) == 3
+        and len(set_resistors) == 1
+        and set_resistors == two_pin_between(netlist, PART["r"], set_net, GROUND_NET, value="33k"),
+        "die supply regulator: SET fixed at 3.3 V by one 33k resistor in the SMT order, with no link on the pin",
+    )
+    die_supply = {"VDIE_REG", "VDIE_SRC", "VDIE_DIE", "VDIE_BENCH", *board_pinmap.SUPPLY_NETS}
+    on_rail = {ref for ref, _pin in netlist.pins(RAIL_NET)}
+    on_die = {ref for net in die_supply for ref, _pin in netlist.pins(net)}
+    report.check(
+        on_rail & on_die == {u},
+        "only the die supply regulator joins the 5 V rail to the die supply"
+        f" (found {sorted(on_rail & on_die)})",
+    )
+    output_caps = two_pin_between(netlist, PART["c"], "VDIE_REG", GROUND_NET, value="10u/25V")
+    check_fitted(
+        output_caps,
+        len(output_caps) == 2,
+        "die supply regulator: two 10u/25V output capacitors in parallel, both in the SMT order",
+    )
+    report.check(
+        len(two_pin_between(netlist, PART["c"], RAIL_NET, GROUND_NET, value="4.7u")) == 1
+        and len(two_pin_between(netlist, PART["c"], RAIL_NET, GROUND_NET, value="1u")) == 1,
+        "each linear regulator has its own input capacitor (4.7u for the die supply, 1u for the controller)",
     )
 
 

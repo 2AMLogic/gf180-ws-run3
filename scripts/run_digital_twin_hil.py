@@ -10,7 +10,7 @@ Couples three real production layers without mocks or logical signal shortcuts:
      `LineReader` + `BoardController` + `TeensyIO` + bit-banged `CPOL=0/CPHA=0`
      `MSBFIRST` SPI pin edges on Teensy pins 13/11/12), fed byte-by-byte via
      `ws_thw_putc` and mapped solely by physical Teensy GPIO pin integers through:
-       `board_pins.h` -> `board.net` (`0R` bridges) -> `board.d356` (`J1-n`)
+       `board_pins.h` -> `board.net` (`0R` links) -> `board.d356` (`J1-n`)
        -> `3D COB mating (71 - n)` -> `netlist.ipc` / `cal_cob.d356` -> `pinmap.csv`
   3. Live target silicon & surrogate mezzanine executions:
        - `cal_cob` v2 (`SLOT_ID = 0xC2`): compiled `libcal_cob_fw.so` driven by
@@ -162,14 +162,14 @@ class PhysicalWireMap:
         for m in re.finditer(r"`INST_BIDIR_PAD\(\\?(bidir\[\d+\])\.pad\s*,\s*(\d+)\)", chip_top_sv):
             inst_to_chip_port[m.group(1)] = ("bidir_PAD", int(m.group(2)))
 
-        # 4. Also verify STM32G431RBT6 U1 package pin -> 0R bridge -> J1 pin in board.net!
+        # 4. Verify each STM32G431RBT6 U1 package pin's path to J1 in board.net.
         netlist = bnc.read_netlist(repo_root / "board/build/board.net")
 
         def trace_u1_net_to_j1(mcu_pin: int) -> int:
             u1_net = netlist.net_of("U1", str(mcu_pin))
             if not u1_net:
                 raise RuntimeError(f"MCU pin {mcu_pin} not found on U1 in board.net")
-            # Walk across 0R resistors / jumpers (JP1/JP2 for CLK/RST_N -> T_CLK/CTRL_CLK)
+            # Follow fitted 0R links and the clock jumper on the controller side.
             visited = {u1_net}
             queue = [u1_net]
             while queue:
@@ -177,12 +177,12 @@ class PhysicalWireMap:
                 for rr, pp in netlist.nets.get(cur, []):
                     if rr == "J1" and pp.isdigit():
                         return int(pp)
-                    is_bridge = (
+                    is_link = (
                         rr.startswith("R")
                         and netlist.components[rr].value == "0R"
-                        and not netlist.components[rr].dnp
+                        and not netlist.components[rr].assembly.is_dnp
                     )
-                    if is_bridge or rr.startswith("JP"):
+                    if is_link or rr.startswith("JP"):
                         for other_p in ("1", "2", "3"):
                             if other_p == pp:
                                 continue

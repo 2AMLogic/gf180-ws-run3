@@ -184,7 +184,7 @@ class Board3DModelsTests(unittest.TestCase):
 
             self.assertGreaterEqual(modeled_count, min_modeled, pcb_name)
             if pcb_name == "board.kicad_pcb":
-                self.assertEqual(dnp_hidden_refs, {"J8", *(f"U{i}" for i in range(10, 23))})
+                self.assertEqual(dnp_hidden_refs, {"J8"})
                 self.assertEqual(visible_sot23_6_refs, {"U2", "U8"})
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):

@@ -6,6 +6,7 @@ from __future__ import annotations
 import shutil
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -130,11 +131,13 @@ class TestDigitalTwinHil(unittest.TestCase):
                         self.assertFalse(pins[f"CS_N_{select}"][0])
                     self.assertEqual(transport.sclk_rising_edges, edges)
 
-    def test_dnp_bridge_resistor_does_not_carry_the_clk_wire(self) -> None:
+    def test_dnp_isolation_link_does_not_carry_reset(self) -> None:
         netlist = hil.bnc.read_netlist(NETLIST)
-        netlist.components["R1"].dnp = True
+        (ref,) = hil.bnc.two_pin_between(netlist, "R", "T_RST_N", "RST_N", value="0R")
+        part = netlist.components[ref]
+        part.assembly = replace(part.assembly, is_dnp=True)
         with patch.object(hil.bnc, "read_netlist", return_value=netlist):
-            with self.assertRaisesRegex(RuntimeError, r"MCU pin 42 \(T_CLK\) did not reach J1"):
+            with self.assertRaisesRegex(RuntimeError, r"MCU pin 22 \(T_RST_N\) did not reach J1"):
                 hil.PhysicalWireMap.from_repo(REPO_ROOT)
 
     def test_cal_cob_v2_pin_edge_hil_and_guarded_sweep(self) -> None:

@@ -308,9 +308,7 @@ class CompMeta:
     datasheet: str
     description: str
     function: str
-    lcsc: str
-    is_dnp: bool
-    excl_bom: bool
+    assembly: bnc.AssemblyFields
 
 
 @dataclass
@@ -447,12 +445,7 @@ def load_netlist_metadata(netlist_path: Path) -> tuple[bnc.Netlist, dict[str, Co
         sp_ts = value(sp_nodes[0], "tstamps") if sp_nodes else "/"
         ts_nodes = [c for c in comp if isinstance(c, list) and c and c[0] == "tstamps"]
         sym_ts = ts_nodes[0][1] if ts_nodes and len(ts_nodes[0]) > 1 else ""
-        props = {value(p, "name"): (value(p, "value") or "") for p in find_all(comp, "property")}
-        fields = {
-            f[1][1]: (f[2] if len(f) > 2 else "")
-            for f in find_all(comp, "field")
-            if len(f) > 1 and isinstance(f[1], list) and len(f[1]) > 1
-        }
+        fields, props = bnc.component_fields_and_properties(comp)
         metas[ref] = CompMeta(
             ref=ref,
             value=value(comp, "value") or "",
@@ -464,9 +457,7 @@ def load_netlist_metadata(netlist_path: Path) -> tuple[bnc.Netlist, dict[str, Co
             datasheet=value(comp, "datasheet") or fields.get("Datasheet", ""),
             description=value(comp, "description") or fields.get("Description", ""),
             function=fields.get("Function", props.get("Function", "")),
-            lcsc=fields.get("LCSC", props.get("LCSC", "")),
-            is_dnp="dnp" in props,
-            excl_bom="exclude_from_bom" in props,
+            assembly=nl.components[ref].assembly,
         )
 
     net_names = sorted(nl.nets.keys())
@@ -521,18 +512,26 @@ def place_components(
         assign(ref, 5.0, 55.5, 270.0)
     for ref in nl.find(part="USBLC6-2SC6"):
         assign(ref, 14.0, 64.5, 0.0)
-    for ref in nl.find(part="Crystal_GND24"):
-        assign(ref, 27.0, 35.0, 0.0)
-    for ref in nl.find(part="Conn_01x05"):
-        assign(ref, 10.0, 89.0, 0.0)
-    ctrl_slots = [
-        (gx, gy)
-        for gy in (22.5, 29.0, 42.0, 81.5, 88.0, 94.5, 101.0, 107.5)
-        for gx in (19.0, 27.0, 35.0)
-        if (gx, gy) != (35.0, 42.0)
-    ]
-    ctrl_slot_idx = 0
-    xtal_cap_x = [19.5, 34.5]
+    # Bypass each supply at the edge of its own pin bank, clear of the USB pair.
+    # The crystal straddles PF0/PF1 on the east, between the two power escapes.
+    for ref, x, y, angle in (
+        ("Y1", 38.75, 63.5, 0),
+        ("C9", 37.65, 66.95, 270),
+        ("C10", 39.85, 60.05, 90),
+        ("C11", 25.0, 50.25, 90),
+        ("C12", 25.0, 53.55, 90),
+        ("C13", 35.25, 57.475, 90),
+        ("C14", 22.475, 53.5, 180),
+        ("C15", 19.0, 66.525, 270),
+        ("C16", 31.525, 70.0, 0),
+        ("C17", 35.5, 67.225, 270),
+        ("C18", 35.0, 76.5, 0),
+        ("R67", 22.5, 50.0, 0),
+        ("R68", 27.0, 81.5, 0),
+        ("R69", 35.0, 81.5, 0),
+        ("J12", 10.0, 89.0, 0),
+    ):
+        assign(ref, x, y, angle)
 
     # Dedicated 11-LED Webcam Bring-Up Status Bar in SW sector (X = 12.0..24.5, Y = 128.0..158.0 at 3.0 mm pitch;
     # all 11 LEDs turn 100% OFF / 0 photons under LED OFF and QUIET <ms>)
@@ -579,29 +578,17 @@ def place_components(
             assign(ref, 14.5, 68.5, 0.0)
         elif m.part == "Jumper_2_Open" and "MCU_BOOT0" in nets:
             assign(ref, 10.0, 106.5, 0.0)
-        elif m.part == "C" and m.value == "18p" and xtal_cap_x:
-            assign(ref, xtal_cap_x.pop(0), 35.0, 0.0)
-        else:
-            gx, gy = ctrl_slots[ctrl_slot_idx]
-            ctrl_slot_idx += 1
-            assign(ref, gx, gy, 0.0)
 
-    # 4. West-center digital control bank (up to 13 control channels, 12 mm east of U1 right row!)
+    # 4. Direct 3.3 V control lines with removable bench isolation and header protection.
     ctrl_names = [name for name, _driven in bnc.CONTROL_LINES]
     for idx, net in enumerate(ctrl_names):
         y = 16.0 + idx * 8.5  # 16.0 .. 118.0, X <= 59.5 stays west of J1 North fanout (X=66.0) & north of ctrl_smas (Y=134.0)
-        ctrl_net = f"CTRL_{net}"
         t_net = f"T_{net}"
         hdr_net = f"{net}_H"
-        for ref in bnc.two_pin_between(nl, "Jumper_2_Open", t_net, ctrl_net):
+        for ref in bnc.two_pin_between(nl, "Jumper_2_Open", t_net, net):
             assign(ref, 43.5, y - 1.27, 0.0)
-        for ref in bnc.two_pin_between(nl, "R", t_net, ctrl_net, value="0R"):
+        for ref in bnc.two_pin_between(nl, "R", t_net, net, value="0R"):
             assign(ref, 43.5, y, 0.0)
-        for ref in nl.find(part="SN74LVC1T45"):
-            if nl.net_of(ref, "3") == ctrl_net and nl.net_of(ref, "4") == net:
-                assign(ref, 49.5, y, 0.0)
-        for ref in bnc.two_pin_between(nl, "R", ctrl_net, net, value="0R"):
-            assign(ref, 49.5, y + 3.6, 0.0)
         for ref in bnc.two_pin_between(nl, "R", net, "DVDD") + bnc.two_pin_between(nl, "R", net, "GND"):
             if metas[ref].sheetname == "control":
                 assign(ref, 55.0, y + 3.6, 0.0)
@@ -627,6 +614,7 @@ def place_components(
     # 5. Monitor bus & temperature sensor next to J1 (strictly below North fanout y=71.5 and West of South fanout x=83.0!)
     for ref in nl.find(part="LM75B"):
         assign(ref, 74.0, 77.5, 0.0)
+    assign("C26", 79.8, 75.595)
     mon_Idx = 0
     for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
         if m.sheetname == "monitor" and ref not in placements:
@@ -688,6 +676,8 @@ def place_components(
     for ref in nl.find(part="TLV9062xD"):
         assign(ref, 114.0, 104.0, 0.0)
 
+    assign("C25", 119.8, 102.095)
+
     # Any remaining program-sheet components (e.g. hardware HV-armed warning LED + steering diodes, West of U5 at X=114)
     prog_rem = [
         ref for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0]))
@@ -698,13 +688,11 @@ def place_components(
         assign(ref, prog_xs[idx], 104.0, 0.0)
 
     # 7. East sector: Die supply decoupling near J1 + Power stage
-    decoup_y = 92.0
-    for ref in bnc.two_pin_between(nl, "R", "DVDD", "VDD", value="0R"):
-        assign(ref, 136.0, 92.0, 0.0)
-    for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0])):
-        if m.sheetname == "power" and m.part == "C" and comp_nets(ref) in ({"DVDD", "GND"}, {"VDD", "GND"}):
-            assign(ref, 136.0, 97.0 + (decoup_y - 92.0), 0.0)
-            decoup_y += 5.0
+    # Align the die capacitors with the south fanout of J1 pins 17, 25 and 27.
+    assign("C6", 117.975, 93.5)
+    assign("C7", 117.275, 90.5)
+    assign("C8", 133.225, 85.25, 180)
+    assign("R44", 134.825, 87.5, 180)
 
     # Bench power 0.1-inch THT headers on East edge
     for ref in nl.find(part="Conn_01x02", footprint="PinHeader_1x02"):
@@ -713,48 +701,45 @@ def place_components(
         elif nl.net_of(ref, "1") == "VDIE_BENCH":
             assign(ref, 226.0, 90.0, 270.0)
 
-    # Key power ICs, inductor, switches, jumpers (all strictly South of GUARD_KEEPOUT_POLY Y=66.2!)
-    for ref in nl.find(part="LMR16006YQ5"):
-        assign(ref, 198.0, 75.0, 0.0)
-    for ref in nl.find(part="L"):
-        assign(ref, 186.0, 75.0, 0.0)
-    for ref in nl.find(part="AP2112K-3.3"):
-        assign(ref, 186.0, 90.0, 0.0)
-    for ref in nl.find(part="LT3045xDD"):
-        assign(ref, 172.0, 90.0, 0.0)
-    for ref in nl.find(part="Q_PMOS_GSD"):
-        if metas[ref].sheetname == "power":
-            assign(ref, 162.0, 100.0, 0.0)
-    for ref in nl.find(part="INA228"):
-        assign(ref, 150.0, 90.0, 0.0)
-    for ref in bnc.two_pin_between(nl, "R", "VDIE_DIE", "DVDD"):
-        assign(ref, 150.0, 100.0, 0.0)
-
-    # Remaining power-sheet components on a spacious grid (Y >= 70.0, avoiding U4, U3, and U7 fanout zones)
-    pwr_slots = [
-        (gx, gy)
-        for gy in (70.0, 77.0, 84.0, 91.0, 98.0)
-        for gx in (214.0, 206.0, 198.0, 190.0, 182.0, 174.0, 164.0, 156.0)
-        if not (143.0 <= gx <= 157.0 and 85.0 <= gy <= 102.0)
-        and not (165.0 <= gx <= 179.0 and 85.0 <= gy <= 95.0)
-        and not (182.0 <= gx <= 191.0 and 86.0 <= gy <= 94.0)
-        and not (182.0 <= gx <= 202.0 and 71.0 <= gy <= 79.0)
-        and not (158.0 <= gx <= 166.0 and 96.0 <= gy <= 103.0)
-    ]
-    pwr_rem = [
-        ref for ref, m in sorted(metas.items(), key=lambda kv: ref_sort_key(kv[0]))
-        if m.sheetname == "power" and ref not in placements
-    ]
-    slot_i = 0
-    for ref in pwr_rem:
-        if metas[ref].part in ("Jumper_3_Open", "Jumper_2_Open"):
-            continue
-        gx, gy = pwr_slots[slot_i]
-        slot_i += 1
-        assign(ref, gx, gy, 0.0)
-    pwr_jmp = [r for r in pwr_rem if r not in placements]
-    for idx, ref in enumerate(pwr_jmp):
-        assign(ref, 168.0 + idx * 13.0, 105.0, 90.0)
+    # Keep the buck switching loop together, away from the die regulator.
+    # C20 bypasses U3. C22 and C21 belong to U7, not the die supply.
+    for ref, x, y, angle in (
+        ("U2", 198, 75, 0),
+        ("C1", 197.675, 78.1, 180),
+        ("C2", 198.0, 72.25, 0),
+        ("D15", 198, 69.5, 180),
+        ("L1", 205, 74.0, 0),
+        ("C3", 210, 75.475, 270),
+        ("D14", 214, 81, 0),
+        ("D16", 174, 77, 0),
+        ("U3", 172, 90, 0),
+        ("C20", 167, 88.35, 180),
+        ("C23", 177.475, 86.45, 0),
+        ("C5", 177.475, 89.0, 0),
+        ("C4", 177.475, 91.55, 0),
+        ("R37", 176.825, 93.7, 0),
+        ("R35", 170.5, 95, 270),
+        ("R36", 173.5, 95, 270),
+        ("R33", 163, 87, 0),
+        ("R34", 163, 91, 0),
+        ("U7", 186, 90, 0),
+        ("C22", 182.5, 89.825, 270),
+        ("C21", 189.5, 89.825, 270),
+        ("Q1", 162, 100, 0),
+        ("Q2", 162, 95, 0),
+        ("U4", 150, 90, 0),
+        ("C24", 155.05, 92.15, 0),
+        ("R39", 167, 100, 0),
+        ("R40", 157, 100, 0),
+        ("R41", 155.4, 89.25, 270),
+        ("R42", 164, 81, 0),
+        ("R43", 170, 81, 0),
+        ("R77", 214, 91, 0),
+        ("R78", 206, 91, 0),
+        ("JP2", 216, 72, 90),
+        ("JP4", 181, 105, 90),
+    ):
+        assign(ref, x, y, angle)
 
     # 8. South-East Bench Headers (Antifuse/Analog J11 + Analog SMAs + Spare headers J9, J10, ...)
     antifuse_hdrs = []
@@ -831,9 +816,7 @@ def place_components(
             datasheet="",
             description="Mounting Hole 3.2mm, M3, non-plated, center of 16.4mm Subble silicone foot landing zone",
             function=hfunc,
-            lcsc="",
-            is_dnp=False,
-            excl_bom=True,
+            assembly=bnc.AssemblyFields(excl_bom=True),
         )
         placements[href] = (round(hx, 3), round(hy, 3), 0.0)
     for href, hx, hy, hfunc in RISER_HOLES:
@@ -848,9 +831,7 @@ def place_components(
             datasheet="",
             description="Mounting Hole 2.2mm, M2, non-plated, J1 riser standoff",
             function=hfunc,
-            lcsc="",
-            is_dnp=False,
-            excl_bom=True,
+            assembly=bnc.AssemblyFields(excl_bom=True),
         )
         placements[href] = (hx, hy, 0.0)
     for fref, fx, fy, ffunc in CORNER_FIDUCIALS:
@@ -865,9 +846,7 @@ def place_components(
             datasheet="",
             description="IPC-7351 global optical fiducial, 1.0mm bare ENIG F.Cu circle, 3.0mm F.Mask opening",
             function=ffunc,
-            lcsc="",
-            is_dnp=False,
-            excl_bom=True,
+            assembly=bnc.AssemblyFields(excl_bom=True),
         )
         placements[fref] = (round(fx, 3), round(fy, 3), 0.0)
 
@@ -1112,20 +1091,138 @@ def route_guarded_bus(
             vias.append(Via(gx, gy_via, 0.60, 0.30, "GND"))
 
 
+# A pin with a None anchor already reaches another terminal on F.Cu. A
+# coordinate identifies a fanout via that the grid router still needs to join.
+Anchors = dict[tuple[str, str], tuple[float, float] | None]
+
+
+def route_local_circuits(
+    placed: dict[str, PlacedComp],
+    segments: list[Segment],
+    vias: list[Via],
+    anchors: Anchors,
+    mezz_ref: str,
+) -> None:
+    """Keep power loops, Kelvin sense leads and oscillator traces on the component side."""
+    pads = {(r, p.num): p for r, pc in placed.items() for p in pc.pads}
+
+    def trace(pad: PlacedPad, points: tuple[tuple[float, float], ...], width: float) -> None:
+        x, y = pad.wx, pad.wy
+        for nx, ny in points:
+            if (x, y) != (nx, ny):
+                segments.append(Segment(x, y, nx, ny, width, "F.Cu", pad.net))
+            x, y = nx, ny
+
+    def join(start: str, end: str, *bends: tuple[float, float], width: float = 0.25) -> None:
+        """Connect start to end. Only the latter remains a possible routing terminal."""
+        a, b = (pads[tuple(key.split("."))] for key in (start, end))
+        if not a.net or a.net != b.net:
+            raise PcbError(f"local routing mismatch: {start} ({a.net}) to {end} ({b.net})")
+        trace(a, (*bends, (b.wx, b.wy)), width)
+        anchors[a.ref, a.num] = None
+
+    def escape(pin: str, x: float, y: float, width: float = 0.2) -> None:
+        pad = pads[tuple(pin.split("."))]
+        # Exit the LQFP horizontally before splaying to internal signal vias.
+        if pad.ref == "U1" and pad.num in ("7", "8", "9", "10", "11"):
+            trace(pad, ((31.65, pad.wy), (x, y)), width)
+        else:
+            trace(pad, ((x, y),), width)
+        vias.append(Via(x, y, 0.60, 0.30, pad.net))
+        anchors[pad.ref, pad.num] = (x, y)
+
+    # U2 buck: C1 supplies the switch, D15 returns to the same ground plane.
+    # Take the fixed-output feedback from C3, clear of the switch node and L1.
+    escape("C1.2", 197.5, 78, 0.5)
+    escape("D15.2", 196, 71, 0.5)
+    escape("C3.2", 210, 78.25, 0.5)
+    join("U2.5", "U2.4", width=0.5)
+    join("U2.4", "C1.1", width=0.55)
+    join("U2.1", "C2.1")
+    join("C2.2", "U2.6", width=0.4)
+    join("D15.1", "C2.2", (200, 71.025), width=0.65)
+    join("U2.6", "L1.1", width=0.55)
+    join("L1.2", "C3.1", width=0.8)
+    join("U2.3", "C3.1", (195, 75.95), (194.5, 76.45), (194.5, 79.5),
+         (195.25, 80.25), (207.75, 80.25), (208.5, 79.5), (208.5, 75.5), width=0.2)
+
+    # U3: OUT and OUTS must meet AT the output capacitor, even though
+    # KiCad assigns them the same net. Keep SET local and away from SW.
+    escape("C20.2", 166.75, 88.25, 0.5)
+    join("U3.2", "U3.1")
+    join("U3.1", "C20.1", (169.125, 89))
+    join("U3.10", "C5.1", (174.35, 89), (174.7, 88.65), (175.65, 88.65))
+    join("U3.9", "C5.1", (175.5, 89.5), width=0.16)
+    join("C23.1", "C5.1", width=0.6)
+    escape("C5.1", 177.5, 89, 0.5)
+    join("C23.2", "C5.2", width=0.6)
+    join("C4.2", "C5.2", width=0.5)
+    escape("C23.2", 180.25, 86.45, 0.5)
+    escape("C5.2", 180.25, 89, 0.5)
+    # Return the SET resistor and CSET directly to the COUT ground pad.
+    join("R37.2", "C4.2", (178.95, 93.7), width=0.35)
+    join("U3.7", "C4.1", (174.95, 90.5), width=0.2)
+    join("R37.1", "C4.1")
+    join("U3.6", "R36.1", (174.25, 91), (174.25, 93.425), width=0.2)
+    join("R35.2", "R36.1", (171.85, 95.825), width=0.2)
+
+    # U7 supplies the MCU. U4 measures current at R41, using separate sense
+    # traces to the two shunt pads. U5 and U6 also have local 100 nF bypasses.
+    join("U7.3", "U7.1", (183.625, 90.95), (183.625, 89.05))
+    join("U7.1", "C22.1", width=0.45)
+    join("U7.5", "C21.1", width=0.45)
+    join("U4.10", "R41.1", (153.4, 89), (154.0625, 88.3375), width=0.18)
+    join("U4.9", "R41.2", (153.4, 89.5), (154.0625, 90.1625), width=0.18)
+    join("U4.8", "U4.10", (150.95, 90), (150.95, 89), width=0.18)
+    join("U4.6", "C24.1", (153.125, 91))
+    join("U5.8", "C25.1", width=0.35)
+    join("U6.8", "C26.1", width=0.35)
+
+    # One bypass and return per U1 supply pair. Fan signals inwards where
+    # necessary to leave room for the capacitors and HSE crystal.
+    for pin, cap in ((16, 13), (32, 14), (48, 15), (64, 16), (1, 17)):
+        join(f"U1.{pin}", f"C{cap}.1")
+    for pin, x, y in ((15, 31, 58.75), (27, 25.75, 58), (31, 23.75, 58),
+                      (47, 23, 65.25), (63, 30.25, 66)):
+        escape(f"U1.{pin}", x, y, 0.25)
+    for pin, x, y in ((7, 31, 63), (8, 29.5, 62.5), (9, 29.5, 61.5), (10, 31, 61), (11, 30, 59.75), (26, 26.5, 59.5), (30, 24.5, 59.5)):
+        escape(f"U1.{pin}", x, y, 0.15)
+    join("U1.28", "C12.1", (25.25, 54.575))
+    join("U1.29", "C12.1", (24.75, 54.575))
+    join("C12.1", "C11.1", (24.075, 53.4), (24.075, 51.95), width=0.2)
+    join("R67.2", "C11.1", (23.975, 50))
+    join("U1.5", "Y1.1", (34.4, 63.75), (35, 64.35), width=0.18)
+    join("Y1.1", "C9.1", width=0.18)
+    join("U1.6", "C10.1", (34.5, 63.25), (36.925, 60.825), width=0.18)
+    join("C10.1", "Y1.3", width=0.18)
+
+    # Use the existing mezzanine vias to avoid a second stub on either
+    # supply. Each capacitor's power pad remains directly on its J1 route.
+    join("C6.1", "C7.1", width=0.5)
+    join("R44.2", "C8.1", width=0.4)
+    for ref, pin in (("C7", "17"), ("C8", "25"), ("R44", "27")):
+        p = pads[ref, "1"]
+        via = anchors[mezz_ref, pin]
+        if via is None or p.net != pads[mezz_ref, pin].net:
+            raise PcbError(f"unexpected J1.{pin} power connection to {ref}")
+        trace(p, (via,), 0.35)
+        anchors[ref, "1"] = None
+
+
 def fanout_mezzanine_and_gnd(
     nl: bnc.Netlist,
     placed: dict[str, PlacedComp],
     segments: list[Segment],
     vias: list[Via],
-) -> dict[tuple[str, str], tuple[float, float]]:
+) -> Anchors:
     """Fan out J1's remaining 61 0.4 mm pads to >=0.85 mm grid endpoints and drop GND vias for SMD GND pads.
 
-    Returns {(ref, pad_num): (anchor_wx, anchor_wy)} for J1 pins whose routing anchor moved to a fan-out via.
+    Returns fanout via coordinates and marks terminals already wired locally.
     """
     mezz_ref = nl.find(part=bnc.MEZZANINE_PART)[0]
     j1 = placed[mezz_ref]
     j1_pads = {int(p.num): p for p in j1.pads if p.num.isdigit()}
-    anchors: dict[tuple[str, str], tuple[float, float]] = {}
+    anchors: Anchors = {}
 
     # A. J1 North non-guarded pins: 70 down to 44 (27 pins, left-to-right x = 109.2 .. 119.6, y = 72.46)
     #    100% planar orthogonal river fan-out to exact 1.50 mm (3 grid cell!) pitch vias at y = 59.5!
@@ -1221,6 +1318,8 @@ def fanout_mezzanine_and_gnd(
         vias.append(Via(vx, vy, 0.60, 0.30, pad.net))
         anchors[(mezz_ref, str(pin))] = (vx, vy)
 
+    route_local_circuits(placed, segments, vias, anchors, mezz_ref)
+
     # C2. Splay fan-out for 0.50 mm pitch 10-pin SMD ICs (LT3045 DFN-10, INA228 TSSOP-10):
     #     First exit straight horizontally past pad tip, THEN splay to 1.0 mm vertical spacing!
     for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
@@ -1230,6 +1329,8 @@ def fanout_mezzanine_and_gnd(
         ):
             continue
         for pad in pc.pads:
+            if (ref, pad.num) in anchors:
+                continue
             if not pad.num or not pad.net or pad.net == "GND" or pad.net.startswith("unconnected-("):
                 continue
             ly = round(pad.wy - pc.y, 3)  # -1.0, -0.5, 0.0, +0.5, +1.0
@@ -1252,6 +1353,7 @@ def fanout_mezzanine_and_gnd(
             if (
                 not pad.num
                 or not pad.net
+                or (ref, pad.num) in anchors
                 or pad.net in ("GND", "USB_DM", "USB_DP")
                 or pad.net.startswith("unconnected-(")
             ):
@@ -1263,7 +1365,9 @@ def fanout_mezzanine_and_gnd(
                 sy = -1.0 if dy_p < 0 else 1.0
                 # k = 0 (outermost |dy|=3.75) .. 7 (innermost |dy|=0.25)
                 k = int(round((3.75 - abs(dy_p)) / 0.5))
-                if sx < 0 and sy > 0 and k in (6, 7):
+                if sx > 0 and sy < 0:
+                    turn_x, vx, vy = 35.6 + 0.4 * k, 38.5, 54.0 + k
+                elif sx < 0 and sy > 0 and k in (6, 7):
                     # Keep lower-west inner signals (pin 41 SDA0 wy=62.25, pin 42 T_CLK wy=62.75) >=0.84 mm north
                     # of USB_DM (y=64.27) while maintaining >=0.35 mm clearance to pin 40 SCL0 (wy=61.75)!
                     if k == 7:
@@ -1454,8 +1558,8 @@ def fanout_mezzanine_and_gnd(
     ]
 
     for ref, pc in sorted(placed.items(), key=lambda kv: ref_sort_key(kv[0])):
-        if ref == mezz_ref:
-            continue  # J1's 6 GND pins already got fanout vias above!
+        if ref in (mezz_ref, "U1"):
+            continue  # Dedicated ground vias above.
         # If component has a central exposed thermal GND pad (e.g. LT3045 DFN-10-1EP pad 11), dogbone two GND vias
         # cleanly North and South outside the exposed pad (>=0.26 mm solder-mask dam, 0 VIPPO / 0 paste wicking!)
         # and tie outer SMD GND pins inward to the exposed pad on F.Cu so outer routing channels stay wide open!
@@ -1509,6 +1613,8 @@ def fanout_mezzanine_and_gnd(
 
         for pad in pc.pads:
             if pad.net != "GND" or pad.is_tht or (ref, pad.num) in u8_pre_gnd_pads:
+                continue
+            if (ref, pad.num) in anchors:
                 continue
             placed_via = False
             for ox, oy in candidate_offsets:
@@ -2477,7 +2583,18 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
                 at = values(item, "at")
                 sz = values(item, "size")
                 ys.extend([float(at[1]) - float(sz[1]) / 2, float(at[1]) + float(sz[1]) / 2])
-    ref_ly = min(ys) - 1.25
+    # Put references outside the clustered capacitor and switch footprints.
+    ref_lx, ref_ly = {
+        "D15": (0, 3.0),
+        "U2": (-4.2, 0),
+        "Y1": (4.0, 0),
+        "C17": (4.05, 0),
+        "C4": (1.6, 3.1),
+        "C6": (0, 2.5),
+        "C5": (4.5, -2.55),
+        "Q1": (0, 3.2),
+        "Q2": (-4.0, 0),
+    }.get(m.ref, (0, min(ys) - 1.25))
 
     raw = re.sub(r'^\(footprint\s+"[^"]+"', f'(footprint "{m.fp_id}"', raw, count=1)
     raw = re.sub(r"\n\t+\(version\s+[^\)]+\)", "", raw, count=1)
@@ -2508,7 +2625,7 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
         rblk_new = re.sub(r'(\(property\s+"Reference"\s+)"[^"]*"', f'\\1"{m.ref}"', rblk, count=1)
         rblk_new = re.sub(
             r"\(at\s+[-\d.]+\s+[-\d.]+(?:\s+[-\d.]+)?\)",
-            f"(at 0 {fmt(ref_ly)} {fmt(pc.rot)})",
+            f"(at {fmt(ref_lx)} {fmt(ref_ly)} {fmt(pc.rot)})",
             rblk_new,
             count=1,
         )
@@ -2592,8 +2709,8 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "\n\t)"
         )
 
-    if m.lcsc:
-        esc_lcsc = m.lcsc.replace('"', '\\"')
+    if m.assembly.lcsc:
+        esc_lcsc = m.assembly.lcsc.replace('"', '\\"')
         lcsc_uid = uid(f"fp:{m.ref}:lcsc")
         extra_props += (
             f'\n\t(property "LCSC" "{esc_lcsc}"'
@@ -2610,9 +2727,9 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
 
     def sync_attr(am):
         tokens = [t for t in am.group(1).split() if t not in ("exclude_from_bom", "dnp")]
-        if m.excl_bom:
+        if m.assembly.excl_bom:
             tokens.append("exclude_from_bom")
-        if m.is_dnp:
+        if m.assembly.is_dnp:
             tokens.append("dnp")
         return "(attr " + " ".join(tokens) + ")" if tokens else "(attr)"
 
@@ -2676,7 +2793,7 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
             "LED_0603_1608Metric.wrl",
             "LED_0603_1608Metric_Yellow.wrl",
         )
-    if m.is_dnp:
+    if m.assembly.is_dnp:
         raw = re.sub(r'(\(model\s+"[^"]+")', r"\1\n\t\t(hide yes)", raw)
     return "\n".join("\t" + line for line in raw.strip().splitlines())
 
@@ -2750,6 +2867,17 @@ def render_pcb(
         f'(stroke (width 0.15) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{uid("gr:edge")}"))',
         *mask_graphics,
         *foot_silk_guides,
+        f'\t(gr_text "VIN 6-12V" (at 225 78 0) (layer "F.SilkS") '
+        f'(uuid "{uid("gr:j6:vin")}") (effects (font (size 1 1) (thickness 0.15))))',
+        *[
+            f'\t(gr_text "-    +" (at 224.73 {y} 0) (layer "F.SilkS") '
+            f'(uuid "{uid(f"gr:polarity:{y}")}") (effects (font (size 1 1) (thickness 0.18))))'
+            for y in (75, 93)
+        ],
+        f'\t(gr_text "1-2 3V3     2-3 J7" (at 183.54 109 0) (layer "F.SilkS") '
+        f'(uuid "{uid("gr:jp4:source")}") (effects (font (size 1 1) (thickness 0.15))))',
+        f'\t(gr_text "DIE 3V3 / 3V6 MAX" (at 224 96 0) (layer "F.SilkS") '
+        f'(uuid "{uid("gr:j7:die")}") (effects (font (size 1 1) (thickness 0.15))))',
         f'\t(gr_text "GF180MCU Run 3 COB Test Board — 4-Layer Guarded fA/HV Fixture" '
         f'(at 120 177.2 0) (layer "F.SilkS") (uuid "{uid("gr:title")}") '
         f'(effects (font (size 1.4 1.4) (thickness 0.2))))',
@@ -2991,8 +3119,8 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
     ]
 
     def net_priority(n: str) -> tuple[int, int, str]:
-        # Route HV first, then short critical/power nets, then general signals & spares
-        cat = 0 if n in HV_ALL_NETS else (1 if n in ANTIFUSE_NETS else (2 if n in POWER_NETS else 3))
+        # Reserve both sides of the antifuse header resistors before power and general signals.
+        cat = 0 if n in HV_ALL_NETS else (1 if n.removesuffix("_H") in ANTIFUSE_NETS else (2 if n in POWER_NETS else 3))
         return (cat, len(nl.nets[n]), n)
 
     to_route.sort(key=net_priority)
@@ -3003,8 +3131,9 @@ def generate(netlist_path: Path = NETLIST_FILE, lib_dir: Path | None = None) -> 
         terms: list[tuple[float, float, bool]] = []
         for ref, pin in sorted(nl.nets[net]):
             if (ref, pin) in anchors:
-                ax, ay = anchors[(ref, pin)]
-                terms.append((ax, ay, True))
+                anchor = anchors[(ref, pin)]
+                if anchor is not None:
+                    terms.append((*anchor, True))
                 continue
             if ref not in placed:
                 continue
@@ -3068,18 +3197,14 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
     smt_items: list[PlacedComp] = []
     for ref in sorted(placed, key=ref_sort_key):
         pc = placed[ref]
-        m = pc.meta
-        if m.is_dnp or m.excl_bom or not m.lcsc:
-            continue
-        if all(p.is_tht for p in pc.pads) or not pc.pads:
-            continue
-        smt_items.append(pc)
+        if pc.meta.assembly.in_smt_order(p.layers for p in pc.template.pads):
+            smt_items.append(pc)
 
     # Group BOM rows by (Package, LCSC Part #) so duplicate-LCSC lines never go unticked on JLCPCB
     groups: dict[tuple[str, str], list[PlacedComp]] = collections.defaultdict(list)
     for pc in smt_items:
         pkg = pc.meta.fp_id.split(":", 1)[-1]
-        groups[(pkg, pc.meta.lcsc)].append(pc)
+        groups[(pkg, pc.meta.assembly.lcsc)].append(pc)
 
     bom_buf = io.StringIO()
     bom_writer = csv.writer(bom_buf, lineterminator="\n")
@@ -3099,7 +3224,7 @@ def export_jlcpcb_assembly_files(netlist_path: Path, lib_dir: Path, fab_dir: Pat
     cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
     for pc in sorted(smt_items, key=lambda p: ref_sort_key(p.meta.ref)):
         pkg = pc.meta.fp_id.split(":", 1)[-1]
-        rot = jlcpcb_rotation(pkg, pc.rot, pc.meta.lcsc)
+        rot = jlcpcb_rotation(pkg, pc.rot, pc.meta.assembly.lcsc)
         cpl_writer.writerow(
             [
                 pc.meta.ref,
