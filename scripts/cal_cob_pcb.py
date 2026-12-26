@@ -77,7 +77,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
 from kicad_footprint import resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp  # noqa: E402
-from pcb_common import jlcpcb_rotation, point_in_poly, regular_ngon, seg_dist_sq  # noqa: E402
+from pcb_common import (  # noqa: E402
+    boundary_loops,
+    jlcpcb_rotation,
+    keyhole_polygon,
+    point_in_poly,
+    regular_ngon,
+    seg_dist_sq,
+)
 import board_netlist_check as bnc  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
@@ -914,80 +921,10 @@ def build_in1_gnd_zone(
             if not (0 <= ix < nx and 0 <= iy < ny and free[ix][iy]):
                 raise CalCobError(f"GND via at ({v.x}, {v.y}) disconnected from In1.Cu plane")
 
-    out_edges: dict[tuple[int, int], list[tuple[int, int]]] = collections.defaultdict(list)
-    for ix in range(nx):
-        for iy in range(ny):
-            if not free[ix][iy]:
-                continue
-            if iy == 0 or not free[ix][iy - 1]:
-                out_edges[(ix, iy)].append((ix + 1, iy))
-            if ix + 1 == nx or not free[ix + 1][iy]:
-                out_edges[(ix + 1, iy)].append((ix + 1, iy + 1))
-            if iy + 1 == ny or not free[ix][iy + 1]:
-                out_edges[(ix + 1, iy + 1)].append((ix, iy + 1))
-            if ix == 0 or not free[ix - 1][iy]:
-                out_edges[(ix, iy + 1)].append((ix, iy))
-
-    dir_order = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}
-    used_edges: set[tuple[tuple[int, int], tuple[int, int]]] = set()
-    loops: list[list[tuple[int, int]]] = []
-    for start_v in sorted(out_edges):
-        for nxt_v in out_edges[start_v]:
-            if (start_v, nxt_v) in used_edges:
-                continue
-            loop = [start_v]
-            u, v = start_v, nxt_v
-            used_edges.add((u, v))
-            while v != start_v:
-                loop.append(v)
-                in_d = dir_order[(v[0] - u[0], v[1] - u[1])]
-                cands = [w for w in out_edges[v] if (v, w) not in used_edges]
-                cands.sort(key=lambda w: (dir_order[(w[0] - v[0], w[1] - v[1])] - in_d - 1) % 4)
-                w = cands[0]
-                used_edges.add((v, w))
-                u, v = v, w
-            loops.append(loop)
-
-    def signed_area2(lp: list[tuple[int, int]]) -> int:
-        return sum(
-            lp[i][0] * lp[(i + 1) % len(lp)][1] - lp[(i + 1) % len(lp)][0] * lp[i][1]
-            for i in range(len(lp))
-        )
-
-    outers = [lp for lp in loops if signed_area2(lp) > 0]
-    holes = [lp for lp in loops if signed_area2(lp) < 0]
+    outers, holes = boundary_loops(free, CalCobError)
     if len(outers) != 1:
         raise CalCobError(f"expected 1 outer In1.Cu GND loop, found {len(outers)}")
-
-    master = list(outers[0])
-    holes.sort(key=lambda lp: min(pt[0] for pt in lp))
-    v_pos: dict[tuple[int, int], int] = {pt: idx for idx, pt in enumerate(master)}
-    for hloop in holes:
-        hx, hy = min(hloop, key=lambda pt: (pt[0], pt[1]))
-        h_idx = hloop.index((hx, hy))
-        rotated_hole = hloop[h_idx:] + hloop[:h_idx] + [(hx, hy)]
-        bx = hx - 1
-        while bx >= 0 and (bx, hy) not in v_pos:
-            bx -= 1
-        if bx < 0:
-            raise CalCobError(f"keyhole ray from ({hx},{hy}) missed In1.Cu boundary")
-        ins_at = v_pos[(bx, hy)]
-        master = master[:ins_at] + [(bx, hy)] + rotated_hole + [(bx, hy)] + master[ins_at + 1 :]
-        v_pos = {pt: idx for idx, pt in enumerate(master)}
-
-    compressed: list[tuple[int, int]] = []
-    for pt in master:
-        if len(compressed) >= 2:
-            p0, p1 = compressed[-2], compressed[-1]
-            dx1, dy1 = p1[0] - p0[0], p1[1] - p0[1]
-            dx2, dy2 = pt[0] - p1[0], pt[1] - p1[1]
-            if (dx1 == 0 and dx2 == 0 and dy1 * dy2 > 0) or (
-                dy1 == 0 and dy2 == 0 and dx1 * dx2 > 0
-            ):
-                compressed[-1] = pt
-                continue
-        if not compressed or compressed[-1] != pt:
-            compressed.append(pt)
+    compressed = keyhole_polygon(outers[0], holes, CalCobError)
 
     pts_lines = []
     chunk = []
