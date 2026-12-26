@@ -1057,8 +1057,10 @@ end-to-end before silicon arrives:
     `< 20 fA` system leakage floor), `F4 → C5` (`10.0 pF ±1%` KEMET `CBR06C100F5GAC`) `→ GND`,
     `F1 → R1 → R31…R39` (ten `10 GΩ ±10%` Ohmite `HVC1206Z1008KET` in series, `100 GΩ`) `→ GND` (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`), and
     `F2 → R5` (`1.00 GΩ ±5%` Ohmite `HVC0805Z1007JET`) `→ GND` (`1.00 nA @ 1.0 V`). JLCPCB fits all of them.
-    The nine middle nodes of the `100 GΩ` chain have no copper beneath or beside them; keep that area clean and
-    do not touch it. The parts are wide-tolerance, so measure each board once and compare it with its own values.
+    Other copper stays at least `2.2 mm` from the middle nodes of the `100 GΩ` chain on every layer, except the
+    first node, which is `0.83 mm` from `GUARD` where the chain crosses the wall. Keep that area clean and do not
+    touch it. The parts are wide-tolerance, so measure each board once and compare it with its own values. The
+    chain can be `90` to `110 GΩ`; the `2636b` limits (`9` to `11 pA` at `1 V`) reject one below `90.9 GΩ`.
   - **Jumper boxes on `F1`/`S1`/`F2`/`S2`:** each box is a `2×04` `0.1"` header on the face that points up when
     mated. **Four shunts of one color in one box select one standard; never fit two boxes at once.**
 
