@@ -159,10 +159,28 @@ The `HC-PBB40C` drawing gives a durability of **30 matings**, and every COB or `
   and at most `0.10 mm` radial drill-to-finished-copper registration error, including copper edge tolerance.
   The maximum reach from the nominal centre is `4.00/√3 + (2.30 − 1.50)/2 + 0.05 + 0.10 = 2.86 mm`
   rounded up. Both outer copper layers reserve `2.90 mm` around each hole.
-- Fit each standoff once: stud down through the motherboard, M2 nut underneath, and a small drop of threadlocker on
-  the nut only. The stud reaches about `1.4 mm` past the board, so use no washer. Keep threadlocker off the connectors.
-  A worn riser then comes off from above with the motherboard in place.
-- Clamp the riser with M2 × 3 mm pan or wafer head screws, without threadlocker. They stay in while COBs are swapped.
+- Align the two standoffs **before locking the nuts**. Insert the studs from above and finger-tighten the M2 nuts
+  underneath, with both standoff faces seated flat. The studs project about `1.4 mm` below the board. Omit washers.
+  Thread an M2 locating pin with a concentric cylindrical tip into each standoff. Register a calibrated XY measuring
+  microscope to the centre and long axis of the **fitted motherboard J1 mating interface**. In PCB top view
+  (+X toward H6, +Y toward the offset row), the pin targets are `H5 (−16.00, +0.55)` and `H6 (+18.00, +0.55) mm`.
+  Adjust each pin to within **0.20 mm radial** of its target, including measurement uncertainty. Check over the
+  thickness occupied by the riser (nominally `4.0–5.6 mm` above the motherboard) to include tilt. Hold the bodies
+  while tightening the nuts and repeat both measurements. Recenter any pin outside the limit before applying
+  wicking threadlocker to the nuts only. Keep it off the connectors.
+- Use M2 × 3 mm clamp screws with shanks at most `2.00 mm` across. Allow at most `0.05 mm` from locating-pin
+  axis to fitted screw axis over the riser thickness, including thread play and runout. This bounds each
+  installed screw axis to `0.25 mm` radial. About that axis, the screw head must fit inside `Ø5.00 mm`.
+  Its flat bearing face must reach at least `2.20 mm` radially all around, and the standoff's flat top face
+  at least `1.90 mm`, excluding chamfers. Leave these screws free of threadlocker so a worn riser comes off from above.
+- Each end notch has a **1.55 mm radius**. Inspect each assembled riser fully seated on a reference J1. At both
+  ends, the finished profile must lie within `0.15 mm` of the drawing in the mating frame, including routing,
+  plug placement, seating play, rotation and measurement uncertainty. At the two inward screw extremes, the
+  shanks leave `31.50 mm` between them and the laminate spans at most `34.00 − 2 × (1.55 − 0.15) = 31.20 mm`. Each shank clears
+  by at least `0.15 mm` in any direction. Even at the outward limit, the head overlaps the inboard rim by
+  at least `2.20 − 1.55 − 0.15 − 0.25 = 0.25 mm`. Turned 180° about J1, the longer end puts solid laminate
+  over the H5 screw axis. For each installation, fully seat J1 by hand with the screws out. Both screws must
+  start freely and clamp the supported laminate at the notch shoulders with J1 still fully seated.
 - With the standoffs fitted, a COB can still plug straight into `J1`, but `cal_cob` cannot: they fill the gap beneath
   it. Always measure `cal_cob` through a riser, or do its direct comparison before fitting the standoffs.
 - On the riser, `VPP`, `VPROG` and `PUMP_OUT` use `0.50 mm` clearance on all four copper layers.

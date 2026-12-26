@@ -109,8 +109,11 @@ See the [board layout notes](../../board/README.md#floorplan-guarded-low-current
 ### Motherboard riser mounting hardware
 
 Order two M2 male-female brass standoffs (4 mm body, 3 mm stud) and two M2 nuts. Both hexes must
-measure **4.00 mm across flats or less**. Specify the finished H5/H6 hole and registration tolerances
-with the motherboard order and check the stud and nut dimensions when selecting the hardware.
+measure **4.00 mm across flats or less**. Order two M2 × 3 mm screws with a flat bearing diameter of
+at least 4.40 mm and an outside head diameter of at most 5.00 mm. Check the standoff bearing face,
+stud and screw-axis tolerances against the assembly notes below. Specify the finished H5/H6 hole and
+registration tolerances with the motherboard order. Specify the 1.55 mm notch radius and 0.15 mm
+finished profile tolerance relative to the seated plug with the riser order.
 [J1 riser dimensions and tolerance budget](../../board/README.md#j1-mating-wear-and-the-riser)
 
 ## 2. Turnkey Assembly Files Committed Under `board/fab/`
