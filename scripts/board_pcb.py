@@ -174,9 +174,10 @@ CORNER_MOUNTING_HOLES = (
 )
 # M2 standoff holes for the ends of the J1 wear riser (scripts/j1_riser_pcb.py), clamped like an M.2 SSD.
 # They are 16 mm and 18 mm from J1, so a riser turned by 180 degrees cannot be screwed down.
+RISER_STANDOFF_RAD = 2.9  # corner radius of a 5.0 mm hex standoff; outer copper stays outside it
 RISER_HOLES = (
-    ("H5", 100.0, 74.5, "M2 standoff hole for the J1 riser (W)"),
-    ("H6", 134.0, 74.5, "M2 standoff hole for the J1 riser (E)"),
+    ("H5", 100.0, 74.55, "M2 standoff hole for the J1 riser (W)"),
+    ("H6", 134.0, 74.55, "M2 standoff hole for the J1 riser (E)"),
 )
 CORNER_FIDUCIALS = (
     ("FID1", 22.5, 5.5, "Global SMT optical fiducial (NW, +3.0 mm asymmetric X offset for rotation detection)"),
@@ -1144,7 +1145,7 @@ def fanout_mezzanine_and_gnd(
         pad = j1_pads[pin]
         if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
             continue
-        yi = round(76.5 + 0.40 * idx, 4)  # 76.50 .. 80.10
+        yi = round(77.53 + 0.32 * idx, 4)  # 77.53 .. 80.41, south of the riser standoff at H5
         vx = round(83.0 + 1.50 * idx, 4)  # 83.00 .. 96.50
         vy = 81.5
         segments.append(Segment(pad.wx, pad.wy, pad.wx, yi, 0.15, "F.Cu", pad.net))
@@ -1165,7 +1166,7 @@ def fanout_mezzanine_and_gnd(
         pad = j1_pads[pin]
         if len(nl.nets.get(pad.net, ())) <= 1 and pad.net.startswith(bnc.SPARE_PREFIX):
             continue
-        ym = round(76.5 + 0.40 * m, 4)  # 76.50 .. 81.70
+        ym = round(77.53 + 0.332 * m, 4)  # 77.53 .. 81.846, south of the riser standoff at H6
         vx = round(147.5 - 1.50 * m, 4)  # 147.50 .. 128.00
         vy = 83.0
         segments.append(Segment(pad.wx, pad.wy, pad.wx, ym, 0.15, "F.Cu", pad.net))
@@ -1646,6 +1647,12 @@ class GridRouter:
             for l in (0, 1):
                 self._mark_seg(self.halo[l], hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.35, -1)
                 self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, M3_HEAD_KEEP_RAD + 0.65, -1)
+        for _href, hx, hy, _hfunc in RISER_HOLES:
+            self._mark_seg(self.via_halo, hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.45, -1)
+            self._mark_seg(self.hv_via_halo, hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.65, -1)
+            for l in (0, 2):  # In2.Cu is buried, so only the hole itself matters there
+                self._mark_seg(self.halo[l], hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.25, -1)
+                self._mark_seg(self.hv_halo[l], hx, hy, hx, hy, RISER_STANDOFF_RAD + 0.65, -1)
         for _fref, fx, fy, _ffunc in CORNER_FIDUCIALS:
             self._mark_seg(self.via_halo, fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.45, -1)
             self._mark_seg(self.hv_via_halo, fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.65, -1)

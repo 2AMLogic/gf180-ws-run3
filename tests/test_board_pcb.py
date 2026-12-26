@@ -1298,6 +1298,22 @@ class MechanicalAndFiducialTest(unittest.TestCase):
     def setUpClass(cls):
         cls.pcb = get_pcb()
 
+    def test_outer_copper_stays_clear_of_the_metal_riser_standoffs(self):
+        """A 5.0 mm hex standoff has a 2.89 mm corner radius; no F.Cu or B.Cu may run beneath it."""
+        for ref in ("H5", "H6"):
+            hole = self.pcb.footprints[ref]
+            x, y = hole["x"], hole["y"]
+            for s in self.pcb.segments:
+                if s["layer"] in ("F.Cu", "B.Cu"):
+                    gap = math.sqrt(bp.seg_dist_sq(s["x1"], s["y1"], s["x2"], s["y2"], x, y)) - s["w"] / 2
+                    self.assertGreaterEqual(gap, 2.9, (ref, s))
+            for v in self.pcb.vias:
+                self.assertGreaterEqual(math.hypot(v["x"] - x, v["y"] - y) - v["size"] / 2, 2.9, (ref, v))
+            for p in self.pcb.pads:
+                if p["ref"] != ref:
+                    gap = math.hypot(p["wx"] - x, p["wy"] - y) - math.hypot(p["w"], p["h"]) / 2
+                    self.assertGreaterEqual(gap, 2.9, (ref, p["ref"], p["num"]))
+
     def test_four_corner_m3_holes_and_164mm_flat_subble_foot_zones(self):
         expected_corners = {
             "H1": (9.5, 9.5),

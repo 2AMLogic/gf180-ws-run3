@@ -146,10 +146,14 @@ The `HC-PBB40C` drawing gives a durability of **30 matings**, and every COB or `
 `j1_riser` and swap parts on top of it; replace the riser after 30 swaps, which costs the motherboard one mating.
 
 - Log each mating against the riser serial number and the motherboard.
-- Clamp both notched ends with M2 screws on `4.0 mm` M2 standoffs in motherboard holes `H5` and `H6`, like an M.2 SSD.
-  Both connectors grip about equally, so an unclamped riser can come off with the chip. Use nylon standoffs, screws
-  and nuts: signal traces pass `1.9 mm` from the centre of `H5`. The screws stay in while COBs are swapped.
-- Remove the standoffs before plugging `cal_cob` straight into `J1`: they are as tall as the gap beneath it.
+- Clamp both notched ends with M2 screws, like an M.2 SSD. The standoffs are `4.0 mm` long, M2, metal and at most
+  `5.0 mm` across flats (for example Harwin `R20-1000402`), in motherboard holes `H5` and `H6`.
+- Fix each standoff once, with an M2 × 3 mm screw from below and a small drop of threadlocker on that screw only. Keep
+  threadlocker off the connectors. A worn riser then comes off from above with the motherboard in place.
+- Use M2 × 3 mm screws on both sides: longer ones meet inside the standoff. The top screws get no threadlocker and
+  stay in while COBs are swapped.
+- With the standoffs fitted, a COB can still plug straight into `J1`, but `cal_cob` cannot: they fill the gap beneath
+  it. Always measure `cal_cob` through a riser, or do its direct comparison before fitting the standoffs.
 - The riser raises the COB by `5.6 mm` (`4.0 mm` stack + `1.6 mm` board). Check the lid clearance.
 - It adds one more contact, at most `90 mΩ` per pin by the series drawing, and one more leakage path. Measure
   `cal_cob`, and one or two COBs, with and without it before relying on it.

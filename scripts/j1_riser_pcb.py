@@ -39,7 +39,7 @@ FAB_DIR = BOARD_DIR / "fab" / STEM
 
 W, H = 34.0, 14.0
 CX, CY = 16.0, 7.0  # connector centre; same orientation as motherboard J1
-NOTCH_Y, NOTCH_R = 7.5, 1.2  # M2 screw notches, centred on the two end edges
+NOTCH_Y, NOTCH_R = 7.55, 1.2  # M2 screw notches, centred on the two end edges
 SOCKET_FP = "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
 PLUG_FP = cc.PLUG_FP
 FID_FP = "Fiducial:Fiducial_1mm_Mask2mm"
