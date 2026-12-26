@@ -1138,8 +1138,9 @@ def generate_all_models() -> dict[str, str]:
         "R_0603_1608Metric.wrl": build_chip_resistor("R_0603_1608Metric", 1.60, 0.82, 0.45, 0.32),
         "R_0805_2012Metric.wrl": build_chip_resistor("R_0805_2012Metric", 2.00, 1.25, 0.55, 0.40),
         "R_1206_3216Metric.wrl": build_chip_resistor("R_1206_3216Metric", 3.20, 1.60, 0.60, 0.50),
+        "R_2010_5025Metric.wrl": build_chip_resistor("R_2010_5025Metric", 5.00, 2.50, 0.64, 0.60),
         "R_1206_3216Metric_HVC.wrl": build_chip_resistor(
-            "R_1206_3216Metric_HVC (Ohmite HVC 10 Gohm)", 3.20, 1.60, 0.62, 0.50, glaze_mat=MAT_HVC_BLUE
+            "R_1206_3216Metric_HVC (TE RH73 10 Gohm)", 3.20, 1.60, 0.62, 0.50, glaze_mat=MAT_HVC_BLUE
         ),
         "C_0603_1608Metric.wrl": build_chip_capacitor("C_0603_1608Metric", 1.60, 0.80, 0.80, 0.32),
         "C_0603_1608Metric_Porcelain.wrl": build_chip_capacitor(

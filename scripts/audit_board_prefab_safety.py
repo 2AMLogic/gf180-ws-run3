@@ -71,6 +71,7 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "R_0805_2012Metric": 0.65,
     "C_0805_2012Metric": 1.25,
     "R_1206_3216Metric": 0.65,
+    "R_2010_5025Metric": 0.70,
     "C_1206_3216Metric": 1.35,
     "D_SOD-323": 1.10,
     "LED_0603_1608Metric": 0.85,

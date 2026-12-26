@@ -189,7 +189,7 @@ class Board3DModelsTests(unittest.TestCase):
 
     def test_vrml_meshes_and_physical_package_dimensions_mm(self):
         wrl_files = sorted(MODELS_DIR.glob("*.wrl"))
-        self.assertEqual(len(wrl_files), 64)
+        self.assertEqual(len(wrl_files), 65)
 
         bboxes: dict[str, tuple[float, float, float, float, float, float]] = {}
         for wrl_path in wrl_files:
@@ -203,6 +203,7 @@ class Board3DModelsTests(unittest.TestCase):
             "R_0603_1608Metric.wrl": (1.60, 0.82, 0.0, 0.45, 0.10),
             "R_0805_2012Metric.wrl": (2.00, 1.25, 0.0, 0.55, 0.10),
             "R_1206_3216Metric.wrl": (3.20, 1.60, 0.0, 0.60, 0.10),
+            "R_2010_5025Metric.wrl": (5.00, 2.50, 0.0, 0.64, 0.10),
             "C_0603_1608Metric.wrl": (1.60, 0.80, 0.0, 0.80, 0.10),
             "C_1206_3216Metric.wrl": (3.20, 1.60, 0.0, 1.15, 0.10),
             "L_Bourns_SRN6045TA.wrl": (6.00, 6.00, 0.0, 4.52, 0.15),

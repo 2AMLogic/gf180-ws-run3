@@ -3,7 +3,7 @@
 
 Exercises the Active SPI + Guarded Surrogate Silicon Metrology Mezzanine
 (``cal_cob`` v2: ``STM32G031G8U6`` 4-CS SPI surrogate, permanent ``S4`` open,
-``F4`` 10 pF, ``F3`` 1 Gohm and ``S3`` 100 Gohm standards, and the ``SHORT``,
+``F4`` 10 pF, ``F2`` 1 Gohm and ``F1`` 10 Gohm standards, and the ``SHORT``,
 ``1K`` and ``NMOS`` standards selected by moving four color-coded shunts)
 through the safe Step-0 Cold-COB power sequencer and produces a structured JSON /
 Markdown pass/fail scorecard (``wsboard qualify-fixture``).
@@ -617,7 +617,7 @@ def qualify_fixture(
                     )
                 )
 
-        # 9. Permanent R1 = 100 Gohm on F1 -> GND (F2 at the same voltage, so nothing leaks across) at 1.000 V (10.00 pA)
+        # 9. Permanent R1 = 10 Gohm on F1 -> GND (F2 at the same voltage, so nothing leaks across) at 1.000 V (100.0 pA)
         _set_up_step(board, bench, HIGH_Z_STEP, confirm_step)
         sequencer.drive_guarded_smu("F2", 1.000, 100.0e-9, True, guard_enabled=True)
         sequencer.drive_guarded_smu("F1", 1.000, 10.0e-9, True, guard_enabled=True)
@@ -625,45 +625,46 @@ def qualify_fixture(
         sequencer.drive_guarded_smu("F1", 0.0, 10.0e-9, False)
         sequencer.drive_guarded_smu("F2", 0.0, 100.0e-9, False)
         i_f1_pa = s_f1_1v.current_a * 1e12
-        tol_pa = 1.0 if smu_mode == "2636b" else 3.5
-        f1_1v_ok = 10.0 - tol_pa <= i_f1_pa <= 10.0 + tol_pa
+        # 11.2 pA is what a -10% resistor adds; the rest is the SMU.
+        tol_pa = 11.2 + (1.0 if smu_mode == "2636b" else 3.5)
+        f1_1v_ok = 100.0 - tol_pa <= i_f1_pa <= 100.0 + tol_pa
         checks.append(
             QualificationCheck(
-                name="high_z_100g_r1_10pa_at_1v",
+                name="high_z_10g_r1_100pa_at_1v",
                 category="Guarded pA",
                 status="PASS" if f1_1v_ok else "FAIL",
                 measured=f"{i_f1_pa:.3f} pA @ 1.000 V",
-                expected=f"10.00 +/- {tol_pa:.2f} pA (100 Gohm)",
-                detail="Permanent 100 Gohm standard (ten 10 Gohm in series) on F1 at 1.000 V",
+                expected=f"100.0 +/- {tol_pa:.1f} pA (10 Gohm)",
+                detail="Permanent 10 Gohm standard on F1 at 1.000 V",
             )
         )
 
-        # 9b. 100 fA @ 10 mV Sub-Threshold CBCM Calibration Point across R1 = 100 Gohm
+        # 9b. 1 pA @ 10 mV Sub-Threshold CBCM Calibration Point across R1 = 10 Gohm
         if smu_mode == "2636b":
             sequencer.drive_guarded_smu("F1", 0.010, 1.0e-9, True, guard_enabled=True)
             s_f1_10mv = bench.measure_guarded_smu("F1")
             sequencer.drive_guarded_smu("F1", 0.0, 1.0e-9, False)
-            i_f1_fa = s_f1_10mv.current_a * 1e15
-            f1_10mv_ok = 80.0 <= i_f1_fa <= 120.0
+            i_f1_low_pa = s_f1_10mv.current_a * 1e12
+            f1_10mv_ok = 0.8 <= i_f1_low_pa <= 1.2
             checks.append(
                 QualificationCheck(
-                    name="femtoamp_100g_r1_100fa_at_10mv",
+                    name="picoamp_10g_r1_1pa_at_10mv",
                     category="Guarded fA",
                     status="PASS" if f1_10mv_ok else "FAIL",
-                    measured=f"{i_f1_fa:.2f} fA @ 10.0 mV",
-                    expected="100.0 +/- 20.0 fA (100 Gohm)",
-                    detail="Keithley 2636B 100 fA @ 10 mV direct electrometer calibration on F1",
+                    measured=f"{i_f1_low_pa:.3f} pA @ 10.0 mV",
+                    expected="1.0 +/- 0.2 pA (10 Gohm)",
+                    detail="Keithley 2636B 1 pA @ 10 mV direct electrometer calibration on F1",
                 )
             )
         else:
             checks.append(
                 QualificationCheck(
-                    name="femtoamp_100g_r1_100fa_at_10mv",
+                    name="picoamp_10g_r1_1pa_at_10mv",
                     category="Guarded fA",
                     status="SKIP",
                     measured="SKIPPED (2602B mode)",
-                    expected="100.0 +/- 20.0 fA (requires Keithley 2636B)",
-                    detail="Keithley 2602B 100 pA range floor (~1 pA) cannot resolve 100 fA @ 10 mV",
+                    expected="1.0 +/- 0.2 pA (requires Keithley 2636B)",
+                    detail="The 2602B offset (up to 100 pA) hides 1 pA @ 10 mV",
                 )
             )
 
@@ -680,7 +681,7 @@ def qualify_fixture(
                 status="PASS" if r5_ok else "FAIL",
                 measured=f"{i_r5_na:.4f} nA @ 1.000 V",
                 expected="1.000 +/- 0.080 nA (1.00 Gohm)",
-                detail="Permanent Ohmite HVC0805 1.00 Gohm 5% high-Z standard on F2",
+                detail="Permanent Vishay CRHV2010 1.00 Gohm 1% high-Z standard on F2",
             )
         )
 
@@ -746,14 +747,15 @@ def qualify_fixture(
 
         id_off_pa = abs(s_q1_off.current_a) * 1e12
         id_on_ma = s_q1_on.current_a * 1e3
-        q1_ok = (id_off_pa < 50.0) and (0.50 <= id_on_ma <= 4.90)
+        # R1 (10 Gohm +/-10%) is always across the drain: up to 111 pA of this is R1, not Q1.
+        q1_ok = (id_off_pa < 165.0) and (0.50 <= id_on_ma <= 4.90)
         checks.append(
             QualificationCheck(
                 name="reference_nmos_q1",
                 category="Guarded MOSFET",
                 status="PASS" if q1_ok else "FAIL",
                 measured=f"I_off={id_off_pa:.3f} pA (Vg=0V), I_on={id_on_ma:.3f} mA (Vg=2.5V)",
-                expected="I_off < 50 pA, 0.50 <= I_on <= 4.90 mA @ Vds=1.0 V",
+                expected="I_off < 165 pA (R1 adds about 100 pA), 0.50 <= I_on <= 4.90 mA @ Vds=1.0 V",
                 detail="Box NMOS BSS138 reference check with its source on GND",
             )
         )
