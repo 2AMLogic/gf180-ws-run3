@@ -59,6 +59,7 @@ SlotTag = Literal["slot_a", "slot_b", "cal_cob", "unknown"]
 
 MUX_CODE_OPEN: int = 510
 MUX_CODE_SHORT: int = 511
+MAX_SHORT_LOOP_OHMS = 1_000.0
 
 SLOT_A_NNATIVE_MUX_CODES: frozenset[int] = frozenset(range(361, 401))
 SLOT_A_THIN_OXIDE_NNATIVE_MUX_CODES: frozenset[int] = frozenset(
@@ -877,7 +878,10 @@ class GuardedDutSweepRunner:
         return "custom"
 
     def detect_slot(self) -> tuple[SlotTag, int]:
-        """Auto-identify ``slot_a`` (`0xA0`/`0x90`), ``slot_b`` (`0xB0`), or ``cal_cob`` (`0x00`)."""
+        """Read the slot ID with the switched rail present before starting the clock."""
+        if isinstance(self.bench, ScpiTspBenchAdapter):
+            if self.board.monitors()["VDIE_MON"] < DVDD_MIN_POWERED_V * 1000:
+                raise BackPoweringError("switched die supply is too low to clock the slot ID")
         return identify_die_slot(self.board)
 
     def validate_voltage_envelope(
@@ -899,7 +903,10 @@ class GuardedDutSweepRunner:
         if terminals is None:
             terminals = {f"force ({dut.force_channel})": voltages_v}
 
-        dvdd_v, _ = self.bench.read_supply_rail("DVDD")
+        if isinstance(self.bench, ScpiTspBenchAdapter):
+            dvdd_v = self.board.monitors()["VDIE_MON"] * 1e-3
+        else:
+            dvdd_v, _ = self.bench.read_supply_rail("DVDD")
         if not self.board.power_on() or dvdd_v < DVDD_MIN_POWERED_V:
             raise BackPoweringError(
                 f"Refusing DUT sweep on {dut.name!r} (mux {dut.mux_addr}): "
@@ -1005,9 +1012,19 @@ class GuardedDutSweepRunner:
         if device is not None and device.polarity == "pmos" and (source_channel is None or source_v is None):
             raise refuse("terminal source of a p-channel device needs dut.source_channel and source_v")
 
+        if device is not None:
+            if (dut.force_channel, dut.gate_channel) != ("F1", "F2"):
+                raise refuse("Slot A drain must use F1 and gate must use F2")
+            if source_channel not in (None, "F3") or return_channel not in (None, "F3"):
+                raise refuse("Slot A source return must use F3")
+            if body_channel not in (None, "F4"):
+                raise refuse("Slot A body must use F4")
+            if source_channel is None:
+                return_channel = "F3"
+
         channels = [dut.force_channel, dut.gate_channel, source_channel, body_channel, return_channel]
         pairs = [_kelvin_pair(c) for c in channels if c is not None]
-        if (source_channel or body_channel or return_channel) and len(set(pairs)) != len(pairs):
+        if len(set(pairs)) != len(pairs):
             raise refuse(f"terminals cannot be driven independently from channels {channels}")
 
         terminals: dict[str, Sequence[float]] = {
@@ -1129,7 +1146,7 @@ class GuardedDutSweepRunner:
                     self.board.select_register.commit(
                         addr=0, meas_en=False, ro_en=False, ro_read=False
                     )
-                    audit.append("post_sweep_mux_park: CS_N_SEL returned to all_branches_open (0)")
+                    audit.append("post_sweep_mux_park: CS_N_SEL parked at address 0 with MEAS_EN clear")
                 if not initial_clk.on:
                     self.board.set_clock(False)
                 else:
@@ -1245,8 +1262,9 @@ class GuardedDutSweepRunner:
         With ``voltages_v=None`` the probe points are positive-only on Slot A (the plan forbids
         a negative terminal) and use current reversal (``+/-``) on other dies.
         """
+        slot, _ = self.detect_slot()
         if voltages_v is None:
-            if self.detect_slot()[0] in ("slot_a", "unknown"):
+            if slot in ("slot_a", "unknown"):
                 voltages_v = (0.01, 0.02, 0.03, 0.04)
             else:
                 voltages_v = (-0.04, -0.02, 0.02, 0.04)
@@ -1261,7 +1279,7 @@ class GuardedDutSweepRunner:
             four_wire_sense=four_wire_sense,
             guard_enabled=guard_enabled,
         )
-        self.validate_voltage_envelope(short_dut, voltages_v)
+        self.validate_voltage_envelope(short_dut, voltages_v, slot=slot)
         use_quiet = self.quiet_digital if quiet_digital is None else quiet_digital
         audit: list[str] = []
 
@@ -1282,16 +1300,26 @@ class GuardedDutSweepRunner:
                 sense_lo_channel=sense_lo_channel,
             ),
         )
-        r_2w_pts = [
-            s.forced_v / s.current_a
-            for s in samples_1d
-            if abs(s.forced_v) > 1e-9 and abs(s.current_a) > 1e-12
-        ]
-        r_4w_pts = [
-            s.sensed_v / s.current_a
-            for s in samples_1d
-            if abs(s.forced_v) > 1e-9 and abs(s.current_a) > 1e-12
-        ]
+        r_2w_pts = []
+        r_4w_pts = []
+        for sample in samples_1d:
+            if abs(sample.forced_v) <= 1e-9:
+                continue
+            if not math.isfinite(sample.current_a) or abs(sample.current_a) <= 1e-12:
+                raise SafetyError("Short calibration (code 511) has no measurable return current")
+            r_force = sample.forced_v / sample.current_a
+            r_sense = sample.sensed_v / sample.current_a
+            # Continuity screen for the two series mux switches (44 ohm nominal
+            # in the model). A floating sense pair can read near zero on an open loop.
+            if not (0 < r_force <= MAX_SHORT_LOOP_OHMS) or (
+                four_wire_sense and not abs(r_sense) <= MAX_SHORT_LOOP_OHMS
+            ):
+                raise SafetyError(
+                    f"SHORT (code 511) failed continuity: force={r_force:g} ohm, "
+                    f"sense={r_sense:g} ohm (limit {MAX_SHORT_LOOP_OHMS:g} ohm). Check F1/F2 and the sense leads."
+                )
+            r_2w_pts.append(r_force)
+            r_4w_pts.append(r_sense)
         if not r_2w_pts:
             raise SafetyError("Short calibration (code 511) measured zero current across all probe points")
         r_2w = sum(r_2w_pts) / len(r_2w_pts)

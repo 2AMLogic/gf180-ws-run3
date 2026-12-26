@@ -46,6 +46,7 @@ from wsboard import (
     AUX_CBCM_CTRL_ADDR,
     AUX_RO_CTRL_ADDR,
     AUX_SLOT_ID_ADDR,
+    COLD_SCREEN_RAILS,
     MUX_CODE_OPEN,
     MUX_CODE_SHORT,
     BackPoweringError,
@@ -71,6 +72,7 @@ from wsboard import (
     cli,
     default_silicon_dut_models,
 )
+from wsboard.fixture import COLD_PROBES, FixtureSetupError, SHORT_STEP, set_up_step
 from wsboard.sweeps import classify_slot_id
 
 
@@ -103,6 +105,8 @@ class _RecordingScpiSupply:
 
     def query(self, cmd: str) -> str:
         self.queries.append(cmd)
+        if cmd == "OUTP?":
+            return str(int(self.enabled[self.active_ch]))
         if cmd == "MEAS:VOLT?":
             v = self.volts[self.active_ch] if self.enabled[self.active_ch] else 0.0
             return f"{v:.6f}"
@@ -184,8 +188,18 @@ class _RecordingTspSmu:
 
     def query(self, cmd: str) -> str:
         self.queries.append(cmd)
+        state = re.fullmatch(r"print\((smu[ab])\.source\.(output|levelv)\)", cmd)
+        if state:
+            smu, attr = state.groups()
+            return str(int(self.output_on[smu]) if attr == "output" else self.levelv[smu])
         if self.fail_on_query:
             raise OSError("simulated TSP socket timeout during printbuffer")
+        measure = re.fullmatch(r"print\((smu[ab])\.measure\.iv\(\)\)", cmd)
+        if measure:
+            v = self.levelv[measure[1]]
+            return f"{v / 100_000:.9e}, {v:.6f}"
+        if ".source.compliance)" in cmd:
+            return "false"
         m_pb = re.match(r"printbuffer\(1,\s*(\d+),\s*(.+)\)", cmd)
         if m_pb:
             n_pts = int(m_pb.group(1))
@@ -264,6 +278,12 @@ class _RecordingScpiSmu:
                 "volt_mode": dict(self.volt_mode),
             }
         )
+        output = re.fullmatch(r":OUTP([12])\?", cmd)
+        if output:
+            return str(int(self.output_on[int(output[1])]))
+        level = re.fullmatch(r":SOUR([12]):VOLT\?", cmd)
+        if level:
+            return str(self.levelv[int(level[1])])
         if self.fail_on_query:
             raise OSError("simulated SCPI socket timeout during :FETCh:ARR")
         if cmd == ":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?":
@@ -1020,6 +1040,37 @@ def test_break_before_make_prevents_hot_switching_and_unwinds_on_mid_sweep_excep
         board.transport.close()
 
 
+@pytest.mark.parametrize("phase", ["entry", "cleanup"])
+@pytest.mark.parametrize("dialect", ["tsp", "scpi"])
+def test_live_smu_refusing_off_blocks_mux_transition(monkeypatch, recording_port, dialect, phase):
+    silicon, board = _make_powered_silicon_session(slot_id=0xA0)
+    with board.transport:
+        recording_port(board.transport)
+        smu = _RecordingTspSmu() if dialect == "tsp" else _RecordingScpiSmu()
+        adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu, smu_dialect=dialect)
+        monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+        query = smu.query
+        stuck = phase == "entry"
+        state_query = "print(smua.source.output)" if dialect == "tsp" else ":OUTP1?"
+
+        def read(cmd):
+            nonlocal stuck
+            reply = query(cmd)
+            if cmd.startswith(("printbuffer", ":FETCh")):
+                stuck = True
+            return "1" if stuck and cmd == state_query else reply
+
+        monkeypatch.setattr(smu, "query", read)
+        silicon.mux_transitions.clear()
+        code, out = _run_cli("--port", "recording", "sweep-list", "--supply-addr", "supply",
+                             "--smu-addr", "smu", "--smu-dialect", dialect, "--voltages", "0,1")
+        assert code == 1 and not out
+        assert state_query in smu.queries
+        assert [(event.new_addr, event.new_meas_en) for event in silicon.mux_transitions] == (
+            [] if phase == "entry" else [(1, True)]
+        )
+
+
 def test_stuck_hot_smu_aborts_with_hot_switch_error_before_cs_n_sel_write():
     """If a faulty bench refuses to disable an SMU, abort with HotSwitchError before mux write."""
 
@@ -1138,7 +1189,7 @@ def test_quiet_substrate_freezes_ro_cbcm_and_clk_during_sweep_and_restores_after
             mux_addr=2,
             voltage_domain="03v3",
             force_channel="F1",
-            gate_channel="F3",
+            gate_channel="F2",
         )
         res = runner.sweep_2d(
             dut,
@@ -1449,7 +1500,7 @@ def test_mux_readback_mismatch_and_not_ready_abort_before_smu_sweep():
         nr_transport.close()
 
 
-def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Path):
+def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Path, recording_port, link):
     """Verify `wsboard sweep-list` CLI across --simulate (Slot A/B, JSON/CSV) and live SCPI TCP."""
     # 1. Offline 1D Slot A JSON
     code, out = _run_cli(
@@ -1566,8 +1617,14 @@ def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Pa
     sup_srv, sup_port, sup_th = _serve_endpoint(supply_mock)
     smu_srv, smu_port, smu_th = _serve_endpoint(smu_mock)
     try:
+        # The serial endpoint represents an already powered board with a separate
+        # SCPI supply and SMU, so the test only needs one list buffer fetch.
+        recording_port(link)
+        Board(link).power_up()
+        link.hardware.inputs["READY"] = True
+        link.hardware.adc_millivolts["VDIE_MON"] = 1650
         live_code, live_out = _run_cli(
-            "sweep-list",
+            "--port", "recording", "sweep-list",
             "--supply-addr",
             f"127.0.0.1:{sup_port}",
             "--smu-addr",
@@ -1581,7 +1638,8 @@ def test_cli_sweep_list_simulate_1d_2d_csv_and_live_tcp_scpi_server(tmp_path: Pa
         live_json = json.loads(live_out)
         assert live_json["smu_dialect"] == "scpi"
         assert live_json["point_count"] == 3
-        assert len(smu_mock.queries) == 1
+        assert smu_mock.queries.count(":FETCh:ARR:VOLT?; :FETCh:ARR:CURR?") == 1
+        assert ":OUTP1?" in smu_mock.queries and ":OUTP2?" in smu_mock.queries
     finally:
         sup_srv.close()
         smu_srv.close()
@@ -1599,7 +1657,8 @@ def test_passive_cal_cob_list_sweeps_and_cal_cob_slot_tag():
     board = Board(transport)
     try:
         ColdCobSafetySequencer(bench).safe_power_up(board)
-        # Latch ADDR=1 (4-wire Kelvin bridge on F1/S1..S2/F2, R3 = 1000.0 ohm behind 2x22R + 2xCRF03-1A)
+        # Shunts in box 1K (4-wire Kelvin bridge, R3 = 1000.0 ohm behind 2x22R + 2 shunts)
+        bench.jumper_box = "1K"
         board.select_register.commit(addr=1, meas_en=True, ro_en=False, ro_read=False)
         kelvin_pts = bench.list_sweep_guarded_smu(
             "F1",
@@ -1953,3 +2012,371 @@ def test_slot_a_thin_oxide_nnative_13_codes_enforced_as_03v3_domain(capsys):
         board.transport.close()
 
 
+def test_cal_cob_sweep_exports_deembedded_q1_curves_and_kelvin_resistance(tmp_path):
+    q1 = tmp_path / "q1.csv"
+    code, _ = _run_cli(
+        "sweep-list", "--simulate", "--sim-slot", "cal_cob", "--mux-addr", "256",
+        "--channel", "F1", "--gate-channel", "F2", "--gate-voltages", "0,0.625,1.25,1.875,2.5",
+        "--v-points", "41", "--deembed", "--format", "csv", "--output", str(q1),
+    )
+    assert code == 0
+    rows = list(csv.DictReader(q1.read_text().splitlines()))
+    assert len(rows) == 205 and {r["slot_id_hex"] for r in rows} == {"0xC2"}
+    at_1v = [r for r in rows if float(r["sweep_forced_v"]) == 1]
+    assert len(at_1v) == 5
+    ids = [float(r["i_corr_a"]) for r in at_1v]
+    assert all(float(r["i_open_a"]) == pytest.approx(20e-12, rel=0.01, abs=1e-15) for r in at_1v)
+    assert abs(ids[0]) < 50e-12 and ids[-1] > 0.5e-3
+    assert ids == sorted(ids)
+
+    code, out = _run_cli(
+        "sweep-list", "--simulate", "--sim-slot", "cal_cob", "--mux-addr", "1",
+        "--voltages", "0.25,0.5,1", "--four-wire", "--deembed",
+    )
+    assert code == 0
+    data = json.loads(out)
+    assert data["deembedded_open"] and data["deembedded_short"]
+    assert 0 < data["r_short_ohms"] < 0.005
+    assert all(p["r_corr_ohms"] == pytest.approx(1000, abs=0.01) for p in data["points"])
+
+
+def test_live_coupon_sweep_confirms_cabling_and_rejects_resistor_as_open(monkeypatch, recording_port, capsys):
+    coupon = SimulatedCalCobBench()
+    with coupon.create_firmware_transport() as transport:
+        Board(transport).power_up()
+        recording_port(transport)
+        smu = _RecordingTspSmu()
+        adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu)
+        monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+        steps = []
+
+        def confirm(step):
+            assert not any(smu.output_on.values())
+            steps.append(step)
+            return True
+
+        monkeypatch.setattr(cli, "_confirm_fixture_step", confirm)
+        base = ["--port", "recording", "sweep-list", "--supply-addr", "supply", "--smu-addr", "smu"]
+        code, out = _run_cli(*base, "--mux-addr", "256", "--gate-channel", "F2",
+                             "--gate-voltages", "0,2.5", "--voltages", "1")
+        assert code == 0, out
+        assert [s.box for s in steps] == ["NMOS"]
+        assert adapter.guarded_smu_channels["F1"] == "smua"
+        assert adapter.guarded_smu_channels["F2"] == "smub"
+        points = json.loads(out)["points"]
+        assert points[0]["i_corr_a"] == 0 and points[1]["i_corr_a"] > 0.5e-3
+
+        # This endpoint keeps returning 1 kohm on F1 despite confirming no shunts.
+        steps.clear()
+        code, out = _run_cli(*base, "--mux-addr", "1", "--four-wire", "--voltages", "1", "--deembed")
+        assert code == 1 and "open baseline" in capsys.readouterr().err
+        assert not out and [s.box for s in steps] == [None]
+        assert not any(smu.output_on.values())
+
+
+@pytest.mark.parametrize("dialect", ["tsp", "scpi"])
+@pytest.mark.parametrize("fault", ["a_enabled", "b_enabled", "nonzero_level", "unreadable"])
+def test_hand_setup_refuses_unverified_physical_smu_outputs(board, monkeypatch, dialect, fault):
+    if dialect == "tsp":
+        smu = _RecordingTspSmu()
+        a, b = "smua", "smub"
+        disable_a, disable_b = f"{a}.OUTPUT_OFF", f"{b}.OUTPUT_OFF"
+        zero_b = f"{b}.source.levelv = 0"
+        state_queries = [f"print({ch}.source.{attr})" for ch in (a, b) for attr in ("output", "levelv")]
+    else:
+        smu = _RecordingScpiSmu()
+        a, b = 1, 2
+        disable_a, disable_b = ":OUTP1 OFF", ":OUTP2 OFF"
+        zero_b = ":SOUR2:VOLT 0;"
+        state_queries = [":OUTP1?", ":SOUR1:VOLT?", ":OUTP2?", ":SOUR2:VOLT?"]
+
+    write, query = smu.write, smu.query
+    smu.output_on[a] = smu.output_on[b] = True
+    smu.levelv[b] = 1.0
+    ignored = {"a_enabled": disable_a, "b_enabled": disable_b,
+               "nonzero_level": zero_b, "unreadable": ""}[fault]
+
+    def write_with_fault(cmd):
+        if ignored and ignored in cmd:
+            # A fault in one SCPI statement must not drop the other statement.
+            if fault == "nonzero_level" and dialect == "scpi":
+                write(disable_b)
+            return
+        write(cmd)
+
+    def read_with_fault(cmd):
+        response = query(cmd)
+        return "unreadable" if fault == "unreadable" and cmd == state_queries[-1] else response
+
+    monkeypatch.setattr(smu, "write", write_with_fault)
+    monkeypatch.setattr(smu, "query", read_with_fault)
+    adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu, smu_dialect=dialect)
+
+    def confirm(_step):
+        pytest.fail("asked the operator to touch cables or shunts before verifying the SMUs")
+
+    with pytest.raises(FixtureSetupError, match="SMU outputs could not be verified parked"):
+        set_up_step(board, adapter, SHORT_STEP, confirm)
+    assert smu.queries == state_queries
+
+
+@pytest.mark.parametrize("fixed_leads", [False, True])
+def test_live_coupon_cold_check_uses_probe_locations_and_windows(
+    monkeypatch, recording_port, link, fixed_leads,
+):
+    recording_port(link)
+    smu = _RecordingTspSmu()
+    supply = _RecordingScpiSupply()
+    adapter = ScpiTspBenchAdapter(supply, smu)
+    monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+    prompts = []
+    resistance = {"VPROG": 220, "DVDD": 2300, "VDD": 2300, "VPP": 9100,
+                  "VDDH_I": 10000, "VDDH_II": 20000, "VDDH_III": 50000, "PUMP_OUT": 9100}
+    read = smu.query
+
+    def confirm(step):
+        assert not any(smu.output_on.values()) and not any(supply.enabled.values())
+        assert COLD_PROBES[step.answer][0] in step.cabling
+        prompts.append(step.answer)
+        return True
+
+    def probe(cmd):
+        if ".measure.iv()" in cmd:
+            channel = "smub" if "smub" in cmd else "smua"
+            v = smu.levelv[channel]
+            r = (1e9 if channel == "smub" else 50e9) if fixed_leads else resistance[prompts[-1]]
+            return f"{v / r}, {v}"
+        return read(cmd)
+
+    monkeypatch.setattr(smu, "query", probe)
+    monkeypatch.setattr(cli, "_confirm_fixture_step", confirm)
+    monkeypatch.setattr(cli.sys, "stdin", io.StringIO("CAL_COB\n"))
+    args = [] if fixed_leads else ["--cal-cob"]
+    code, out = _run_cli("--port", "recording", "cold-check", *args, "--scpi-supply", "supply",
+                         "--tsp-smu", "smu", "--format", "json")
+    report = json.loads(out)
+    assert code == int(fixed_leads) and report["passed"] is not fixed_leads
+    assert prompts == (["VPROG"] if fixed_leads else list(COLD_PROBES))
+    assert "OUTP ON" not in supply.writes
+    if fixed_leads:
+        assert report["aborted_rail"] == "VPROG"
+        assert [sample["passed"] for sample in report["samples"]] == [False]
+
+
+@pytest.mark.parametrize(("state", "voltage", "after_screen"), [
+    ("1", "0", False), ("0", "3.3", False), ("unknown", "0", False), ("1", "3.3", True),
+])
+def test_qualification_refuses_unverified_ch1_before_cold_cabling(
+    monkeypatch, recording_port, link, state, voltage, after_screen,
+):
+    recording_port(link)
+    supply = _RecordingScpiSupply()
+    adapter = ScpiTspBenchAdapter(supply, _RecordingTspSmu())
+    monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+    prompts = []
+    read = supply.query
+
+    def query(cmd):
+        if not after_screen or len(prompts) == len(COLD_PROBES):
+            if cmd == "OUTP?":
+                return state
+            if cmd == "MEAS:VOLT?":
+                return voltage
+        return read(cmd)
+
+    def probe(rail, v, _compliance):
+        _, low, high = COLD_PROBES[rail]
+        return v, v / ((low + high) / 2), False
+
+    monkeypatch.setattr(adapter, "cold_probe_rail", probe)
+    monkeypatch.setattr(supply, "query", query)
+    monkeypatch.setattr(cli, "_confirm_fixture_step", lambda step: prompts.append(step.answer) or True)
+    code, out = _run_cli("--port", "recording", "qualify-fixture", "--r9-cold-ohms", "3300",
+                         "--scpi-supply", "supply", "--tsp-smu", "smu", "--format", "json")
+    assert code == 1 and json.loads(out)["aborted"]
+    assert prompts == (list(COLD_PROBES) if after_screen else [])
+    assert "OUTP ON" not in supply.writes
+
+
+@pytest.mark.parametrize("scenario", ["acquire", "deembed", "open_short", "wrong_gate", "partial_j7", "interrupt"])
+def test_live_silicon_cold_start_recables_or_shuts_down(
+    monkeypatch, recording_port, capsys, scenario,
+):
+    silicon = SimulatedCalCobBench(silicon_slot_id=0xA0)
+    silicon.j7_selected = True
+    with silicon.create_firmware_transport() as transport:
+        requests = recording_port(transport)
+        supply = _RecordingScpiSupply()
+        smu = _RecordingTspSmu()
+        adapter = ScpiTspBenchAdapter(supply, smu)
+        monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+        supply_write, controller_query, smu_write = supply.write, transport.query, smu.write
+        cabling = None
+        lists = []
+
+        def write_supply(cmd):
+            supply_write(cmd)
+            silicon.set_supply_rail("VDIE_BENCH", supply.volts[1], 0.020, supply.enabled[1])
+
+        supply_query = supply.query
+
+        def read_supply(cmd):
+            if cmd == "MEAS:CURR?" and supply.active_ch == 1:
+                current = silicon.read_supply_rail("VDIE_BENCH")[1]
+                return str(current * 0.5 if scenario == "partial_j7" else current)
+            return supply_query(cmd)
+
+        def query_controller(cmd):
+            reply = controller_query(cmd)
+            if scenario == "interrupt" and cmd == "PWR UP":
+                assert reply == "OK PWR UP" and supply.enabled[1]
+                raise KeyboardInterrupt
+            return reply
+
+        class OperatorInput(io.StringIO):
+            def readline(self, *args):
+                nonlocal cabling
+                answer = super().readline(*args).strip()
+                assert not any(smu.output_on.values())
+                if answer in ("DUT", "SHORT"):
+                    assert supply.enabled[1]
+                    assert smu.queries[-4:] == [
+                        "print(smua.source.output)", "print(smua.source.levelv)",
+                        "print(smub.source.output)", "print(smub.source.levelv)",
+                    ]
+                    cabling = answer
+                return answer + "\n"
+
+        def write_smu(cmd):
+            smu_write(cmd)
+            if "local vg_list" in cmd:
+                assert cabling == "DUT"
+                assert adapter.guarded_smu_channels["F1"] == "smua"
+                assert adapter.guarded_smu_channels["F2"] == "smub"
+                assert adapter.lo_wired_returns == {"F1": "F3"}
+                assert "smua.source.levelv = vd_list" in cmd and "smub.source.levelv = vg_list" in cmd
+                lists.append("DUT")
+            if "local vlist" in cmd:
+                assert cabling == "SHORT"
+                assert adapter.lo_wired_returns == {"F1": "F2"}
+                assert "smub.OUTPUT_ON" not in cmd
+                lists.append("SHORT")
+                # Sense can read zero across a floating pair. Check force continuity too.
+                r = 100e6 if scenario == "open_short" else 44.0
+                volts = smu.nvbuffer["smua.nvbuffer2"]
+                smu.nvbuffer["smua.nvbuffer1"] = [v / r for v in volts]
+                smu.nvbuffer["smua.nvbuffer2"] = [0.0 for v in volts]
+
+        monkeypatch.setattr(supply, "write", write_supply)
+        monkeypatch.setattr(supply, "query", read_supply)
+        monkeypatch.setattr(transport, "query", query_controller)
+        monkeypatch.setattr(smu, "write", write_smu)
+        tokens = ("SILICON", *COLD_SCREEN_RAILS, "POWER", "DUT", "SHORT", "DUT")
+        monkeypatch.setattr(cli.sys, "stdin", OperatorInput("\n".join(tokens) + "\n"))
+        args = ["--port", "recording", "sweep-list", "--supply-addr", "supply",
+                "--smu-addr", "smu", "--mux-addr", "368",
+                "--gate-channel", "F3" if scenario == "wrong_gate" else "F2",
+                "--gate-voltages", "0,2.5", "--voltages", "0,1", "--four-wire"]
+        if scenario == "interrupt":
+            with pytest.raises(KeyboardInterrupt):
+                _run_cli(*args)
+            assert cabling is None
+        else:
+            if scenario in ("deembed", "open_short"):
+                args.append("--deembed")
+            code, out = _run_cli(*args)
+            messages = capsys.readouterr().err
+            errors = {"open_short": "failed continuity", "wrong_gate": "gate must use F2",
+                      "partial_j7": "load step after PWR UP"}
+            if scenario in errors:
+                assert code == 1 and not out
+                assert errors[scenario] in messages
+                assert lists == (["DUT", "SHORT"] if scenario == "open_short" else [])
+            else:
+                assert code == 0, messages
+                assert "smua FORCE HI to F1 (drain), FORCE LO to F3 and board GND" in messages
+                assert "smub FORCE HI to F2 (gate), FORCE LO to board GND" in messages
+                assert "smua SENSE HI to S1, SENSE LO to S3" in messages
+                assert lists == (["DUT", "SHORT", "DUT"] if scenario == "deembed" else ["DUT"])
+                if scenario == "deembed":
+                    assert "FORCE LO to F2 and board GND" in messages and "SENSE LO to S2" in messages
+                result = json.loads(out)
+                assert result["slot_id_hex"] == "0xA0"
+                assert result["deembedded_open"] == (scenario == "deembed")
+                assert result["points"][-1]["i_raw_a"] > 0.0
+        assert requests.index("PWR DOWN") > requests.index("PWR UP")
+        assert not any(supply.enabled.values())
+        assert not any(smu.output_on.values())
+        assert not Board(transport).power_on()
+
+
+@pytest.mark.parametrize("short_ohms", [44, 100e6])
+def test_single_ended_silicon_short_has_its_own_return(
+    monkeypatch, recording_port, capsys, short_ohms, tmp_path,
+):
+    silicon, board = _make_powered_silicon_session(slot_id=0xA0)
+    with board.transport:
+        recording_port(board.transport)
+        smu = _RecordingTspSmu()
+        adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu)
+        monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+        write = smu.write
+        phases = []
+
+        def record_list(cmd):
+            write(cmd)
+            if "local vlist" in cmd:
+                address = silicon.mux_transitions[-1].new_addr
+                phases.append(address)
+                assert adapter.lo_wired_returns == ({"F1": "F2"} if address == 511 else {})
+                resistance = {510: 1e15, 511: short_ohms, 1: 1044}[address]
+                forced = smu.nvbuffer["smua.nvbuffer2"]
+                for i, v in enumerate(forced):
+                    forced[i] = v / 0.96  # remove the recording endpoint's default voltage loss
+                    smu.nvbuffer["smua.nvbuffer1"][i] = forced[i] / resistance
+
+        monkeypatch.setattr(smu, "write", record_list)
+        monkeypatch.setattr(cli.sys, "stdin", io.StringIO("DUT\nSHORT\nDUT\n"))
+        output = tmp_path / "result.json"
+        code, _ = _run_cli("--port", "recording", "sweep-list", "--supply-addr", "supply",
+                           "--smu-addr", "smu", "--deembed", "--voltages", "0.5,1",
+                           "--output", str(output))
+        prompts = capsys.readouterr().err
+        assert "For SHORT" in prompts and "FORCE LO to F2 and board GND" in prompts
+        if short_ohms == 44:
+            assert code == 0, prompts
+            assert phases == [510, 511, 1]
+            assert prompts.count("For DUT") == 2
+            result = json.loads(output.read_text())
+            assert result["r_short_ohms"] == pytest.approx(44)
+            assert result["points"][-1]["r_corr_ohms"] == pytest.approx(1000)
+        else:
+            assert code == 1 and "failed continuity" in prompts
+            assert phases == [510, 511] and not output.exists()
+
+
+def test_prepowered_coupon_list_sweep_identifies_std_and_keeps_die_on():
+    code, out = _run_cli("-c", "power up", "-c",
+                         "sweep-list --simulate --sim-slot cal_cob --mux-addr 3 --voltages 1",
+                         "-c", "power")
+    assert code == 0
+    first = out.index("{")
+    data, _ = json.JSONDecoder().raw_decode(out[first:])
+    assert data["slot_id_hex"] == "0xC2"
+    assert data["points"][0]["i_raw_a"] == pytest.approx(1e-9, rel=0.01, abs=1e-14)
+    assert out.strip().endswith("on")
+
+
+def test_live_low_die_voltage_refuses_slot_identification_before_clock(monkeypatch, recording_port, link, capsys):
+    Board(link).power_up()
+    link.hardware.adc_millivolts["VDIE_MON"] = 25
+    requests = recording_port(link)
+    smu = _RecordingTspSmu()
+    adapter = ScpiTspBenchAdapter(_RecordingScpiSupply(), smu)
+    monkeypatch.setattr(ScpiTspBenchAdapter, "from_addresses", lambda *a, **kw: adapter)
+    code, _ = _run_cli("--port", "recording", "sweep-list", "--supply-addr", "supply",
+                       "--smu-addr", "smu", "--voltages", "1")
+    assert code == 1 and "too low to clock" in capsys.readouterr().err
+    assert "MON?" in requests
+    assert not any(command.startswith(("CLK ", "XFER ")) for command in requests)
+    assert not any(smu.output_on.values())

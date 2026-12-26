@@ -75,6 +75,7 @@ namespace {
 constexpr uint32_t kClockSourceHz = 150000000U;
 constexpr uint32_t kAdcFullScale = 4095;
 constexpr int32_t kDefaultVrefMillivolts = 3300;
+constexpr int32_t kMinDieMillivolts = 2700;
 constexpr uint32_t kGateMicrosPerMs = 1000;
 #ifndef ARDUINO_ARCH_STM32
 constexpr uint32_t kPwmResolution = 16;
@@ -301,10 +302,23 @@ void Stm32IO::write(Sig sig, bool level) {
   digitalWrite(pin(sig), level ? HIGH : LOW);
 }
 
+bool Stm32IO::switchedPowerGood() {
+  return dieEn_ && digitalRead(pin(Sig::DIE_PG)) == HIGH &&
+      adcMillivolts(Sig::VDIE_MON) * WS_DIV_VDIE_MON_NUM >= kMinDieMillivolts * WS_DIV_VDIE_MON_DEN;
+}
+
+WaitStatus Stm32IO::waitStatus() {
+  if (dieEn_ && !switchedPowerGood()) {
+    return WaitStatus::PowerLost;
+  }
+  return linkUp() ? WaitStatus::Ok : WaitStatus::LinkLost;
+}
+
 bool Stm32IO::read(Sig sig) {
-  const bool val = digitalRead(pin(sig)) == HIGH;
   if (sig == Sig::DIE_PG) {
-    const bool newPg = dieEn_ && val;
+    // DIE_PG belongs to the regulator even when JP4 selects J7. Keep the
+    // die pins clamped until the switched supply beyond Q1 is also present.
+    const bool newPg = switchedPowerGood();
     if (newPg != diePg_) {
       diePg_ = newPg;
       if (!diePg_) {
@@ -313,8 +327,9 @@ bool Stm32IO::read(Sig sig) {
         syncAllSelectPins();
       }
     }
+    return newPg;
   }
-  return val;
+  return digitalRead(pin(sig)) == HIGH;
 }
 
 uint32_t Stm32IO::clock(bool on, uint32_t hz) {
@@ -425,10 +440,11 @@ bool Stm32IO::i2cWrite(uint8_t address, uint8_t reg, const uint8_t *data, size_t
   return Wire.endTransmission(true) == 0;
 }
 
-uint32_t Stm32IO::countEdges(Sig sig, uint32_t gateMs) {
+WaitStatus Stm32IO::countEdges(Sig sig, uint32_t gateMs, uint32_t &count) {
   static_assert(WS_PINS[static_cast<int>(Sig::RO_OUT)] == 12, "RO_OUT sits on PA0 (LQFP-64 pin 12, TIM2_ETR)");
   if (sig != Sig::RO_OUT) {
-    return 0;
+    count = 0;
+    return WaitStatus::Ok;
   }
 #ifdef ARDUINO_ARCH_STM32
   __HAL_RCC_GPIOA_CLK_ENABLE();
@@ -451,30 +467,41 @@ uint32_t Stm32IO::countEdges(Sig sig, uint32_t gateMs) {
 
   const uint32_t gateUs = gateMs * kGateMicrosPerMs;
   const uint32_t startUs = micros();
+  uint32_t lastCheckUs = startUs;
+  WaitStatus status = WaitStatus::Ok;
   TIM2->CR1 = TIM_CR1_CEN;
-  while (static_cast<uint32_t>(micros() - startUs) < gateUs) {
-    if (!linkUp()) {
-      TIM2->CR1 = 0U;
-      pinMode(pin(Sig::RO_OUT), INPUT);
-      return 0U;
+  for (;;) {
+    const uint32_t now = micros();
+    const uint32_t elapsedUs = now - startUs;
+    if (elapsedUs >= gateUs) {
+      break;
+    }
+    // Leave the final millisecond for stopping TIM2 on time. Check power at gate close.
+    if (now - lastCheckUs >= kGateMicrosPerMs && gateUs - elapsedUs > kGateMicrosPerMs) {
+      lastCheckUs = now;
+      status = waitStatus();
+      if (status != WaitStatus::Ok) {
+        break;
+      }
     }
   }
   TIM2->CR1 = 0U;
-  const uint32_t count = TIM2->CNT;
+  count = TIM2->CNT;
   pinMode(pin(Sig::RO_OUT), INPUT);
-  return count;
+  return status == WaitStatus::Ok ? waitStatus() : status;
 #else
   FreqCount.begin(gateMs * kGateMicrosPerMs);
   while (!FreqCount.available()) {
-    if (!linkUp()) {
+    const WaitStatus status = waitStatus();
+    if (status != WaitStatus::Ok) {
       FreqCount.end();
-      return 0;
+      return status;
     }
     yield();
   }
-  const uint32_t count = FreqCount.read();
+  count = FreqCount.read();
   FreqCount.end();
-  return count;
+  return waitStatus();
 #endif
 }
 
@@ -484,7 +511,7 @@ void Stm32IO::delayUs(uint32_t us) { delayMicroseconds(us); }
 
 uint32_t Stm32IO::nowMs() { return millis(); }
 
-void Stm32IO::quietSleepMs(uint32_t ms) {
+WaitStatus Stm32IO::quietSleepMs(uint32_t ms) {
 #ifdef ARDUINO_ARCH_STM32
   // Gate off switching peripheral clocks and sleep the Cortex-M4F core via WFI across the quiet window
   // while keeping all GPIO output latches fixed and USB enumeration alive.
@@ -493,22 +520,32 @@ void Stm32IO::quietSleepMs(uint32_t ms) {
   __HAL_RCC_TIM2_CLK_DISABLE();
   __HAL_RCC_SPI2_CLK_DISABLE();
   __HAL_RCC_I2C3_CLK_DISABLE();
-  __HAL_RCC_ADC12_CLK_DISABLE();
-
-  const uint32_t startMs = HAL_GetTick();
-  while (static_cast<uint32_t>(HAL_GetTick() - startMs) < ms) {
-    if (!linkUp()) {
+#endif
+  // The switched-rail ADC stays available. SysTick wakes WFI every millisecond.
+  const uint32_t startMs = nowMs();
+  uint32_t lastCheckMs = startMs;
+  WaitStatus status = WaitStatus::Ok;
+  while (lastCheckMs - startMs < ms) {
+#ifdef ARDUINO_ARCH_STM32
+    __WFI();
+#else
+    delay(1);
+#endif
+    const uint32_t now = nowMs();
+    if (now == lastCheckMs) {
+      continue;  // USB can wake the core between SysTicks.
+    }
+    lastCheckMs = now;
+    status = waitStatus();
+    if (status != WaitStatus::Ok) {
       break;
     }
-    __WFI();
   }
-
-  __HAL_RCC_ADC12_CLK_ENABLE();
+#ifdef ARDUINO_ARCH_STM32
   __HAL_RCC_I2C3_CLK_ENABLE();
   __HAL_RCC_SPI2_CLK_ENABLE();
-#else
-  delay(ms);
 #endif
+  return status;
 }
 
 const char *Stm32IO::serialNumber() { return serial_; }

@@ -52,15 +52,12 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from board_3dmodels import (  # noqa: E402
-    CRF03_HEIGHT_TOLERANCE_MM,
-    CRF03_NOMINAL_HEIGHT_MM,
-    PIN_HEADER_254_TAIL_LENGTH_MM,
-)
+from board_3dmodels import PIN_HEADER_254_TAIL_LENGTH_MM  # noqa: E402
 from kicad_sexp import find_all, parse_sexp, value  # noqa: E402
 from pcb_common import jlcpcb_rotation  # noqa: E402
 import board_netlist_check as bnc  # noqa: E402
 from ws_thw_binding import (  # noqa: E402
+    ON_ADC_READ_RAW,
     ON_I2C_READ,
     ON_I2C_WRITE,
     ON_PIN_READ,
@@ -73,7 +70,6 @@ UPSTREAM_SHA256 = {
     "motherboards.kicad_sch": "04773d3bb74c3702fed5f39ec02e9679f97e52ce6dc1046616103d09c0b564e8",
 }
 
-CRF03_PACKAGE = "Relay_Reed_Coaxial_CRF03-1A"
 UNKNOWN_THT_TAIL_LENGTH_MM = 5.40
 CAL_COB_MIN_BARE_PCB_CLEARANCE_MM = 0.10
 CAL_COB_MIN_OPPOSING_CLEARANCE_MM = 0.50
@@ -83,8 +79,8 @@ PACKAGE_MAX_HEIGHT_MM: dict[str, float] = {
     "R_0805_2012Metric": 0.65,
     "C_0805_2012Metric": 1.25,
     "R_1206_3216Metric": 0.65,
+    "R_2010_5025Metric": 0.70,
     "C_1206_3216Metric": 1.35,
-    CRF03_PACKAGE: CRF03_NOMINAL_HEIGHT_MM + CRF03_HEIGHT_TOLERANCE_MM,
     "D_SOD-323": 1.10,
     "LED_0603_1608Metric": 0.85,
     "D_SMA": 2.30,
@@ -135,6 +131,7 @@ TEENSY_DIE_SIGNALS: tuple[tuple[str, int, str], ...] = (
     ("BUSY_AF", 17, "in_hiz"),
 )
 MCU_DIE_PG_PIN = 13
+MCU_VDIE_MON_PIN = 11
 
 
 @dataclass
@@ -432,7 +429,6 @@ def audit_cob_3d_mating_and_clearance(
 
     # Check F.Cu parts and the downward pin-tail protrusion of any B.Cu through-hole footprints.
     max_cal_cob_downward_h_mm = 0.0
-    max_cal_cob_nominal_h_mm = 0.0
     cal_cob_downward_items: list[dict[str, Any]] = []
     for cfp in find_all(cc_pcb_sexp, "footprint"):
         cpkg = cfp[1].split(":", 1)[-1]
@@ -449,20 +445,17 @@ def audit_cob_3d_mating_and_clearance(
         bd_y = -(bd_cy + (cy_d356 - cc_cy))
         if clayer == "F.Cu":
             ch_mm = PACKAGE_MAX_HEIGHT_MM.get(cpkg, 3.50)
-            nominal_h_mm = CRF03_NOMINAL_HEIGHT_MM if cpkg == CRF03_PACKAGE else ch_mm
             is_bcu_tht = False
-            oppose_rad_mm = 6.00 if cpkg == CRF03_PACKAGE else 4.50
+            oppose_rad_mm = 4.50
         elif clayer == "B.Cu" and any(
             len(pad) > 2 and pad[2] == "thru_hole" for pad in find_all(cfp, "pad")
         ):
             ch_mm = max(0.0, _tht_tail_length_mm(cpkg) - cc_thickness_mm)
-            nominal_h_mm = ch_mm
             is_bcu_tht = True
             oppose_rad_mm = 7.00
         else:
             continue
         max_cal_cob_downward_h_mm = max(max_cal_cob_downward_h_mm, ch_mm)
-        max_cal_cob_nominal_h_mm = max(max_cal_cob_nominal_h_mm, nominal_h_mm)
         cal_cob_downward_items.append(
             {
                 "ref": cref,
@@ -470,7 +463,6 @@ def audit_cob_3d_mating_and_clearance(
                 "bd_x": bd_x,
                 "bd_y": bd_y,
                 "max_h_mm": ch_mm,
-                "nominal_h_mm": nominal_h_mm,
                 "is_bcu_tht": is_bcu_tht,
                 "oppose_rad_mm": oppose_rad_mm,
             }
@@ -484,7 +476,7 @@ def audit_cob_3d_mating_and_clearance(
     min_ws_clearance_mm = mated_stack_mm - ws_cob_bcu_cap_height_mm
     min_cc_clearance_mm = mated_stack_mm - max_cal_cob_downward_h_mm
     min_stack_cc_clearance_mm = min_mated_stack_mm - max_cal_cob_downward_h_mm
-    nominal_cc_clearance_mm = mated_stack_mm - max_cal_cob_nominal_h_mm
+    nominal_cc_clearance_mm = mated_stack_mm - max_cal_cob_downward_h_mm
     if min_stack_cc_clearance_mm < CAL_COB_MIN_BARE_PCB_CLEARANCE_MM:
         findings.append(
             AuditFinding(
@@ -538,7 +530,7 @@ def audit_cob_3d_mating_and_clearance(
                 if math.hypot(x - float(ci["bd_x"]), y - float(ci["bd_y"])) <= float(ci["oppose_rad_mm"])
             ]
             opp_max_h = max((float(ci["max_h_mm"]) for ci in opposing), default=0.0)
-            opp_nom_h = max((float(ci["nominal_h_mm"]) for ci in opposing), default=0.0)
+            opp_nom_h = max((float(ci["max_h_mm"]) for ci in opposing), default=0.0)
             clr = mated_stack_mm - opp_max_h - h_mm
             nom_clr = mated_stack_mm - opp_nom_h - h_mm
             min_stack_clr = min_mated_stack_mm - opp_max_h - h_mm
@@ -850,6 +842,11 @@ def audit_hiz_boot_and_cold_cob(
             return state["die_pg"]
         return 0
 
+    @ON_ADC_READ_RAW
+    def _on_adc_read_raw(_ctx: int, pin: int) -> int:
+        # A healthy switched 3.3 V rail gives half-scale at the 2:1 divider.
+        return 2048 if pin == MCU_VDIE_MON_PIN and state["die_pg"] else 0
+
     @ON_I2C_WRITE
     def _on_i2c_write(_ctx: int, _addr: int, _data: Any, _len: int, _stop: int) -> int:
         return 1
@@ -862,6 +859,7 @@ def audit_hiz_boot_and_cold_cob(
 
     cb = WsThwCallbacks()
     cb.on_pin_read = _on_pin_read
+    cb.on_adc_read_raw = _on_adc_read_raw
     cb.on_i2c_write = _on_i2c_write
     cb.on_i2c_read = _on_i2c_read
 
@@ -1155,7 +1153,7 @@ def audit_jlcpcb_cpl_and_polarity(
                 "ADVISORY_PENDING_PCB_PR",
                 "board/fab/cal_cob/ currently has raw KiCad cal_cob-pos.csv/cal_cob-bom.csv without "
                 "cal_cob-jlcpcb-{bom,cpl}.csv (raw KiCad rotations leave U1 QFN-28 at 0 deg vs 270 deg, "
-                "U2/U3 TSSOP-16 at 180 deg vs 90 deg, and Q1 SOT-23 at -90 deg vs +90 deg — queued in sibling PCB PR).",
+                "and Q1 SOT-23 at -90 deg vs +90 deg — queued in sibling PCB PR).",
             )
         )
 
@@ -1199,7 +1197,7 @@ def format_markdown_report(report: PrefabAuditReport) -> str:
         f"`{m['bond_pads_checked']}` bond pads (`{m['net_mismatches']}` mismatches). At nominal connector height, "
         f"wafer.space COB clearance is `{m['min_ws_cob_z_clearance_mm']} mm`. "
         f"Upside-down cal_cob downward F.Cu clearance is `{m['nominal_cal_cob_z_clearance_mm']} mm` nominal "
-        f"(`{m['min_stack_cal_cob_z_clearance_mm']} mm` at `-0.15 mm` min connector stack, with K1–K18 on downward-facing F.Cu and J2 on upward-facing B.Cu).",
+        f"(`{m['min_stack_cal_cob_z_clearance_mm']} mm` at `-0.15 mm` min connector stack, with J2-J6 on upward-facing B.Cu).",
         f"- **6.2 Teensy Hi-Z & Cold-COB Back-Powering**: `DIE_EN <= {h['hiz_die_en_mv']} mV`, `Q1 |V_SG| <= {h['hiz_q1_vsg_mv']} mV`, `K1-K3` NC-shorted to `GND`; active firmware cold-COB back-powering = `{h['firmware_boot_cold_nodal']['backpower_current_ua']} uA` (`DVDD = {h['firmware_boot_cold_nodal']['dvdd_backpowered_v']} V`)",
         f"- **6.3 Netlist Polarity & JLCPCB CPL**: `{c['electrical_polarities_verified']}` polarized active/diode circuits verified in `board.net`; `{c['board_cpl_polarized_parts_verified']}` polarized SMT parts audited in `board-jlcpcb-cpl.csv`",
         "",

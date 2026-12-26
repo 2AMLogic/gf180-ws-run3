@@ -69,68 +69,24 @@ void test_aux_witness_slot_id_and_fips180_4_sha256_kat() {
     }
 }
 
-void test_break_before_make_relay_sequencing_and_truth_table() {
+void test_ready_drops_for_the_settle_interval_after_a_changed_selection() {
     cal_cob::Core core;
     assert(core.ready());
-    assert(core.active_relay_mask() == 0u);
-
-    // 1. Latch ADDR=1 (1.000 kohm Kelvin bridge -> kDrv4) with MEAS_EN=1
-    select_dut(core, 1u, true);
-    assert(spi_read(core, cal_cob::Select::kAux, 0x20u) == 0x01u);
-    assert(spi_read(core, cal_cob::Select::kAux, 0x21u) == 0x04u);
-
-    // Immediately after SEL1 commit: READY=0 and ALL relays open (break phase!)
-    assert(!core.ready());
-    assert(core.active_relay_mask() == 0u);
-    assert(core.relay_phase() == cal_cob::Core::RelayPhase::kBreakOpen);
-
-    // Advance 499 us: still in break-open phase
-    core.advance_us(499u);
-    assert(!core.ready());
-    assert(core.active_relay_mask() == 0u);
-
-    // Advance +10 us (509 us total): target relay kDrv4 closes, waiting 2 ms bounce settle
-    core.advance_us(10u);
-    assert(!core.ready());
-    assert(core.active_relay_mask() == cal_cob::kDrv4);
-    assert(core.relay_phase() == cal_cob::Core::RelayPhase::kMakeClose);
-
-    // Advance +2000 us: bounce settled -> READY=1!
-    core.advance_us(2000u);
-    assert(core.ready());
-    assert(core.active_relay_mask() == cal_cob::kDrv4);
-    assert(core.relay_phase() == cal_cob::Core::RelayPhase::kSettled);
-
-    // 2. Switch from ADDR=1 (kDrv4) -> ADDR=511 (Short: kDrv1 | kDrv2):
-    // MUST break kDrv4 to 0x000 BEFORE making kDrv1 | kDrv2!
-    select_dut(core, 511u, true);
-    assert(!core.ready());
-    assert(core.active_relay_mask() == 0u);
-    core.advance_us(2500u);
-    assert(core.ready());
-    assert(core.active_relay_mask() == (cal_cob::kDrv1 | cal_cob::kDrv2));
-    assert(core.break_before_make_count() == 2u);
-
-    // 3. Verify remaining ADDR truth-table entries
-    struct Case {
-        uint16_t addr;
-        bool meas_en;
-        uint16_t mask;
-    };
-    const Case cases[] = {
-        {510u, true,  0u},
-        {2u,   true,  static_cast<uint16_t>(cal_cob::kDrv1 | cal_cob::kDrv5)},
-        {3u,   true,  static_cast<uint16_t>(cal_cob::kDrv1 | cal_cob::kDrv6)},
-        {452u, true,  static_cast<uint16_t>(cal_cob::kDrv1 | cal_cob::kDrv3 | cal_cob::kDrv7)},
-        {454u, true,  static_cast<uint16_t>(cal_cob::kDrv1 | cal_cob::kDrv3 | cal_cob::kDrv8)},
-        {256u, true,  static_cast<uint16_t>(cal_cob::kDrv1 | cal_cob::kDrv3 | cal_cob::kDrv9)},
-        {256u, false, 0u},  // MEAS_EN=0 forces all relays open
-    };
-    for (const auto& c : cases) {
-        select_dut(core, c.addr, c.meas_en);
-        core.advance_us(3000u);
+    for (const uint16_t addr : {1u, 511u, 510u, 2u, 256u}) {
+        const uint32_t before = core.select_change_count();
+        select_dut(core, addr, true);
+        assert(core.sel_addr() == addr && core.sel_meas_en());
+        assert(core.select_change_count() == before + 1u);
+        assert(!core.ready());
+        assert(spi_read(core, cal_cob::Select::kAux, 0x25u) == 0x00u);
+        core.advance_us(cal_cob::kSelectSettleUs - 1u);
+        assert(!core.ready());
+        core.advance_us(1u);
         assert(core.ready());
-        assert(core.active_relay_mask() == c.mask);
+        assert(spi_read(core, cal_cob::Select::kAux, 0x25u) == 0x02u);
+        // Repeating the same selection does not restart the interval.
+        select_dut(core, addr, true);
+        assert(core.ready() && core.select_change_count() == before + 1u);
     }
 }
 
@@ -203,12 +159,11 @@ void test_spi_activity_led_lights_after_a_frame_and_is_dark_while_measuring() {
     core.advance_us(1u);
     assert(!core.led_act_lit() && core.led_act_pin_level());
 
-    // Selecting the 100 Gohm standard (ADDR=2, MEAS_EN=1) drives the relay but keeps D1 dark,
+    // MEAS_EN=1 keeps D1 dark,
     // even though the select write itself was a SPI frame.
     select_dut(core, 2u, true);
     core.advance_us(2500u);
     assert(core.ready());
-    assert(core.active_relay_mask() == (cal_cob::kDrv1 | cal_cob::kDrv5));
     assert(core.led_act_pin_level());
     (void)spi_read(core, cal_cob::Select::kAux, 0x22u);
     assert(core.led_act_pin_level());
@@ -228,7 +183,6 @@ void test_stm32_target_drives_pb8_from_spi_and_elapsed_time() {
         bool miso_enabled = false;
         bool pb8 = false;
         bool ready = false;
-        uint16_t relays = 0;
 
         uint32_t elapsed_us() {
             const uint32_t dt = elapsed;
@@ -248,8 +202,7 @@ void test_stm32_target_drives_pb8_from_spi_and_elapsed_time() {
         void end_frame() { miso_enabled = false; }
         void load_reply(uint8_t byte) { tx = byte; }
         void set_ro_divisor(uint8_t) {}  // Timer registers are covered by test_stm32g031_pins.
-        void apply_outputs(uint16_t mask, bool settled, bool level) {
-            relays = mask;
+        void apply_outputs(bool settled, bool level) {
             ready = settled;
             pb8 = level;
         }
@@ -282,21 +235,21 @@ void test_stm32_target_drives_pb8_from_spi_and_elapsed_time() {
 
     frame(cal_cob::Select::kSel, 0x80, 2);
     frame(cal_cob::Select::kSel, 0x81, 4);
-    assert(pins.pb8 && !pins.ready && pins.relays == 0);
-    pins.elapsed = cal_cob::kRelayBreakOpenUs + cal_cob::kRelayMakeSettleUs;
+    assert(pins.pb8 && !pins.ready);
+    pins.elapsed = cal_cob::kSelectSettleUs;
     target.poll();
-    assert(pins.pb8 && pins.ready && pins.relays == (cal_cob::kDrv1 | cal_cob::kDrv5));
+    assert(pins.pb8 && pins.ready);
     assert(frame(cal_cob::Select::kAux, 0x22, 0) == 0x57 && pins.pb8);
     frame(cal_cob::Select::kSel, 0x81, 0);
-    assert(!pins.pb8 && pins.relays == 0);
+    assert(!pins.pb8);
 }
 
 int main() {
     test_aux_witness_slot_id_and_fips180_4_sha256_kat();
-    test_break_before_make_relay_sequencing_and_truth_table();
+    test_ready_drops_for_the_settle_interval_after_a_changed_selection();
     test_ro_out_divider_freq_counter_and_four_cs_isolation();
     test_spi_activity_led_lights_after_a_frame_and_is_dark_while_measuring();
     test_stm32_target_drives_pb8_from_spi_and_elapsed_time();
-    std::puts("cal_cob_core: all C++17 protocol & break-before-make tests passed");
+    std::puts("cal_cob_core: all C++17 protocol tests passed");
     return 0;
 }

@@ -56,10 +56,10 @@ class TestBoardPrefabSafety(unittest.TestCase):
         self.assertEqual(m["under_ws_cob_components"], [])
         self.assertGreaterEqual(m["min_ws_cob_z_clearance_mm"], 3.30)
         self.assertEqual(m["under_cal_cob_components"], [])
-        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 3.70)
-        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 0.40)
-        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 0.30)
-        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 0.15)
+        self.assertEqual(m["max_cal_cob_downward_part_height_mm"], 1.40)
+        self.assertEqual(m["nominal_cal_cob_z_clearance_mm"], 2.60)
+        self.assertEqual(m["min_cal_cob_z_clearance_mm"], 2.60)
+        self.assertEqual(m["min_stack_cal_cob_z_clearance_mm"], 2.45)
 
     def test_opposing_components_must_clear_at_minimum_connector_stack(self) -> None:
         cases = (
@@ -104,7 +104,7 @@ class TestBoardPrefabSafety(unittest.TestCase):
         cases = (
             # added B.Cu thru_hole package, pin-header tail override (None keeps the committed value),
             # downward protrusion (mm), minimum-stack gap (mm)
-            # The test tail extends past the 3.70 mm relay envelope and leaves less than 0.10 mm of air gap.
+            # The test tail leaves less than 0.10 mm of air gap.
             ("Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical", 5.37, 3.77, 0.08),
             ("Test:Unknown_THT_Package", None, 3.80, 0.05),
         )

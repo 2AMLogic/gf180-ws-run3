@@ -17,11 +17,11 @@ public:
   int adcMillivolts(Sig sig) override;
   bool i2cRead(uint8_t address, uint8_t reg, uint8_t *data, size_t n) override;
   bool i2cWrite(uint8_t address, uint8_t reg, const uint8_t *data, size_t n) override;
-  uint32_t countEdges(Sig sig, uint32_t gateMs) override;
+  WaitStatus countEdges(Sig sig, uint32_t gateMs, uint32_t &count) override;
   void delayMs(uint32_t ms) override;
   void delayUs(uint32_t us) override;
   uint32_t nowMs() override;
-  void quietSleepMs(uint32_t ms) override;
+  WaitStatus quietSleepMs(uint32_t ms) override;
   const char *serialNumber() override;
 
   bool linkUp();
@@ -35,6 +35,8 @@ private:
   void syncSelectPin(int idx);
   void syncAllSelectPins();
   void clampColdDiePins();
+  bool switchedPowerGood();
+  WaitStatus waitStatus();
   void busIdle();
 
   bool dieEn_ = false;
