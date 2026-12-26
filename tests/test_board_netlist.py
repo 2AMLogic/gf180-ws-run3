@@ -36,6 +36,17 @@ sys.modules["board_netlist_check"] = check
 _spec.loader.exec_module(check)
 
 
+def node_pattern(ref, pin):
+    """Regex for one pin's node record, whatever follows its pin number."""
+    return (
+        r'\(node\n\t\t\t\t\(ref "'
+        + re.escape(ref)
+        + r'"\)\n\t\t\t\t\(pin "'
+        + re.escape(pin)
+        + r'"\)'
+    )
+
+
 def load_inputs(netlist_path=NETLIST):
     netlist = check.read_netlist(Path(netlist_path))
     rows = check.read_pinmap(PINMAP)
@@ -100,6 +111,25 @@ class NetlistParsingTest(unittest.TestCase):
             and not c.footprint.startswith("TestPoint")
         ]
         self.assertEqual(missing, [])
+
+    def test_a_pin_on_two_nets_is_rejected_in_either_net_order(self):
+        text = NETLIST.read_text(encoding="utf-8")
+        # Q1 pin 1 is on VDIE_SW_G; claim it for a net before and after that one.
+        for other in ("CLK", "VIN"):
+            with self.subTest(other=other), tempfile.TemporaryDirectory() as tmp:
+                anchor = f'(name "{other}")\n\t\t\t(class "Default")'
+                self.assertEqual(text.count(anchor), 1)
+                path = Path(tmp) / "board.net"
+                path.write_text(
+                    text.replace(anchor, anchor + '\n\t\t\t(node (ref "Q1") (pin "1"))'),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(
+                    check.NetlistError, "Q1 pin 1 is on both"
+                ) as raised:
+                    check.read_netlist(path)
+                self.assertIn(other, str(raised.exception))
+                self.assertIn("VDIE_SW_G", str(raised.exception))
 
     def test_dnp_flag_follows_the_kicad_dnp_property(self):
         dnp = {ref for ref, c in self.netlist.components.items() if c.dnp}
@@ -665,6 +695,9 @@ class FailureTest(unittest.TestCase):
         return text[: target.end()] + block_ + text[target.end() :]
 
     def add_node(self, text, net, ref, pin, pintype="passive"):
+        """Connect a pin to ``net``, taking it off any net it was on."""
+        if re.search(node_pattern(ref, pin), text):
+            text = self.remove_node(text, ref, pin)
         target = re.search(
             r'\(name "' + re.escape(net) + r'"\)\n\t\t\t\(class "Default"\)', text
         )

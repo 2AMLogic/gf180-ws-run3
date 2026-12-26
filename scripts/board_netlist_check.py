@@ -292,11 +292,15 @@ def read_netlist(path):
             ),
             any(value(p, "name") == "dnp" for p in find_all(comp, "property")),
         )
+    pin_nets = {}
     for net in find_all(root[0], "net"):
+        name = value(net, "name")
         for node in find_all(net, "node"):
-            netlist.nets.setdefault(value(net, "name"), []).append(
-                (value(node, "ref"), value(node, "pin"))
-            )
+            ref, pin = value(node, "ref"), value(node, "pin")
+            other = pin_nets.setdefault((ref, pin), name)
+            if other != name:
+                raise NetlistError(f"{path}: {ref} pin {pin} is on both {other} and {name}")
+            netlist.nets.setdefault(name, []).append((ref, pin))
     if not netlist.components or not netlist.nets:
         raise NetlistError(f"{path}: no components or no nets")
     return netlist

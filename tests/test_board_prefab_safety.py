@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import tempfile
 import unittest
@@ -148,17 +149,29 @@ class TestBoardPrefabSafety(unittest.TestCase):
             self.assertTrue(rinfo["passively_shorted_to_gnd"], msg=f"{relay_ref}: {rinfo}")
             self.assertEqual(rinfo["nc_pin12"], "GND")
 
-    def test_dnp_pull_resistors_do_not_hold_die_en(self) -> None:
+    def hiz_findings(self, netlist_text: str) -> list[tuple[str, str]]:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "firmware").symlink_to(REPO_ROOT / "firmware", target_is_directory=True)
             build_dir = root / "board" / "build"
             build_dir.mkdir(parents=True)
-            build_dir.joinpath("board.net").write_text(
-                mark_dnp(NETLIST.read_text(encoding="utf-8"), "R33", "R40"), encoding="utf-8"
-            )
+            build_dir.joinpath("board.net").write_text(netlist_text, encoding="utf-8")
             _summary, findings = prefab.audit_hiz_boot_and_cold_cob(root)
-        self.assertEqual([(f.code, f.severity) for f in findings], [("FLOATING_DIE_EN", "ERROR")])
+        return [(f.code, f.severity) for f in findings]
+
+    def test_dnp_pull_resistors_do_not_hold_die_en(self) -> None:
+        text = mark_dnp(NETLIST.read_text(encoding="utf-8"), "R33", "R40")
+        self.assertEqual(self.hiz_findings(text), [("FLOATING_DIE_EN", "ERROR")])
+
+    def test_missing_q1_source_net_does_not_count_as_a_gate_pull_up(self) -> None:
+        text = NETLIST.read_text(encoding="utf-8")
+        record = re.compile(r'\n\t\t\(net\s+\(code "\d+"\)\s+\(name "VDIE_SRC"\).*?(?=\n\t\t\(net\s|\Z)', re.S)
+        match = record.search(text)
+        assert match is not None
+        # The last net record also carries the closers of (nets and (export.
+        tail = "))" if match.end() == len(text) else ""
+        text = text[: match.start()] + tail + text[match.end() :]
+        self.assertEqual(self.hiz_findings(text), [("FLOATING_Q1_GATE", "ERROR")])
 
     def test_compiled_teensy_io_zero_cold_cob_backpowering(self) -> None:
         h = self.report.hiz_and_cold_cob_summary

@@ -723,8 +723,11 @@ def audit_hiz_boot_and_cold_cob(
     findings: list[AuditFinding] = []
     netlist = bnc.read_netlist(repo_root / "board/build/board.net")
 
-    def pull_resistors_on_net(net_name: str, target_rail: str) -> list[tuple[str, float]]:
+    def pull_resistors_on_net(net_name: str | None, target_rail: str | None) -> list[tuple[str, float]]:
         found: list[tuple[str, float]] = []
+        # A missing net is no rail: two unconnected pins must not compare equal.
+        if target_rail is None:
+            return found
         for ref, pin in netlist.nets.get(net_name, []):
             if not ref.startswith("R") or netlist.components[ref].dnp:
                 continue
