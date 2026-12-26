@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Generate ``board/j1_riser.kicad_{pcb,dru,pro}``, a wear-saving riser for motherboard ``J1``.
+
+The mezzanine connector is rated for 30 matings. The riser stays plugged into the
+motherboard and takes the wear of every COB swap: a ``70DP`` plug on the bottom, a
+``70DS`` receptacle on top, and all 70 pins straight through.
+
+  * ``J2`` (top) copies motherboard ``J1`` exactly, so COBs and ``cal_cob`` fit unchanged.
+  * ``J1`` (bottom) is the plug that mates with motherboard ``J1``: plug pin ``71 - n``
+    sits under receptacle pin ``n``.
+  * Each pin has one via, alternately inside and outside its pad row. ``GND``, ``DVDD`` and ``VDD``
+    pins are also joined on the inner layers, and ``GUARD`` surrounds the force and sense vias.
+  * The board is wider than a COB and reaches 3.5 mm past the edge of ``cal_cob``, so it can
+    be held down while the top part is pulled off. The two connectors grip about equally.
+
+``--fab`` also runs DRC and writes the fabrication files under ``board/fab/j1_riser/``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import cal_cob_pcb as cc  # noqa: E402
+from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
+from pcb_common import jlcpcb_rotation  # noqa: E402
+
+STEM = "j1_riser"
+DATE = "2026-12-25"
+BOARD_DIR = cc.BOARD_DIR
+FAB_DIR = BOARD_DIR / "fab" / STEM
+
+W, H = 44.0, 16.5
+CX, CY = 22.0, 6.5  # connector centre; same orientation as motherboard J1
+SOCKET_FP = "Connector_Mezzanine:CONN-SMD_70P-P0.40_HC-PBB40C-70DS-0.4V-4.0-02"
+PLUG_FP = cc.PLUG_FP
+FID_FP = "Fiducial:Fiducial_1mm_Mask2mm"
+SOCKET_ROW, PLUG_ROW = 1.54, 1.355
+VIA, DRILL, TRACK = 0.45, 0.25, 0.15
+ROW_IN, ROW_OUT, ROW_FAR = 0.65, 2.35, 3.00  # via rows, distance from the connector axis
+FIDUCIALS = (("FID1", "F.Cu", 2.0, 2.0), ("FID2", "F.Cu", 42.0, 2.0), ("FID3", "F.Cu", 2.0, 14.5),
+             ("FID4", "B.Cu", 2.0, 2.0), ("FID5", "B.Cu", 42.0, 2.0), ("FID6", "B.Cu", 2.0, 14.5))
+
+
+def pin_nets() -> dict[int, str]:
+    """Motherboard ``J1`` pin -> net, with every spare pin kept separate."""
+    cob = cc.load_cob_pin_nets()
+    return {n: cob.get(71 - n, f"SPARE_P{n}") for n in range(1, 71)}
+
+
+def pin_x(n: int) -> float:
+    return round(-6.8 + 0.4 * ((n - 1) if n <= 35 else (70 - n)), 4)
+
+
+def via_at(n: int) -> tuple[float, float]:
+    """Via position. Vias alternate inside and outside the pad rows; GND is outside, DVDD and VDD inside."""
+    column = (n - 1) if n <= 35 else (70 - n)
+    outer = column % 2 == 1
+    if n <= 35:
+        return pin_x(n), ROW_OUT if outer else ROW_IN
+    if n == 48:  # shifts the alternation so that 47 (DVDD) is inside and 46 (GND) outside
+        return pin_x(n) + 0.2, -ROW_FAR
+    if n < 48:
+        outer = not outer
+    return pin_x(n), -(ROW_OUT if outer else ROW_IN)
+
+
+# Inner-layer copper, relative to the connector centre. None of the shapes contains a via.
+GND_FRAME = ((-21.4, -5.9), (3.3, -5.9), (3.3, -3.4), (-7.4, -3.4), (-7.4, 2.8), (6.65, 2.8), (6.65, 9.4), (-21.4, 9.4))
+CENTRE = ((-7.0, -0.25), (3.4, -0.25), (3.4, 0.25), (-7.0, 0.25))
+GUARD = ((3.65, -5.9), (21.4, -5.9), (21.4, 9.4), (7.0, 9.4), (7.0, 2.8), (7.4, 2.8), (7.4, 0.25), (3.75, 0.25),
+         (3.75, -0.25), (7.4, -0.25), (7.4, -2.8), (3.65, -2.8))
+CENTRE_NET = {"In1.Cu": "VDD", "In2.Cu": "DVDD"}
+
+
+def generate() -> dict[str, str]:
+    nets = pin_nets()
+    ids = {name: i + 1 for i, name in enumerate(sorted(set(nets.values())))}
+    parts = [
+        cc.PlacedPart("J2", "HC-PBB40C-70DS-0.4V-4.0-02", SOCKET_FP, CX, CY, 0, "F.Cu",
+                      {str(n): net for n, net in nets.items()}, lcsc="C19089322"),
+        cc.PlacedPart("J1", "HC-PBB40C-70DP-0.4V-02", PLUG_FP, CX, CY, 0, "B.Cu",
+                      {str(71 - n): net for n, net in nets.items()}, lcsc="C19089236"),
+        *(cc.PlacedPart(ref, "Fiducial", FID_FP, x, y, 0, side, {}) for ref, side, x, y in FIDUCIALS),
+    ]
+    items: list[str] = []
+
+    def track(net: str, layer: str, x1: float, y1: float, x2: float, y2: float, width: float = TRACK) -> None:
+        items.append(
+            f"\t(segment (start {cc.fmt(CX + x1)} {cc.fmt(CY + y1)}) (end {cc.fmt(CX + x2)} {cc.fmt(CY + y2)}) "
+            f'(width {width}) (layer "{layer}") (net {ids[net]}) (uuid "{cc.uid(f"{STEM}:s{len(items)}")}"))'
+        )
+
+    def via(net: str, x: float, y: float) -> None:
+        items.append(
+            f"\t(via (at {cc.fmt(CX + x)} {cc.fmt(CY + y)}) (size {VIA}) (drill {DRILL}) "
+            f'(layers "F.Cu" "B.Cu") (net {ids[net]}) (uuid "{cc.uid(f"{STEM}:v{len(items)}")}"))'
+        )
+
+    for n, net in nets.items():
+        x, (vx, vy) = pin_x(n), via_at(n)
+        side = 1 if n <= 35 else -1
+        via(net, vx, vy)
+        for layer, row in (("F.Cu", SOCKET_ROW), ("B.Cu", PLUG_ROW)):
+            if vx != x:
+                track(net, layer, x, side * row, x, side * 2.05)
+                track(net, layer, x, side * 2.05, vx, side * 2.4)
+                track(net, layer, vx, side * 2.4, vx, vy)
+            else:
+                track(net, layer, x, side * row, vx, vy)
+        for layer in ("In1.Cu", "In2.Cu"):
+            if net == "GND":
+                track(net, layer, vx, vy, vx, side * 3.6, 0.2)
+            elif net == CENTRE_NET[layer]:
+                track(net, layer, vx, vy, min(vx, 3.25), side * 0.1, 0.2)  # pin 27 is past the strip's end
+            elif net == "GUARD":
+                track(net, layer, vx, vy, vx, 0.1, 0.2)
+
+    zones = []
+    for layer in ("In1.Cu", "In2.Cu"):
+        for name, net, shape in (
+            ("frame", "GND", GND_FRAME),
+            ("centre", CENTRE_NET[layer], CENTRE),
+            ("guard", "GUARD", GUARD),
+        ):
+            pts = " ".join(f"(xy {cc.fmt(CX + x)} {cc.fmt(CY + y)})" for x, y in shape)
+            zones.append(
+                f'\t(zone (net {ids[net]}) (net_name "{net}") (layer "{layer}") '
+                f'(uuid "{cc.uid(f"{STEM}:z:{layer}:{name}")}") (hatch edge 0.5) '
+                f"(connect_pads yes (clearance 0.13)) (min_thickness 0.1) (filled_areas_thickness no) "
+                f"(fill yes (thermal_gap 0.2) (thermal_bridge_width 0.2)) "
+                f'(polygon (pts {pts})) (filled_polygon (layer "{layer}") (pts {pts})))'
+            )
+
+    def text(key: str, words: str, x: float, y: float, layer: str, size: float = 0.9) -> str:
+        mirror = " (justify mirror)" if layer.startswith("B.") else ""
+        return (
+            f'\t(gr_text "{words}" (at {x} {y} 0) (layer "{layer}") (uuid "{cc.uid(f"{STEM}:t:{key}")}") '
+            f"(effects (font (size {size} {size}) (thickness {round(size * 0.16, 3)})){mirror}))"
+        )
+
+    graphics = [
+        f'\t(gr_rect (start 0 0) (end {W} {H}) (stroke (width 0.15) (type solid)) (fill no) '
+        f'(layer "Edge.Cuts") (uuid "{cc.uid(f"{STEM}:edge")}"))',
+        text("title", "J1 RISER - CHIP SIDE UP", CX, 11.6, "F.SilkS", 1.0),
+        text("hold", "HOLD THIS EDGE DOWN WHEN UNPLUGGING", CX, 14.8, "F.SilkS", 1.0),
+        text("sn", "SN ____", 7.0, 5.2, "F.SilkS"),
+        text("max", "30 MATES", 7.0, 7.4, "F.SilkS"),
+        text("bottom", "PLUGS INTO MOTHERBOARD J1", CX, 12.5, "B.SilkS", 1.0),
+    ]
+    cache: dict[str, str] = {}
+    base = cc.generate_board_text(
+        title="J1 mezzanine wear riser (70DP to 70DS, straight through)",
+        date=DATE,
+        rev="A",
+        source="scripts/j1_riser_pcb.py",
+        nets_sexp="\n".join(f'\t(net {i} "{name}")' for name, i in ids.items()),
+        body="\n".join([*(cc.format_footprint(p, ids, cache) for p in parts), *graphics, *items, *zones]) + "\n",
+    )
+    pro = json.loads((BOARD_DIR / "board.kicad_pro").read_text(encoding="utf-8"))
+    pro["meta"]["filename"] = f"{STEM}.kicad_pro"
+    return {
+        f"{STEM}.kicad_pcb": base,
+        f"{STEM}.kicad_dru": "(version 1)\n",
+        f"{STEM}.kicad_pro": json.dumps(pro, indent=2) + "\n",
+    }
+
+
+def export_fab(board_dir: Path, fab_dir: Path, quiet: bool) -> None:
+    connectors = (
+        ("J1", "HC-PBB40C-70DP-0.4V-02", PLUG_FP, "C19089236", "Bottom"),
+        ("J2", "HC-PBB40C-70DS-0.4V-4.0-02", SOCKET_FP, "C19089322", "Top"),
+    )
+
+    def assembly(_cli: KicadCliRunner) -> None:
+        def write(name: str, rows: list[list[str]]) -> None:
+            with (fab_dir / name).open("w", encoding="utf-8", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows(rows)
+
+        write(f"{STEM}-jlcpcb-bom.csv", [["Comment", "Designator", "Footprint", "LCSC Part #"]]
+              + [[value, ref, fp.split(":")[1], code] for ref, value, fp, code, _ in connectors])
+        write(f"{STEM}-jlcpcb-cpl.csv", [["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"]]
+              + [[ref, value, fp.split(":")[1], f"{CX:.4f}mm", f"{-CY:.4f}mm",
+                  f"{jlcpcb_rotation(fp.split(':')[1], 0.0, code):.1f}", side]
+                 for ref, value, fp, code, side in connectors])
+
+    export_pcb_fabrication(
+        KicadCliRunner(board_dir, quiet=quiet, error_type=cc.CalCobError), fab_dir, stem=STEM,
+        pdf_layers="F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,F.Mask,B.Mask,F.Fab,B.Fab,Edge.Cuts",
+        date=DATE, assembly_step=assembly,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate or check the J1 wear riser board files.")
+    parser.add_argument("--write", action="store_true", help="write the board files instead of checking them")
+    parser.add_argument("--fab", action="store_true", help="with --write, run DRC and export fabrication files")
+    parser.add_argument("--check", action="store_true", help="check the committed files (the default)")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        files = generate()
+        if args.write:
+            for name, content in files.items():
+                (BOARD_DIR / name).write_text(content, encoding="utf-8", newline="\n")
+            if args.fab:
+                export_fab(BOARD_DIR, FAB_DIR, args.quiet)
+            return 0
+        stale = [n for n, c in files.items()
+                 if not (BOARD_DIR / n).is_file() or (BOARD_DIR / n).read_text(encoding="utf-8") != c]
+    except (cc.CalCobError, OSError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    if stale:
+        print(f"stale or missing: {', '.join(stale)}; run python3 scripts/j1_riser_pcb.py --write", file=sys.stderr)
+        return 1
+    print(f"{len(files)} J1 riser files are current")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
