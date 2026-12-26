@@ -69,6 +69,23 @@ class TestDigitalTwinHil(unittest.TestCase):
             self.assertEqual(transport.sclk_rising_edges, 0)
             self.assertEqual(transport.backpower_violations, [])
 
+            bench.set_supply_rail("VDIE_BENCH", 3.3, 0.020, True)
+            board.power_up()
+            board.hv_arm("VPP")
+            edges = transport.sclk_rising_edges
+            self.assertGreater(edges, 0)
+
+            bench.set_supply_rail("VDIE_BENCH", 0.0, 0.020, False)
+            self.assertTrue(transport.die_en)
+            board.safe()
+            self.assertEqual(board.monitors()["VDIE_MON"], 0)
+            self.assertFalse(transport.die_en)
+            self.assertFalse(transport.vpp_en)
+            board.power_down()
+            self.assertFalse(board.clock().on)
+            self.assertEqual(transport.sclk_rising_edges, edges)
+            self.assertEqual(transport.backpower_violations, [])
+
     def test_dnp_bridge_resistor_does_not_carry_the_clk_wire(self) -> None:
         netlist = hil.bnc.read_netlist(NETLIST)
         netlist.components["R1"].dnp = True

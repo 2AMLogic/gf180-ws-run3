@@ -85,8 +85,10 @@ be observed. Use an insulated probe or clip that can stay in position with the l
 CH1 to motherboard J7 (pin 1 positive, pin 2 ground). Select JP4 pins 2–3, JP5 open.
 Leave CH2 and CH3 disconnected. CH1 supplies 3.3 V upstream of Q1. The controller
 enables Q1, checks the switched voltage through VDIE_MON, and reads the combined
-DVDD/VDD current through R41 and the INA228. **Controller power and CH1 stay on during
-the following SMU cable and shunt moves.** The SMU outputs are off during each move.
+DVDD/VDD current through R41 and the INA228. The suite reads the coupon witness
+(`0x57`) and slot ID (`0xC2`) before the program-source checks. **Controller power
+and CH1 stay on during the following SMU cable and shunt moves.** Before each prompt
+the suite reads back both SMUs' output states and zero-voltage setpoints.
 
 For powered VPP, connect smua HI to J32 centre (pin 1), LO to its grounded shell.
 K1 disarmed isolates the source. K1 armed gives about 154 µA at 16 V. For powered
@@ -146,10 +148,13 @@ wsboard sweep-list --simulate --sim-slot slot_a --mux-addr 81 --channel F1 --gat
 ```
 
 On the jumper coupon (`SLOT_ID=0xC2`), `sweep-list` prompts for the physical standard
-with the SMUs parked and checks the lid after confirmation. Use `--cal-cob` on a cold
-live bench to select the same cold screen and J7 startup as `qualify-fixture`. A powered
-coupon is identified by readback. For a cold silicon COB, choose `SILICON` and route each
-named rail through an isolated probe jig before mating it and connecting J7. In simulation, use `--simulate --sim-slot cal_cob`.
+and checks the lid after confirmation. Use `--cal-cob` on a cold live bench to select the
+same cold screen and J7 startup as `qualify-fixture`. A powered coupon is identified by
+readback. For a cold silicon COB, choose `SILICON` and route each named rail through an
+isolated probe jig before mating it and connecting J7. After power-up, the `DUT` prompt
+lists the measurement leads to reconnect before calibration or acquisition. Live hand
+setups require both SMUs to report zero-voltage setpoints and output off before the prompt. In simulation,
+use `--simulate --sim-slot cal_cob`.
 
 | Sweep address | Coupon setup |
 | --- | --- |

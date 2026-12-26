@@ -25,7 +25,7 @@ from .fixture import (
     HIGH_Z_STEP, KELVIN_STEP, NMOS_STEP, SHORT_STEP, WITNESS_STEP,
     FixtureSetupError, FixtureStep, fixture_power_step, fixture_sequencer, hv_step, require_paired_bench, set_up_step,
 )
-from .protocol import ProtocolViolation
+from .protocol import ProtocolError, ProtocolViolation
 from .safety import (
     BOARD_R_PUMP_MON_DIV_OHMS,
     BOARD_R_PUMP_SERIES_OHMS,
@@ -56,6 +56,7 @@ from .safety import (
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
 )
+from .transport import TransportError
 
 SmuMode = Literal["2636b", "2602b"]
 CheckStatus = Literal["PASS", "FAIL", "SKIP"]
@@ -342,6 +343,25 @@ def qualify_fixture(
                 checks=tuple(checks),
             )
 
+        # Identify the powered assembly before switching any relay or writing coupon registers.
+        try:
+            witness_w = board.aux.read_register(0x22)
+            slot_id = board.aux.read_register(0x23)
+        except (ProtocolError, ProtocolViolation, TransportError, OSError) as err:
+            identity_failure = f"Could not read coupon identity: {err}"
+        else:
+            identity_failure = (
+                f"W=0x{witness_w:02X}, SLOT=0x{slot_id:02X}"
+                if (witness_w, slot_id) != (0x57, CAL_COB_V2_SLOT_ID) else None
+            )
+        if identity_failure is not None:
+            checks.append(QualificationCheck(
+                name="cal_cob_identity", category="Safety", status="FAIL",
+                measured=identity_failure, expected=f"W=0x57, SLOT=0x{CAL_COB_V2_SLOT_ID:02X}",
+                detail="Qualification stopped before applying program voltages",
+            ))
+            return QualificationReport(False, smu_mode, True, cold_report, tuple(checks))
+
         # 2. Quiescent Supply Load R9 (3.300 kohm -> 1.000 mA @ 3.300 V) & PUMP_OUT K3 Relay + R8 (100 kohm)
         board.pump_short()
         mon_short = board.monitors()
@@ -490,8 +510,6 @@ def qualify_fixture(
         # 5. Exercise the four selects wired to U1, with the measurement path deselected.
         board.select_register.commit(addr=510)
         sel = board.select_register.selection()
-        witness_w = board.aux.read_register(0x22)
-        slot_id = board.aux.read_register(0x23)
         af_id = board.antifuse.read_register(0x00)
         ef_id = board.efuse.read_register(0x00)
         board.antifuse.write_register(0x12, 0x5A)
@@ -507,8 +525,6 @@ def qualify_fixture(
         rdy_idle = board.wait_ready()
         spi_ok = (
             sel == Selection(addr=510, meas_en=False, ro_en=False, ro_read=False)
-            and witness_w == 0x57
-            and slot_id == CAL_COB_V2_SLOT_ID
             and af_id == 0xAF
             and ef_id == 0xEF
             and af_rw == 0x5A

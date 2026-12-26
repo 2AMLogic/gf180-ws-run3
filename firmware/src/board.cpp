@@ -102,6 +102,7 @@ bool BoardController::lidClosed() {
 }
 
 void BoardController::poll() {
+  checkDiePower();
   const bool closed = lidClosed();
   if ((hvVppArmed_ || hvVprogArmed_) && !closed) {
     disarmHv();
@@ -208,7 +209,17 @@ void BoardController::latchFault() {
   }
 }
 
+void BoardController::checkDiePower() {
+  if (powerOn_ && !io_.read(Sig::DIE_PG)) {
+    disarmHv();
+    disableDie();
+    latchFault();
+  }
+}
+
 void BoardController::safeState() {
+  // Link loss can enter here between polls. Recheck before clearing the mux.
+  checkDiePower();
   disarmHv();
   faultLatched_ = false;
   ledsEnabled_ = false;
@@ -226,15 +237,20 @@ void BoardController::safeState() {
   }
 }
 
-void BoardController::powerOff() {
-  safeState();
+void BoardController::disableDie() {
   io_.write(Sig::RST_N, false);
   clockOn_ = false;
   applyClock();
   io_.write(Sig::DIE_EN, false);
   powerOn_ = false;
   selZero_ = false;
+  selectsHigh();
   applyLedOutputs();
+}
+
+void BoardController::powerOff() {
+  safeState();
+  disableDie();
 }
 
 BoardController::PowerResult BoardController::powerUp() {
@@ -562,6 +578,7 @@ const char *BoardController::execute(const Command &cmd) {
       forceAllLedsDark();
       io_.clock(false, 0);
       io_.quietSleepMs(cmd.arg);
+      checkDiePower();
       applyClock();
       applyLedOutputs();
       poll();

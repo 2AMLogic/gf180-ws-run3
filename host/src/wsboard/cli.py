@@ -13,8 +13,9 @@ from .client import Board
 from .firmware_sim import FirmwareSimTransport
 from .protocol import HV_PATHS, SELECTS, ProtocolError, ProtocolViolation
 from .fixture import (
-    FIXED_CABLING, FIXED_SMU_CHANNELS, J7_POWER_CABLING, NMOS_STEP, FixtureStep, bridge_step, fixture_power_step,
-    fixture_sequencer, require_paired_bench, set_up_step, single_ended_step,
+    FIXED_CABLING, FIXED_SMU_CHANNELS, J7_POWER_CABLING, NMOS_STEP, POWERED_CABLING,
+    FixtureStep, bridge_step, fixture_power_step, fixture_sequencer, park_smus_for_hand_setup,
+    require_paired_bench, set_up_step, single_ended_step,
 )
 from .qualification import qualify_fixture
 from .safety import (
@@ -603,6 +604,16 @@ def _coupon_sweep_setup(dut: DutDescriptor, channel: str | None) -> tuple[DutDes
     return result, step
 
 
+def _confirm_silicon_setup(
+    board: Board, bench: ScpiTspBenchAdapter, instruction: str, token: str,
+) -> None:
+    park_smus_for_hand_setup(bench)
+    print(f"{instruction} Close the lid and type {token}: ",
+          end="", file=sys.stderr, flush=True)
+    if sys.stdin.readline().strip().upper() != token or not board.lid_closed():
+        raise ValueError(f"silicon setup for {token} was not confirmed with the lid closed")
+
+
 def _confirm_silicon_cabling(board: Board, bench: ScpiTspBenchAdapter, rail: str | None) -> None:
     if rail is None:
         instruction = f"Mate the silicon COB with all outputs off, then {J7_POWER_CABLING}."
@@ -610,11 +621,39 @@ def _confirm_silicon_cabling(board: Board, bench: ScpiTspBenchAdapter, rail: str
         smu = bench.hv_smu_channels.get(rail, "smua")
         instruction = (f"On the unmated silicon jig, route {smu} HI to {rail} "
                        "and LO to COB ground. All other probe and supply leads open.")
-    token = rail or "POWER"
-    print(f"{instruction} Close the lid and type {token}: ",
-          end="", file=sys.stderr, flush=True)
-    if sys.stdin.readline().strip().upper() != token or not board.lid_closed():
-        raise ValueError(f"silicon setup for {token} was not confirmed with the lid closed")
+    _confirm_silicon_setup(board, bench, instruction, rail or "POWER")
+
+
+def _confirm_silicon_sweep_cabling(
+    board: Board, bench: ScpiTspBenchAdapter, dut: DutDescriptor,
+) -> None:
+    mapping = bench.guarded_smu_channels
+    force = mapping.get(dut.force_channel, "smua")
+    ret = dut.return_channel
+    wired_lo = ret is not None and bench.lo_wired_returns.get(dut.force_channel) == ret
+    leads = [(force, dut.force_channel, "sweep")]
+    if dut.gate_channel is not None:
+        leads.append((mapping.get(dut.gate_channel, "smub"), dut.gate_channel, "gate"))
+    if ret is not None and not wired_lo:
+        leads.append((mapping.get(ret, "smub"), ret, "0 V return"))
+    if len({smu for smu, _, _ in leads}) != len(leads):
+        raise ValueError("sweep, gate and driven return leads require distinct SMU channels")
+
+    connections = [
+        f"{smu} FORCE HI to {terminal} ({role}), FORCE LO to "
+        f"{ret if smu == force and wired_lo else 'board GND'}"
+        for smu, terminal, role in leads
+    ]
+    if dut.four_wire_sense:
+        sense_hi = dut.sense_hi_channel or f"S{dut.force_channel[1:]}"
+        sense_lo = dut.sense_lo_channel or (f"S{ret[1:]}" if ret else "board GND")
+        connections.append(f"{force} SENSE HI to {sense_hi}, SENSE LO to {sense_lo}")
+        if bench.smu_dialect == "tsp":
+            connections.append("on a 2602B, SENSE LO is adapter J2 centre")
+    else:
+        connections.append(f"{force} uses local sense")
+    instruction = POWERED_CABLING + "Connect the measurement leads: " + "; ".join(connections) + "."
+    _confirm_silicon_setup(board, bench, instruction, "DUT")
 
 
 def _sweep_list(board: Board, args: argparse.Namespace) -> str:
@@ -681,7 +720,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             sim_bench.attach_firmware_transport(board.transport)
         bench = sim_bench
 
-    auto_powered = False
+    owns_power = False
     coupon_start = args.cal_cob or (not live and args.sim_slot == "cal_cob")
     sequencer = ColdCobSafetySequencer(bench, switched_die_board=board if live else None)
     confirm = _confirm_fixture_step if live else None
@@ -695,6 +734,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             # A multi-command session may attach this model to a controller already on.
             board.transport.die.set_power(True)
         if live and not powered and not coupon_start:
+            park_smus_for_hand_setup(bench)
             print("Cold assembly: type CAL_COB for the jumper coupon, or SILICON for a prewired "
                   "isolated silicon cold-screen jig: ", end="", file=sys.stderr, flush=True)
             assembly = sys.stdin.readline().strip().upper()
@@ -702,6 +742,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
                 raise ValueError("cold assembly was not confirmed")
             coupon_start = assembly == "CAL_COB"
         if not powered:
+            owns_power = True
             if coupon_start:
                 sequencer = fixture_sequencer(board, bench)
                 sequencer.safe_power_up(board, cabling_hook=lambda rail: setup(fixture_power_step(bench, rail)))
@@ -709,7 +750,6 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
                 sequencer.safe_power_up(board, cabling_hook=lambda rail: _confirm_silicon_cabling(board, bench, rail))
             else:
                 sequencer.safe_power_up(board)
-            auto_powered = True
 
         runner = GuardedDutSweepRunner(board, bench, quiet_digital=not args.no_quiet_digital)
         coupon = runner.detect_slot()[1] == CAL_COB_V2_SLOT_ID
@@ -732,6 +772,8 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             runner.validate_2d_request(
                 dut, step_voltages_v=gate_voltages, sweep_voltages_v=voltages, **bias
             )
+        if not coupon and owns_power and isinstance(bench, ScpiTspBenchAdapter):
+            _confirm_silicon_sweep_cabling(board, bench, dut)
         if args.deembed:
             open_channel = dut.force_channel
             if coupon:
@@ -806,7 +848,7 @@ def _sweep_list(board: Board, args: argparse.Namespace) -> str:
             )
     finally:
         try:
-            if auto_powered:
+            if owns_power:
                 sequencer.safe_power_down(board)
         finally:
             _close_bench(bench)

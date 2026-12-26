@@ -12,6 +12,7 @@ from .safety import (
     CAL_COB_JUMPER_BOXES,
     BenchInstrumentSuite,
     ColdCobSafetySequencer,
+    HotSwitchError,
     ScpiTspBenchAdapter,
     SimulatedCalCobBench,
 )
@@ -71,7 +72,18 @@ MAX_SETUP_PROMPTS = 3
 
 
 class FixtureSetupError(ValueError):
-    """The operator did not confirm a hand setup, or the lid stayed open."""
+    """A hand setup could not be started safely or confirmed."""
+
+
+def park_smus_for_hand_setup(bench: BenchInstrumentSuite) -> None:
+    bench.park_guarded_smus()
+    try:
+        if isinstance(bench, ScpiTspBenchAdapter):
+            bench.verify_physical_smus_parked()
+        else:
+            bench.verify_guarded_smus_parked()
+    except HotSwitchError as err:
+        raise FixtureSetupError(f"SMU outputs could not be verified parked: {err}") from err
 
 
 def set_up_step(
@@ -81,8 +93,7 @@ def set_up_step(
     confirm_step: Callable[[FixtureStep], bool] | None,
 ) -> None:
     """Have the shunts and cables moved with every guarded source off, then check the lid."""
-    bench.park_guarded_smus()
-    bench.verify_guarded_smus_parked()
+    park_smus_for_hand_setup(bench)
     if isinstance(bench, SimulatedCalCobBench):
         bench.jumper_box = step.box
     if isinstance(bench, ScpiTspBenchAdapter):

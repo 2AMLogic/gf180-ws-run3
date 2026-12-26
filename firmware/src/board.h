@@ -36,7 +36,7 @@ public:
   void begin();
   void setLink(bool up);
   const char *handleLine(const char *line);
-  // Call from the main loop on every pass, link up or not: opens both HV relays when the lid is open.
+  // Call on every main-loop pass, including when the link is down.
   void poll();
 
 private:
@@ -51,7 +51,9 @@ private:
   void applyLedOutputs();
   void latchFault();
   bool lidClosed();
+  void checkDiePower();
   void safeState();
+  void disableDie();
   void powerOff();
   PowerResult powerUp();
   bool resetDie();

@@ -1186,6 +1186,30 @@ class ScpiTspBenchAdapter(BenchInstrumentSuite):
         for ch in list(self._last_forced_v):
             self._last_forced_v[ch] = 0.0
 
+    def verify_physical_smus_parked(self) -> None:
+        """Read both physical outputs before an operator handles bench connections."""
+        try:
+            if self._scpi_smu is not None:
+                states = [
+                    (float(self._scpi_smu.query(f":OUTP{ch}?")),
+                     float(self._scpi_smu.query(f":SOUR{ch}:VOLT?")))
+                    for ch in (1, 2)
+                ]
+            else:
+                states = [
+                    (float(self.tsp.query(f"print({smu}.source.output)")),
+                     float(self.tsp.query(f"print({smu}.source.levelv)")))
+                    for smu in ("smua", "smub")
+                ]
+        except (OSError, ValueError) as err:
+            raise HotSwitchError("Could not read back both SMU outputs") from err
+
+        for smu, state in zip(("smua", "smub"), states):
+            if state != (0.0, 0.0):
+                raise HotSwitchError(
+                    f"{smu} did not confirm 0 V / OFF (output state and level: {state})"
+                )
+
     def park_all_outputs(self) -> None:
         self.park_guarded_smus()
         for ch in (1, 2, 3):
@@ -2958,12 +2982,11 @@ class ColdCobSafetySequencer:
         """Execute full Step-0 cold check -> supply ramp -> quiescent check -> IO release."""
         if self.switched_die_board is not None and board is not self.switched_die_board:
             raise ValueError("switched supply requires its controller for power-up")
-        # 1. Step-0 cold impedance screen across all 8 supply & HV rails (aborts on short)
-        report = self.run_cold_check(board, raise_on_short=True, cabling_hook=cabling_hook)
-        if cabling_hook is not None:
-            cabling_hook(None)  # screen done: restore the supply leads before the ramp
-
         try:
+            report = self.run_cold_check(board, raise_on_short=True, cabling_hook=cabling_hook)
+            if cabling_hook is not None:
+                cabling_hook(None)  # screen done: restore the supply leads before the ramp
+
             # For the populated motherboard, CH1 feeds J7 upstream of Q1.
             # Its input can be verified while the switched die rail is still cold.
             for rail in self.supply_inputs:
@@ -3018,7 +3041,7 @@ class ColdCobSafetySequencer:
                 "SMU & GPIO back-powering interlock released (DVDD energized)",
             )
             return report
-        except Exception:
+        except (Exception, KeyboardInterrupt):
             self.safe_power_down(board)
             raise
 

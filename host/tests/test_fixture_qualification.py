@@ -69,6 +69,7 @@ from wsboard.safety import (
     CAL_COB_V2_SLOT_ID,
 )
 from wsboard.sweeps import DutDescriptor, GuardedDutSweepRunner, MuxNotReadyError
+from wsboard.transport import TransportTimeout
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -344,8 +345,9 @@ def test_qualification_exercises_each_wired_select_without_an_rf_responder(monke
         if missing:
             monkeypatch.delitem(die._SELECT_TO_IDX, missing)
         report = qualify_fixture(board=board, bench=bench)
-        spi = next(c for c in report.checks if c.name == "spi_4cs_id_and_sha256_kat")
-        assert spi.status == ("FAIL" if missing else "PASS")
+        check_name = "cal_cob_identity" if missing == "AUX" else "spi_4cs_id_and_sha256_kat"
+        check = next(c for c in report.checks if c.name == check_name)
+        assert check.status == ("FAIL" if missing else "PASS")
         if not missing:
             assert report.passed
             assert set(selects) == {"SEL", "AUX", "AF", "EF"}
@@ -379,6 +381,38 @@ def test_pump_open_overcurrent_aborts_before_program_sources(monkeypatch):
         report = qualify_fixture(board=board, bench=bench)
         assert report.aborted and report.checks[-1].name == "dvdd_quiescent_r9_3k3"
         assert not board.power_on() and bench.effective_dvdd_v == 0.0
+
+
+@pytest.mark.parametrize("identity", [(0x57, 0xA0), (0x00, CAL_COB_V2_SLOT_ID), None])
+def test_coupon_identity_is_required_before_program_sources(monkeypatch, identity):
+    bench = SimulatedCalCobBench()
+    with bench.create_firmware_transport() as transport:
+        board = Board(transport)
+
+        def read_identity(address):
+            if identity is None:
+                raise TransportTimeout("coupon did not answer")
+            return {0x22: identity[0], 0x23: identity[1]}[address]
+
+        def forbid_write(*args):
+            pytest.fail(f"wrote a coupon register before confirming identity: {args}")
+
+        drive_hv = bench.set_hv_channel
+
+        def record_hv(rail, voltage, limit, enabled):
+            assert not enabled, f"enabled {rail} at {voltage} V before confirming identity"
+            drive_hv(rail, voltage, limit, enabled)
+
+        monkeypatch.setattr(board.aux, "read_register", read_identity)
+        for block in (board.aux, board.antifuse, board.efuse):
+            monkeypatch.setattr(block, "write_register", forbid_write)
+        monkeypatch.setattr(bench, "set_hv_channel", record_hv)
+        report = qualify_fixture(board=board, bench=bench)
+
+        assert report.aborted and not report.passed
+        assert report.cold_check.passed
+        assert report.checks[-1].name == "cal_cob_identity"
+        assert not board.power_on() and not bench.supplies["VDIE_BENCH"].enabled
 
 
 def test_live_qualification_requires_separate_cold_r9_evidence():
