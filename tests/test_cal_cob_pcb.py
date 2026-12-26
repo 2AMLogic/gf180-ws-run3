@@ -13,7 +13,7 @@ and mathematically proves:
      F1 100 Gohm and F2 1 Gohm witnesses; J3..J6 inside GUARD_KEEPOUT_POLY; zero
      In1.Cu GND underneath).
   4. JLCPCB 4-layer DFM compliance (>= 0.50 mm diff-net via drill-to-drill spacing,
-     zero via-in-pad on SMD components, and 24/24 Top-only turnkey PCBA placements).
+     zero via-in-pad on SMD components, and 36/36 Top-only turnkey PCBA placements).
 """
 
 from __future__ import annotations
@@ -481,6 +481,58 @@ class CalCobPcbTest(unittest.TestCase):
                 ) - s["w"] / 2
                 self.assertGreaterEqual(gap, 0.499, (p["ref"], p["num"], s))
 
+    def test_f1_standard_is_ten_resistors_in_series(self):
+        """F1 reaches GND only through ten 10 Gohm resistors, and no other copper comes near the middle nodes."""
+        links = {}
+        for ref in (row[0] for row in cc.R1_CHAIN):
+            fp = self.pcb.footprints[ref]
+            self.assertEqual(fp["fp_id"], "Resistor_SMD:R_1206_3216Metric", ref)
+            links[ref] = {p["num"]: p["net"] for p in fp["pads"]}
+        net, seen = "F1", []
+        while net != "GND":
+            nxt = [r for r, pads in links.items() if r not in seen and net in pads.values()]
+            self.assertEqual(len(nxt), 1, net)
+            seen.append(nxt[0])
+            net = next(n for n in links[nxt[0]].values() if n != net)
+        self.assertEqual(len(seen), 10)
+
+        nodes = {f"R1_N{i}" for i in range(1, 10)}
+        copper = []  # (net, layers, x1, y1, x2, y2, radius)
+        every = {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}
+        for s in self.pcb.segments:
+            copper.append((s["net"], {s["layer"]}, s["x1"], s["y1"], s["x2"], s["y2"], s["w"] / 2))
+        for v in self.pcb.vias:
+            copper.append((v["net"], every, v["x"], v["y"], v["x"], v["y"], v["size"] / 2))
+        for p in self.pcb.pads:
+            copper.append((p["net"], every, p["wx"], p["wy"], p["wx"], p["wy"], math.hypot(p["w"], p["h"]) / 2))
+        for net, layers, x1, y1, x2, y2, _r in copper:
+            if net in nodes:
+                self.assertEqual(layers & {"In1.Cu", "In2.Cu", "B.Cu"} if len(layers) == 1 else set(), set(), net)
+        for node in sorted(nodes):
+            pads = [p for p in self.pcb.pads if p["net"] == node]
+            self.assertEqual(len(pads), 2, node)
+            for p in pads:
+                reach = math.hypot(p["w"], p["h"]) / 2
+                for net, _layers, x1, y1, x2, y2, r in copper:
+                    if net in nodes:
+                        continue
+                    # The two ends of the chain sit beside F1, GUARD and GND by design.
+                    if (node == "R1_N1" and net in {"F1", "GUARD"}) or (node == "R1_N9" and net == "GND"):
+                        continue
+                    gap = math.sqrt(cc.seg_dist_sq(x1, y1, x2, y2, p["wx"], p["wy"])) - r - reach
+                    # The first node sits beside R5; the round-pad estimate used here is on the low side.
+                    self.assertGreaterEqual(gap, 1.6 if node == "R1_N1" else 2.0, (node, net, x1, y1))
+        plane = next(z for z in find_all(self.pcb.tree, "zone") if value(z, "net_name") == "GND")
+        fill = [(float(q[1]), float(q[2])) for q in find_all(find_all(plane, "filled_polygon")[0], "xy")]
+        for p in self.pcb.pads:
+            if p["net"] in nodes:
+                gap = min(
+                    math.sqrt(cc.seg_dist_sq(*fill[i], *fill[(i + 1) % len(fill)], p["wx"], p["wy"]))
+                    for i in range(len(fill))
+                )
+                self.assertFalse(cc.point_in_poly(p["wx"], p["wy"], fill), p["ref"])
+                self.assertGreaterEqual(gap - min(p["w"], p["h"]) / 2, 0.8 if p["net"] == "R1_N1" else 1.7, p["ref"])
+
     def test_3d_mechanical_z_height_envelope_clearance_over_motherboard(self):
         """Verify the motherboard keepout and the clearance to F.Cu component bodies."""
         j1_cob = self.pcb.footprints["J1"]
@@ -547,7 +599,7 @@ class CalCobPcbTest(unittest.TestCase):
 
         self.assertEqual(
             part_info("C5"),
-            ("Capacitor_SMD:C_0603_1608Metric", "10.0p_0.05pF_C0G", {"1": "GND", "2": "F4"}),
+            ("Capacitor_SMD:C_0603_1608Metric", "10.0p_1%_C0G", {"1": "GND", "2": "F4"}),
         )
         f4_pads = {(p["ref"], p["num"]) for p in self.pcb.pads if p["net"] == "F4"}
         self.assertEqual(f4_pads, {("J1", "34"), ("C5", "2")})
@@ -589,7 +641,8 @@ class CalCobPcbTest(unittest.TestCase):
         self.assertFalse(any(ref.startswith("K") for ref in self.pcb.footprints), "relays removed")
 
         # 3. Precision standards: R1 and R5 are permanent, the rest sit behind one jumper box each
-        self.assertEqual(part_info("R1"), ("Resistor_SMD:R_1206_3216Metric", "100G", {"1": "GND", "2": "F1"}))
+        # R1 is the first of ten 10 Gohm resistors in series; see test_f1_standard_is_ten_resistors_in_series.
+        self.assertEqual(part_info("R1"), ("Resistor_SMD:R_1206_3216Metric", "10G", {"1": "R1_N1", "2": "F1"}))
         self.assertEqual(part_info("R5"), ("Resistor_SMD:R_0805_2012Metric", "1G", {"1": "GND", "2": "F2"}))
         self.assertEqual(part_info("R2"), ("Resistor_SMD:R_0603_1608Metric", "22R", {"1": "KB_F1", "2": "KB_S1"}))
         self.assertEqual(part_info("R3"), ("Resistor_SMD:R_0603_1608Metric", "1.000k_0.05%", {"1": "KB_S1", "2": "KB_S2"}))
@@ -820,18 +873,18 @@ class CalCobPcbTest(unittest.TestCase):
         with (CAL_FAB_DIR / "cal_cob-bom.csv").open(encoding="utf-8", newline="") as f:
             bom_rows = list(csv.DictReader(f))
         self.assertEqual(len(bom_rows), 28)
-        self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 32)
+        self.assertEqual(sum(int(r["Qty"]) for r in bom_rows), 41)
 
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-bom.csv").open(encoding="utf-8", newline="") as f:
             jlc_bom = list(csv.DictReader(f))
         with (CAL_FAB_DIR / "cal_cob-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             jlc_cpl = list(csv.DictReader(f))
         jlc_bom_refs = [ref for r in jlc_bom for ref in r["Designator"].split(",")]
-        self.assertEqual(len(jlc_bom), 19)
-        self.assertEqual(len(jlc_bom_refs), 24)
-        self.assertEqual(len(jlc_cpl), 24)
+        self.assertEqual(len(jlc_bom), 22)
+        self.assertEqual(len(jlc_bom_refs), 36)
+        self.assertEqual(len(jlc_cpl), 36)
         self.assertEqual(set(jlc_bom_refs), {r["Designator"] for r in jlc_cpl})
-        # 100% single-sided Top JLCPCB PCBA: all 24 sourced SMT parts (including J1!) are on Layer == "Top"!
+        # 100% single-sided Top JLCPCB PCBA: all 36 sourced SMT parts (including J1!) are on Layer == "Top"!
         self.assertEqual({r["Layer"] for r in jlc_cpl}, {"Top"})
         cpl_by_ref = {r["Designator"]: r for r in jlc_cpl}
         self.assertEqual((cpl_by_ref["J1"]["Layer"], cpl_by_ref["J1"]["Rotation"]), ("Top", "180.0"))

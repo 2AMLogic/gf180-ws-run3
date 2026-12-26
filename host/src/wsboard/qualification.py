@@ -634,7 +634,7 @@ def qualify_fixture(
                 status="PASS" if f1_1v_ok else "FAIL",
                 measured=f"{i_f1_pa:.3f} pA @ 1.000 V",
                 expected=f"10.00 +/- {tol_pa:.2f} pA (100 Gohm)",
-                detail="Permanent Ohmite HVC1206 100 Gohm standard on F1 at 1.000 V",
+                detail="Permanent 100 Gohm standard (ten 10 Gohm in series) on F1 at 1.000 V",
             )
         )
 
@@ -680,7 +680,7 @@ def qualify_fixture(
                 status="PASS" if r5_ok else "FAIL",
                 measured=f"{i_r5_na:.4f} nA @ 1.000 V",
                 expected="1.000 +/- 0.080 nA (1.00 Gohm)",
-                detail="Permanent Ohmite HVC0805 1.00 Gohm 1% high-Z standard on F2",
+                detail="Permanent Ohmite HVC0805 1.00 Gohm 5% high-Z standard on F2",
             )
         )
 

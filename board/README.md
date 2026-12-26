@@ -1021,7 +1021,7 @@ end-to-end before silicon arrives:
   Z-clearance proof.** Mounts
   `Connector_Mezzanine:CONN-SMD_70P-P0.40_HCTL_HC-PBB40C-70DP-0.4V-02` (LCSC
   `C19089236`) on **`F.Cu` (`Top`)** at `(34.50, 50.50, 180°)` alongside the other SMT parts
-  (`24/24` turnkey rows in `cal_cob-jlcpcb-cpl.csv` on `Top`, `0` `Bottom` PCBA parts, plus the separately sourced standards `R1, R5, C5`). When flipped upside down
+  (`36/36` turnkey rows in `cal_cob-jlcpcb-cpl.csv` on `Top`, `0` `Bottom` PCBA parts, including the standards `R1, R31–R39, R5, C5`). When flipped upside down
   (`Ry(180°)` so `cal_cob` `F.Cu` faces `-Z` onto `board` `F.Cu` at the `4.00 mm` `C19089322` `J1` stack height),
   `cal_cob` spans `X = [84.50 .. 150.50] mm, Y = [23.50 .. 80.50] mm` directly inside `board.kicad_pcb`'s
   `cal_cob_mating_keepout` zone (`0` motherboard components inside the footprint shadow, framed by 4 `F.SilkS`
@@ -1054,9 +1054,11 @@ end-to-end before silicon arrives:
 - **Guarded metrology bay with hand-fitted jumpers (`J3`–`J6`, `F1`–`F4`, `S1`–`S4`, `GUARD`):** a 4-layer
   stitched bare-ENIG `GUARD` ring surrounds every standard, with no `In1.Cu` ground plane underneath.
   - **Permanent standards, no switch or jumper in the path:** `S4`, `F3` and `S3` are open pads (`S4` is the
-    `< 20 fA` system leakage floor), `F4 → C5` (`10.0 pF ±0.05 pF` Murata `GJM1885C1H100WB01D`) `→ GND`,
-    `F1 → R1` (`100 GΩ` Ohmite `HVC1206T1009JET`) `→ GND` (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`), and
-    `F2 → R5` (`1.00 GΩ` Ohmite `HVC0805T1007FET`) `→ GND` (`1.00 nA @ 1.0 V`).
+    `< 20 fA` system leakage floor), `F4 → C5` (`10.0 pF ±1%` KEMET `CBR06C100F5GAC`) `→ GND`,
+    `F1 → R1 → R31…R39` (ten `10 GΩ ±10%` Ohmite `HVC1206Z1008KET` in series, `100 GΩ`) `→ GND` (`10.0 pA @ 1.0 V`, `100 fA @ 10 mV`), and
+    `F2 → R5` (`1.00 GΩ ±5%` Ohmite `HVC0805Z1007JET`) `→ GND` (`1.00 nA @ 1.0 V`). JLCPCB fits all of them.
+    The nine middle nodes of the `100 GΩ` chain have no copper beneath or beside them; keep that area clean and
+    do not touch it. The parts are wide-tolerance, so measure each board once and compare it with its own values.
   - **Jumper boxes on `F1`/`S1`/`F2`/`S2`:** each box is a `2×04` `0.1"` header on the face that points up when
     mated. **Four shunts of one color in one box select one standard; never fit two boxes at once.**
 

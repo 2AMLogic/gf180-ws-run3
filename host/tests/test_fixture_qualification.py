@@ -93,7 +93,8 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
         for ref in row["Refs"].split(","):
             bom[ref.strip()] = row["Value"]
 
-    assert bom["R1"] == "100G" and CAL_COB_R1_100G_OHMS == 100.0e9
+    chain = [row[0] for row in mod.R1_CHAIN]
+    assert [bom[ref] for ref in chain] == ["10G"] * 10 and CAL_COB_R1_100G_OHMS == 10 * 10.0e9
     assert bom["R2"] == "22R" and CAL_COB_R2_MUX_OHMS == 22.0
     assert bom["R3"] == "1.000k_0.05%" and CAL_COB_R3_KELVIN_OHMS == 1000.0
     assert bom["R4"] == "22R" and CAL_COB_R4_MUX_OHMS == 22.0
@@ -110,7 +111,7 @@ def test_cal_cob_constants_stay_in_lockstep_with_pcb_generator():
     assert bom["R18"] == "10.00k_0.1%" and CAL_COB_R18_VCLAMP_OHMS == 10.0e3
     assert bom["R19"] == "10k" and CAL_COB_R19_SWD_NRST_OHMS == 10.0e3
     assert bom["C4"] == "100.0p_1%_C0G" and CAL_COB_C4_4TP_100PF == 100.0e-12
-    assert bom["C5"] == "10.0p_0.05pF_C0G" and CAL_COB_C5_F4_10PF == 10.0e-12
+    assert bom["C5"] == "10.0p_1%_C0G" and CAL_COB_C5_F4_10PF == 10.0e-12
     assert bom["U1"] == "STM32G031G8U6"
     assert bom["Q1"] == "BSS138"
     assert bom["J1"] == "HC-PBB40C-70DP-0.4V-02"
