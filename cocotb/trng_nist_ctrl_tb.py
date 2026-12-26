@@ -22,13 +22,13 @@ import hashlib
 import os
 from pathlib import Path
 import struct
-import sys
-import xml.etree.ElementTree as ET
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
 from cocotb_tools.runner import get_runner
+
+from check_results import check_results
 
 CLK_NS = 40  # 25 MHz
 
@@ -391,15 +391,12 @@ endmodule
         build_dir=build_dir,
         always=True,
     )
-    results_xml = runner.test(
+    return runner.test(
         hdl_toplevel="trng_spi_tb_wrap",
         test_module="trng_nist_ctrl_tb",
         build_dir=build_dir,
     )
-    tree = ET.parse(results_xml)
-    if list(tree.iter("failure")):
-        sys.exit(1)
 
 
 if __name__ == "__main__":
-    trng_runner()
+    check_results(trng_runner(), "trng_nist_ctrl")

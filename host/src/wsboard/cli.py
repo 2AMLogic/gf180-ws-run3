@@ -515,7 +515,7 @@ def _confirm_fixture_step(step: FixtureStep) -> bool:
     """Show one hand setup on stderr and wait for the operator to type the box name."""
     print(step.instruction, file=sys.stderr)
     print("  All guarded sources are off. Check the shunts by eye and photograph them.", file=sys.stderr)
-    want = step.box or "NONE"
+    want = step.answer
     print(f"  Type {want} when done, or anything else to stop: ", end="", file=sys.stderr, flush=True)
     return sys.stdin.readline().strip().upper() == want
 

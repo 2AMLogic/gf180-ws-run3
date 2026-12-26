@@ -11,11 +11,11 @@
     "ProjectId": {
       "Name": "smu_triax",
       "GUID": "736d755f-7472-4696-9178-2e6b69636164",
-      "Revision": "A"
+      "Revision": "B"
     },
     "Size": {
-      "X": 62.15,
-      "Y": 35.75
+      "X": 60.15,
+      "Y": 21.65
     },
     "LayerNumber": 4,
     "BoardThickness": 1.6,

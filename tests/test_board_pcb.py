@@ -1057,6 +1057,14 @@ class FabricationOutputsTest(unittest.TestCase):
         self.assertIn("** Found 0 unconnected pads **", rpt)
         self.assertIn("** Found 0 Footprint errors **", rpt)
 
+    def test_motherboard_pdf_matches_riser_holes_and_current_r56_value(self):
+        pdf = (FAB_DIR / "board-pcb.pdf").read_bytes()
+        for ref in ("H5", "H6", "R56"):
+            value = self.pcb.footprints[ref]["props"]["Value"]
+            # KiCad 10 writes these two adjacent fields into each footprint's PDF annotation.
+            annotation = f'["Reference designator = {ref}"],\n["Value = {value}"]'.encode()
+            self.assertTrue(annotation in pdf, f"board-pcb.pdf is missing {ref} with value {value}; rerun --write --fab")
+
     @staticmethod
     def _parse_excellon_holes(drl_path: Path) -> collections.Counter:
         tools: dict[str, int] = {}

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
@@ -28,8 +29,10 @@ from .safety import (
     BOARD_R_VPP_SERIES_OHMS,
     BOARD_R_VPROG_MON_DIV_OHMS,
     BOARD_R_VPROG_SERIES_OHMS,
+    CAL_COB_CABLE_ALLOWANCE_OHMS,
     CAL_COB_JUMPER_BOXES,
     CAL_COB_KELVIN_STAR_OHMS,
+    CAL_COB_MB_FORCE_LOOP_OHMS,
     CAL_COB_R2_MUX_OHMS,
     CAL_COB_R3_KELVIN_OHMS,
     CAL_COB_R4_MUX_OHMS,
@@ -54,6 +57,8 @@ SmuMode = Literal["2636b", "2602b"]
 CheckStatus = Literal["PASS", "FAIL", "SKIP"]
 
 S4_MAX_OPEN_LEAKAGE_2636B_A: float = 20.0e-15
+# Live settling time before each polarity of a high-resistance reading.
+HIGH_Z_SETTLE_S: float = 2.0
 SHA256_ABC_DIGEST: bytes = hashlib.sha256(b"abc").digest()
 
 
@@ -68,6 +73,12 @@ class FixtureStep:
     box: str | None
     cabling: str
     smu_channels: tuple[tuple[str, str], ...]
+    token: str | None = None
+
+    @property
+    def answer(self) -> str:
+        """What the operator types to confirm this setup."""
+        return self.token or self.box or "NONE"
 
     @property
     def instruction(self) -> str:
@@ -80,12 +91,17 @@ class FixtureStep:
 
 
 FIXED_CABLING = (
-    "smua HI to F1 and SENSE HI to S1; smub HI to F2 and SENSE HI to S2; both LO to board GND"
+    "smua HI to F1 and SENSE HI to S1; smub HI to F2 and SENSE HI to S2; both LO to board GND; "
+    "coupon guard jack J28 centre to the inner shield (driven guard) of the F1 cable at J20"
 )
 FIXED_SMU_CHANNELS = (("F1", "smua"), ("S1", "smua"), ("F2", "smub"), ("S2", "smub"))
 # Every step but the 2636B-only witness step shares one cabling, so only shunts move.
 WITNESS_STEP = FixtureStep(
-    "witnesses", None, "smua HI to S4; smub HI to F4; both LO to board GND", (("S4", "smua"), ("F4", "smub"))
+    "witnesses",
+    None,
+    "smua HI to S4; smub HI to F4; both LO to board GND; "
+    "coupon guard jack J28 centre to the inner shield (driven guard) of the S4 cable",
+    (("S4", "smua"), ("F4", "smub")),
 )
 HIGH_Z_STEP = FixtureStep("50G + 1G", None, FIXED_CABLING, FIXED_SMU_CHANNELS)
 SHORT_STEP = FixtureStep("short", "SHORT", FIXED_CABLING, FIXED_SMU_CHANNELS)
@@ -213,6 +229,42 @@ def _set_up_step(
     raise _FixtureSetupError(f"lid still open after {MAX_SETUP_PROMPTS} prompts: {step.name}")
 
 
+def _rail_step(rail: str | None, smu: str) -> FixtureStep:
+    """Cabling for one cold probe or HV pulse, or (``rail=None``) the supply leads for power-up."""
+    if rail is None:
+        cabling = (
+            "disconnect both SMUs; connect supply CH1 to DVDD, CH2 to VDD and CH3 to the VDDH rails; "
+            "guard lead off"
+        )
+        return FixtureStep("power-up", None, cabling, (), "POWER")
+    cabling = (
+        f"{smu} HI to {rail} only, LO to board GND; no other SMU lead, supply lead or guard lead "
+        f"on any rail or line being probed"
+    )
+    return FixtureStep(f"rail {rail}", None, cabling, (), rail)
+
+
+def _settled_current(
+    bench: BenchInstrumentSuite, channels: tuple[str, ...], volts: float, limit_a: float
+) -> float:
+    """Current on ``channels[-1]`` from settled +V and -V readings, which cancels its offset.
+
+    Every listed channel is driven to the same voltage, so nothing leaks between them.
+    """
+    currents: list[float] = []
+    try:
+        for level in (volts, -volts):
+            for channel in channels:
+                bench.set_guarded_smu(channel, level, limit_a, True, guard_enabled=True)
+            if isinstance(bench, ScpiTspBenchAdapter):
+                time.sleep(HIGH_Z_SETTLE_S)
+            currents.append(bench.measure_guarded_smu(channels[-1]).current_a)
+    finally:
+        for channel in reversed(channels):
+            bench.set_guarded_smu(channel, 0.0, limit_a, False)
+    return (currents[0] - currents[1]) / 2.0
+
+
 def _two_smu_resistance(
     bench: BenchInstrumentSuite,
     sequencer: ColdCobSafetySequencer,
@@ -303,6 +355,8 @@ def qualify_fixture(
             raise ValueError("live qualification requires --r9-cold-ohms from the unpowered, unmated coupon")
         r9_cold_ohms = CAL_COB_R9_QUIESCENT_OHMS
         r9_source = "simulated"
+    if not isinstance(bench, SimulatedCalCobBench) and isinstance(board.transport, FirmwareSimTransport):
+        raise ValueError("live instruments require a physical controller (--port), not the firmware model")
     if confirm_step is None and not isinstance(bench, SimulatedCalCobBench):
         raise ValueError("live qualification requires confirm_step to check shunts and cables")
 
@@ -310,11 +364,18 @@ def qualify_fixture(
     checks: list[QualificationCheck] = []
     cold_report: ColdCheckReport | None = None
     aborted = False
+    hv_smu = getattr(bench, "hv_smu_channels", None)
+    if not isinstance(hv_smu, dict) or isinstance(bench, SimulatedCalCobBench):
+        hv_smu = {"VPP": "smua", "VPROG": "smub", "PUMP_OUT": "smua"}
+
+    def rail_cabling(rail: str | None) -> None:
+        smu = "" if rail is None else hv_smu.get(rail, "smua")
+        _set_up_step(board, bench, _rail_step(rail, smu), confirm_step)
 
     try:
         # 1. Step-0 Cold-COB Safety Screen + Safe 3.3 V Power-Up
         try:
-            cold_report = sequencer.safe_power_up(board)
+            cold_report = sequencer.safe_power_up(board, cabling_hook=rail_cabling)
             checks.append(
                 QualificationCheck(
                     name="step0_cold_screen",
@@ -432,6 +493,7 @@ def qualify_fixture(
 
         # 3. VPP Relay K1 + R6 (100 kohm: 16.0 V pulse -> ~154.15 uA SMU current & 16000 mV VPP_MON)
         vpp_test_v = 16.0
+        rail_cabling("VPP")
         sequencer.drive_hv_channel("VPP", vpp_test_v, 0.5e-3, True)
         _, i_vpp_disarmed = bench.measure_hv_channel("VPP")
         vpp_mon_disarmed = board.monitors().get("VPP_MON", -1)
@@ -465,6 +527,7 @@ def qualify_fixture(
 
         # 4. VPROG Relay K2 + R7 (220 ohm 1206: 5.0 V pulse -> ~22.54 mA & ~4977 mV VPROG_MON)
         vprog_test_v = 5.0
+        rail_cabling("VPROG")
         sequencer.drive_hv_channel("VPROG", vprog_test_v, 0.035, True)
         _, i_vp_disarmed = bench.measure_hv_channel("VPROG")
         vp_mon_disarmed = board.monitors().get("VPROG_MON", -1)
@@ -586,11 +649,12 @@ def qualify_fixture(
             # 7. Permanent open-circuit guarded leakage floor on S4
             sequencer.drive_guarded_smu("S4", 1.000, 1.0e-9, True, guard_enabled=True)
             s_s4 = bench.measure_guarded_smu("S4")
-            sequencer.drive_guarded_smu("S4", 0.0, 1.0e-9, False)
+            # S4 stays at 1 V, so the guard it drives stays at the witness potential for F4.
             # 8. Permanent C5 = 10.0 pF C0G witness on F4 (DC IR >= 1 Tohm)
             sequencer.drive_guarded_smu("F4", 1.000, 10.0e-9, True, guard_enabled=True)
             s_f4 = bench.measure_guarded_smu("F4")
             sequencer.drive_guarded_smu("F4", 0.0, 10.0e-9, False)
+            sequencer.drive_guarded_smu("S4", 0.0, 1.0e-9, False)
             witnesses = (("guarded_open_s4_leakage_floor", s_s4), ("guarded_c5_10pf_f4_dc_insulation", s_f4))
             for name, sample in witnesses:
                 leak_a = abs(sample.current_a)
@@ -621,11 +685,10 @@ def qualify_fixture(
         _set_up_step(board, bench, HIGH_Z_STEP, confirm_step)
         sequencer.drive_guarded_smu("F2", 1.000, 100.0e-9, True, guard_enabled=True)
         sequencer.drive_guarded_smu("F1", 1.000, 10.0e-9, True, guard_enabled=True)
+        # Single positive reading, offset included: the NMOS off check subtracts it.
         s_f1_1v = bench.measure_guarded_smu("F1")
-        sequencer.drive_guarded_smu("F1", 0.0, 10.0e-9, False)
-        sequencer.drive_guarded_smu("F2", 0.0, 100.0e-9, False)
-        i_f1_pa = s_f1_1v.current_a * 1e12
-        # 2.3 pA covers resistors that are all 10% low; the rest is for the SMU, whose offset must be removed first.
+        i_f1_pa = _settled_current(bench, ("F2", "F1"), 1.000, 10.0e-9) * 1e12
+        # 2.3 pA covers resistors that are all 10% low; the rest is SMU noise and drift. Reversal removes offset.
         tol_pa = 2.3 + (1.0 if smu_mode == "2636b" else 3.5)
         f1_1v_ok = 20.0 - tol_pa <= i_f1_pa <= 20.0 + tol_pa
         checks.append(
@@ -633,7 +696,7 @@ def qualify_fixture(
                 name="high_z_50g_r1_20pa_at_1v",
                 category="Guarded pA",
                 status="PASS" if f1_1v_ok else "FAIL",
-                measured=f"{i_f1_pa:.3f} pA @ 1.000 V",
+                measured=f"{i_f1_pa:.3f} pA @ +/-1.000 V",
                 expected=f"20.0 +/- {tol_pa:.1f} pA (50 Gohm)",
                 detail="Permanent 50 Gohm standard (five 10 Gohm in series) on F1 at 1.000 V",
             )
@@ -641,10 +704,7 @@ def qualify_fixture(
 
         # 9b. 1 pA @ 50 mV Sub-Threshold CBCM Calibration Point across the 50 Gohm chain
         if smu_mode == "2636b":
-            sequencer.drive_guarded_smu("F1", 0.050, 1.0e-9, True, guard_enabled=True)
-            s_f1_50mv = bench.measure_guarded_smu("F1")
-            sequencer.drive_guarded_smu("F1", 0.0, 1.0e-9, False)
-            i_f1_low_pa = s_f1_50mv.current_a * 1e12
+            i_f1_low_pa = _settled_current(bench, ("F1",), 0.050, 1.0e-9) * 1e12
             f1_50mv_ok = 0.8 <= i_f1_low_pa <= 1.2
             checks.append(
                 QualificationCheck(
@@ -687,13 +747,14 @@ def qualify_fixture(
 
         # 11. Box SHORT: 4-wire Kelvin short (solid-copper KELVIN_STAR)
         _set_up_step(board, bench, SHORT_STEP, confirm_step)
-        # 5 mV is far above the SMU offsets, so both polarities reach the 5 mA limit.
+        # 5 mV is far above the SMU offsets. The two-wire loop includes the motherboard force tracks.
         rshort_2w = _two_smu_resistance(bench, sequencer, 0.005, 5.0e-3, four_wire=False)
         rshort_4w = _two_smu_resistance(bench, sequencer, 0.005, 5.0e-3, four_wire=kelvin_four_wire)
-        rshort_exp_2w = 2.0 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS
+        rshort_exp_2w = 2.0 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS + CAL_COB_MB_FORCE_LOOP_OHMS
+        rshort_max_2w = rshort_exp_2w + CAL_COB_CABLE_ALLOWANCE_OHMS
         short_ok = (
-            (0.010 <= rshort_2w <= 0.250)
-            and ((0.0 <= rshort_4w <= 0.005) if kelvin_four_wire else (0.010 <= rshort_4w <= 0.250))
+            (0.010 <= rshort_2w <= rshort_max_2w)
+            and ((0.0 <= rshort_4w <= 0.005) if kelvin_four_wire else (0.010 <= rshort_4w <= rshort_max_2w))
         )
         checks.append(
             QualificationCheck(
@@ -701,7 +762,7 @@ def qualify_fixture(
                 category="Guarded Kelvin",
                 status="PASS" if short_ok else "FAIL",
                 measured=f"R_4w={rshort_4w * 1e3:.2f} mohm (2-wire={rshort_2w * 1e3:.1f} mohm)",
-                expected=f"R_4w <= 5.0 mohm, 2-wire ~{rshort_exp_2w * 1e3:.1f} mohm",
+                expected=f"R_4w <= 5.0 mohm, 2-wire <= {rshort_max_2w * 1e3:.0f} mohm (motherboard tracks + cables)",
                 detail="Box SHORT 4-wire Kelvin short standard across F1/S1/S2/F2",
             )
         )

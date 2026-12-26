@@ -17,9 +17,12 @@ Covers:
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import io
 import json
+import math
+import re
 import socket
 import sys
 import threading
@@ -46,6 +49,7 @@ from wsboard.safety import (
     CAL_COB_C4_4TP_100PF,
     CAL_COB_C5_F4_10PF,
     CAL_COB_JUMPER_BOXES,
+    CAL_COB_MB_FORCE_LOOP_OHMS,
     CAL_COB_R1_50G_OHMS,
     CAL_COB_R2_MUX_OHMS,
     CAL_COB_R3_KELVIN_OHMS,
@@ -813,9 +817,10 @@ def test_operator_prompts_cover_each_shunt_move_without_moving_cables():
 
         report = qualify_fixture(board=board, bench=bench, smu_mode="2602b", confirm_step=confirm)
     assert report.passed
-    assert [step.box for step in steps] == [None, "SHORT", "1K", "NMOS"]
-    assert len({step.cabling for step in steps}) == 1
-    assert "four yellow in box 1K, none in any other box" in steps[2].instruction
+    fixed = [step for step in steps if step.smu_channels]
+    assert [step.box for step in fixed] == [None, "SHORT", "1K", "NMOS"]
+    assert len({step.cabling for step in fixed}) == 1
+    assert "four yellow in box 1K, none in any other box" in fixed[2].instruction
 
 
 def test_declined_prompt_or_open_lid_stops_with_sources_off():
@@ -833,7 +838,8 @@ def test_declined_prompt_or_open_lid_stops_with_sources_off():
             report = qualify_fixture(board=board, bench=bench, smu_mode="2602b", confirm_step=confirm)
             assert report.aborted and not report.passed
             assert not board.power_on()
-        assert prompts == [None, "SHORT", *["1K"] * (3 if lid_open else 1)]
+        shunt_prompts = prompts[prompts.index("SHORT") :]
+        assert shunt_prompts == ["SHORT", *["1K"] * (3 if lid_open else 1)]
         failure = next(c for c in report.checks if c.name == "fixture_setup_confirmed")
         assert ("lid still open" if lid_open else "did not confirm") in failure.measured
 
@@ -862,3 +868,123 @@ def test_shunts_left_in_one_box_fail_the_checks_for_the_others(fitted, failed):
         )
     assert not report.passed
     assert failed <= {c.name for c in report.checks if c.status == "FAIL"}
+
+
+class _PatchPanelBench(SimulatedCalCobBench):
+    """Tracks which physical line each SMU lead is on, as set by the confirmed prompts."""
+
+    SMU_FOR_HV = {"VPP": "smua", "VPROG": "smub"}
+
+    def __init__(self, *, guard_lead: bool = True, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.guard_lead = guard_lead
+        self.leads: dict[str, str] = {}
+        self.energized: list[tuple[str, str]] = []
+
+    def patch(self, step) -> bool:
+        assert self.active_guarded_smus() == {}
+        assert not any(ch.enabled for ch in self.hv_channels.values())
+        if step.smu_channels:
+            # Force leads only: SENSE leads share their channel's SMU.
+            self.leads = {}
+            for line, smu in step.smu_channels:
+                self.leads.setdefault(smu, line)
+            self.open_guard = not (self.guard_lead and "guard jack J28" in step.cabling)
+        elif step.answer == "POWER":
+            self.leads = {}
+        else:
+            smu = self.SMU_FOR_HV.get(step.answer, "smua")
+            self.leads = {smu: step.answer}
+        return True
+
+    def _require(self, smu: str, line: str) -> None:
+        assert self.leads.get(smu) == line, f"{smu} drives {self.leads.get(smu)}, software expects {line}"
+        self.energized.append((smu, line))
+
+    def cold_probe_rail(self, rail, voltage_v, compliance_a):
+        self._require(self.SMU_FOR_HV.get(rail, "smua"), rail)
+        return super().cold_probe_rail(rail, voltage_v, compliance_a)
+
+    def set_hv_channel(self, rail, voltage_v, current_limit_a, enabled):
+        if enabled and rail in self.SMU_FOR_HV:
+            self._require(self.SMU_FOR_HV[rail], rail)
+        super().set_hv_channel(rail, voltage_v, current_limit_a, enabled)
+
+    def set_guarded_smu(self, channel, voltage_v, current_limit_a, enabled, **kwargs):
+        if enabled:
+            smu = "smub" if channel in ("F2", "F4") else "smua"
+            self._require(smu, channel)
+        super().set_guarded_smu(channel, voltage_v, current_limit_a, enabled, **kwargs)
+
+
+def _run_patched(bench, smu_mode):
+    with bench.create_firmware_transport() as transport:
+        return qualify_fixture(
+            board=Board(transport), bench=bench, smu_mode=smu_mode, confirm_step=bench.patch
+        )
+
+
+@pytest.mark.parametrize("smu_mode", ["2602b", "2636b"])
+def test_every_enabled_output_lands_on_the_physically_cabled_line(smu_mode):
+    bench = _PatchPanelBench()
+    report = _run_patched(bench, smu_mode)
+    assert report.passed, report.to_markdown()
+    assert {line for _, line in bench.energized} >= set(COLD_SCREEN_RAILS) | {"VPP", "VPROG", "F1", "F2"}
+
+
+def test_floating_coupon_guard_ring_fails_the_witness_with_cable_shields_driven():
+    report = _run_patched(_PatchPanelBench(guard_lead=False), "2636b")
+    failed = {c.name for c in report.checks if c.status == "FAIL"}
+    assert "guarded_open_s4_leakage_floor" in failed
+
+
+def test_open_50g_chain_with_meter_offset_fails():
+    class OffsetOpenChain(SimulatedCalCobBench):
+        def measure_guarded_smu(self, channel, **kwargs):
+            sample = super().measure_guarded_smu(channel, **kwargs)
+            if channel == "F1" and self.jumper_box is None:
+                return dataclasses.replace(sample, current_a=20.0e-12)
+            return sample
+
+    bench = OffsetOpenChain()
+    with bench.create_firmware_transport() as transport:
+        report = qualify_fixture(board=Board(transport), bench=bench, smu_mode="2602b")
+    check = next(c for c in report.checks if c.name == "high_z_50g_r1_20pa_at_1v")
+    assert check.status == "FAIL", check.measured
+
+
+@pytest.mark.parametrize(("extra_ohms", "passes"), [(0.2, True), (2.0, False)])
+def test_short_two_wire_limit_includes_the_motherboard_force_tracks(extra_ohms, passes):
+    bench = SimulatedCalCobBench(force_loop_ohms=CAL_COB_MB_FORCE_LOOP_OHMS + extra_ohms)
+    with bench.create_firmware_transport() as transport:
+        report = qualify_fixture(board=Board(transport), bench=bench, smu_mode="2602b")
+    check = next(c for c in report.checks if c.name == "kelvin_short")
+    assert (check.status == "PASS") is passes, check.measured
+
+
+def test_motherboard_force_loop_constant_matches_the_layout():
+    text = (REPO_ROOT / "board" / "board.kicad_pcb").read_text(encoding="utf-8")
+    nets = dict(re.findall(r'^\s*\(net (\d+) "([^"]*)"\)', text, re.M))
+    ohms = 0.0
+    for block in re.findall(r"\(segment\b(.*?\(net [^)]*\))", text, re.S):
+        net = re.search(r'\(net "?([^")]*)"?\)', block).group(1)
+        if nets.get(net, net).lstrip("/") not in ("F1", "F2"):
+            continue
+        x1, y1 = map(float, re.search(r"\(start ([-\d.]+) ([-\d.]+)\)", block).groups())
+        x2, y2 = map(float, re.search(r"\(end ([-\d.]+) ([-\d.]+)\)", block).groups())
+        width = float(re.search(r"\(width ([\d.]+)\)", block).group(1))
+        layer = re.search(r'\(layer "([^"]+)"\)', block).group(1)
+        thickness = float(re.search(rf'\(layer "{layer}"[^()]*(?:\([^()]*\)[^()]*)*?\(thickness ([\d.]+)\)', text).group(1))
+        ohms += 1.724e-8 * math.hypot(x2 - x1, y2 - y1) * 1e-3 / (width * 1e-3 * thickness * 1e-3)
+    assert ohms == pytest.approx(CAL_COB_MB_FORCE_LOOP_OHMS, abs=0.01)
+
+
+def test_live_instruments_without_a_physical_controller_enable_no_output(capsys):
+    with _MockTcpInstrumentServer(lambda _c: None) as scpi, _MockTcpInstrumentServer(lambda _c: None) as tsp:
+        code, _ = _run_cli(
+            "qualify-fixture", "--r9-cold-ohms", "3300",
+            "--scpi-supply", scpi.address, "--tsp-smu", tsp.address,
+        )
+    assert code == 1
+    assert "physical controller" in capsys.readouterr().err
+    assert not [ln for ln in scpi.received + tsp.received if "OUTP ON" in ln or "OUTPUT_ON" in ln]

@@ -208,15 +208,13 @@ class TestBuild3DViewer(unittest.TestCase):
 
         smu_gltf, _ = parse_glb_container(self.written["smu_triax.glb"].read_bytes())
         enc_names = {n["name"] for n in smu_gltf["nodes"] if "enclosurePart" in n.get("extras", {})}
-        self.assertEqual(
-            enc_names,
-            {
-                "enclosure_liner_base",
-                "enclosure_liner_lid",
-                "enclosure_shell_base",
-                "enclosure_shell_lid",
-            },
-        )
+        self.assertEqual(enc_names, set())
+        smu_comps = {
+            n["name"]
+            for n in smu_gltf["nodes"]
+            if n.get("extras", {}).get("kind") == "component"
+        }
+        self.assertEqual(smu_comps, {"comp_J1", "comp_J2", "comp_J3", "comp_J4", "comp_J5"})
 
         bh_gltf, _ = parse_glb_container(self.written["bulkhead.glb"].read_bytes())
         bh_comps = [n for n in bh_gltf["nodes"] if n.get("extras", {}).get("kind") == "component"]

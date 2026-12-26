@@ -9,8 +9,6 @@ when a test fails, so the results file does not need to be checked afterwards.
 
 import os
 import random
-import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import cocotb
@@ -18,6 +16,8 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 from cocotb.utils import get_sim_time
 from cocotb_tools.runner import get_runner
+
+from check_results import check_results
 
 hdl_toplevel = "sel_reg"
 sim = os.getenv("SIM", "icarus")
@@ -460,26 +460,5 @@ def sel_reg_runner():
     )
 
 
-def failed_tests(results_xml):
-    """The names of the failed tests, or a placeholder when none was recorded."""
-    cases = ET.parse(results_xml).getroot().findall(".//testcase")
-    if not cases:
-        return ["<no test ran>"]
-    return [
-        case.get("name")
-        for case in cases
-        if case.find("failure") is not None or case.find("error") is not None
-    ]
-
-
 if __name__ == "__main__":
-    results_xml = sel_reg_runner()
-    try:
-        failed = failed_tests(results_xml)
-    except FileNotFoundError:
-        sys.exit(f"sel_reg tests wrote no results file at {results_xml}")
-    if failed:
-        sys.exit(
-            f"sel_reg tests failed: {', '.join(failed)} (results in {results_xml})"
-        )
-    print(f"All sel_reg tests passed (results in {results_xml})")
+    check_results(sel_reg_runner(), "sel_reg")
