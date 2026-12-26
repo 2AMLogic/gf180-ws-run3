@@ -226,7 +226,7 @@ Delete it before exporting if the editor has saved a different annotation.
 
 `scripts/board_netlist_check.py` finds parts by their library symbol, footprint
 and connections, never by reference designator. On the committed netlist it
-passes 195 assertions:
+passes 173 assertions:
 
 - All 64 pads the pin map puts on a mezzanine pin are on that pin's net; an
   unassigned pad is on `SPARE_P<n>`, *n* its mezzanine pin number.
@@ -251,8 +251,8 @@ passes 195 assertions:
   `PUMP_PROT` each carry a parallel 50 Ω SMA coaxial jack (used for real bench
   measurements) alongside a `0.1"` (`2.54 mm`) `1×02` vertical through-hole
   convenience header (`J3`–`J5`), with zero standalone test-point footprints.
-- Each control line has its translator footprint with a 0 Ω bridge, its series
-  resistor and ESD part to a header pin with ground opposite (on `J8`, DNP), its
+- Each control line runs directly at 3.3 V and has a series resistor and ESD
+  part to a header pin with ground opposite (on `J8`, DNP), its
   safe-default pull resistor, and, where the controller drives it, `JP1` on
   `CLK` or a `0603` `0 Ω` controller isolation link (`R59`–`R66`) on the other
   eight driven lines.
@@ -271,11 +271,12 @@ passes 195 assertions:
   `LID_LED`, `CLK_LED`, `SPI_LED`, and `FAULT_LED`),
   digital `3V3` (from dedicated LDO `U7`, `AP2112K-3.3`) feeds pins `1, 16, 32,
   48, 64` while RC-filtered `VDDA_MCU` feeds pins `28, 29` and ground feeds pins
-  `15, 27, 31, 47, 63`, and the controller-driven translators have `DIR` on
-  `3V3` (`VCCA`), the die-driven ones on ground.
+  `15, 27, 31, 47, 63`.
 - The pre-regulator has a Schottky catch diode on its switch node `SW`. The
   die supply regulator has `ILIM` tied to ground, `PGFB` on a divider from its
-  output and a capacitor from `SET` to ground.
+  output and a single 33 kΩ resistor and bypass capacitor from `SET` to ground.
+  Only the regulator connects the 5 V rail to the die supply path, including
+  both `DVDD` and `VDD`.
 - Vertical USB Type-A `VBUS` (`VUSB_RAW` on `J18`, `Molex 105057-0001`) passes
   through `JP_USB` (`VUSB` isolation jumper) into `5V_RAIL` through one Schottky
   diode (`D16`) with its cathode on the rail. `USB_DM`/`USB_DP` form a zero-via
@@ -435,12 +436,11 @@ J18 USB-A VBUS ── JP_USB (JP7) ── VUSB ── SS34 (D16) ─────
                                     (regulator or bench)          (DIE_EN)
 ```
 
-- `DVDD` is the six I/O and auxiliary supply pins of the mezzanine, `VDD` the
-  two core pins, each named as the pin map names them. With the template's
-  default pad library the die shorts the two domains inside each pad, so the
-  board joins them at the regulator through one 0 Ω link, `R44`. If the die is
-  built with separate domains, that link opens and `VDD` gets its own
-  regulator; nothing else in the schematic changes.
+- `DVDD` feeds the six I/O and auxiliary supply pins of the mezzanine and
+  `VDD` feeds the two core pins. The fitted 0 Ω link `R44` joins them after
+  the current shunt. Probe pad 1 (`DVDD`) and pad 2 (`VDD`) separately
+  relative to `GND`. The SWD header `J12` pin 1 carries the controller's
+  independent `3V3` supply.
 - **3.3 V only.** Shunt `JP4` pins 1–2 to select the onboard regulator. It is
   fixed at 3.3 V, runs from the 5 V rail and is enabled by `DIE_EN`. Its
   power-good comes back on `DIE_PG`. `ILIM` is tied to ground (no current-limit
@@ -451,7 +451,8 @@ J18 USB-A VBUS ── JP_USB (JP7) ── VUSB ── SS34 (D16) ─────
   connects the 5 V rail to the die, and `scripts/board_netlist_check.py` fails
   if any part other than `U3` joins the two. The eFuse programming voltage
   `VPROG` is a separate path and is unchanged.
-- **Bench source.** Shunt `JP4` pins 2–3 to select `J7`.
+- **Bench source.** Shunt `JP4` pins 2–3 to select `J7`. Keep this source
+  within 3.0–3.6 V.
   For nominal Slot A bring-up, verify that the `J7` source is set to `3.3 V`
   before selecting it. The bench source enters before the enable switch, so
   the controller still sequences the die, and a bench meter goes in series
@@ -497,11 +498,10 @@ die-driven:         STM32 pin ── X ── mezzanine pin
   oscilloscope can measure the ring oscillator over coax without flying leads.
 - The four die-driven lines (`SPI_MISO`, `RO_OUT`, `READY`, `BUSY_AF`) have no
   jumper; the controller's pads are inputs.
-- **Back-feed to note.** While the bridges are fitted and the die supply is
-  up, a controller that is unpowered sees the five select pull-ups through its
-  pins: about 1.3 mA in total into its 3.3 V rail through 10 kΩ. With
-  the translators fitted this path is gone. If it matters at a bench, pull the
-  jumpers.
+- **Back-feed to note.** If the die supply is up with the controller unpowered,
+  the five 10 kΩ select pull-ups can feed about 1.3 mA in total into the
+  controller's 3.3 V rail through its pins. Keep the controller powered while
+  the die supply is on.
 
 ### Guarded low-current bus, bare-metal `BJ78` Faraday bulkhead plate, and `2600B` rear triax adapter
 
@@ -706,7 +706,7 @@ non-program signal pins on `J1`, the pin map assigns 13 digital control lines
 (`6, 34, 44, 45, 48–51, 54–59`) labelled `SPARE_P<n>` by mezzanine pin number
 and left unrouted at `J1` (`0` extra stub capacitance or unused header clutter).
 All standalone single-pin test points (`TP1`–`TP12`) have been eliminated; bench
-probing uses the `0.1"` through-hole headers (`J3`–`J7`, `J11`, `JP1`–`JP7`) and
+probing uses the `0.1"` through-hole headers (`J3`–`J7`, `J11`, `JP1`, `JP2`, `JP4`, `JP6`, `JP7`) and
 the parallel `50 Ω` SMA jacks (`J30`–`J36`).
 
 ## Leakage budget
@@ -735,7 +735,7 @@ given.
 | Item | Assumption in this schematic | What depends on it |
 |---|---|---|
 | 1 / Q1: bonding of the bare `VPP` and `PUMP_OUT` pads | The pads are bonded like any other; the board protects them with the TVS, the shorting relays and the 10 kΩ resistor. If they are not bonded, `VPP` and `PUMP_OUT` are dead nets | die, before the GDS submission |
-| 2: I/O voltage | **3.3 V.** The die supply is 3.3 V by default, the translators are bridged, the pull-ups go to `DVDD` | every control line; the SET link and the bridge or translator per line |
+| 2: I/O voltage | **3.3 V.** The regulator is fixed at 3.3 V and the select pull-ups go to `DVDD` | all control lines and the common die supply |
 | 5 / Q4: temperature range | A temperature-sensor position only, `LM75B`, whose own range is −55 to 125 °C; connectors and board material are the standard ones | part choice for #20 once the range is known |
 | Q2: connector voltage rating | 20 V provisional, set by the 16 V `VPP` maximum plus margin | the `VPP` path and the layout clearances |
 | Q3: COB trace spacing at the program voltage | Not the board's to set; noted for the layout | program-pin neighbours, reported by the pin map |
@@ -900,7 +900,7 @@ clearance (`0.20 mm` on guarded `F.Cu`, `0.50 mm` on all HV nets), and
   `D28`–`D30`, `D23`–`D26`, `D35`, `D31`, `D33`, `D27` (`X = 12.0 mm, Y = 128.0..158.0 mm`,
   `3.0 mm` vertical pitch with `5V, 3V3, VDIE, PWR, LID, CLK, SPI, PUMP, VPP, VPRG, FLT`
   `F.SilkS` labels and staggered dark-gate FETs `Q6`–`Q12`), 13-channel
-  translator/bridge/`JP1`+`0 Ω`/ESD bank (`X = 43.5..59.5 mm`), DNP control probe
+  control-line isolation and ESD bank (`JP1` and `R59`–`R66`), DNP control probe
   header `J8` plus `CLK_H`/`RO_OUT_H` SMAs `J30`–`J31` (`South-West`), `0.1"` `1×02`
   THT bench power headers (`J6`–`J7`) and `LMR16006` + `AP2112K-3.3` (`U7`) +
   `LT3045` (`U3`) + `INA228` (`U4`) power chain (`East`, strictly south of

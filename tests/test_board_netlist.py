@@ -648,8 +648,8 @@ class FailureTest(unittest.TestCase):
         )
         self.assertIsNotNone(target, net)
         block_ = (
-            f'\n\t\t\t\\(node\n\t\t\t\t\\(ref "{ref}")\n\t\t\t\t\\(pin "{pin}")'
-            f'\n\t\t\t\t\\(pintype "{pintype}")\n\t\t\t)'
+            f'\n\t\t\t(node\n\t\t\t\t(ref "{ref}")\n\t\t\t\t(pin "{pin}")'
+            f'\n\t\t\t\t(pintype "{pintype}")\n\t\t\t)'
         )
         return text[: target.end()] + block_ + text[target.end() :]
 
@@ -748,6 +748,17 @@ class FailureTest(unittest.TestCase):
                 self.assertFails(
                     self.move_node(self.text, cap, "2", net), "joins the 5 V rail"
                 )
+
+    def test_extra_zero_ohm_bridge_from_5v_to_core_supply_fails(self):
+        # Keep R44 and both input capacitors in place. Only the rail guard
+        # should catch the extra link across the regulator and enable switch.
+        start = self.text.index('(comp\n\t\t\t(ref "R44")')
+        link = check.block(self.text, start)
+        bridge = link.replace('(ref "R44")', '(ref "R100")')
+        text = self.text.replace(link, f"{link}\n\t\t{bridge}", 1)
+        text = self.add_node(text, "5V_RAIL", "R100", "1")
+        text = self.add_node(text, "VDD", "R100", "2")
+        self.assertFails(text, "joins the 5 V rail")
 
     def test_second_part_on_the_set_pin_fails(self):
         _report, netlist = run_check()

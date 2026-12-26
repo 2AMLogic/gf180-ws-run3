@@ -128,22 +128,16 @@ header pin.
 
 ## I/O voltage
 
-Open item 2. The template does not fix its I/O supply. Its default pad library
-and standard-cell library are rated "5 V or 3.3 V" (`docs/TEMPLATE-README.md`),
-and the pads clamp to the I/O supply. The level is decided with the die (#2,
-with each block's supply needs). The board is simplest at 3.3 V.
+The Run 3 design uses 3.3 V I/O. Both dies join `DVDD` and `VDD` and use
+3.3 V transistors on that common supply. The motherboard connects the
+controller directly to the die at 3.3 V without level translators.
 
-Board requirement, whichever level the die gets:
-
-- The controller is 3.3 V and not 5 V tolerant. Every line between the
-  controller and the die runs at 3.3 V. The Run 3 dies join their supplies and
-  use 3.3 V transistors, so the board has no 5 V option.
+- Keep the die supply within 3.0–3.6 V. Never apply 5 V to the die supply
+  or control lines.
 - Direction: controller to die on `CLK`, `SPI_SCLK`, `SPI_MOSI` and the four
   selects; die to controller on `SPI_MISO`, `RO_OUT` and `READY`; `RST_N` from
   the controller, with the bench-drive jumper of the previous section.
 - Headers sit at the die's I/O voltage and are labelled with it.
-
-Who must answer: #2.
 
 ## Power
 
@@ -151,17 +145,16 @@ Who must answer: #2.
   only, low noise and linear, with a switcher in front when the
   input is above 5 V. Provisional rating 500 mA, until the blocks publish their
   currents.
-- **Supply pins.** The COB brings its eight supply pads out on separate pins
-  and does not join them. With the template's default pad library the die
-  shorts core and I/O supplies inside each pad (`src/chip_top.sv`), so the
-  board joins `VDD_IO`, `PWR_AUX` and `VDD_CORE` pins at the regulator. If #2
-  builds the die with separate domains, `VDD_CORE` gets its own regulator, and
-  #10's pin map records the domain of each supply pin.
+- **Supply pins.** The COB brings its eight supply pads out on separate pins.
+  On the motherboard, the fitted 0 Ω link `R44` joins `DVDD` (`VDD_IO` and
+  `PWR_AUX`) to `VDD` (`VDD_CORE`) after the enable switch and current shunt.
 - **Board input.** 5 V from USB, or 6–12 V from a bench supply by link. USB
   alone runs the controller and the 3.3 V setting.
-- **Bench supply for the die.** A jumper and a header swap the die supply to a
-  bench source. It enters before the enable switch, so the controller still
-  sequences the die. This is where a bench meter goes in series.
+- **Bench supply for the die.** With the board off, select the fixed 3.3 V
+  regulator with `JP4` pins 1–2 or the current-limited bench source at `J7`
+  with pins 2–3. Verify 3.3 V at the source before connecting it. The bench
+  voltage passes through the selector and enable switch directly to the die
+  supply. Limit `J7` to 3.6 V maximum. A bench meter goes in series with the source.
 - **Current monitoring.** A high-side shunt monitor on each die supply net,
   read by the controller over I²C. #11 sets range and resolution from the
   blocks' supply currents; the target is 1 µA resolution. With one die supply
@@ -171,7 +164,8 @@ Who must answer: #2.
   power the die; unpowered, it leaves the die supply off and reset asserted.
 - **Decoupling.** Bulk on the board; the COB already carries 1 µF per supply
   pad.
-- **Test points** on each supply net and on ground.
+- **Supply probes.** Measure `R44` pad 1 (`DVDD`) and pad 2 (`VDD`) separately
+  relative to `GND`.
 
 ## High-voltage program paths
 
@@ -384,7 +378,7 @@ This bears on the die before the 2026-12-16 submission, so it is settled first.
 | # | Item | Status | Decision or question | Who must answer |
 |---|---|---|---|---|
 | 1 | Bonding of bare high-voltage pads | Open | Q1 below; finding in the previous section | wafer.space |
-| 2 | I/O voltage and level translation | Open | Which I/O supply the die is built for. Board: 3.3 V by default, 5 V capable | #2 with the blocks |
+| 2 | I/O voltage and level translation | Decided | Run 3 uses direct 3.3 V I/O and one common die supply. The regulator is fixed at 3.3 V. The `J7` bench input is limited to 3.0–3.6 V. | Run 3 die and motherboard design |
 | 3 | Controller alone or Pi as well; which controller | Decided | Teensy 4.1 alone, socketed. Pi over USB or UART. No HAT outline, no 40-pin header | review of this document |
 | 4 | Connector for the guarded low-current bus | Decided | 3-lug TRB vertical THT Virgin-PTFE triaxial PCB jacks on test PCB (`J20`–`J28`, `board:Triax_Trompeter_CBJ70`: `Pad 1 = <net>`, `Pad 2 = SHIELD_<net>`, `Pad 3 = GND`) connected via `0.3 m` 3-lug TRB cables to passive female-to-female `BJ78` 3-lug PTFE triaxial bulkhead passthroughs (`D3` cutouts) on the bare-metal bulkhead plate (`board/fab/bulkhead/bulkhead-plate.{dxf,svg}`) | architecture update |
 | 5 | Operating temperature range | Open | Q4 below | measurement plan; wafer.space |

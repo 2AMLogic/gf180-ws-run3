@@ -863,7 +863,7 @@ def check_power_stage(report, netlist):
         and set_resistors == two_pin_between(netlist, PART["r"], set_net, GROUND_NET, value="33k"),
         "die supply regulator: SET fixed at 3.3 V by one 33k resistor, with no link on the pin",
     )
-    die_supply = {"VDIE_REG", "VDIE_SRC", "VDIE_DIE", "VDIE_BENCH", DIE_SUPPLY_IO}
+    die_supply = {"VDIE_REG", "VDIE_SRC", "VDIE_DIE", "VDIE_BENCH", *board_pinmap.SUPPLY_NETS}
     on_rail = {ref for ref, _pin in netlist.pins(RAIL_NET)}
     on_die = {ref for net in die_supply for ref, _pin in netlist.pins(net)}
     report.check(
