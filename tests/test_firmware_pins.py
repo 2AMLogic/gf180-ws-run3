@@ -153,8 +153,8 @@ class CommittedHeaderTest(unittest.TestCase):
             "WS_DIV_VPP_MON_DEN = 240000;",
             "WS_DIV_VPROG_MON_NUM = 22000;",
             "WS_DIV_VPROG_MON_DEN = 12000;",
-            "WS_DIV_PUMP_MON_NUM = 2000000;",
-            "WS_DIV_PUMP_MON_DEN = 400000;",
+            "WS_DIV_PUMP_MON_NUM = 2002000;",
+            "WS_DIV_PUMP_MON_DEN = 402000;",
             "WS_DIV_VDIE_MON_NUM = 20000;",
             "WS_DIV_VDIE_MON_DEN = 10000;",
             "WS_SHUNT_MILLIOHMS = 82;",
@@ -307,7 +307,7 @@ class GeneratorTest(unittest.TestCase):
             ("240k", 240000),
             ("10k", 10000),
             ("12k", 12000),
-            ("400k", 400000),
+            ("402k", 402000),
         ):
             self.assertEqual(gen_pins.ohms(text, text), Decimal(value))
         self.assertEqual(gen_pins.ohms("0R082", "shunt"), Decimal("0.082"))
@@ -324,7 +324,7 @@ class GeneratorTest(unittest.TestCase):
             {
                 "VPP_MON": (1840000, 240000),
                 "VPROG_MON": (22000, 12000),
-                "PUMP_MON": (2000000, 400000),
+                "PUMP_MON": (2002000, 402000),
                 "VDIE_MON": (20000, 10000),
             },
         )

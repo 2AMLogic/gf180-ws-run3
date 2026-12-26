@@ -259,13 +259,13 @@ class Board3DModelsTests(unittest.TestCase):
         self.assertGreaterEqual(-model_ymax - min(y_positions), 0.5)
         self.assertGreaterEqual(max(y_positions) + model_ymin, 0.5)
 
-    def test_sot23_6_u2_turnkey_cpl_rotation_is_270_deg(self):
+    def test_turnkey_cpl_packages_and_rotations(self):
         with (BOARD_DIR / "fab" / "board-jlcpcb-cpl.csv").open(encoding="utf-8", newline="") as f:
             rows = {r["Designator"]: r for r in csv.DictReader(f)}
         self.assertEqual(rows["U1"]["Package"], "LQFP-64_10x10mm_P0.5mm")
         self.assertEqual(rows["U1"]["Rotation"], "90.0")
         self.assertEqual(rows["U2"]["Package"], "SOT-23-6")
-        self.assertEqual(rows["U2"]["Rotation"], "270.0")
+        self.assertEqual(rows["U2"]["Rotation"], "180.0")
         self.assertEqual(rows["U7"]["Package"], "SOT-23-5")
         self.assertEqual(rows["U7"]["Rotation"], "270.0")
         self.assertEqual(rows["U8"]["Package"], "SOT-23-6")
@@ -276,7 +276,7 @@ class Board3DModelsTests(unittest.TestCase):
             self.assertEqual(rows[q_ref]["Rotation"], "180.0")
         for led_ref in ("D23", "D24", "D25", "D26", "D27", "D28", "D29", "D30", "D31", "D33", "D35"):
             self.assertEqual(rows[led_ref]["Package"], "LED_0603_1608Metric")
-            self.assertEqual(rows[led_ref]["Rotation"], "180.0")
+            self.assertEqual(rows[led_ref]["Rotation"], "0.0")
 
 
 if __name__ == "__main__":

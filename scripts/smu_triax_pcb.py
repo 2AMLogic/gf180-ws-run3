@@ -25,8 +25,11 @@ PA-905 Table 2, and PA-916 2600-TRIAX Connector Pathway Specification):
     62.0 mm width fits side-by-side upright Channel A and Channel B blocks on
     Keithley 2601B/2602B/2611B/2612B, trading 180-deg Y-inversion symmetry for
     external +Y screw-terminal access).
-  * J1: Phoenix Contact 1825750 (ICV 2,5/ 8-GF-5,08), a vertical THT receptacle
-    on B.Cu (-Z) for the inverted Phoenix Contact 1825378 plug:
+  * J1: Phoenix Contact 1758076 (MSTBV 2,5/ 8-G-5,08), a vertical pin header on
+    B.Cu (-Z) that plugs into the instrument's rear socket. The footprint keeps the
+    two-row pattern drawn for the 1825750 socket; the header uses the row nearest J5
+    (the other row puts its body on the J2-J4 shell legs). The enclosure is still
+    drawn around the 1825750 and has to be reworked:
       - Pin 1 = FORCE_LO  -> J2 (SENSE LO) Pad 2 inner shield + J5 Pin 1 (LO screw terminal)
       - Pin 2 = SENSE_LO  -> J2 (SENSE LO) Pad 1 center (F.Cu only, 0 vias, inside 4-layer FORCE_LO guard ring)
       - Pin 3 = GUARD     -> 4-layer stitched GUARD manifold feeding J3 (HI) & J4 (SENSE HI) Pad 2
@@ -86,9 +89,9 @@ PHOENIX_Y_MM = 19.05
 PHOENIX_PITCH_MM = 5.08
 PHOENIX_FLANGE_SPAN_MM = 45.72  # Mounting holes at X = 31.00 +/- 22.86 = 8.14 & 53.86 mm
 J1_FOOTPRINT = "board:Phoenix_ICV_2.5_8-GF-5.08_1825750"
-J1_VALUE = "Phoenix_1825750"
-J1_DATASHEET = "https://www.datasheetarchive.com/datasheet/1825750/Phoenix-Contact?term=1825750&version=1"
-J1_DESCRIPTION = "Phoenix Contact 1825750 vertical 8-position THT receptacle, bottom entry, mates with 1825378"
+J1_VALUE = "Phoenix_1758076"
+J1_DATASHEET = "https://media.digikey.com/pdf/Data%20Sheets/Phoenix%20Contact%20PDFs/1758076.pdf"
+J1_DESCRIPTION = "Phoenix Contact 1758076 vertical 8-position pin header, B.Cu, in the row nearest J5; mates with the 2602B rear socket"
 J1_NETS = {
     "1": "FORCE_LO",
     "2": "SENSE_LO",

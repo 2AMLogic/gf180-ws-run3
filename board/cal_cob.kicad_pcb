@@ -7612,7 +7612,7 @@
 		
 			(uuid "e61de997-d325-5c3c-bcf5-4c8d62dadeef")
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C12624"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7786,7 +7786,7 @@
 		
 			(uuid "537624b2-28ec-5e38-b504-2c64c2dfd03a")
 		)
-		(property "LCSC" "C25879"
+		(property "LCSC" "C4190"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -8696,7 +8696,7 @@
 		
 			(uuid "8c36c7ca-26b9-561a-9490-0e90792074bf")
 		)
-		(property "LCSC" "C137360"
+		(property "LCSC" "C95204"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -8956,7 +8956,7 @@
 		
 			(uuid "1519f39f-7bfd-515c-a4da-be981ac8b2ee")
 		)
-		(property "LCSC" "C137345"
+		(property "LCSC" "C309653"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9216,7 +9216,7 @@
 		
 			(uuid "b7bb0d01-1d14-5137-ab1e-b93cb0ec10dc")
 		)
-		(property "LCSC" "C17959"
+		(property "LCSC" "C17957"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9346,7 +9346,7 @@
 		
 			(uuid "fc19accf-1dc9-5f0f-b676-08ca05b040ef")
 		)
-		(property "LCSC" "C17407"
+		(property "LCSC" "C149504"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9476,7 +9476,7 @@
 		
 			(uuid "09b29e28-75de-5afa-a7d0-16636373f43f")
 		)
-		(property "LCSC" "C105677"
+		(property "LCSC" "C122538"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9606,7 +9606,7 @@
 		
 			(uuid "8fd05d25-b0bd-51cd-97f0-2c0dcbd725aa")
 		)
-		(property "LCSC" "C137360"
+		(property "LCSC" "C95204"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9736,7 +9736,7 @@
 		
 			(uuid "3b1e147a-598f-54be-bbe8-33360d4cf1ba")
 		)
-		(property "LCSC" "C137388"
+		(property "LCSC" "C705780"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9866,7 +9866,7 @@
 		
 			(uuid "b9f154ff-a355-5956-a222-c1380a0e6578")
 		)
-		(property "LCSC" "C107120"
+		(property "LCSC" "C723637"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9996,7 +9996,7 @@
 		
 			(uuid "c114877a-f7dd-521d-9f49-baad64c9e1f7")
 		)
-		(property "LCSC" "C137360"
+		(property "LCSC" "C95204"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)

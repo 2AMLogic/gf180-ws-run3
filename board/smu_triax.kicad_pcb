@@ -422,14 +422,14 @@
 			(hide yes)
 			(effects (font (size 1 1) (thickness 0.15)) (justify mirror))
 		)
-		(property "Value" "Phoenix_1825750" (at 0 7.60 0) (layer "B.Fab") (hide yes)
+		(property "Value" "Phoenix_1758076" (at 0 7.60 0) (layer "B.Fab") (hide yes)
 			(effects (font (size 1 1) (thickness 0.15)) (justify mirror))
 			(uuid "e9277d75-2140-565d-8943-0f46f9015e7e")
 		)
-		(property "Datasheet" "https://www.datasheetarchive.com/datasheet/1825750/Phoenix-Contact?term=1825750&version=1" (at 0 0 0) (layer "B.Fab") (hide yes)
+		(property "Datasheet" "https://media.digikey.com/pdf/Data%20Sheets/Phoenix%20Contact%20PDFs/1758076.pdf" (at 0 0 0) (layer "B.Fab") (hide yes)
 			(effects (font (size 1 1) (thickness 0.15)) (justify mirror))
 		)
-		(property "Description" "Phoenix Contact 1825750 vertical 8-position THT receptacle, bottom entry, mates with 1825378" (at 0 0 0) (layer "B.Fab") (hide yes)
+		(property "Description" "Phoenix Contact 1758076 vertical 8-position pin header, B.Cu, in the row nearest J5; mates with the 2602B rear socket" (at 0 0 0) (layer "B.Fab") (hide yes)
 			(effects (font (size 1 1) (thickness 0.15)) (justify mirror))
 		)
 		(attr through_hole)
@@ -542,7 +542,7 @@
 		(uuid "73b60852-01f5-5628-806e-bd1dd6f96787")
 		(at 15 8.4)
 		(path "/73b60852-01f5-5628-806e-bd1dd6f96787")
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J2"
 			(at 0 -7.6 0)
@@ -687,7 +687,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 6 "SENSE_LO")
@@ -696,7 +696,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 3 "FORCE_LO")
@@ -705,7 +705,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -714,7 +714,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -723,7 +723,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -732,7 +732,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -756,7 +756,7 @@
 		(uuid "b4320536-a29e-5238-baca-c586dd9a410d")
 		(at 31 8.4)
 		(path "/b4320536-a29e-5238-baca-c586dd9a410d")
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J3"
 			(at 0 -7.6 0)
@@ -901,7 +901,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 2 "FORCE_HI")
@@ -910,7 +910,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 4 "GUARD")
@@ -919,7 +919,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -928,7 +928,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -937,7 +937,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -946,7 +946,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -970,7 +970,7 @@
 		(uuid "c2e96224-d375-5942-a309-8ea1b05a1daa")
 		(at 47 8.4)
 		(path "/c2e96224-d375-5942-a309-8ea1b05a1daa")
-		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.60mm), Pad 2=Driven Guard (0,-2.54mm D1.65mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.80mm), 12.70mm OD body, 21.44mm height")
+		(descr "3-lug TRB vertical through-hole PCB triaxial jack (Cinch/Trompeter CBJ70 + pin-compatible OEM cost-down): Pad 1=Center (0,0 D1.70mm), Pad 2=Driven Guard (0,-2.54mm D1.70mm), Pad 3=Outer Shield (4x +/-3.81,+/-3.81mm D1.90mm), 12.70mm OD body, 21.44mm height")
 		(tags "Triax TRB 3-Lug PTFE Trompeter CBJ70 Guarded fA")
 		(property "Reference" "J4"
 			(at 0 -7.6 0)
@@ -1115,7 +1115,7 @@
 		(pad "1" thru_hole circle
 			(at 0 0)
 			(size 2.15 2.15)
-			(drill 1.6)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 5 "SENSE_HI")
@@ -1124,7 +1124,7 @@
 		(pad "2" thru_hole circle
 			(at 0 -2.54)
 			(size 2.15 2.15)
-			(drill 1.65)
+			(drill 1.7)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 4 "GUARD")
@@ -1133,7 +1133,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -1142,7 +1142,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 -3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -1151,7 +1151,7 @@
 		(pad "3" thru_hole circle
 			(at -3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")
@@ -1160,7 +1160,7 @@
 		(pad "3" thru_hole circle
 			(at 3.81 3.81)
 			(size 2.6 2.6)
-			(drill 1.8)
+			(drill 1.9)
 			(layers "*.Cu" "*.Mask")
 		
 			(net 1 "CHASSIS_GND")

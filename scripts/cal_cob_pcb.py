@@ -1446,9 +1446,9 @@ def generate() -> dict[str, str]:
                 rot=180.0,
                 side="F.Cu",
                 pad_nets={"1": "LED_ACT", "2": "LED_ACT_A"},
-                datasheet="https://www.lcsc.com/product-detail/C72043.html",
-                description="0603 emerald-green SPI/status bring-up LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043; Pad 1=K sunk by U1 PB8 Pin 28, Pad 2=A; Hi-Z/high dark during <20 fA sweeps)",
-                lcsc="C72043",
+                datasheet="https://www.lcsc.com/product-detail/C12624.html",
+                description="0603 emerald-green SPI/status bring-up LED (KENTO KT-0603G, LCSC C12624; Pad 1=K sunk by U1 PB8 Pin 28, Pad 2=A; Hi-Z/high dark during <20 fA sweeps)",
+                lcsc="C12624",
             ),
             PlacedPart(
                 ref="R20",
@@ -1460,7 +1460,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "LED_ACT_A", "2": "VDD"},
                 description="2.2 kohm 0603 series resistor from VDD to D1 SPI/status bring-up LED (U1 PB8 FT_f 5V-tolerant open-drain sink)",
-                lcsc="C25879",
+                lcsc="C4190",
             ),
             PlacedPart(
                 ref="C8",
@@ -1550,7 +1550,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDD", "2": "GND"},
                 description="10.0 kohm 0.1% 0603 VDD cold-screen & quiescent reference load (330 uA @ 3.30 V)",
-                lcsc="C137360",
+                lcsc="C95204",
             ),
             PlacedPart(
                 ref="C1",
@@ -1574,7 +1574,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "DVDD", "2": "GND"},
                 description="3.30 kohm 0.1% 0603 DVDD cold-screen & INA228 signature load (1.000 mA @ 3.300 V)",
-                lcsc="C137345",
+                lcsc="C309653",
             ),
             PlacedPart(
                 ref="R8",
@@ -1598,7 +1598,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VPROG", "2": "GND"},
                 description="220 ohm 0.25W 1206 eFuse program pulse load on VPROG (22.7 mA @ 5 V)",
-                lcsc="C17959",
+                lcsc="C17957",
             ),
             PlacedPart(
                 ref="R6",
@@ -1610,7 +1610,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VPP", "2": "GND"},
                 description="100 kohm 0805 antifuse HV program load on VPP (160 uA @ 16 V, >= 0.50 mm HV clearance)",
-                lcsc="C17407",
+                lcsc="C149504",
             ),
             PlacedPart(
                 ref="R17",
@@ -1622,7 +1622,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "IREF", "2": "GND"},
                 description="100.0 kohm 0.1% 0603 IREF SMA (J35) reference current load (10.00 uA @ 1.000 V)",
-                lcsc="C105677",
+                lcsc="C122538",
             ),
             PlacedPart(
                 ref="R18",
@@ -1634,7 +1634,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VCLAMP", "2": "GND"},
                 description="10.00 kohm 0.1% 0603 VCLAMP SMA (J36) clamp bias load (100.0 uA @ 1.000 V)",
-                lcsc="C137360",
+                lcsc="C95204",
             ),
             PlacedPart(
                 ref="R16",
@@ -1646,7 +1646,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDDH_III", "2": "GND"},
                 description="49.9 kohm 0.1% 0603 pin-unique VDDH_III cold-screen & bias signature",
-                lcsc="C137388",
+                lcsc="C705780",
             ),
             PlacedPart(
                 ref="R15",
@@ -1658,7 +1658,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDDH_II", "2": "GND"},
                 description="20.0 kohm 0.1% 0603 pin-unique VDDH_II cold-screen & bias signature",
-                lcsc="C107120",
+                lcsc="C723637",
             ),
             PlacedPart(
                 ref="R14",
@@ -1670,7 +1670,7 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "VDDH_I", "2": "GND"},
                 description="10.0 kohm 0.1% 0603 pin-unique VDDH_I cold-screen & bias signature",
-                lcsc="C137360",
+                lcsc="C95204",
             ),
         ]
     )
@@ -2751,8 +2751,8 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Footprint": LED_FP,
             "Qty": "1",
             "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C72043.html",
-            "Description": "0603 emerald-green SPI/status bring-up LED (Everlight 19-217/GHC-YR1S2/3T, LCSC C72043; software-off during <20 fA open-floor sweeps)",
+            "Datasheet": "https://www.lcsc.com/product-detail/C12624.html",
+            "Description": "0603 emerald-green SPI/status bring-up LED (KENTO KT-0603G, LCSC C12624; software-off during <20 fA open-floor sweeps)",
         },
         {
             "Refs": "U1",
@@ -2922,7 +2922,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Footprint": "Resistor_SMD:R_0603_1608Metric",
             "Qty": "1",
             "DNP": "",
-            "Datasheet": "https://www.lcsc.com/product-detail/C25879.html",
+            "Datasheet": "https://www.lcsc.com/product-detail/C4190.html",
             "Description": "2.2 kohm 0603 series current-limiting resistor for the D1 (SPI_ACT) bring-up LED",
         },
         {
@@ -3032,7 +3032,7 @@ def export_jlcpcb_assembly_files(pcb_path: Path, fab_dir: Path) -> None:
     cpl_writer.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
     for item in smt_items:
         pkg = str(item["pkg"])
-        rot = jlcpcb_rotation(pkg, float(item["rot"]))
+        rot = jlcpcb_rotation(pkg, float(item["rot"]), str(item["lcsc"]))
         layer = "Top" if item["side"] == "F.Cu" else "Bottom"
         cpl_writer.writerow(
             [
