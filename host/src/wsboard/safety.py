@@ -110,7 +110,7 @@ BOARD_R_VPP_MON_DIV_OHMS: float = 1.84e6
 BOARD_R_VPROG_SERIES_OHMS: float = 1.0
 BOARD_R_VPROG_MON_DIV_OHMS: float = 22.0e3
 BOARD_R_PUMP_SERIES_OHMS: float = 10.0e3
-BOARD_R_PUMP_MON_DIV_OHMS: float = 2.00e6
+BOARD_R_PUMP_MON_DIV_OHMS: float = 2.002e6
 
 CAL_COB_R1_100G_OHMS: float = 100.0e9
 CAL_COB_R2_MUX_OHMS: float = 22.0
@@ -2125,7 +2125,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
         if self.reversed_pin_mating:
             return i_r9
 
-        # R8 = 100 kohm pull-up to PUMP_OUT -> R_PUMP_SERIES (10 kohm) -> K3 (shorted to GND vs 2.00 Mohm divider)
+        # R8 = 100 kohm pull-up to PUMP_OUT -> R_PUMP_SERIES (10 kohm) -> K3 (shorted to GND vs 2.002 Mohm divider)
         pump_measuring = False
         if self._transport is not None:
             pump_measuring = not self._transport.hardware.pump_shorted
@@ -2176,7 +2176,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
             v_vprog = 0.0
         hw.adc_millivolts["VPROG_MON"] = round(v_vprog * 1000.0 * 12000.0 / 22000.0)
 
-        # PUMP_MON: K3 shorted -> 0 mV; K3 measuring -> DVDD * 2.00M / (100k + 10k + 2.00M)
+        # PUMP_MON: K3 shorted -> 0 mV; K3 measuring -> DVDD * 2.002M / (100k + 10k + 2.002M)
         if hw.pump_shorted or v_dvdd <= 0.0 or self.reversed_pin_mating:
             v_pump_div_in = 0.0
         else:
@@ -2188,7 +2188,7 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                     + BOARD_R_PUMP_MON_DIV_OHMS
                 )
             )
-        hw.adc_millivolts["PUMP_MON"] = round(v_pump_div_in * 1000.0 * 400000.0 / 2000000.0)
+        hw.adc_millivolts["PUMP_MON"] = round(v_pump_div_in * 1000.0 * 402000.0 / 2002000.0)
 
         if self.ready_stuck_low:
             hw.inputs["READY"] = False

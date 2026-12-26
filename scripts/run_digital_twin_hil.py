@@ -814,12 +814,12 @@ class TeensyPinHilTransport(Transport):
                 else:
                     net_mv = self.bench_vprog_mv if self.vprog_en else 0
                 pin_mv = net_mv * 6.0 / 11.0
-            elif tpin == p_pump_mon:  # PUMP_MON (div 5/1)
+            elif tpin == p_pump_mon:  # PUMP_MON (402k / 2.002M)
                 if cb is not None:
                     net_mv = (3_000 if (self.die_en and self.pump_sw) else 0)
                 else:
                     net_mv = (9_200 if self.target.pump_pgood() else 3_300) if (self.die_en and self.pump_sw) else 0
-                pin_mv = net_mv / 5.0
+                pin_mv = net_mv * 402.0 / 2002.0
             else:
                 pin_mv = 0.0
             return max(0, min(4095, int(round(pin_mv * 4095.0 / 3300.0))))

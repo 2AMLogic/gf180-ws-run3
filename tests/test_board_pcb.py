@@ -1271,7 +1271,7 @@ class FabricationOutputsTest(unittest.TestCase):
 
         cpl_refs = {row["Designator"] for row in jlc_cpl}
         self.assertEqual(bom_refs, cpl_refs)
-        for turnkey_smt in ("J1", "U1", "U7", "U8", "Y1"):
+        for turnkey_smt in ("J1", "R56", "U1", "U7", "U8", "Y1"):
             self.assertIn(turnkey_smt, bom_refs)
         for hand_or_dnp in (
             "J3",
@@ -1286,7 +1286,6 @@ class FabricationOutputsTest(unittest.TestCase):
             "J28",
             "J30",
             "K1",
-            "R56",
             *(f"U{n}" for n in range(10, 23)),
         ):
             self.assertNotIn(hand_or_dnp, bom_refs)

@@ -7631,7 +7631,7 @@
 				)
 				(justify left)
 			)
-		)		(property "Value" "400k"
+		)		(property "Value" "402k"
 			(at 172.72 168.91 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7674,8 +7674,19 @@
 				)
 				(justify left)
 			)
-		)		(property "Function" "PUMP_OUT monitor divider, bottom (400k 0.1%: Yageo RT0603BRD07400KL Bucket 3; alt 402k 0.1% LCSC C218017)"
+		)		(property "Function" "PUMP_OUT monitor divider, bottom (402k 0.1%: Yageo RT0603BRD07402KL, LCSC C705774)"
 			(at 172.72 175.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)		(property "LCSC" "C705774"
+			(at 172.72 176.53 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)

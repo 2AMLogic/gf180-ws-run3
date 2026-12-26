@@ -37895,11 +37895,18 @@
 		(path "/bd570a75-f6b1-5d13-9640-d6bb36e4284c/d1a937c8-1e3d-5f66-afae-bedd4155f40c")
 		(sheetname "program")
 		(sheetfile "program.kicad_sch")
-		(property "Function" "PUMP_OUT monitor divider, bottom (400k 0.1%: Yageo RT0603BRD07400KL Bucket 3; alt 402k 0.1% LCSC C218017)"
+		(property "Function" "PUMP_OUT monitor divider, bottom (402k 0.1%: Yageo RT0603BRD07402KL, LCSC C705774)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "50e2d701-41e7-5ef9-8524-4931c0867ac8")
+			(effects (font (size 1 1) (thickness 0.15)))
+		)
+		(property "LCSC" "C705774"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e8284616-8d41-5654-ab02-8203237c3a9e")
 			(effects (font (size 1 1) (thickness 0.15)))
 		)
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
@@ -37916,7 +37923,7 @@
 				)
 			)
 		)
-		(property "Value" "400k"
+		(property "Value" "402k"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(effects

@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "board/board.kicad_sch")
-		(date "2026-12-25T17:24:23")
+		(date "2026-12-25T20:46:36")
 		(tool "Eeschema 10.0.9")
 		(sheet
 			(number "1")
@@ -7415,11 +7415,13 @@
 		)
 		(comp
 			(ref "R56")
-			(value "400k")
+			(value "402k")
 			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(fields
 				(field
-					(name "Function") "PUMP_OUT monitor divider, bottom (400k 0.1%: Yageo RT0603BRD07400KL Bucket 3; alt 402k 0.1% LCSC C218017)")
+					(name "Function") "PUMP_OUT monitor divider, bottom (402k 0.1%: Yageo RT0603BRD07402KL, LCSC C705774)")
+				(field
+					(name "LCSC") "C705774")
 				(field
 					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
 				(field
@@ -7436,7 +7438,11 @@
 			)
 			(property
 				(name "Function")
-				(value "PUMP_OUT monitor divider, bottom (400k 0.1%: Yageo RT0603BRD07400KL Bucket 3; alt 402k 0.1% LCSC C218017)")
+				(value "PUMP_OUT monitor divider, bottom (402k 0.1%: Yageo RT0603BRD07402KL, LCSC C705774)")
+			)
+			(property
+				(name "LCSC")
+				(value "C705774")
 			)
 			(property
 				(name "Sheetname")
