@@ -50,21 +50,21 @@ PACKAGES = {
     "SOIC-8": "SOIC-8",
     "DFN-10": "DFN-10",
 }
-SCALE = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "": 1.0, "k": 1e3, "M": 1e6}
+SCALE = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "": 1.0, "k": 1e3, "M": 1e6, "G": 1e9}
 
 
 def board_value(text: str) -> tuple[str, float] | None:
     """Return ``(kind, SI value)`` of an R or C value such as ``0R082``, ``4.7k`` or ``10u/25V``."""
     if m := re.match(r"(\d+)R(\d*)$", text):
         return "R", float(f"{m[1]}.{m[2] or 0}")
-    if m := re.match(r"([\d.]+)([kMpnu])(?=$|[_/])", text):
-        return ("R" if m[2] in "kM" else "C"), float(m[1]) * SCALE[m[2]]
+    if m := re.match(r"([\d.]+)([kMGpnu])(?=$|[_/])", text):
+        return ("R" if m[2] in "kMG" else "C"), float(m[1]) * SCALE[m[2]]
     return None
 
 
 def catalog_value(description: str, kind: str) -> float | None:
     unit = "Ω" if kind == "R" else "F"
-    m = re.search(rf"(?<![\d.@±])([\d.]+)([pnumkM]?){unit}", description)
+    m = re.search(rf"(?<![\d.@±])([\d.]+)([pnumkMG]?){unit}", description)
     return float(m[1]) * SCALE[m[2]] if m else None
 
 

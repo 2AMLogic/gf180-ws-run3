@@ -19,8 +19,8 @@ Architecture ("Surrogate Silicon Metrology Mezzanine"):
     plane underneath, 4-layer stitched ``GUARD`` ring):
       - Permanent standards, with no switch or jumper in the path:
           * ``S4`` (and ``F3``, ``S3``): guarded open
-          * ``F4``: ``C5 = 10.0 pF +/-0.05 pF C0G`` -> ``GND``
-          * ``F1``: ``R1 = 100 Gohm`` -> ``GND``
+          * ``F4``: ``C5 = 10.0 pF 1% C0G`` -> ``GND``
+          * ``F1``: ``R1 + R31..R39 = 10 x 10 Gohm = 100 Gohm`` -> ``GND``
           * ``F2``: ``R5 = 1.00 Gohm`` -> ``GND``
         ``R1`` and ``R5`` sit on the lines the two SMU channels already drive, so no cable
         moves are needed; both are too large to disturb the jumper-selected standards.
@@ -99,6 +99,36 @@ GUARD_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
     (31.50, 46.85),
     (31.50, 49.80),
     (17.92, 49.80),
+)
+
+# The 100 Gohm standard on F1 is ten 10 Gohm 1206 resistors in series: (ref, x, y, rotation, pad 1 net, pad 2 net).
+# R1 straddles the GUARD wall; the rest run north, west and south through the empty west side to GND at R39.
+# GUARD (at the F1 potential) stays at the F1 end only: beside a middle node it would feed current into the chain.
+R1_CHAIN: tuple[tuple[str, float, float, float, str, str], ...] = (
+    ("R1", 18.00, 38.00, 0.0, "R1_N1", "F1"),
+    ("R31", 12.50, 36.5375, 90.0, "R1_N1", "R1_N2"),
+    ("R32", 12.50, 31.5375, 90.0, "R1_N2", "R1_N3"),
+    ("R33", 12.50, 26.5375, 90.0, "R1_N3", "R1_N4"),
+    ("R34", 12.50, 21.5375, 90.0, "R1_N4", "R1_N5"),
+    ("R35", 9.00, 17.00, 180.0, "R1_N5", "R1_N6"),
+    ("R36", 5.50, 21.5375, 270.0, "R1_N6", "R1_N7"),
+    ("R37", 5.50, 26.5375, 270.0, "R1_N7", "R1_N8"),
+    ("R38", 5.50, 31.5375, 270.0, "R1_N8", "R1_N9"),
+    ("R39", 5.50, 36.5375, 270.0, "R1_N9", "GND"),
+)
+R1_CHAIN_REFS = frozenset(row[0] for row in R1_CHAIN)
+# F.Cu corner of the two nodes whose pads are not in line with each other.
+R1_CHAIN_CORNERS = {"R1_N5": (12.50, 17.00), "R1_N6": (5.50, 17.00)}
+# No pour on any layer, and no routing on the inner and bottom layers, around the middle nodes.
+R1_CHAIN_KEEPOUT_POLY: tuple[tuple[float, float], ...] = (
+    (2.10, 13.50),
+    (15.40, 13.50),
+    (15.40, 35.50),
+    (17.55, 35.50),
+    (17.55, 40.60),
+    (8.20, 40.60),
+    (8.20, 38.30),
+    (2.10, 38.30),
 )
 
 # Jumper boxes, south to north. Pins stand on B.Cu, which faces up once mated.
@@ -408,7 +438,7 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         out.append(pblk)
     out.append(raw[pos:])
     raw = "".join(out)
-    if part.ref == "R1":
+    if part.ref in R1_CHAIN_REFS:
         raw = raw.replace("R_1206_3216Metric.wrl", "R_1206_3216Metric_HVC.wrl")
     elif part.ref in {"C3", "C5"}:
         raw = raw.replace("C_0603_1608Metric.wrl", "C_0603_1608Metric_Porcelain.wrl")
@@ -812,7 +842,7 @@ def build_in1_gnd_zone(
         col = free[ix]
         for iy in range(iy0, iy1):
             cy = (iy + 0.5) * step
-            if not point_in_poly(cx, cy, GUARD_KEEPOUT_POLY):
+            if not point_in_poly(cx, cy, GUARD_KEEPOUT_POLY) and not point_in_poly(cx, cy, R1_CHAIN_KEEPOUT_POLY):
                 col[iy] = True
 
     def carve_seg(x1: float, y1: float, x2: float, y2: float, rad: float) -> None:
@@ -832,6 +862,8 @@ def build_in1_gnd_zone(
         ax, ay = GUARD_KEEPOUT_POLY[i]
         bx, by = GUARD_KEEPOUT_POLY[(i + 1) % len(GUARD_KEEPOUT_POLY)]
         carve_seg(ax, ay, bx, by, 0.16)
+    for i in range(len(R1_CHAIN_KEEPOUT_POLY)):
+        carve_seg(*R1_CHAIN_KEEPOUT_POLY[i], *R1_CHAIN_KEEPOUT_POLY[(i + 1) % len(R1_CHAIN_KEEPOUT_POLY)], 0.16)
 
     for _fref, fx, fy in FIDUCIALS:
         carve_seg(fx, fy, fx, fy, FIDUCIAL_KEEP_RAD + 0.25)
@@ -1015,6 +1047,10 @@ def build_in1_gnd_zone(
     ]
     keepouts.append(pour_keepout("guarded_cal_keepout", "zone:ko:guard", all_copper,
                                  GUARD_KEEPOUT_POLY, allow_routing=True))
+    keepouts.append(pour_keepout("r1_chain_top_keepout", "zone:ko:r1:top", '(layer "F.Cu")',
+                                 R1_CHAIN_KEEPOUT_POLY, allow_routing=True))
+    keepouts.append(pour_keepout("r1_chain_keepout", "zone:ko:r1:inner", '(layers "In1.Cu" "In2.Cu" "B.Cu")',
+                                 R1_CHAIN_KEEPOUT_POLY, allow_routing=False))
     keepouts.append(pour_keepout("d1_optical_window", "zone:ko:d1", '(layer "In1.Cu")',
                                  regular_ngon(D1_X, D1_Y, D1_PLANE_CLEAR_RADIUS), allow_routing=True))
 
@@ -1070,6 +1106,7 @@ def generate() -> dict[str, str]:
         "SWD_NRST",
         "LED_ACT",
         "LED_ACT_A",
+        *(f"R1_N{i}" for i in range(1, len(R1_CHAIN))),
     }
     all_net_names = sorted(set(cob_nets.values()) | internal_nets)
     net_ids = {"": 0}
@@ -1150,30 +1187,36 @@ def generate() -> dict[str, str]:
                 side="F.Cu",
                 pad_nets={"1": "GND", "2": "F2"},
                 datasheet="https://www.ohmite.com/assets/docs/res_hvc.pdf",
-                description="Ohmite HVC0805T1007FET 1.00 Gohm 1% 0805 high-Z standard, permanently on F2",
+                description="Ohmite HVC0805Z1007JET 1.00 Gohm 5% 0805 high-Z standard, permanently on F2",
+                lcsc="C2479301",
             ),
-            PlacedPart(
-                ref="R1",
-                value="100G",
-                fp_id="Resistor_SMD:R_1206_3216Metric",
-                x=18.00,
-                y=38.00,
-                rot=0.0,
-                side="F.Cu",
-                pad_nets={"1": "GND", "2": "F1"},
-                datasheet="https://www.ohmite.com/assets/docs/res_hvc.pdf",
-                description="Ohmite HVC1206T1009JET 100 Gohm 1206 electrometer standard, permanently on F1",
+            *(
+                PlacedPart(
+                    ref=ref,
+                    value="10G",
+                    fp_id="Resistor_SMD:R_1206_3216Metric",
+                    x=x,
+                    y=y,
+                    rot=rot,
+                    side="F.Cu",
+                    pad_nets={"1": net_1, "2": net_2},
+                    datasheet="https://www.lcsc.com/product-detail/C3959906.html",
+                    description="Ohmite HVC1206Z1008KET 10 Gohm 10% 1206, one of ten in series: 100 Gohm on F1",
+                    lcsc="C3959906",
+                )
+                for ref, x, y, rot, net_1, net_2 in R1_CHAIN
             ),
             PlacedPart(
                 ref="C5",
-                value="10.0p_0.05pF_C0G",
+                value="10.0p_1%_C0G",
                 fp_id="Capacitor_SMD:C_0603_1608Metric",
                 x=18.00,
                 y=47.50,
                 rot=0.0,
                 side="F.Cu",
                 pad_nets={"1": "GND", "2": "F4"},
-                description="Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q C0G 0603, permanently on F4",
+                description="KEMET CBR06C100F5GAC 10.0 pF 1% Hi-Q C0G 0603, permanently on F4",
+                lcsc="C2171203",
             ),
             # Jumper-selected standards, each beside its own box.
             PlacedPart(
@@ -1542,7 +1585,7 @@ def generate() -> dict[str, str]:
             segments.append(Segment(ax, ay, bx, by, 0.14, "F.Cu", "GUARD"))
     f_mask_spans: list[tuple[float, float, float, float]] = [
         (18.00, 34.10, 18.00, 34.90),  # bare-ENIG guard under R5 (1G) body
-        (18.00, 37.40, 18.00, 38.60),  # bare-ENIG guard under R1 (100G) body
+        (18.00, 37.40, 18.00, 38.60),  # bare-ENIG guard under R1 (first of ten 10G) body
         (18.00, 47.30, 18.00, 47.70),  # bare-ENIG guard under C5 (F4 10pF) body
         (18.00, 4.00, 18.00, 32.50),
         (41.50, 4.00, 41.50, 42.00),
@@ -1696,6 +1739,8 @@ def generate() -> dict[str, str]:
 
     for pd in all_pads:
         net = str(pd["net"])
+        if net.startswith("R1_N"):  # hand-routed 100 Gohm chain
+            continue
         if not net or net in ("GND", "GUARD", "VPP") or net in GUARDED_ANALOG_NETS or pd["ref"] == "J1":
             continue
         if pd["layer"] == "F.Cu" or pd.get("is_tht"):
@@ -1791,10 +1836,21 @@ def generate() -> dict[str, str]:
             else:
                 net_terminals[net].append((0, tx, ty))
 
+    # Join the ten resistors of the 100 Gohm chain on F.Cu.
+    chain_pads: dict[str, list[tuple[float, float]]] = collections.defaultdict(list)
+    for pd in all_pads:
+        if str(pd["net"]).startswith("R1_N"):
+            chain_pads[str(pd["net"])].append((float(pd["wx"]), float(pd["wy"])))
+    for net, ends in sorted(chain_pads.items()):
+        (ax, ay), (bx, by) = ends
+        for x, y in (*((R1_CHAIN_CORNERS[net],) if net in R1_CHAIN_CORNERS else ()), (bx, by)):
+            segments.append(Segment(ax, ay, x, y, 0.20, "F.Cu", net))
+            ax, ay = x, y
+
     # Connect every F.Cu GND pad to a nearby dedicated GND via outside GUARD_KEEPOUT_POLY
     gnd_via_offsets: dict[tuple[str, str], tuple[float, float]] = {
         ("C5", "1"): (-0.90, 0.0),
-        ("R1", "1"): (-1.10, 0.0),
+        ("R39", "2"): (0.0, 1.40),
         ("R5", "1"): (-1.05, 0.0),
         ("C7", "2"): (0.0, -0.85),
         ("C6", "2"): (0.0, -0.85),
@@ -2494,13 +2550,13 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Description": "BSS138 discrete reference N-channel MOSFET SOT-23 (LCSC C52895, box J6: D=F1/S1, G=F2/S2, S=GND)",
         },
         {
-            "Refs": "R1",
-            "Value": "100G",
+            "Refs": ",".join(row[0] for row in R1_CHAIN),
+            "Value": "10G",
             "Footprint": "Resistor_SMD:R_1206_3216Metric",
-            "Qty": "1",
+            "Qty": str(len(R1_CHAIN)),
             "DNP": "",
-            "Datasheet": "https://www.ohmite.com/assets/docs/res_hvc.pdf",
-            "Description": "Ohmite HVC1206T1009JET 100 Gohm electrometer standard (F1 -> GND, unswitched)",
+            "Datasheet": "https://www.lcsc.com/product-detail/C3959906.html",
+            "Description": "Ohmite HVC1206Z1008KET 10 Gohm 10%, ten in series = 100 Gohm standard (F1 -> GND, unswitched, LCSC C3959906)",
         },
         {
             "Refs": "R2,R4",
@@ -2527,7 +2583,7 @@ def build_bom_rows() -> list[dict[str, str]]:
             "Qty": "1",
             "DNP": "",
             "Datasheet": "https://www.ohmite.com/assets/docs/res_hvc.pdf",
-            "Description": "Ohmite HVC0805T1007FET 1.00 Gohm 1% high-Z standard (F2 -> GND, unswitched)",
+            "Description": "Ohmite HVC0805Z1007JET 1.00 Gohm 5% high-Z standard (F2 -> GND, unswitched, LCSC C2479301)",
         },
         {
             "Refs": "R6",
@@ -2630,12 +2686,12 @@ def build_bom_rows() -> list[dict[str, str]]:
         },
         {
             "Refs": "C5",
-            "Value": "10.0p_0.05pF_C0G",
+            "Value": "10.0p_1%_C0G",
             "Footprint": "Capacitor_SMD:C_0603_1608Metric",
             "Qty": "1",
             "DNP": "",
             "Datasheet": "",
-            "Description": "Murata GJM1885C1H100WB01D 10.0 pF +/-0.05 pF Hi-Q C0G 0603 permanent F4 witness",
+            "Description": "KEMET CBR06C100F5GAC 10.0 pF 1% Hi-Q C0G 0603 permanent F4 witness (LCSC C2171203)",
         },
         {
             "Refs": "C4",
