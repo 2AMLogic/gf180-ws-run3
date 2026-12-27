@@ -12,6 +12,22 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-26
 
+- **Issue #183** (closed): Limit the chip build to the 1x1 slot and keep the smaller slot files
+- **Issue #182** (closed): ci flake: 'Install the pinned tools' fails when www.klayout.org is unreachable
+- **Issue #177** (closed): Share the simulated DVDD and VDD voltage calculation
+- **Issue #176** (closed): Remove ten unused imports and the unused SmuDialect alias
+- **Issue #175** (closed): Share the In1.Cu ground-plane contour tracer between the motherboard and cal_cob
+- **Issue #174** (closed): Use the shared KiCad parser in the 3D hardware browser
+- **Issue #152** (closed): Remove the three half-size slot variants inherited from the template, which the current macros cannot fit
+- **Issue #144** (closed): Remove the unused Teensy compatibility aliases left by the STM32 port: teensy_io.h, the teensy make target and TEENSY_PART
+- **PR #187**: refactor: remove the unused Teensy compatibility aliases left by the STM32 port
+- **PR #186**: ci: fetch the pinned KLayout package from a checksum cache before www.klayout.org
+- **PR #185**: Limit the chip build to the 1x1 slot and keep the smaller slot files
+- **PR #184**: refactor(board): share the In1.Cu ground-plane contour tracer
+- **PR #180**: refactor(safety): share the simulated DVDD and VDD voltage calculation
+- **PR #179**: refactor(board): read 3D browser boards through the shared KiCad parser
+- **PR #178**: refactor: remove unused imports and the unused SmuDialect alias
+- **PR #166**: fix(board): make the motherboard 3.3 V only and move its power capacitors to the pins
 - **PR #165**: feat(board): add a screw-clamped wear riser for mezzanine connector J1
 - **PR #164**: feat(cal_cob): select the surrogate's standards with colored jumpers, not relays
 - **PR #172**: refactor(scripts): share the ws_thw ctypes binding between prefab audit and HIL
