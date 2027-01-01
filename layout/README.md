@@ -196,6 +196,12 @@ once: another revision at the same path gets its own manifest and summary. The
 GDS path is added to `.gitignore`. The staged digest differs from the sibling's,
 because staging prefixes the subcells and sets the top boundary.
 
+The script stages into a scratch tree and installs the outputs only after the
+store holds the layout. A refused run (no `--release-asset`, a refused `put`, no
+custody) leaves the staged views and `provenance.json` as they were. When `put`
+succeeded and custody did not, the new manifest stays under `stored/`, so
+repeating the command does not store the layout twice.
+
 **Reading a stored layout.** Nothing reads a stored layout from the tree
 without fetching it first:
 
@@ -224,11 +230,24 @@ and writes nothing. An output held in the store is compared by SHA-256 with its
 manifest entry, which needs no store access. A file that stays in git is
 compared with the tracked file.
 
+Run `--check` under the KLayout version the summary records in `pins.klayout`.
+The bytes KLayout writes can depend on its version: from the same inputs, the RF
+layout is one file under 0.29.12, 0.30.2 and 0.30.12, and another under 0.30.13
+and 0.30.14. A mismatch names both versions. When they differ, repeat the check
+under the recorded one before calling it drift. The layouts still in git record
+no version.
+
 **The change that first moves a layout to the store** also publishes the GDS
 as a GitHub release asset, states the SHA-256 of the uncompressed file,
 points the README's link at that asset, removes the old revision from the
 index (`git rm --cached`; history keeps it), and lists in `tests/ci_skips.txt`
-the tests that now need the store.
+the tests that now need the store. List each id as `tests/run_strict.py` prints
+it: a skip inside a `subTest` carries its parameters, as in
+`test_lef_antenna.LefAntennaExtractorTest.test_committed_lef_antenna_lines_equal_extractor_output_from_committed_gds (macro='rf_char_block')`.
+No guard test and no entry of `IN_GIT_BEFORE_RULE` changes: that list says what
+was in git when the rule took effect, and `stored_outputs` in `provenance.json`
+ends the exception for a layout. `tests/test_stored_layout.py` rehearses these
+steps on a copy of the repository.
 
 ## Keeping `main` precheck-clean
 

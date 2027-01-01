@@ -20,7 +20,8 @@ A layout over the 5 MB per-file limit is held in the artifact store, not in Git 
     when its uncompressed SHA-256 equals the pin below, which equals the sibling's manifest entry.
   * A staged GDS over the limit that is not the revision already in Git is stored with
     `klt artifact put` and recorded by manifest and summary; `--release-asset` names its public copy.
-  * `--check` regenerates into a scratch tree and compares with what is recorded, writing nothing.
+  * Outputs are staged into a scratch tree and installed only once accepted, so a refused run leaves
+    the tree's layout as it was. `--check` compares them with what is recorded, and installs nothing.
 """
 
 from __future__ import annotations
@@ -100,7 +101,8 @@ def main(argv: list[str] | None = None) -> None:
             raise ValueError(f"SHA-256 mismatch on {fname}: expected {expected}, got {actual}")
         raw_bytes[fname] = data
 
-    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/cryo_char_block") if args.check else REPO_ROOT
+    # Everything is staged into a scratch tree and installed only once it is accepted.
+    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/cryo_char_block")
     out_dir = out_root / "ip" / "cryo_char_block"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -180,14 +182,16 @@ def main(argv: list[str] | None = None) -> None:
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
         for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
     }
+    staged = [f"ip/cryo_char_block/{rel}" for rel in outputs]
     if args.check:
-        stored_layout.check_regenerated(REPO_ROOT, out_root, [f"ip/cryo_char_block/{rel}" for rel in outputs])
+        stored_layout.check_regenerated(REPO_ROOT, out_root, staged, db.__version__)
         print("Regenerated ip/cryo_char_block matches what is recorded:", json.dumps(outputs, indent=2))
         return
     upstream_inputs = {f"layout/block/v2/{fname}": digest for fname, digest in UPSTREAM_SHA256.items()}
     stored_gds = stored_layout.hold_output(
         REPO_ROOT,
-        gds_out,
+        out_root,
+        "ip/cryo_char_block/gds/cryo_char_block.gds",
         klayout_version=db.__version__,
         design_revision={"repo": UPSTREAM_REPO, "commit": args.upstream_commit},
         inputs=upstream_inputs,
@@ -223,6 +227,7 @@ def main(argv: list[str] | None = None) -> None:
     if stored_gds is not None:
         prov["stored_outputs"] = {"gds/cryo_char_block.gds": stored_gds}
     (out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+    stored_layout.install(REPO_ROOT, out_root, [*staged, "ip/cryo_char_block/provenance.json"])
     print("Staged ip/cryo_char_block:", json.dumps(outputs, indent=2))
 
 

@@ -57,7 +57,7 @@ SUMMARY_SCHEMA = "gf180-ws-run3.stored-layout/1"
 BROKER_ENV = "KLT_ARTIFACT_BROKER"
 # Staged layouts over the limit that were in Git when the rule took effect
 # (2027-01-01), by the sha256 committed then. They stay; any other output over the
-# limit is held in the store.
+# limit is held in the store. The list is history: it is not edited when one moves.
 IN_GIT_BEFORE_RULE = {
     "ip/antifuse_macro/gds/antifuse_macro.gds": "3efe7d8c2815ddfde8a5901bf2b12f00cc48cb797fba8a6a53c5e0a93c624d93",
     "ip/cryo_char_block/gds/cryo_char_block.gds": "60ccf85a5afc89924df4b647fa2510fc0d8dfc0840cbb3f0ba37672e7dc4d570",
@@ -334,7 +334,8 @@ def command_line(script: str, argv: list[str] | None) -> str:
 
 def hold_output(
     root: Path,
-    path: Path,
+    staged_root: Path,
+    rel: str,
     *,
     klayout_version: str,
     design_revision: dict,
@@ -343,19 +344,20 @@ def hold_output(
     checks: dict,
     release_asset: str | None,
 ) -> dict | None:
-    """Hold a freshly staged output in the store when it is over the limit.
+    """Hold the freshly staged output `staged_root/rel` in the store when it is over the limit.
 
+    The record is written under `root`; the output itself is not, so a refusal leaves
+    the layout the tree already has (`install` puts the new one in place afterwards).
     Returns the `stored_outputs` value for `provenance.json`, or None for a file that
     stays in Git. The value is returned only once the broker reports the entry `ok`, so
     a record never selects an entry without custody. A revision is recorded once: its
     manifest and summary are never rewritten, and another revision at the same path
     gets its own pair."""
-    root, path = Path(root), Path(path)
-    rel = path.relative_to(root).as_posix()
+    root, path = Path(root), Path(staged_root) / rel
     digest, size = sha256_file(path), path.stat().st_size
     if size <= LIMIT_BYTES or IN_GIT_BEFORE_RULE.get(rel) == digest:
         return None
-    base = f"{path.parents[1].relative_to(root).as_posix()}/stored/{path.name}.{digest[:12]}"
+    base = f"{posixpath.dirname(posixpath.dirname(rel))}/stored/{path.name}.{digest[:12]}"
     ref = {"manifest": f"{base}.manifest.json", "summary": f"{base}.summary.json"}
     manifest, summary = root / ref["manifest"], root / ref["summary"]
     recorded = summary.exists()
@@ -403,28 +405,41 @@ def hold_output(
 
 
 # --------------------------------------------------------------------------
-# Regeneration check
+# Staging into a scratch tree, and the regeneration check
 # --------------------------------------------------------------------------
 
 
 def scratch_root(root: Path, macro_dir: str) -> Path:
-    """A scratch tree a stage script regenerates into for `--check`: the macro's
-    committed views without its layouts, so nothing in the repository is written."""
-    scratch = Path(tempfile.mkdtemp(prefix="stage_check_"))
+    """The scratch tree a stage script writes its outputs into: the macro's committed
+    views without its layouts. The repository is written only by `install`, once the
+    outputs are accepted, and never under `--check`."""
+    scratch = Path(tempfile.mkdtemp(prefix="stage_"))
     atexit.register(shutil.rmtree, scratch, True)
-    shutil.copytree(
-        Path(root) / macro_dir, scratch / macro_dir, ignore=shutil.ignore_patterns("gds", "stored", "script")
-    )
+    (scratch / macro_dir).mkdir(parents=True)
+    if (Path(root) / macro_dir).is_dir():
+        ignore = shutil.ignore_patterns("gds", "stored", "script")
+        shutil.copytree(Path(root) / macro_dir, scratch / macro_dir, ignore=ignore, dirs_exist_ok=True)
     (scratch / "src").mkdir()
     return scratch
 
 
-def check_regenerated(root: Path, regenerated_root: Path, paths: list[str]) -> None:
+def install(root: Path, staged_root: Path, paths: list[str]) -> None:
+    """Copy staged outputs from the scratch tree into the repository, in the order given."""
+    for rel in paths:
+        dest = Path(root) / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(staged_root) / rel, dest)
+
+
+def check_regenerated(root: Path, regenerated_root: Path, paths: list[str], klayout_version: str) -> None:
     """Compare regenerated outputs with what is recorded, with no store access.
 
     An output held in the store is compared by sha256 with its manifest entry, a
     digest recorded when the revision was stored and not by the run under check. A
-    file that stays in Git is compared with the tracked file. Any mismatch raises."""
+    file that stays in Git is compared with the tracked file. Any mismatch raises.
+
+    The bytes KLayout writes can differ between its versions, so a mismatch names the
+    version running and the one the summary records, when there is one."""
     stored = selected(root)
     drift = []
     for rel in paths:
@@ -432,9 +447,20 @@ def check_regenerated(root: Path, regenerated_root: Path, paths: list[str]) -> N
         if rel in stored:
             actual = sha256_file(fresh)
             if actual != stored[rel].sha256:
-                drift.append(f"{rel}: regenerated {actual}, manifest entry {stored[rel].sha256}")
+                summary = json.loads((Path(root) / stored[rel].summary).read_text(encoding="utf-8"))
+                recorded = (summary.get("pins") or {}).get("klayout", "unknown")
+                message = (
+                    f"{rel}: regenerated {actual} under KLayout {klayout_version}, "
+                    f"manifest entry {stored[rel].sha256} recorded under KLayout {recorded}"
+                )
+                if recorded != klayout_version:
+                    message += f" (not comparable across versions: repeat under KLayout {recorded})"
+                drift.append(message)
         elif not (Path(root) / rel).is_file() or (Path(root) / rel).read_bytes() != fresh.read_bytes():
-            drift.append(f"{rel}: regenerated bytes differ from the tracked file")
+            drift.append(
+                f"{rel}: bytes regenerated under KLayout {klayout_version} differ from the tracked file, "
+                "which does not record the version that wrote it"
+            )
     if drift:
         raise StoredLayoutError("regeneration check failed: " + "; ".join(drift))
 

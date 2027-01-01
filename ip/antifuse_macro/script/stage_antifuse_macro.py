@@ -21,7 +21,8 @@ A layout over the 5 MB per-file limit is held in the artifact store, not in Git 
     when its uncompressed SHA-256 equals the pin below, which equals the sibling's manifest entry.
   * A staged GDS over the limit that is not the revision already in Git is stored with
     `klt artifact put` and recorded by manifest and summary; `--release-asset` names its public copy.
-  * `--check` regenerates into a scratch tree and compares with what is recorded, writing nothing.
+  * Outputs are staged into a scratch tree and installed only once accepted, so a refused run leaves
+    the tree's layout as it was. `--check` compares them with what is recorded, and installs nothing.
 """
 
 from __future__ import annotations
@@ -203,7 +204,8 @@ def main(argv: list[str] | None = None) -> None:
     verify_dir(args.macro_dir, UPSTREAM_MACRO_SHA256, gds_asset)
     verify_dir(args.rtl_dir, UPSTREAM_RTL_SHA256)
 
-    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/antifuse_macro") if args.check else REPO_ROOT
+    # Everything is staged into a scratch tree and installed only once it is accepted.
+    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/antifuse_macro")
     out_dir = out_root / "ip" / "antifuse_macro"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -248,8 +250,9 @@ def main(argv: list[str] | None = None) -> None:
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
         for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
     }
+    staged = [f"ip/antifuse_macro/{rel}" for rel in outputs]
     if args.check:
-        stored_layout.check_regenerated(REPO_ROOT, out_root, [f"ip/antifuse_macro/{rel}" for rel in outputs])
+        stored_layout.check_regenerated(REPO_ROOT, out_root, staged, db.__version__)
         print("Regenerated ip/antifuse_macro matches what is recorded:", json.dumps(outputs, indent=2))
         return
     upstream_inputs = {
@@ -258,7 +261,8 @@ def main(argv: list[str] | None = None) -> None:
     }
     stored_gds = stored_layout.hold_output(
         REPO_ROOT,
-        gds_out,
+        out_root,
+        "ip/antifuse_macro/gds/antifuse_macro.gds",
         klayout_version=db.__version__,
         design_revision={"repo": UPSTREAM_REPO, "commit": UPSTREAM_COMMIT},
         inputs=upstream_inputs,
@@ -290,6 +294,7 @@ def main(argv: list[str] | None = None) -> None:
     if stored_gds is not None:
         prov["stored_outputs"] = {"gds/antifuse_macro.gds": stored_gds}
     (out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+    stored_layout.install(REPO_ROOT, out_root, [*staged, "ip/antifuse_macro/provenance.json"])
     print("Staged ip/antifuse_macro:", json.dumps(outputs, indent=2))
 
 

@@ -88,6 +88,15 @@ def done(code: int, payload=None, stderr: str = "") -> subprocess.CompletedProce
     return subprocess.CompletedProcess(["klt"], code, json.dumps(payload) if payload is not None else "", stderr)
 
 
+def still_in_git(root: Path) -> dict[str, str]:
+    """The layouts `IN_GIT_BEFORE_RULE` lists that have not moved to the store since.
+
+    The list says what was in Git when the rule took effect and is not edited when a
+    layout moves: `provenance.json` selecting a stored revision is what ends the exception."""
+    held = stored_layout.selected(root)
+    return {rel: digest for rel, digest in stored_layout.IN_GIT_BEFORE_RULE.items() if rel not in held}
+
+
 class FakeStore:
     """Stands in for `klt artifact put|get|verify` and the broker behind them."""
 
@@ -184,7 +193,8 @@ class FixtureCase(unittest.TestCase):
         gds.write_bytes(data)
         ref = stored_layout.hold_output(
             self.root,
-            gds,
+            self.root,
+            gds_rel(macro),
             klayout_version="0.30.12",
             design_revision={"repo": f"https://github.com/2AMLogic/{macro}", "commit": "0" * 40},
             inputs={f"layout/{macro}.gds": "1" * 64},
@@ -264,21 +274,21 @@ class HoldOutputTest(FixtureCase):
         gds.parent.mkdir(parents=True)
         gds.write_bytes(b"x" * FIXTURE_LIMIT)
         kept = stored_layout.hold_output(
-            self.root, gds, klayout_version="0", design_revision={}, inputs={}, command="", checks={}, release_asset=None
+            self.root, self.root, gds_rel("antifuse_macro"), klayout_version="0", design_revision={}, inputs={}, command="", checks={}, release_asset=None
         )
         self.assertIsNone(kept)
         self.assertEqual(self.store.calls, [])
         self.assertFalse((gds.parents[1] / "stored").exists())
 
     def test_the_layouts_already_in_git_stay_there(self) -> None:
-        """Restaging the three tracked revisions records nothing: the real files, the real limit."""
+        """Restaging a tracked revision records nothing: the real files, the real limit."""
         self.use_store(OfflineStore())
         with mock.patch.object(stored_layout, "LIMIT_BYTES", 5_000_000):
-            for rel in stored_layout.IN_GIT_BEFORE_RULE:
+            for rel in still_in_git(REPO_ROOT):
                 with self.subTest(layout=rel):
                     self.assertGreater((REPO_ROOT / rel).stat().st_size, stored_layout.LIMIT_BYTES)
                     kept = stored_layout.hold_output(
-                        REPO_ROOT, REPO_ROOT / rel, klayout_version="0", design_revision={}, inputs={}, command="", checks={}, release_asset=None
+                        REPO_ROOT, REPO_ROOT, rel, klayout_version="0", design_revision={}, inputs={}, command="", checks={}, release_asset=None
                     )
                     self.assertIsNone(kept)
 
@@ -459,7 +469,6 @@ class MixedCheckoutTest(FixtureCase):
         macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
         for macro in MACROS:
             self.assertIn(f"- dir::../{gds_rel(macro)}\n", macros)
-            self.assertIn(gds_rel(macro), stored_layout.IN_GIT_BEFORE_RULE)
 
     def test_a_byte_reading_check_sees_the_selected_digest_after_custody_and_retrieval(self) -> None:
         for state in ("absent", "stale"):
@@ -510,7 +519,7 @@ class MixedCheckoutTest(FixtureCase):
         self.assertEqual(stored_layout.for_check(self.root, tracked), tracked)
         outside = self.tmp / "elsewhere.gds"
         self.assertEqual(stored_layout.for_check(self.root, outside), outside)
-        for rel in stored_layout.IN_GIT_BEFORE_RULE:
+        for rel in still_in_git(REPO_ROOT):
             self.assertEqual(stored_layout.for_check(REPO_ROOT, REPO_ROOT / rel), REPO_ROOT / rel)
 
     def test_local_hardening_fetches_the_selected_digest_or_stops(self) -> None:
@@ -658,10 +667,30 @@ class RegenerationCheckTest(FixtureCase):
             with self.subTest(macro=macro):
                 data = layout_bytes(macro)
                 (self.root / gds_rel(macro)).unlink()  # the layout is not in the checkout at all
-                stored_layout.check_regenerated(self.root, self.regenerate(macro, data), [gds_rel(macro)])
+                stored_layout.check_regenerated(self.root, self.regenerate(macro, data), [gds_rel(macro)], "0.30.12")
                 changed = data[:-1] + bytes([data[-1] ^ 1])
                 with self.assertRaisesRegex(stored_layout.StoredLayoutError, held[macro].sha256):
-                    stored_layout.check_regenerated(self.root, self.regenerate(macro, changed), [gds_rel(macro)])
+                    stored_layout.check_regenerated(self.root, self.regenerate(macro, changed), [gds_rel(macro)], "0.30.12")
+
+    def test_a_mismatch_names_the_recorded_and_the_running_klayout_version(self) -> None:
+        """The same script writes other bytes under another KLayout: that must not read as drift."""
+        macro = "rf_char_block"
+        self.hold(macro, layout_bytes(macro))  # recorded under 0.30.12
+        fresh = self.regenerate(macro, layout_bytes(macro, 2))
+        for running, comparable in (("0.30.12", True), ("0.30.13", False)):
+            with self.subTest(running=running), self.assertRaises(stored_layout.StoredLayoutError) as caught:
+                stored_layout.check_regenerated(self.root, fresh, [gds_rel(macro)], running)
+            message = str(caught.exception)
+            self.assertIn(f"under KLayout {running}, manifest entry", message)
+            self.assertIn("recorded under KLayout 0.30.12", message)
+            self.assertEqual("repeat under KLayout 0.30.12" not in message, comparable, message)
+        # A tracked file has no recorded version, and the message says so.
+        tracked = self.root / gds_rel("antifuse_macro")
+        tracked.parent.mkdir(parents=True)
+        tracked.write_bytes(layout_bytes("antifuse_macro"))
+        fresh = self.regenerate("antifuse_macro", layout_bytes("antifuse_macro", 2))
+        with self.assertRaisesRegex(stored_layout.StoredLayoutError, "under KLayout 0.30.13 differ from the tracked file, which does not record"):
+            stored_layout.check_regenerated(self.root, fresh, [gds_rel("antifuse_macro")], "0.30.13")
 
     def test_the_manifest_entry_decides_not_a_copy_in_the_checkout(self) -> None:
         macro = "cryo_char_block"
@@ -670,7 +699,7 @@ class RegenerationCheckTest(FixtureCase):
         drifted = layout_bytes(macro, 2)
         (self.root / gds_rel(macro)).write_bytes(drifted)  # a stale copy that happens to match the drift
         with self.assertRaises(stored_layout.StoredLayoutError):
-            stored_layout.check_regenerated(self.root, self.regenerate(macro, drifted), [gds_rel(macro)])
+            stored_layout.check_regenerated(self.root, self.regenerate(macro, drifted), [gds_rel(macro)], "0.30.12")
 
     def test_a_file_that_stays_in_git_keeps_the_tracked_file_comparison(self) -> None:
         self.use_store(OfflineStore())
@@ -678,12 +707,12 @@ class RegenerationCheckTest(FixtureCase):
         data = layout_bytes(macro)
         (self.root / gds_rel(macro)).parent.mkdir(parents=True)
         (self.root / gds_rel(macro)).write_bytes(data)
-        stored_layout.check_regenerated(self.root, self.regenerate(macro, data), [gds_rel(macro)])
+        stored_layout.check_regenerated(self.root, self.regenerate(macro, data), [gds_rel(macro)], "0.30.12")
         with self.assertRaisesRegex(stored_layout.StoredLayoutError, "tracked file"):
-            stored_layout.check_regenerated(self.root, self.regenerate(macro, data + b"\0"), [gds_rel(macro)])
+            stored_layout.check_regenerated(self.root, self.regenerate(macro, data + b"\0"), [gds_rel(macro)], "0.30.12")
         (self.root / gds_rel(macro)).unlink()
         with self.assertRaisesRegex(stored_layout.StoredLayoutError, "tracked file"):
-            stored_layout.check_regenerated(self.root, self.regenerate(macro, data), [gds_rel(macro)])
+            stored_layout.check_regenerated(self.root, self.regenerate(macro, data), [gds_rel(macro)], "0.30.12")
 
 
 def record_problems(root: Path, held: dict[str, stored_layout.Stored]) -> list[str]:
@@ -699,6 +728,8 @@ def record_problems(root: Path, held: dict[str, stored_layout.Stored]) -> list[s
         summary = json.loads((root / stored.summary).read_text(encoding="utf-8"))
         if rel in tracked:
             problems.append(f"{rel} is held in the artifact store and still committed")
+        if stored.sha256 == stored_layout.IN_GIT_BEFORE_RULE.get(rel):
+            problems.append(f"{rel} is held in the artifact store at the revision that stays in Git")
         if subprocess.run([*git, "check-ignore", "-q", rel], check=False).returncode != 0:
             problems.append(f"{rel} is not ignored, so a fetched copy could be committed")
         for held_file in (stored.manifest, stored.summary):
@@ -729,22 +760,18 @@ class RepositoryRuleTest(FixtureCase):
         }
         self.assertEqual(
             over,
-            stored_layout.IN_GIT_BEFORE_RULE,
+            still_in_git(REPO_ROOT),
             "a staged file over 5 MB is held in the artifact store, not committed: see ip/stored_layout.py",
         )
 
     def test_the_layouts_in_git_before_the_rule_are_still_the_staged_revisions(self) -> None:
-        for rel, digest in stored_layout.IN_GIT_BEFORE_RULE.items():
+        for rel, digest in still_in_git(REPO_ROOT).items():
             macro_dir = REPO_ROOT / Path(rel).parents[1]
             prov = json.loads((macro_dir / "provenance.json").read_text(encoding="utf-8"))
             self.assertEqual(prov["generated_outputs_sha256"][Path(rel).relative_to(Path(rel).parents[1]).as_posix()], digest)
-            self.assertNotIn("stored_outputs", prov, f"{rel} stays in Git at this revision")
 
     def test_every_layout_the_tree_holds_in_the_store_is_recorded_and_published(self) -> None:
-        held = stored_layout.selected(REPO_ROOT)
-        self.assertEqual(record_problems(REPO_ROOT, held), [])
-        for rel in held:
-            self.assertNotIn(rel, stored_layout.IN_GIT_BEFORE_RULE.values())
+        self.assertEqual(record_problems(REPO_ROOT, stored_layout.selected(REPO_ROOT)), [])
 
     def test_the_record_check_reports_what_a_move_to_the_store_must_not_forget(self) -> None:
         self.hold_all()
@@ -755,11 +782,13 @@ class RepositoryRuleTest(FixtureCase):
         (self.root / "README.md").write_text("no link\n")
         (self.root / ".gitignore").write_text("")
         subprocess.run(["git", "-C", str(self.root), "add", "-f", rel], check=True)
-        problems = record_problems(self.root, {rel: held[rel]})
+        with mock.patch.dict(stored_layout.IN_GIT_BEFORE_RULE, {rel: held[rel].sha256}):
+            problems = record_problems(self.root, {rel: held[rel]})
         self.assertEqual(
             problems,
             [
                 f"{rel} is held in the artifact store and still committed",
+                f"{rel} is held in the artifact store at the revision that stays in Git",
                 f"{rel} is not ignored, so a fetched copy could be committed",
                 f"README.md does not link the release asset that publishes {rel}",
             ],
@@ -779,11 +808,37 @@ class RepositoryRuleTest(FixtureCase):
             # A layout that stays in Git is read from the tree, store or no store.
             self.assertEqual(staged_layouts.staged_layout("ip/efuse_otp_ctrl/gds/efuse_otp_ctrl.gds"), self.root / "ip/efuse_otp_ctrl/gds/efuse_otp_ctrl.gds")
         self.assertEqual(self.store.calls, [])
-        # Strict mode fails on that skip until ci_skips.txt names it, with a reason.
-        test_id = "test_lef_antenna.LefAntennaExtractorTest.test_committed_lef_antenna_lines_equal_extractor_output_from_committed_gds"
-        listed = run_strict.read_skip_list(run_strict.SKIP_LIST)
-        self.assertEqual(run_strict.compare_skips([*listed, test_id], listed), [f"unlisted skip: {test_id}"])
         self.assertEqual(held.path, rel)
+
+    def test_strict_mode_needs_the_id_a_skip_inside_a_subtest_reports(self) -> None:
+        """`test_lef_antenna` opens each layout in a `subTest`, so the id to list carries its parameters."""
+        rel = gds_rel("rf_char_block")
+        self.hold("rf_char_block", layout_bytes("rf_char_block"))
+
+        class Reader(unittest.TestCase):
+            def test_reads(self) -> None:
+                for macro in ("rf_char_block", "efuse_otp_ctrl"):
+                    with self.subTest(macro=macro):
+                        staged_layouts.staged_layout(gds_rel(macro))
+
+        result = unittest.TestResult()
+        with (
+            mock.patch.object(staged_layouts, "REPO_ROOT", self.root),
+            mock.patch.object(stored_layout, "store_configured", return_value=False),
+        ):
+            Reader("test_reads").run(result)
+        self.assertTrue(result.wasSuccessful(), result.errors)
+        skipped = [test.id() for test, _ in result.skipped]
+        bare = Reader("test_reads").id()
+        self.assertEqual(skipped, [f"{bare} (macro='rf_char_block')"])
+        skip_list = self.tmp / "ci_skips.txt"
+        for listed, errors in (
+            (bare, [f"unlisted skip: {skipped[0]}", f"listed but not skipped (remove it): {bare}"]),
+            (skipped[0], []),
+        ):
+            with self.subTest(listed=listed):
+                skip_list.write_text(f"{listed}  # {rel} is held in the artifact store\n", encoding="utf-8")
+                self.assertEqual(run_strict.compare_skips(skipped, run_strict.read_skip_list(skip_list)), errors)
 
     def test_a_test_that_opens_a_stored_layout_fails_when_the_store_refuses(self) -> None:
         held = self.hold("cryo_char_block", layout_bytes("cryo_char_block"))
@@ -806,6 +861,80 @@ class RepositoryRuleTest(FixtureCase):
             else:
                 self.fail("a store that refuses still produced a layout to read")
         staged_layouts._in_custody.cache_clear()
+
+
+class FirstMoveTest(unittest.TestCase):
+    """The documented first move, rehearsed on a copy of this repository.
+
+    `layout/README.md` gives the steps. Following them must leave every other test in
+    this module passing with no edit to a test or to `IN_GIT_BEFORE_RULE`."""
+
+    PATHS = ("Makefile", "README.md", ".gitignore", "ip", "layout", "librelane", "src", "tests", ":(exclude)layout/*/records")
+    REST = (
+        "import sys, unittest, test_stored_layout as module; del module.FirstMoveTest; "
+        "suite = unittest.defaultTestLoader.loadTestsFromModule(module); "
+        "sys.exit(not unittest.TextTestRunner().run(suite).wasSuccessful())"
+    )
+
+    def setUp(self) -> None:
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())) / "repo"
+        listed = subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "-z", *self.PATHS], capture_output=True, text=True, check=True).stdout
+        for rel in filter(None, listed.split("\0")):
+            if (REPO_ROOT / rel).is_file():
+                (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(REPO_ROOT / rel, self.root / rel)
+        self.git("init", "-q")
+        self.commit("-f")
+
+    def git(self, *args: str) -> str:
+        identity = ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.looseCompression=0", "-c", "core.fsync=none"]
+        return subprocess.run(["git", "-C", str(self.root), *identity, *args], capture_output=True, text=True, check=True).stdout
+
+    def commit(self, *add: str) -> None:
+        self.git("add", "-A", *add)
+        self.git("commit", "-q", "-m", "fixture")
+
+    def move(self, rel: str) -> None:
+        """What the change that moves `rel` does: stage a new revision, then the documented steps."""
+        macro = Path(rel).stem
+        with open(self.root / rel, "ab") as handle:
+            handle.write(b"\0" * 4)  # padding after ENDLIB: another revision, still over the real limit
+        url = ASSET_URL.format(macro=macro)
+        with mock.patch.object(stored_layout, "run_klt", FakeStore()), mock.patch("builtins.print"):
+            ref = stored_layout.hold_output(
+                self.root,
+                self.root,
+                rel,
+                klayout_version="0.30.12",
+                design_revision={"repo": f"https://github.com/2AMLogic/{macro}", "commit": "0" * 40},
+                inputs={rel: "1" * 64},
+                command=f"stage_{macro}.py --raw-dir sibling",
+                checks={"upstream_input_sha256_pins": "pass"},
+                release_asset=url,
+            )
+        prov_path = self.root / "ip" / macro / "provenance.json"
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        prov["generated_outputs_sha256"][f"gds/{macro}.gds"] = stored_layout.sha256_file(self.root / rel)
+        prov["stored_outputs"] = {f"gds/{macro}.gds": ref}
+        prov_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+        with open(self.root / "README.md", "a", encoding="utf-8") as handle:
+            handle.write(f"\n[{macro}]({url})\n")
+        self.git("rm", "-q", "--cached", rel)
+        self.commit()
+        (self.root / rel).unlink()  # a fresh checkout has no file there
+
+    def test_the_documented_first_move_needs_no_edit_to_the_guard_tests(self) -> None:
+        env = {key: value for key, value in os.environ.items() if key != stored_layout.BROKER_ENV}
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        remaining = list(still_in_git(REPO_ROOT))
+        for moved, rel in enumerate(remaining, 1):
+            self.move(rel)
+            with self.subTest(moved=remaining[:moved]):
+                self.assertIn(rel, stored_layout.selected(self.root))
+                self.assertEqual(list(still_in_git(self.root)), remaining[moved:])
+                self.assertNotIn(rel, self.git("ls-files", "ip").splitlines())
+                rest = subprocess.run([sys.executable, "-c", self.REST], cwd=self.root / "tests", env=env, capture_output=True, text=True, check=False)
+                self.assertEqual(rest.returncode, 0, rest.stderr[-4000:])
 
 
 def load_stage(macro: str):
@@ -985,6 +1114,39 @@ class StageScriptTest(FixtureCase):
                 self.assertNotEqual(second.manifest, first.manifest)
                 self.assertEqual({path: (self.root / path).read_bytes() for path in kept}, kept)
                 self.assertEqual(stored_layout.sha256_file(self.root / gds_rel(macro)), second.sha256)
+
+    def test_a_refused_restage_leaves_the_tree_as_it_was(self) -> None:
+        """A tracked layout, then a revision the store or the missing release asset refuses."""
+        def files() -> dict[str, bytes]:
+            return {path.relative_to(self.root).as_posix(): path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
+
+        for macro in MACROS:
+            stage, argv, _ = self.sibling(macro)
+            with mock.patch.object(stored_layout, "LIMIT_BYTES", 5_000_000):
+                self.stage_from_asset(stage, argv, macro)
+            before = files()
+            self.assertIn(gds_rel(macro), before)
+            inputs = ["--gds-asset", str(self.asset), "--sibling-manifest", str(self.sibling_manifest)]
+            url = ["--release-asset", ASSET_URL.format(macro=macro)]
+            new_size = (stage.MACRO_SIZE_UM[0], stage.MACRO_SIZE_UM[1] + 1.0)
+            for refusal, options in (("no release asset", []), ("broker refuses", url), ("no custody", url)):
+                store = self.use_store(FakeStore())
+                store.refuse, store.drops_puts = refusal == "broker refuses", refusal == "no custody"
+                with self.subTest(macro=macro, refusal=refusal):
+                    with mock.patch.object(stage, "MACRO_SIZE_UM", new_size), self.assertRaises(stored_layout.StoredLayoutError):
+                        stage.main([*argv, *inputs, *options])
+                    after = files()
+                    self.assertEqual({path: after.get(path) for path in before}, before)
+                    # `put` ran and custody was refused: its manifest stays, so a repeated run does not store twice.
+                    added = [path for path in after if path not in before]
+                    self.assertEqual(len(added), int(refusal == "no custody"), added)
+                    self.assertTrue(all(path.endswith(".manifest.json") for path in added), added)
+            # Accepted, the same revision is installed.
+            self.use_store(self.store)
+            with mock.patch.object(stage, "MACRO_SIZE_UM", new_size):
+                with mock.patch.object(stored_layout, "LIMIT_BYTES", 5_000_000):
+                    self.stage_from_asset(stage, argv, macro)
+            self.assertNotEqual((self.root / gds_rel(macro)).read_bytes(), before[gds_rel(macro)])
 
     def test_a_changed_regenerated_byte_fails_offline(self) -> None:
         for macro in MACROS:

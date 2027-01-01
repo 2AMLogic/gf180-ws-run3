@@ -28,7 +28,8 @@ A layout over the 5 MB per-file limit is held in the artifact store, not in Git 
     when its uncompressed SHA-256 equals the pin below, which equals the sibling's manifest entry.
   * A staged GDS over the limit that is not the revision already in Git is stored with
     `klt artifact put` and recorded by manifest and summary; `--release-asset` names its public copy.
-  * `--check` regenerates into a scratch tree and compares with what is recorded, writing nothing.
+  * Outputs are staged into a scratch tree and installed only once accepted, so a refused run leaves
+    the tree's layout as it was. `--check` compares them with what is recorded, and installs nothing.
 """
 
 from __future__ import annotations
@@ -152,7 +153,8 @@ def main(argv: list[str] | None = None) -> None:
     gds_asset = stored_layout.sibling_gds(args, UPSTREAM_GDS, UPSTREAM_SHA256["rf_char_block.gds"])
     inputs = verify_inputs(args.raw_dir, gds_asset)
 
-    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/rf_char_block") if args.check else REPO_ROOT
+    # Everything is staged into a scratch tree and installed only once it is accepted.
+    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/rf_char_block")
     out_dir = out_root / "ip" / "rf_char_block"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -447,14 +449,15 @@ endmodule
         for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out, socket_out)
     }
     outputs["../../src/rf_sel_reg.sv"] = sha256_bytes(rtl_dst.read_bytes())
+    staged = ["src/rf_sel_reg.sv" if rel.startswith("..") else f"ip/rf_char_block/{rel}" for rel in outputs]
     if args.check:
-        regenerated = ["src/rf_sel_reg.sv" if rel.startswith("..") else f"ip/rf_char_block/{rel}" for rel in outputs]
-        stored_layout.check_regenerated(REPO_ROOT, out_root, regenerated)
+        stored_layout.check_regenerated(REPO_ROOT, out_root, staged, db.__version__)
         print("Regenerated ip/rf_char_block + src/rf_sel_reg.sv match what is recorded:", json.dumps(outputs, indent=2))
         return
     stored_gds = stored_layout.hold_output(
         REPO_ROOT,
-        gds_out,
+        out_root,
+        "ip/rf_char_block/gds/rf_char_block.gds",
         klayout_version=db.__version__,
         design_revision={"repo": UPSTREAM_REPO, "commit": args.upstream_commit},
         inputs={
@@ -495,6 +498,7 @@ endmodule
     if stored_gds is not None:
         prov["stored_outputs"] = {"gds/rf_char_block.gds": stored_gds}
     (out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+    stored_layout.install(REPO_ROOT, out_root, [*staged, "ip/rf_char_block/provenance.json"])
     print("Staged ip/rf_char_block + src/rf_sel_reg.sv:", json.dumps(outputs, indent=2))
 
 
