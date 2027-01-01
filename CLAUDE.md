@@ -1,9 +1,27 @@
 # gf180-ws-run3 — agent instructions
 
-The shared characterization campaign for the wafer.space GF180MCU Run 3 shuttle:
-two pin-compatible full `1x1` slots (`Slot A` and `Slot B`, each die 3932 × 5122 µm,
-core 3048 × 4238 µm, sharing the same 74-pad ring) on the wafer.space project
-template. GDS is due **2026-12-16**; we intend to submit both dies.
+Slot A is frozen at `Release A.5` for the wafer.space GF180MCU Run 3 shuttle.
+[`layout/die.json`](layout/die.json) pins `chip_top.gds` as the die of record.
+
+Focus current work on the [test fixture](board/README.md),
+[controller firmware](firmware/README.md) and [`wsboard` host library](host/README.md).
+Follow the [measurement plan](docs/scientific-goals.md) to qualify the fixture
+on `cal_cob` before measuring returned `Release A.5` chip-on-board assemblies.
+
+Slot B is archived as `Release B.0`. The [README](README.md) says it was
+omitted from the Run 3 submission for lack of space. The
+[ruling on #4](https://github.com/2AMLogic/gf180-ws-run3/issues/4#issuecomment-7900624126)
+records both GDS uploads. Whether Slot B is being fabricated in Run 3 remains open.
+
+**Content stays generic.** Describe each block by what it measures. No
+application framing, no references to private repositories, and no person
+named as a requester or user.
+
+## Integration rules for future die changes only
+
+Slots A and B are pin-compatible full `1x1` designs on the wafer.space template.
+Each die measures 3932 × 5122 µm with a 3048 × 4238 µm core and the same
+74-pad ring.
 
 - **Assemble, don't design.** Blocks are designed in their own repositories
   and arrive here as pinned macros (GDS, LEF, netlist, and the commit they came
@@ -36,11 +54,8 @@ template. GDS is due **2026-12-16**; we intend to submit both dies.
   against, and change them only on purpose.
 - **Heavy runs go to the Spot pool**, not operator Macs: precheck, full-die
   DRC and LVS.
-- **Content stays generic.** Describe each block by what it measures. No
-  application framing, no references to private repositories, and no person
-  named as a requester or user.
 
-## Harness bootstrap
+### Harness bootstrap
 
 `gf180-cryo-char` has already brought this template through precheck with a
 populated full-slot die (`flow/shuttle-stream/`, `layout/build/records/`).
