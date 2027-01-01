@@ -11,10 +11,13 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_thin_oxide_native_lvs as vtnl  # noqa: E402
+from staged_layouts import staged_layout, stored  # noqa: E402
 
 SUMMARY_JSON = REPO_ROOT / "docs" / "verification" / "thin_oxide_native_lvs_summary.json"
-CRYO_GDS = REPO_ROOT / "ip" / "cryo_char_block" / "gds" / "cryo_char_block.gds"
+CRYO_REL = "ip/cryo_char_block/gds/cryo_char_block.gds"
+CRYO_GDS = REPO_ROOT / CRYO_REL
 
 
 class ThinOxideNativeLvsSummaryTests(unittest.TestCase):
@@ -42,8 +45,12 @@ class ThinOxideNativeLvsSummaryTests(unittest.TestCase):
         self.assertEqual(ucls["converted_count"], 13)
         self.assertEqual(ucls["retained_thick_oxide_count"], 27)
 
-        # Verify macro GDS digest matches staged ip/cryo_char_block/gds/cryo_char_block.gds
-        actual_gds_sha = hashlib.sha256(CRYO_GDS.read_bytes()).hexdigest()
+        # Verify macro GDS digest matches staged ip/cryo_char_block/gds/cryo_char_block.gds.
+        # A layout that stays in Git is hashed in the tree. One held in the artifact store is
+        # named by its committed manifest entry, which needs no store; whether the store holds
+        # those bytes is test_summary_macro_gds_is_the_staged_layout_in_custody.
+        held = stored().get(CRYO_REL)
+        actual_gds_sha = held.sha256 if held else hashlib.sha256(CRYO_GDS.read_bytes()).hexdigest()
         self.assertEqual(data["inputs"]["macro_gds_sha256"], actual_gds_sha)
 
         # 1. Unmodified Foundry gf180mcu.lvs (13 instances omitted)
@@ -96,6 +103,14 @@ class ThinOxideNativeLvsSummaryTests(unittest.TestCase):
                 row["unmodified_extracted_count"],
                 0 if exp_model == "nfet_03v3_nvt_unofficial" else 1,
             )
+
+    def test_summary_macro_gds_is_the_staged_layout_in_custody(self) -> None:
+        """The summary stands on bytes this repository can produce: the tracked file, or, for a
+        layout held in the artifact store, the entry the broker reports `ok` and `klt artifact get`
+        returns."""
+        data = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
+        staged = staged_layout(CRYO_REL)
+        self.assertEqual(data["inputs"]["macro_gds_sha256"], hashlib.sha256(staged.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

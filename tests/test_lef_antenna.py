@@ -20,6 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 IP_DIR = REPO_ROOT / "ip"
 PIN_BLOCK_RE = r"(  PIN (\S+)\n.*?  END \2\n)"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from staged_layouts import staged_layout  # noqa: E402
+
 try:
     import klayout.db as db  # type: ignore[import-not-found]
 
@@ -72,7 +75,7 @@ class LefAntennaExtractorTest(unittest.TestCase):
                 unpatched_text = "\n".join(line for line in lef_text.splitlines() if "ANTENNA" not in line)
                 pin_blocks = re.findall(PIN_BLOCK_RE, unpatched_text, flags=re.DOTALL)
                 ly = db.Layout()
-                ly.read(str(IP_DIR / macro / "gds" / f"{macro}.gds"))
+                ly.read(str(staged_layout(f"ip/{macro}/gds/{macro}.gds")))
                 derived = lef_antenna.extract_pin_antenna_lines(ly, ly.cell(macro), pin_blocks, active_pins)
                 self.assertEqual(set(derived), active_pins)
                 self.assertEqual(derived, antenna_lines_by_pin(lef_text))

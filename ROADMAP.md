@@ -32,9 +32,7 @@ Done and evidenced on `main`:
   (`sha256 f1d4f6b426e7…`) with its build, precheck and LVS records, published
   as `Release A.5`. The freeze and release issues are closed as completed (#4,
   #72), with the operator recording that the design was uploaded to the
-  wafer.space platform before the 2026-12-16 deadline. The
-  [version manifest](docs/versions.json) lists `A.5` as current and links its
-  [die layout](docs/renders/A.5.png) to the build and COB precheck records.
+  wafer.space platform before the 2026-12-16 deadline.
 - **A second-slot design, `Release B.0`, is signed off and archived** on its
   tag. The [README](README.md) records it as omitted from Run 3 for shuttle
   space and retained for future shuttle reuse (but see the first open question).
@@ -59,11 +57,13 @@ Not done, or not recorded here:
   [`docs/board/requirements.md`](docs/board/requirements.md) (2026-12-06) says
   "Run 3 ships in Q2 2027". That is a quarter, not a date, and nothing records
   when the chip-on-board assemblies will be on the bench.
-- The version manifest omits `B.0` because `main` lacks both its build record
-  and its COB precheck record. The [validator](scripts/record_version.py)
-  requires both records in the checkout.
-- [`CLAUDE.md`](CLAUDE.md) still describes the pre-freeze state ("we intend to
-  submit both dies").
+
+**Gallery update (2027-01-01).** The [version manifest](docs/versions.json)
+lists `A.5` as current. The [README gallery](README.md) shows its
+[die layout](docs/renders/A.5.png) and links to its build and COB precheck
+records. The [validator](scripts/record_version.py) requires both records in
+the checkout. The manifest omits `B.0` because `main` has neither record for
+that release.
 
 ## Now
 
@@ -181,11 +181,11 @@ Only what this repository already rules out:
 
 ## Open direction questions
 
-1. Is Slot B (`Release B.0`) being fabricated in Run 3? The README says it was
-   omitted from the Run 3 submission for shuttle space, the operator ruling
-   closing #4 says both slot GDS files were uploaded before the deadline, and
-   `CLAUDE.md` still says "we intend to submit both dies". Which statement is
-   the record, and should `CLAUDE.md` be brought in line?
+1. Is Slot B (`Release B.0`) being fabricated in Run 3? The [README](README.md)
+   says it was omitted from the Run 3 submission due to shuttle capacity.
+   The [operator ruling on #4](https://github.com/2AMLogic/gf180-ws-run3/issues/4#issuecomment-7900624126)
+   records that both slot GDS files, including `Release B.0`, were uploaded to
+   wafer.space before the deadline.
 2. Have the fixture boards (motherboard, `cal_cob`, SMU triax adapter) and the
    bulkhead plate been ordered, and are the pending pre-release items in
    `board/README.md` (the `J1` pin-1 check in particular) closed? The
