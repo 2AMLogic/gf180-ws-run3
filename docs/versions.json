@@ -1,5 +1,20 @@
 {
-  "current_version": null,
+  "current_version": "A.5",
   "schema": "gf180-ws-run3.versions/1",
-  "versions": []
+  "versions": [
+    {
+      "blocks": "Slot A \u2014 `cryo-char` v2.2, `rf-char` v2.2, 1,024-cell `antifuse`, 64-bit `efuse-otp`, `charge-pump`, `current-adc`, and TRNG with SHA-256 conditioning",
+      "build_record": "20261214-175457-9ffe9e3-a5-signoff",
+      "gds_bytes": 176755010,
+      "gds_sha256": "f1d4f6b426e7bc6a5405672cfde6ebf99c8ae6639cd295d82eecee54394c33ee",
+      "precheck_record": "20261214-190806-d069837-a5-signoff",
+      "render_height": 2668,
+      "render_path": "docs/renders/A.5.png",
+      "render_sha256": "25869d0c854f889bce51e606f8bd57f08edb5b6312ebed81a8e6181df4a5437a",
+      "render_width": 2048,
+      "repo_commit": "9ffe9e34912c085fcb6c0898fcf25a8d2ad74b87",
+      "slot": "1x1",
+      "version": "A.5"
+    }
+  ]
 }

@@ -32,7 +32,9 @@ Done and evidenced on `main`:
   (`sha256 f1d4f6b426e7…`) with its build, precheck and LVS records, published
   as `Release A.5`. The freeze and release issues are closed as completed (#4,
   #72), with the operator recording that the design was uploaded to the
-  wafer.space platform before the 2026-12-16 deadline.
+  wafer.space platform before the 2026-12-16 deadline. The
+  [version manifest](docs/versions.json) lists `A.5` as current and links its
+  [die layout](docs/renders/A.5.png) to the build and COB precheck records.
 - **A second-slot design, `Release B.0`, is signed off and archived** on its
   tag. The [README](README.md) records it as omitted from Run 3 for shuttle
   space and retained for future shuttle reuse (but see the first open question).
@@ -57,8 +59,9 @@ Not done, or not recorded here:
   [`docs/board/requirements.md`](docs/board/requirements.md) (2026-12-06) says
   "Run 3 ships in Q2 2027". That is a quarter, not a date, and nothing records
   when the chip-on-board assemblies will be on the bench.
-- [`docs/versions.json`](docs/versions.json) records no version
-  (`current_version: null`), although `A.5` and `B.0` are released.
+- The version manifest omits `B.0` because `main` lacks both its build record
+  and its COB precheck record. The [validator](scripts/record_version.py)
+  requires both records in the checkout.
 - [`CLAUDE.md`](CLAUDE.md) still describes the pre-freeze state ("we intend to
   submit both dies").
 
