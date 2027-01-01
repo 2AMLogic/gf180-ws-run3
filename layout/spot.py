@@ -36,9 +36,10 @@ all lives under ``layout/_work/``.
 
 A staged layout over the per-file limit is held in the artifact store, not in
 git (``ip/stored_layout.py``), so ``git archive`` cannot carry it. ``submit``
-fetches each one under the stage's paths with ``klt artifact get`` and adds it
-to the tarball at its tree path, in place of anything committed there; the job
-itself fetches nothing, and ``make stored-layouts`` re-hashes what it was given.
+asks the broker for custody of each one under the stage's paths, fetches it with
+``klt artifact get`` and adds it to the tarball at its tree path, in place of
+anything committed there. The job itself has no broker: its ``make
+stored-layouts STORED_LAYOUTS=rehash`` re-hashes what it was given.
 
 A group may be submitted from one checkout and collected and recorded from
 another: the submit record ``record`` reads is then rebuilt from the collected
@@ -252,15 +253,14 @@ def upstream(key: str, pins: dict) -> tuple[Path, str]:
 
 def stored_layouts(paths: tuple[str, ...], scratch: Path) -> dict[str, Path]:
     """Every staged layout under ``paths`` that the tree holds by artifact-store
-    manifest, fetched with ``klt artifact get`` into ``scratch`` and verified
-    by sha256 (archive name -> file). A failed retrieval refuses the submit."""
+    manifest, put in ``scratch`` by ``stored_layout.fetch`` and verified by
+    sha256 (archive name -> file). No custody, for a copy already in scratch
+    too, or a failed retrieval refuses the submit."""
     fetched: dict[str, Path] = {}
     try:
         for name, stored in stored_layout.selected(REPO_ROOT).items():
             if any(name == path or name.startswith(f"{path}/") for path in paths):
-                fetched[name] = stored_layout.fetch(
-                    REPO_ROOT, stored, scratch / stored.sha256 / Path(name).name
-                )
+                fetched[name] = stored_layout.fetch(REPO_ROOT, stored, scratch)
     except stored_layout.StoredLayoutError as exc:
         raise DriverError(f"{exc}; nothing was submitted") from exc
     return fetched

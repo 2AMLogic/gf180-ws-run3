@@ -89,11 +89,15 @@ defines:
 .PHONY: defines
 
 # A staged layout over the 5 MB per-file limit is held in the artifact store, not in
-# Git (ip/stored_layout.py). Every flow that loads librelane/macros/macros.yaml fetches
-# it with `klt artifact get` first and stops unless the file at the macro's path hashes
-# to the digest its committed manifest entry names. With nothing stored this is a no-op.
-stored-layouts: ## Fetch every staged layout held in the artifact store, verified by sha256
-	python3 ip/stored_layout.py fetch
+# Git (ip/stored_layout.py). Every flow that loads librelane/macros/macros.yaml first asks
+# the broker for custody of it, a copy already in place included, fetches it with `klt
+# artifact get` if it is not there, and stops unless the file at the macro's path hashes to
+# the digest its committed manifest entry names. With nothing stored this is a no-op.
+# The Spot build job has no broker: layout/jobs/build.sh passes STORED_LAYOUTS=rehash, which
+# only hashes the files the submitting host fetched, after custody, into its archive.
+STORED_LAYOUTS = fetch
+stored-layouts: ## Put every staged layout held in the artifact store in place, after custody, verified by sha256
+	python3 ip/stored_layout.py ${STORED_LAYOUTS}
 .PHONY: stored-layouts
 
 librelane: clone-pdk defines stored-layouts ## Run LibreLane flow (synthesis, PnR, verification)

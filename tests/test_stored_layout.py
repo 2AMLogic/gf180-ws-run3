@@ -16,6 +16,7 @@ The stage-script tests need the KLayout Python bindings and are skipped without 
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import hashlib
 import importlib.util
@@ -104,6 +105,7 @@ class FakeStore:
         self.objects: dict[str, bytes] = {}
         self.calls: list[list[str]] = []
         self.refuse = False  # the broker refuses every request
+        self.refuse_get = False  # the broker refuses `get` alone: custody is shown, retrieval fails
         self.status: dict[str, str] = {}  # sha256 -> the status verify reports for it
         self.unreported: set[str] = set()  # sha256 the verify report leaves out
         self.lying_get = False  # `get` exits 0 having written other bytes
@@ -114,7 +116,7 @@ class FakeStore:
         self.calls.append(args)
         if "--local" in args:
             raise AssertionError("a local verify never contacts the store and must not be asked for")
-        if self.refuse:
+        if self.refuse or (self.refuse_get and args[1] == "get"):
             return done(1, stderr="error: broker refused the request: 503 fleet_unavailable")
         return getattr(self, f"_{args[1]}")(args[2:])
 
@@ -330,9 +332,18 @@ class HoldOutputTest(FixtureCase):
         self.assertEqual((self.root / ".gitignore").read_text().count(f"/{gds_rel(macro)}\n"), 1)
 
     def test_a_layout_is_not_moved_to_the_store_without_its_release_asset(self) -> None:
-        for url in (None, "https://example.invalid/cryo_char_block.gds", "ip/cryo_char_block/gds/cryo_char_block.gds"):
-            with self.subTest(release_asset=url), self.assertRaises(stored_layout.StoredLayoutError):
+        public = ASSET_URL.format(macro="cryo_char_block")
+        for url in (
+            None,
+            "https://example.invalid/cryo_char_block.gds",
+            "ip/cryo_char_block/gds/cryo_char_block.gds",
+            f"{public}?token=private",
+            f"{public}#private",
+            public.replace("https://", "https://user:private@"),
+        ):
+            with self.subTest(release_asset=url), self.assertRaises(stored_layout.StoredLayoutError) as refused:
                 self.hold("cryo_char_block", layout_bytes("cryo_char_block"), release_asset=url)
+            self.assertNotIn("private", str(refused.exception))
         self.assertEqual(self.store.calls, [], "nothing is stored before the publication is named")
         self.assertFalse((self.root / "ip" / "cryo_char_block" / "stored").exists())
 
@@ -381,6 +392,71 @@ class HoldOutputTest(FixtureCase):
             with self.subTest(missing=missing), self.assertRaises(stored_layout.StoredLayoutError):
                 stored_layout.selected(self.root)
         self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 1)
+
+    def test_a_stored_output_outside_its_macros_gds_directory_is_refused_and_nothing_is_removed(self) -> None:
+        """The record is consistent throughout, so only the boundary stands between `fetch` and the file."""
+        macro = "antifuse_macro"
+        held = self.hold(macro, layout_bytes(macro))
+        prov_path = self.root / "ip" / macro / "provenance.json"
+        files = {path: (self.root / path).read_text() for path in (held.manifest, held.summary)}
+        names = ("../../src/keep.gds", "gds/../lef/keep.gds", "gds/../../cryo_char_block/gds/keep.gds", "lef/keep.gds", "gds/sub/keep.gds", "gds/keep.lef", "gds/..", str(self.tmp / "keep.gds"))
+        for name in names:
+            target = self.root / "ip" / macro / name
+            path = os.path.normpath(f"ip/{macro}/{name}")
+            if target.suffix:
+                (self.root / "ip" / macro / "gds").mkdir(exist_ok=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"not a stored layout")
+            for record, text in files.items():
+                (self.root / record).write_text(text.replace(gds_rel(macro), path))
+            ref = {"manifest": held.manifest, "summary": held.summary}
+            prov_path.write_text(json.dumps({"generated_outputs_sha256": {name: held.sha256}, "stored_outputs": {name: ref}}))
+            self.store.calls.clear()
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(stored_layout.StoredLayoutError, "not a file in the macro's gds directory"):
+                    stored_layout.selected(self.root)
+                self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 1)
+                self.assertEqual(self.store.calls, [])
+                if target.suffix:
+                    self.assertEqual(target.read_bytes(), b"not a stored layout")
+
+    def test_a_record_outside_the_macros_stored_directory_is_refused(self) -> None:
+        macro = "antifuse_macro"
+        held = self.hold(macro, layout_bytes(macro))
+        prov_path = self.root / "ip" / macro / "provenance.json"
+        prov = json.loads(prov_path.read_text())
+        for field in ("manifest", "summary"):
+            good = getattr(held, field)
+            elsewhere = self.tmp / Path(good).name
+            shutil.copy(self.root / good, elsewhere)
+            for name in (str(elsewhere), f"../{elsewhere.name}", good.replace("/stored/", "/stored/../stored/")):
+                changed = json.loads(json.dumps(prov))
+                changed["stored_outputs"][f"gds/{macro}.gds"][field] = name
+                prov_path.write_text(json.dumps(changed))
+                with self.subTest(field=field, name=name), self.assertRaisesRegex(stored_layout.StoredLayoutError, "names the record"):
+                    stored_layout.selected(self.root)
+
+
+class CommandLineTest(unittest.TestCase):
+    """The command a public summary records."""
+
+    def test_no_host_path_is_recorded_however_an_argument_is_spelled(self) -> None:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--raw-dir", type=Path)
+        stored_layout.add_stage_arguments(parser)
+        url = ASSET_URL.format(macro="rf_char_block")
+        script = REPO_ROOT / "ip" / "rf_char_block" / "script" / "stage_rf_char_block.py"
+        # None of these paths exists here: what is recorded does not depend on the file system.
+        for argv in (
+            ["--raw-dir", "/private/host/sibling", "--gds-asset", "/private/host/rf.gds.gz", "--release-asset", url],
+            ["--raw-dir=/private/host/sibling", "--gds-asset=/private/host/rf.gds.gz", f"--release-asset={url}"],
+            ["--release-asset", url, "--raw=/private/host/x/../sibling/", "--gds=/private/host/rf.gds.gz"],
+        ):
+            with self.subTest(argv=argv):
+                self.assertEqual(
+                    stored_layout.command_line(str(script), parser.parse_args(argv)),
+                    f"ip/rf_char_block/script/stage_rf_char_block.py --raw-dir sibling --gds-asset rf.gds.gz --release-asset {url}",
+                )
 
 
 class CustodyTest(FixtureCase):
@@ -461,9 +537,23 @@ class MixedCheckoutTest(FixtureCase):
     def checkout(self, state: str) -> None:
         for macro in MACROS:
             path = self.root / gds_rel(macro)
-            path.unlink()
-            if state == "stale":
-                path.write_bytes(layout_bytes(macro, 0))
+            path.unlink(missing_ok=True)
+            if state != "absent":
+                path.write_bytes(layout_bytes(macro, 0 if state == "stale" else 1))
+
+    def without_custody(self):
+        """One store after another that holds every layout and serves it on `get`, and
+        for which verify does not report the selected entries `ok`."""
+        digests = {held.sha256 for held in self.held.values()}
+        for failure in ("size_mismatch", "hash_mismatch", "missing", "unreported"):
+            store = self.use_store(FakeStore())
+            store.objects = dict(self.store.objects)
+            if failure == "unreported":
+                store.unreported = digests
+            else:
+                store.status = dict.fromkeys(digests, failure)
+            yield failure, store
+        self.use_store(self.store)
 
     def test_the_fixture_paths_are_the_ones_hardening_reads(self) -> None:
         macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
@@ -483,33 +573,73 @@ class MixedCheckoutTest(FixtureCase):
 
     def test_a_retrieval_failure_stops_the_check_and_leaves_no_stale_bytes(self) -> None:
         for state in ("absent", "stale"):
-            for failure in ("refused", "not stored", "other bytes"):
-                for macro in MACROS:
-                    (self.root / gds_rel(macro)).write_bytes(layout_bytes(macro))
+            for failure, verbs in {"refused": ["verify"], "not stored": ["verify"], "get refused": ["verify", "get"], "other bytes": ["verify", "get"]}.items():
                 self.checkout(state)
                 store = self.use_store(FakeStore())
                 store.objects = {} if failure == "not stored" else dict(self.store.objects)
                 store.refuse = failure == "refused"
+                store.refuse_get = failure == "get refused"
                 store.lying_get = failure == "other bytes"
                 for macro in MACROS:
                     with self.subTest(checkout=state, failure=failure, macro=macro):
                         with self.assertRaises(stored_layout.StoredLayoutError):
-                            stored_layout.fetch(self.root, self.held[macro])
+                            stored_layout.for_check(self.root, self.root / gds_rel(macro))
                         self.assertFalse((self.root / gds_rel(macro)).exists(), "bytes of another revision were left to read")
-                self.assertEqual(store.verbs(), ["get"] * 3)
+                self.assertEqual(store.verbs(), verbs * 3)
 
-    def test_a_verification_failure_stops_the_check_before_anything_is_fetched(self) -> None:
-        for state in ("absent", "stale"):
-            self.checkout(state)
-            self.store.calls.clear()
-            self.store.status = {held.sha256: "hash_mismatch" for held in self.held.values()}
-            for macro in MACROS:
-                with self.subTest(checkout=state, macro=macro), self.assertRaises(stored_layout.CustodyError):
-                    stored_layout.for_check(self.root, self.root / gds_rel(macro))
-            self.assertEqual(self.store.verbs(), ["verify"] * 3)
-            self.store.status = {}
-            for macro in MACROS:
-                (self.root / gds_rel(macro)).write_bytes(layout_bytes(macro))
+    def test_without_custody_no_consumer_gets_a_layout_even_one_already_in_place(self) -> None:
+        """Retrieval would succeed in every case here: only the verify result is wrong."""
+        for state in ("absent", "stale", "current"):
+            for failure, store in self.without_custody():
+                self.checkout(state)
+                with self.subTest(checkout=state, failure=failure):
+                    for macro in MACROS:
+                        with self.assertRaises(stored_layout.CustodyError):
+                            stored_layout.for_check(self.root, self.root / gds_rel(macro))
+                    self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 1, "make stored-layouts passed")
+                    self.assertEqual(stored_layout.main(["custody", "--root", str(self.root)]), 1)
+                    self.assertEqual(set(store.verbs()), {"verify"}, "a layout was fetched without custody")
+
+    def test_a_link_at_the_selected_path_is_refused_and_what_it_names_is_left_alone(self) -> None:
+        rel = gds_rel("cryo_char_block")
+        path, elsewhere = self.root / rel, self.tmp / "elsewhere"
+        elsewhere.mkdir()
+        for label, data in (("other bytes", b"another layout"), ("the selected bytes", layout_bytes("cryo_char_block"))):
+            (elsewhere / path.name).write_bytes(data)
+            for link, target in ((path, elsewhere / path.name), (path.parent, elsewhere)):
+                shutil.rmtree(path.parent)
+                if link == path:
+                    path.parent.mkdir()
+                link.symlink_to(target)
+                for refuse in (True, False):
+                    self.store.refuse = refuse
+                    with self.subTest(target=label, link=link.name, broker="refuses" if refuse else "ok"):
+                        with self.assertRaisesRegex(stored_layout.StoredLayoutError, "symbolic link"):
+                            stored_layout.for_check(self.root, path)
+                        with self.assertRaisesRegex(stored_layout.StoredLayoutError, "symbolic link"):
+                            stored_layout.rehash(self.root, self.held["cryo_char_block"])
+                        with self.assertRaisesRegex(stored_layout.StoredLayoutError, "symbolic link"):
+                            stored_layout.install(self.root, elsewhere, [rel])
+                        self.assertEqual((elsewhere / path.name).read_bytes(), data)
+                link.unlink()
+                path.parent.mkdir(exist_ok=True)
+
+    def test_another_name_for_a_stored_path_is_held_to_the_same_rule(self) -> None:
+        rel = gds_rel("cryo_char_block")
+        self.checkout("stale")
+        alias, link = self.tmp / "alias", self.tmp / "link.gds"
+        alias.symlink_to(self.root)
+        link.symlink_to(self.root / rel)
+        for name in (alias / rel, link, self.root / "ip" / "antifuse_macro" / ".." / "cryo_char_block" / "gds" / "cryo_char_block.gds"):
+            with self.subTest(name=str(name.relative_to(self.tmp))):
+                self.checkout("stale")
+                self.assertEqual(stored_layout.for_check(self.root, name), self.root / rel)
+                self.assertEqual(stored_layout.sha256_file(self.root / rel), self.held["cryo_char_block"].sha256)
+        # A link at the tree path, reached through the alias, still names the stored output.
+        (self.root / rel).unlink()
+        (self.root / rel).symlink_to(self.tmp / "other.gds")
+        with self.assertRaisesRegex(stored_layout.StoredLayoutError, "symbolic link"):
+            stored_layout.for_check(self.root, alias / rel)
 
     def test_a_layout_that_stays_in_git_is_read_from_the_tree_with_no_store(self) -> None:
         self.use_store(OfflineStore())
@@ -531,17 +661,16 @@ class MixedCheckoutTest(FixtureCase):
                 self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 0)
                 for macro in MACROS:
                     self.assertEqual(stored_layout.sha256_file(self.root / gds_rel(macro)), self.held[macro].sha256)
-                self.assertEqual(self.store.verbs(), ["get"] * 3)
-                # Already in place: nothing is fetched again.
+                self.assertEqual(self.store.verbs(), ["verify", "get"] * 3)
+                # Already in place: nothing is fetched again, and custody is still asked for.
+                self.store.calls.clear()
                 self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 0)
-                self.assertEqual(self.store.verbs(), ["get"] * 3)
-                self.checkout(state)
-                self.store.refuse = True
-                self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 1)
-                self.assertFalse((self.root / gds_rel(MACROS[0])).exists())
-                self.store.refuse = False
-                for macro in MACROS:
-                    (self.root / gds_rel(macro)).write_bytes(layout_bytes(macro))
+                self.assertEqual(self.store.verbs(), ["verify"] * 3)
+                for refusal in ("refuse", "refuse_get"):
+                    self.checkout(state)
+                    with mock.patch.object(self.store, refusal, True):
+                        self.assertEqual(stored_layout.main(["fetch", "--root", str(self.root)]), 1)
+                    self.assertFalse((self.root / gds_rel(MACROS[0])).exists())
 
     def test_every_flow_that_loads_the_macros_runs_the_fetch_first(self) -> None:
         rules: dict[str, list[str]] = {}
@@ -556,12 +685,16 @@ class MixedCheckoutTest(FixtureCase):
             self.assertIn("stored-layouts", prerequisites, f"make {target} loads the macros without fetching the stored layouts")
         inherited = ("MAKEFLAGS", "MFLAGS", "MAKEFILES", "MAKEOVERRIDES", "SLOT")
         env = {key: value for key, value in os.environ.items() if key not in inherited}
-        run = subprocess.run(["make", "-n", "librelane-fast"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=False)
-        self.assertEqual(run.returncode, 0, run.stderr)
-        steps = run.stdout.splitlines()
-        fetch = steps.index("python3 ip/stored_layout.py fetch")
-        flow = next(i for i, step in enumerate(steps) if " librelane --condensed " in step)
-        self.assertLess(fetch, flow, "the flow starts before the stored layouts are fetched")
+        env["STORED_LAYOUTS"] = "rehash"  # a variable left in the environment does not drop custody
+        # The Spot job has no broker, and says so on the command line: it re-hashes what it unpacked.
+        self.assertIn('make "$target" "${make_vars[@]}" STORED_LAYOUTS=rehash ', (REPO_ROOT / "layout" / "jobs" / "build.sh").read_text(encoding="utf-8"))
+        for arguments, action in (([], "fetch"), (["STORED_LAYOUTS=rehash"], "rehash")):
+            run = subprocess.run(["make", "-n", "librelane-fast", *arguments], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            steps = run.stdout.splitlines()
+            fetch = steps.index(f"python3 ip/stored_layout.py {action}")
+            flow = next(i for i, step in enumerate(steps) if " librelane --condensed " in step)
+            self.assertLess(fetch, flow, "the flow starts before the stored layouts are in place")
 
     def commit(self) -> None:
         """Make the fixture root a git repository holding what a real one would commit."""
@@ -590,7 +723,7 @@ class MixedCheckoutTest(FixtureCase):
             self.assertEqual(sorted(fetched), sorted(gds_rel(macro) for macro in MACROS))
             self.assertEqual(spot.stored_layouts(("layout",), self.tmp / "scratch"), {}, "a precheck tarball carries no macro")
             spot.stage_tarball("HEAD", {}, dict(fetched), tarball, paths=("ip", "layout"), exclude=tuple(fetched))
-        self.assertEqual(self.store.verbs(), ["get"] * 3)
+        self.assertEqual(self.store.verbs(), ["verify", "get"] * 3)
         with tarfile.open(tarball, "r:gz") as tar:
             names = tar.getnames()
             job = self.tmp / "job"
@@ -599,13 +732,13 @@ class MixedCheckoutTest(FixtureCase):
             self.assertEqual(names.count(gds_rel(macro)), 1, f"{macro}: a committed copy travelled beside the fetched one")
             self.assertEqual(stored_layout.sha256_file(job / gds_rel(macro)), self.held[macro].sha256)
 
-        # What the job's `make stored-layouts` runs: no klt, no broker, the committed manifests only.
+        # What the job's `make stored-layouts STORED_LAYOUTS=rehash` runs: no klt, no broker, the committed manifests only.
         (self.tmp / "no-klt").mkdir()
         env = {key: value for key, value in os.environ.items() if key != stored_layout.BROKER_ENV}
         env["PATH"] = str(self.tmp / "no-klt")
 
         def job_check() -> subprocess.CompletedProcess:
-            return subprocess.run([sys.executable, str(job / "ip" / "stored_layout.py"), "fetch"], env=env, capture_output=True, text=True, check=False)
+            return subprocess.run([sys.executable, str(job / "ip" / "stored_layout.py"), "rehash"], env=env, capture_output=True, text=True, check=False)
 
         ok = job_check()
         self.assertEqual(ok.returncode, 0, ok.stderr)
@@ -614,12 +747,15 @@ class MixedCheckoutTest(FixtureCase):
         (job / gds_rel(committed)).write_bytes(layout_bytes(committed, 0))
         stale = job_check()
         self.assertEqual(stale.returncode, 1, "the job hardened a stale layout")
-        self.assertIn("klt", stale.stderr)
+        self.assertIn(f"{gds_rel(committed)} is absent or does not hash", stale.stderr)
+        (job / gds_rel(committed)).unlink()
+        self.assertEqual(job_check().returncode, 1, "the job hardened without the layout")
 
     def test_a_spot_submit_stops_when_a_stored_layout_cannot_be_retrieved(self) -> None:
         self.commit()
-        self.store.refuse = True
         pins = json.loads((REPO_ROOT / "layout" / "toolchain.json").read_text())
+        submit = ["build", "submit", "--group", "ws3-build-fixture", "--dry-run"]
+        scratch = self.tmp / "work" / "stored" / "ws3-build-fixture"
         with (
             mock.patch.object(spot, "REPO_ROOT", self.root),
             mock.patch.object(spot, "WORK_DIR", self.tmp / "work"),
@@ -628,7 +764,22 @@ class MixedCheckoutTest(FixtureCase):
             mock.patch.object(spot, "submitter_command", side_effect=AssertionError("a job was launched")),
             mock.patch.object(spot, "stage_tarball", side_effect=AssertionError("a tarball was staged")),
         ):
-            self.assertEqual(spot.main(["build", "submit", "--group", "ws3-build-fixture", "--dry-run"]), 1)
+            for refusal in ("refuse", "refuse_get"):
+                with self.subTest(refusal=refusal), mock.patch.object(self.store, refusal, True):
+                    self.assertEqual(spot.main(submit), 1)
+            # Custody is the submitting host's to show: a copy an earlier submit left in scratch
+            # does not stand in for it, and neither does the one in the checkout.
+            for state in ("absent", "stale", "current"):
+                for failure, store in self.without_custody():
+                    for macro in MACROS:
+                        copy = scratch / gds_rel(macro)
+                        copy.parent.mkdir(parents=True, exist_ok=True)
+                        copy.unlink(missing_ok=True)
+                        if state != "absent":
+                            copy.write_bytes(layout_bytes(macro, 0 if state == "stale" else 1))
+                    with self.subTest(scratch=state, failure=failure):
+                        self.assertEqual(spot.main(submit), 1)
+                        self.assertEqual(store.verbs(), ["verify"])
         self.assertFalse((self.tmp / "work" / "tarballs").exists())
         self.assertFalse((self.tmp / "work" / "runs").exists())
 
@@ -848,9 +999,11 @@ class RepositoryRuleTest(FixtureCase):
             mock.patch.object(staged_layouts, "REPO_ROOT", self.root),
             mock.patch.object(stored_layout, "store_configured", return_value=True),
         ):
-            staged_layouts._in_custody.cache_clear()
             self.assertEqual(sha256(staged_layouts.staged_layout(rel).read_bytes()), held.sha256)
-            staged_layouts._in_custody.cache_clear()
+            # The file is checked each time it is opened: a copy replaced since the last read is not read.
+            (self.root / rel).write_bytes(layout_bytes("cryo_char_block", 0))
+            self.assertEqual(sha256(staged_layouts.staged_layout(rel).read_bytes()), held.sha256)
+            # So is custody, though the right bytes are in place.
             self.store.refuse = True
             try:
                 staged_layouts.staged_layout(rel)
@@ -860,24 +1013,47 @@ class RepositoryRuleTest(FixtureCase):
                 pass
             else:
                 self.fail("a store that refuses still produced a layout to read")
-        staged_layouts._in_custody.cache_clear()
 
 
 class FirstMoveTest(unittest.TestCase):
     """The documented first move, rehearsed on a copy of this repository.
 
     `layout/README.md` gives the steps. Following them must leave every other test in
-    this module passing with no edit to a test or to `IN_GIT_BEFORE_RULE`."""
+    this module, the Spot build tests and every test that opens a staged layout passing
+    with no edit to a test or to `IN_GIT_BEFORE_RULE`: without a store, where the readers
+    skip, and with one (`FakeStore` behind a `klt` on PATH), where they read."""
 
-    PATHS = ("Makefile", "README.md", ".gitignore", "ip", "layout", "librelane", "src", "tests", ":(exclude)layout/*/records")
-    REST = (
+    PATHS = (".", ":(exclude)layout/*/records")
+    SPOT_SUBMIT = "test_layout_flow.BuildStageTest.test_build_submit_checks_all_build_paths_and_clones_no_upstream"
+    READERS = ("test_lef_antenna", "test_padring", "test_thin_oxide_native_lvs")
+    RUN = (
         "import sys, unittest, test_stored_layout as module; del module.FirstMoveTest; "
-        "suite = unittest.defaultTestLoader.loadTestsFromModule(module); "
-        "sys.exit(not unittest.TextTestRunner().run(suite).wasSuccessful())"
+        "suite = unittest.defaultTestLoader.loadTestsFromNames(sys.argv[1:]); "
+        "result = unittest.TextTestRunner().run(suite); "
+        "print(*(f'{test.id()}: {reason}' for test, reason in result.skipped), sep='\\n'); "
+        "sys.exit(not result.wasSuccessful())"
     )
+    KLT = """#!{python}
+import sys
+from pathlib import Path
+sys.path.insert(0, {tests!r})
+from test_stored_layout import FakeStore
+store = FakeStore()
+store.objects = {{path.name: path.read_bytes() for path in Path({objects!r}).iterdir()}}
+answer = store(sys.argv[1:])
+sys.stdout.write(answer.stdout)
+sys.stderr.write(answer.stderr)
+sys.exit(answer.returncode)
+"""
 
     def setUp(self) -> None:
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())) / "repo"
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.root, self.objects, self.bin = tmp / "repo", tmp / "objects", tmp / "bin"
+        self.objects.mkdir()
+        self.bin.mkdir()
+        klt = self.bin / "klt"
+        klt.write_text(self.KLT.format(python=sys.executable, tests=str(self.root / "tests"), objects=str(self.objects)), encoding="utf-8")
+        klt.chmod(0o755)
         listed = subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "-z", *self.PATHS], capture_output=True, text=True, check=True).stdout
         for rel in filter(None, listed.split("\0")):
             if (REPO_ROOT / rel).is_file():
@@ -897,10 +1073,14 @@ class FirstMoveTest(unittest.TestCase):
     def move(self, rel: str) -> None:
         """What the change that moves `rel` does: stage a new revision, then the documented steps."""
         macro = Path(rel).stem
-        with open(self.root / rel, "ab") as handle:
-            handle.write(b"\0" * 4)  # padding after ENDLIB: another revision, still over the real limit
+        before = (self.root / rel).read_bytes()
+        libname = b"\x00\x08\x02\x06LIB\x00"
+        self.assertEqual(before.count(libname), 1)
+        # Another library name of the same length: another revision, still a valid stream over the real limit.
+        (self.root / rel).write_bytes(before.replace(libname, b"\x00\x08\x02\x06NEW\x00"))
         url = ASSET_URL.format(macro=macro)
-        with mock.patch.object(stored_layout, "run_klt", FakeStore()), mock.patch("builtins.print"):
+        store = FakeStore()
+        with mock.patch.object(stored_layout, "run_klt", store), mock.patch("builtins.print"):
             ref = stored_layout.hold_output(
                 self.root,
                 self.root,
@@ -917,15 +1097,28 @@ class FirstMoveTest(unittest.TestCase):
         prov["generated_outputs_sha256"][f"gds/{macro}.gds"] = stored_layout.sha256_file(self.root / rel)
         prov["stored_outputs"] = {f"gds/{macro}.gds": ref}
         prov_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+        for digest, data in store.objects.items():
+            (self.objects / digest).write_bytes(data)
+        # The thin-oxide LVS summary stands on the cryo layout's bytes: another revision is replayed.
+        lvs = self.root / "docs" / "verification" / "thin_oxide_native_lvs_summary.json"
+        lvs.write_text(lvs.read_text(encoding="utf-8").replace(sha256(before), stored_layout.sha256_file(self.root / rel)), encoding="utf-8")
         with open(self.root / "README.md", "a", encoding="utf-8") as handle:
             handle.write(f"\n[{macro}]({url})\n")
         self.git("rm", "-q", "--cached", rel)
         self.commit()
         (self.root / rel).unlink()  # a fresh checkout has no file there
 
-    def test_the_documented_first_move_needs_no_edit_to_the_guard_tests(self) -> None:
+    def run_tests(self, *names: str, store: bool) -> list[str]:
+        """Run tests of the copy; they must pass. Returns the skips that name the artifact store."""
         env = {key: value for key, value in os.environ.items() if key != stored_layout.BROKER_ENV}
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+        if store:
+            env.update({stored_layout.BROKER_ENV: "fixture", "PATH": f"{self.bin}{os.pathsep}{env['PATH']}"})
+        run = subprocess.run([sys.executable, "-c", self.RUN, *names], cwd=self.root / "tests", env=env, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr[-4000:])
+        return [line for line in run.stdout.splitlines() if "held in the artifact store" in line]
+
+    def test_the_documented_first_move_needs_no_edit_to_a_test(self) -> None:
         remaining = list(still_in_git(REPO_ROOT))
         for moved, rel in enumerate(remaining, 1):
             self.move(rel)
@@ -933,8 +1126,15 @@ class FirstMoveTest(unittest.TestCase):
                 self.assertIn(rel, stored_layout.selected(self.root))
                 self.assertEqual(list(still_in_git(self.root)), remaining[moved:])
                 self.assertNotIn(rel, self.git("ls-files", "ip").splitlines())
-                rest = subprocess.run([sys.executable, "-c", self.REST], cwd=self.root / "tests", env=env, capture_output=True, text=True, check=False)
-                self.assertEqual(rest.returncode, 0, rest.stderr[-4000:])
+                self.run_tests("test_stored_layout", self.SPOT_SUBMIT, store=False)
+        skips = self.run_tests(*self.READERS, store=False)
+        for rel in remaining:
+            self.assertTrue(any(rel in skip for skip in skips), f"no reader of {rel} skipped, so none opens it")
+        if stored_layout.selected(REPO_ROOT):
+            return  # a layout has really moved: the simulated store does not hold its bytes
+        self.assertEqual(self.run_tests(*self.READERS, store=True), [], "a reader skipped where the store is reachable")
+        for rel in remaining:
+            self.assertTrue((self.root / rel).is_file(), f"no test read {rel} through the store")
 
 
 def load_stage(macro: str):
@@ -1029,7 +1229,7 @@ class StageScriptTest(FixtureCase):
         for macro in MACROS:
             with self.subTest(macro=macro):
                 stage, argv, _ = self.sibling(macro)
-                self.stage_from_asset(stage, argv, macro)
+                self.stage_from_asset(stage, [f"{option}={value}" for option, value in zip(argv[::2], argv[1::2])], macro)
                 prov = json.loads((self.root / "ip" / macro / "provenance.json").read_text())
                 held = stored_layout.selected(self.root)[gds_rel(macro)]
                 staged = sha256((self.root / gds_rel(macro)).read_bytes())

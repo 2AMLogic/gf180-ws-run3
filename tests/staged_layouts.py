@@ -12,7 +12,6 @@ A store that is configured and then refuses is an error, never a skip.
 
 from __future__ import annotations
 
-import functools
 import sys
 import unittest
 from pathlib import Path
@@ -28,19 +27,14 @@ def stored() -> dict[str, stored_layout.Stored]:
 
 
 def is_stored(path: Path) -> bool:
-    return Path(path).resolve().relative_to(REPO_ROOT.resolve()).as_posix() in stored()
-
-
-@functools.lru_cache(maxsize=None)
-def _in_custody(rel: str, sha256: str) -> Path:
-    return stored_layout.for_check(REPO_ROOT, REPO_ROOT / rel)
+    return stored_layout.selected_at(REPO_ROOT, path) is not None
 
 
 def staged_layout(rel: str) -> Path:
-    """The file to open for the staged layout at the repository-relative `rel`."""
-    held = stored().get(rel)
-    if held is None:
-        return REPO_ROOT / rel
-    if not stored_layout.store_configured():
+    """The file to open for the staged layout at the repository-relative `rel`.
+
+    Nothing is remembered between calls: a stored layout's file is checked, and its
+    custody asked for, each time a test opens it."""
+    if rel in stored() and not stored_layout.store_configured():
         raise unittest.SkipTest(f"{rel} is held in the artifact store; this check reads it where the store is reachable")
-    return _in_custody(rel, held.sha256)
+    return stored_layout.for_check(REPO_ROOT, REPO_ROOT / rel)

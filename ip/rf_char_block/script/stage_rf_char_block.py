@@ -470,7 +470,7 @@ endmodule
             "top_pr_bndry_um": [0.0, 0.0, *MACRO_SIZE_UM],
             "no_active_metal5_in_pdn_corridors": "pass",
         },
-        command=stored_layout.command_line(__file__, argv),
+        command=stored_layout.command_line(__file__, args),
         release_asset=args.release_asset,
     )
 

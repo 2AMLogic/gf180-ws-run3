@@ -581,11 +581,18 @@ class BuildStageTest(unittest.TestCase):
             mock.patch.object(
                 spot, "upstream", side_effect=AssertionError("build must not vendor upstream")
             ),
+            # Retrieval of layouts held in the artifact store needs a broker. It is tested
+            # with the archive that carries them in test_stored_layout.py; here only that
+            # the submit asks for every one under the stage's paths.
+            mock.patch.object(spot, "stored_layouts", return_value={}) as stored_mock,
             mock.patch.object(spot, "submitter_command", return_value=["__submitter__"]),
             mock.patch.object(subprocess, "run", side_effect=run_except_submitter),
         ):
             rc = spot.cmd_submit("build", args)
             self.assertEqual(rc, 0)
+            stored_mock.assert_called_once_with(
+                self.EXPECTED_PATHS, Path(tmp) / "stored" / "ws3-build-unit"
+            )
             clean_mock.assert_called_once_with(self.EXPECTED_PATHS)
             staged = json.loads((Path(tmp) / "runs" / "ws3-build-unit.submit.json").read_text())
             self.assertEqual(staged["stage"], "build")

@@ -31,7 +31,9 @@ make_vars=(SLOT="$slot" SCL="$scl" PAD="$pad" SRAM="$sram")
 ws_bootstrap . "${make_vars[@]}"
 
 ws_phase "make $target ${make_vars[*]}"
-if ! ws_nix_develop . make "$target" "${make_vars[@]}" >>"$out/console.log" 2>&1; then
+# The job has no artifact broker: the submitting host showed custody of each stored
+# layout and put it in this tarball, and the flow re-hashes it here before reading it.
+if ! ws_nix_develop . make "$target" "${make_vars[@]}" STORED_LAYOUTS=rehash >>"$out/console.log" 2>&1; then
 	run_dir="$(find librelane/runs -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
 	if [ -n "$run_dir" ]; then
 		cp "$run_dir"/*-netgen-lvs/reports/lvs.netgen.* "$out/" 2>/dev/null || true

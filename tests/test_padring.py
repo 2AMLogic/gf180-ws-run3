@@ -524,7 +524,7 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         )
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
-            fpath = (mdir / rel_path).resolve()
+            fpath = mdir / rel_path
             if is_stored(fpath):
                 continue  # held by manifest entry, not in the tree: read below through staged_layout()
             self.assertTrue(fpath.is_file(), f"Missing staged rf-char view: {fpath}")

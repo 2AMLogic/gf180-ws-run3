@@ -201,7 +201,7 @@ def main(argv: list[str] | None = None) -> None:
             "top_pr_bndry_um": [0.0, 0.0, *MACRO_SIZE_UM],
             "north_kelvin_pins_carry_no_antenna": "pass",
         },
-        command=stored_layout.command_line(__file__, argv),
+        command=stored_layout.command_line(__file__, args),
         release_asset=args.release_asset,
     )
     prov = {

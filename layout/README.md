@@ -180,6 +180,10 @@ python3 ip/cryo_char_block/script/stage_cryo_char_block.py --raw-dir SIBLING_CHE
     --release-asset https://github.com/2AMLogic/gf180-ws-run3/releases/download/TAG/cryo_char_block.gds.gz
 ```
 
+`--release-asset` takes the public download URL only. One with a query string is
+refused, because the summary records it. The summary's command is rebuilt from
+the parsed arguments, with each host path cut to its last component.
+
 The asset may be plain or gzipped. It is accepted only when the SHA-256 of the
 uncompressed file equals the pin in the stage script, and that pin equals the
 sibling's manifest entry for the layout's path. The pinned commit still names
@@ -207,9 +211,14 @@ without fetching it first:
 
 | Consumer | How it gets the bytes |
 |---|---|
-| `make librelane*` | `make stored-layouts` runs first: `klt artifact get` for each stored layout, then a re-hash against the manifest entry. A stale copy at the path is removed before the fetch. |
-| `layout/build.sh submit` | Fetches each stored layout on the submitting host and puts it in the tarball at its tree path, in place of anything committed there. The job fetches nothing: its `make stored-layouts` re-hashes what it was given and stops on a mismatch. |
-| Tests, `scripts/verify_thin_oxide_native_lvs.py` | Through `stored_layout.for_check`: custody first, then the fetch. |
+| `make librelane*` | `make stored-layouts` runs first. For each stored layout it asks for custody, runs `klt artifact get` if the file is not in place, and re-hashes it against the manifest entry. |
+| `layout/build.sh submit`, `--dry-run` included | The submitting host does the same into scratch and puts the file in the tarball at its tree path, in place of anything committed there. The job has no broker. `layout/jobs/build.sh` runs make with `STORED_LAYOUTS=rehash`, which re-hashes what the job was given and stops on a mismatch. |
+| Tests, `scripts/verify_thin_oxide_native_lvs.py` | Through `stored_layout.for_check`, which does the same each time a layout is opened. |
+
+A copy already in place is not accepted without custody, so each of these needs
+the broker every time. A stale copy at the path is removed. A symbolic link at
+the path, or at a directory above it in the tree, is refused and left alone.
+`provenance.json` can only store a file directly in its macro's `gds/`.
 
 **Custody.** A manifest entry stands in for a committed file only when
 broker-backed `klt artifact verify MANIFEST` reports that exact entry `ok`
@@ -244,10 +253,12 @@ index (`git rm --cached`; history keeps it), and lists in `tests/ci_skips.txt`
 the tests that now need the store. List each id as `tests/run_strict.py` prints
 it: a skip inside a `subTest` carries its parameters, as in
 `test_lef_antenna.LefAntennaExtractorTest.test_committed_lef_antenna_lines_equal_extractor_output_from_committed_gds (macro='rf_char_block')`.
+A new revision of `cryo_char_block` also needs the thin-oxide LVS summary replayed
+(`scripts/verify_thin_oxide_native_lvs.py`), because it names the layout's digest.
 No guard test and no entry of `IN_GIT_BEFORE_RULE` changes: that list says what
 was in git when the rule took effect, and `stored_outputs` in `provenance.json`
 ends the exception for a layout. `tests/test_stored_layout.py` rehearses these
-steps on a copy of the repository.
+steps on a copy of the repository, without a store and with a simulated one.
 
 ## Keeping `main` precheck-clean
 
