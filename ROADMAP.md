@@ -59,8 +59,6 @@ Not done, or not recorded here:
   when the chip-on-board assemblies will be on the bench.
 - [`docs/versions.json`](docs/versions.json) records no version
   (`current_version: null`), although `A.5` and `B.0` are released.
-- [`CLAUDE.md`](CLAUDE.md) still describes the pre-freeze state ("we intend to
-  submit both dies").
 
 ## Now
 
@@ -178,11 +176,11 @@ Only what this repository already rules out:
 
 ## Open direction questions
 
-1. Is Slot B (`Release B.0`) being fabricated in Run 3? The README says it was
-   omitted from the Run 3 submission for shuttle space, the operator ruling
-   closing #4 says both slot GDS files were uploaded before the deadline, and
-   `CLAUDE.md` still says "we intend to submit both dies". Which statement is
-   the record, and should `CLAUDE.md` be brought in line?
+1. Is Slot B (`Release B.0`) being fabricated in Run 3? The [README](README.md)
+   says it was omitted from the Run 3 submission due to shuttle capacity.
+   The [operator ruling on #4](https://github.com/2AMLogic/gf180-ws-run3/issues/4#issuecomment-7900624126)
+   records that both slot GDS files, including `Release B.0`, were uploaded to
+   wafer.space before the deadline.
 2. Have the fixture boards (motherboard, `cal_cob`, SMU triax adapter) and the
    bulkhead plate been ordered, and are the pending pre-release items in
    `board/README.md` (the `J1` pin-1 check in particular) closed? The
