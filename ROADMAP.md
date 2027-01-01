@@ -57,8 +57,13 @@ Not done, or not recorded here:
   [`docs/board/requirements.md`](docs/board/requirements.md) (2026-12-06) says
   "Run 3 ships in Q2 2027". That is a quarter, not a date, and nothing records
   when the chip-on-board assemblies will be on the bench.
-- [`docs/versions.json`](docs/versions.json) records no version
-  (`current_version: null`), although `A.5` and `B.0` are released.
+
+**Gallery update (2027-01-01).** The [version manifest](docs/versions.json)
+lists `A.5` as current. The [README gallery](README.md) shows its
+[die layout](docs/renders/A.5.png) and links to its build and COB precheck
+records. The [validator](scripts/record_version.py) requires both records in
+the checkout. The manifest omits `B.0` because `main` has neither record for
+that release.
 
 ## Now
 

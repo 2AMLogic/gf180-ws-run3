@@ -33,10 +33,16 @@ The Run 3 tapeout die (**Slot A / `Release A.5`**, `SLOT_ID = 0xA0`) and the arc
 > **Run 3 tapeout baseline (`Release A.5`):** `main` (`layout/die.json`) holds triple-certified **Slot A ([`Release A.5`](https://github.com/2AMLogic/gf180-ws-run3/releases/tag/A.5), `f1d4f6b426e7...`)**, including the `13` DRC-legal `3.3 V` thin-oxide (`Dualgate`-removed) native-VT NMOS specimens (`codes 368–373, 387–393`) in `array_nnative`. `Release A.5` passes with `0` Magic/KLayout XOR, `0 / 0 / 0 / 0 / 0` `wafer-space/gf180mcu-precheck --cob` (`CheckPadMask=pass`), `100%` circuit & device match in whole-die Foundry `gf180mcu.lvs` across **`534,904` matched physical devices** (`250/250` circuits, verified against `--break-pin` open-pin negative controls, plus full-macro `cryo_char_block` `gf180mcu.lvs` matching `475/475` unmodified / `488/488` patched circuits across `21,949` unmodified PDK devices and `21,962` locally patched devices in [`docs/verification/thin_oxide_native_lvs_summary.json`](docs/verification/thin_oxide_native_lvs_summary.json)), `0` post-LVS SPICE/ERC/Kelvin/EM findings (`11.20 µm` `81`-cut `VPROG` + `9`-cut/`6`-cut HV straps), and passing 3-corner 4-state SDF GLS + 3-corner `ngspice` BSIM3v3 loop audits ([`docs/silicon-assurance-audit.md`](docs/silicon-assurance-audit.md), [`docs/analog-and-gls-signoff.md`](docs/analog-and-gls-signoff.md)). *(Companion second-slot design [`Release B.0`](https://github.com/2AMLogic/gf180-ws-run3/releases/tag/B.0) `fdc5c2fc2627...` was signed off to the same bar and omitted from Run 3 submission due to shuttle space.)*
 
 <details>
-<summary>In-tree version manifest status (<code>docs/versions.json</code>; release archives and renders are published on GitHub Releases <code>A.5</code> and <code>layout-latest</code>, with archived companion design <code>B.0</code>)</summary>
+<summary>Shippable versions — die layout, build and COB precheck records (<code>docs/versions.json</code>)</summary>
 
 <!-- BEGIN SHIPPABLE VERSIONS -->
-No versioned shippable GDS has been recorded yet (`A.0` Spot build and COB precheck are recorded via `python3 scripts/record_version.py record --version A.0 ...`).
+### Current shippable die: `A.5`
+
+![gf180-ws-run3 A.5 top-level layout](docs/renders/A.5.png)
+
+| Version | Slot | Commit | GDS SHA-256 | Build Record | COB Precheck Record | Included Blocks | Render |
+|---|---|---|---|---|---|---|---|
+| **`A.5`** | `1x1` | `9ffe9e3` | `f1d4f6b426e7` | [`20261214-175457-9ffe9e3-a5-signoff`](layout/build/records/20261214-175457-9ffe9e3-a5-signoff/record.md) | [`20261214-190806-d069837-a5-signoff`](layout/precheck/records/20261214-190806-d069837-a5-signoff/record.md) | Slot A — `cryo-char` v2.2, `rf-char` v2.2, 1,024-cell `antifuse`, 64-bit `efuse-otp`, `charge-pump`, `current-adc`, and TRNG with SHA-256 conditioning | [`A.5.png`](docs/renders/A.5.png) |
 <!-- END SHIPPABLE VERSIONS -->
 
 </details>
