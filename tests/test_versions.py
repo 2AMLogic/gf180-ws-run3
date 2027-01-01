@@ -128,6 +128,13 @@ def write_die_json(layout_dir: Path, build_id: str, precheck_id: str, gds_sha: s
 
 
 class CommittedVersionsTest(unittest.TestCase):
+    def test_frozen_die_is_current_in_gallery(self):
+        manifest = record_version.load_manifest(record_version.DEFAULT_MANIFEST)
+        self.assertEqual(manifest["current_version"], "A.5")
+        entries = {entry["version"]: entry for entry in manifest["versions"]}
+        die = json.loads((REPO_ROOT / "layout" / "die.json").read_text(encoding="utf-8"))
+        self.assertEqual(entries["A.5"]["gds_bytes"], die["gds"]["bytes"])
+
     def test_committed_manifest_and_readme_section_validate(self):
         record_version.check_all()
         res = subprocess.run(
