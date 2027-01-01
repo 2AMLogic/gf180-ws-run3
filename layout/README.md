@@ -15,7 +15,7 @@ bring the evidence back.
 | `spot.py`, `spot_record.py`, `records.py`, `toolchain_pin.py` | The submit, collect and record driver; the record format; the one pin check every runner shares. |
 | `build/records/`, `precheck/records/` | Evidence records, append-only. |
 | `die.json` | The die `main` holds: its GDS by sha256 and the records behind it. Written by a build's `record --as-die` or `is-die`; the precheck's `record --is-die` or `is-die` adds its precheck record. |
-| `artifacts.json` | Every GDS this repository has stored, by sha256. |
+| `artifacts.json` | Every die GDS this repository has stored, by sha256. A staged macro layout over 5 MB has its own manifest under `ip/<macro>/stored/` (see [Staged layouts over 5 MB](#staged-layouts-over-5-mb)). |
 | `_work/` | Scratch, never committed: staged tarballs and collected job outputs. |
 
 ## Where the flow came from
@@ -157,6 +157,78 @@ name in `artifacts.json`:
 ```
 klt artifact get layout/artifacts.json#<entry name> -o chip_top.gds
 ```
+
+## Staged layouts over 5 MB
+
+A generated file larger than 5,000,000 bytes as produced is held in the fleet
+artifact store instead of git. Compressing or splitting it does not change
+that, and git LFS is not used. The three staged macro layouts over the limit
+that were committed before the rule took effect on 2027-01-01
+(`cryo_char_block`, `rf_char_block`, `antifuse_macro`) stay in git with their
+checks unchanged. The rule applies to the next revision, and
+[`ip/stored_layout.py`](../ip/stored_layout.py) is the one module that
+implements it. `tests/test_stored_layout.py` fails if any other file over the
+limit is committed under `ip/`.
+
+**Staging from a sibling that holds its layout in the store.** The sibling's
+tree then has no GDS. Download its published release asset and pass it, with
+the sibling's manifest at the pinned commit:
+
+```
+python3 ip/cryo_char_block/script/stage_cryo_char_block.py --raw-dir SIBLING_CHECKOUT \
+    --gds-asset cryo_char_block.gds.gz --sibling-manifest SIBLING_MANIFEST.json \
+    --release-asset https://github.com/2AMLogic/gf180-ws-run3/releases/download/TAG/cryo_char_block.gds.gz
+```
+
+The asset may be plain or gzipped. It is accepted only when the SHA-256 of the
+uncompressed file equals the pin in the stage script, and that pin equals the
+sibling's manifest entry for the layout's path. The pinned commit still names
+the design revision, and the other views are held to their pins as before.
+
+**What git keeps for a staged output over the limit.** The stage script stores
+the staged GDS with `klt artifact put` and writes, under `ip/<macro>/stored/`,
+one manifest and one summary named by the output's digest. The manifest entry
+carries the tree path as `name`, the `sha256` and the `media_type`. The summary
+carries the design revision, the input digests, the tool and PDK pins, the
+command and its checks, and the release asset that publishes the layout.
+`provenance.json` selects the pair under `stored_outputs`. A record is written
+once: another revision at the same path gets its own manifest and summary. The
+GDS path is added to `.gitignore`. The staged digest differs from the sibling's,
+because staging prefixes the subcells and sets the top boundary.
+
+**Reading a stored layout.** Nothing reads a stored layout from the tree
+without fetching it first:
+
+| Consumer | How it gets the bytes |
+|---|---|
+| `make librelane*` | `make stored-layouts` runs first: `klt artifact get` for each stored layout, then a re-hash against the manifest entry. A stale copy at the path is removed before the fetch. |
+| `layout/build.sh submit` | Fetches each stored layout on the submitting host and puts it in the tarball at its tree path, in place of anything committed there. The job fetches nothing: its `make stored-layouts` re-hashes what it was given and stops on a mismatch. |
+| Tests, `scripts/verify_thin_oxide_native_lvs.py` | Through `stored_layout.for_check`: custody first, then the fetch. |
+
+**Custody.** A manifest entry stands in for a committed file only when
+broker-backed `klt artifact verify MANIFEST` reports that exact entry `ok`
+(`python3 ip/stored_layout.py custody`). Schema validation,
+`klt artifact verify --local`, a matching summary and a regenerated hash do
+not contact the store and do not show custody.
+
+**Where each check runs.** Hosted CI has no broker. It keeps the checks that
+need only the manifest: the entry, summary and provenance name the same bytes,
+the path is ignored and not committed, and the README links the release asset.
+A test that opens a stored layout skips there and says why, and
+`tests/run_strict.py` fails on a skip that `tests/ci_skips.txt` does not list.
+Those tests, and any DRC or LVS replay, run on a host that reaches the store. A
+store that is configured and refuses is a failure, not a skip.
+
+**Regeneration.** `--check` on a stage script regenerates into a scratch tree
+and writes nothing. An output held in the store is compared by SHA-256 with its
+manifest entry, which needs no store access. A file that stays in git is
+compared with the tracked file.
+
+**The change that first moves a layout to the store** also publishes the GDS
+as a GitHub release asset, states the SHA-256 of the uncompressed file,
+points the README's link at that asset, removes the old revision from the
+index (`git rm --cached`; history keeps it), and lists in `tests/ci_skips.txt`
+the tests that now need the store.
 
 ## Keeping `main` precheck-clean
 

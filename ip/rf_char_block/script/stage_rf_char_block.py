@@ -21,6 +21,14 @@ Safety & physical signoff invariants:
      simulation model (`vh/rf_char_block_behav.v`) driving distinct toggle frequencies on
      `ro3v3_out`, `ro6v0_out`, and `rf_osc_out` (with `dut_sel[7]` gating and `dut_sel[5]` `/4`
      prescaling) for closed-loop verification in `cocotb/chip_top_tb.py`.
+
+A layout over the 5 MB per-file limit is held in the artifact store, not in Git (`ip/stored_layout.py`):
+  * When the sibling holds its GDS there, pass its published release asset with `--gds-asset`
+    and its manifest at the pinned commit with `--sibling-manifest`. The asset is accepted only
+    when its uncompressed SHA-256 equals the pin below, which equals the sibling's manifest entry.
+  * A staged GDS over the limit that is not the revision already in Git is stored with
+    `klt artifact put` and recorded by manifest and summary; `--release-asset` names its public copy.
+  * `--check` regenerates into a scratch tree and compares with what is recorded, writing nothing.
 """
 
 from __future__ import annotations
@@ -37,10 +45,12 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "ip"))
+import stored_layout  # noqa: E402
 from lef_antenna import extract_pin_antenna_lines  # noqa: E402
 
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-rf-char"
 UPSTREAM_COMMIT = "8394c2bf25ab5226e4238239707cb3c78ea8cc51"
+UPSTREAM_GDS = "layout/rf_char_mvp/build/rf_char_block.gds"
 
 UPSTREAM_SHA256 = {
     "rf_char_block.gds": "07153ac1178b92f6aeb3fe3736a4afdc76fe871d4990dcb490c68074c6734e37",
@@ -98,10 +108,14 @@ def resolve_input_file(raw_dir: Path, fname: str) -> Path:
     raise FileNotFoundError(f"Missing upstream artifact {fname} under {raw_dir}")
 
 
-def verify_inputs(raw_dir: Path) -> dict[str, Path]:
+def verify_inputs(raw_dir: Path, gds_asset: Path | None = None) -> dict[str, Path]:
+    """Every pinned input, by name. `gds_asset` stands in for a GDS the sibling's tree no longer holds."""
     resolved: dict[str, Path] = {}
     for fname, expected in UPSTREAM_SHA256.items():
-        fpath = resolve_input_file(raw_dir, fname)
+        if fname == "rf_char_block.gds" and gds_asset is not None:
+            fpath = gds_asset
+        else:
+            fpath = resolve_input_file(raw_dir, fname)
         actual = sha256_bytes(fpath.read_bytes())
         if actual != expected:
             raise ValueError(f"SHA-256 mismatch on {fname}: expected {expected}, got {actual}")
@@ -128,20 +142,23 @@ def region_to_lef_rects(reg: db.Region, layer_name: str, dbu: float = 0.001, ind
     return lines
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw-dir", type=Path, required=True, help="Directory or repo checkout with pinned v2 artifacts")
     ap.add_argument("--upstream-commit", default=UPSTREAM_COMMIT, help="Upstream commit SHA to stamp in provenance")
-    args = ap.parse_args()
+    stored_layout.add_stage_arguments(ap)
+    args = ap.parse_args(argv)
 
-    inputs = verify_inputs(args.raw_dir)
+    gds_asset = stored_layout.sibling_gds(args, UPSTREAM_GDS, UPSTREAM_SHA256["rf_char_block.gds"])
+    inputs = verify_inputs(args.raw_dir, gds_asset)
 
-    out_dir = REPO_ROOT / "ip" / "rf_char_block"
+    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/rf_char_block") if args.check else REPO_ROOT
+    out_dir = out_root / "ip" / "rf_char_block"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
 
     # Copy companion RTL `rf_sel_reg.sv` to `src/rf_sel_reg.sv`
-    rtl_dst = REPO_ROOT / "src" / "rf_sel_reg.sv"
+    rtl_dst = out_root / "src" / "rf_sel_reg.sv"
     shutil.copy2(inputs["rf_sel_reg.sv"], rtl_dst)
 
     # 1. Load GDS and prefix all non-top subcells (`rf_char_block__*`)
@@ -430,6 +447,29 @@ endmodule
         for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out, socket_out)
     }
     outputs["../../src/rf_sel_reg.sv"] = sha256_bytes(rtl_dst.read_bytes())
+    if args.check:
+        regenerated = ["src/rf_sel_reg.sv" if rel.startswith("..") else f"ip/rf_char_block/{rel}" for rel in outputs]
+        stored_layout.check_regenerated(REPO_ROOT, out_root, regenerated)
+        print("Regenerated ip/rf_char_block + src/rf_sel_reg.sv match what is recorded:", json.dumps(outputs, indent=2))
+        return
+    stored_gds = stored_layout.hold_output(
+        REPO_ROOT,
+        gds_out,
+        klayout_version=db.__version__,
+        design_revision={"repo": UPSTREAM_REPO, "commit": args.upstream_commit},
+        inputs={
+            **{f"layout/rf_char_mvp/build/{k}": v for k, v in UPSTREAM_SHA256.items() if k != "rf_sel_reg.sv"},
+            "rtl/rf_sel_reg.sv": UPSTREAM_SHA256["rf_sel_reg.sv"],
+        },
+        checks={
+            "upstream_input_sha256_pins": "pass",
+            "gds_subcell_prefix": "rf_char_block__",
+            "top_pr_bndry_um": [0.0, 0.0, *MACRO_SIZE_UM],
+            "no_active_metal5_in_pdn_corridors": "pass",
+        },
+        command=stored_layout.command_line(__file__, argv),
+        release_asset=args.release_asset,
+    )
 
     prov = {
         "macro": "rf_char_block",
@@ -452,6 +492,8 @@ endmodule
         "gds_subcell_prefix": "rf_char_block__",
         "generated_outputs_sha256": outputs,
     }
+    if stored_gds is not None:
+        prov["stored_outputs"] = {"gds/rf_char_block.gds": stored_gds}
     (out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
     print("Staged ip/rf_char_block + src/rf_sel_reg.sv:", json.dumps(outputs, indent=2))
 

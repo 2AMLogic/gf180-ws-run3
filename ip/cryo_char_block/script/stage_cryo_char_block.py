@@ -13,6 +13,14 @@ Safety & physical signoff invariants:
      `(0, 0 .. 3048.0, 1700.0)` matching LEF `SIZE` (required by Magic `56-magic-streamout`).
   4. Strips conflicting `UNITS DATABASE MICRONS 1000` header from LEF so OpenROAD TechLEF
      (`DATABASE MICRONS 2000`) merges cleanly.
+
+A layout over the 5 MB per-file limit is held in the artifact store, not in Git (`ip/stored_layout.py`):
+  * When the sibling holds its GDS there, pass its published release asset with `--gds-asset`
+    and its manifest at the pinned commit with `--sibling-manifest`. The asset is accepted only
+    when its uncompressed SHA-256 equals the pin below, which equals the sibling's manifest entry.
+  * A staged GDS over the limit that is not the revision already in Git is stored with
+    `klt artifact put` and recorded by manifest and summary; `--release-asset` names its public copy.
+  * `--check` regenerates into a scratch tree and compares with what is recorded, writing nothing.
 """
 
 from __future__ import annotations
@@ -29,10 +37,12 @@ import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "ip"))
+import stored_layout  # noqa: E402
 from lef_antenna import extract_pin_antenna_lines  # noqa: E402
 
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-cryo-char"
 UPSTREAM_COMMIT = "e1da1b4cdc6bb19ebc96f4bbb734d8672e587768"
+UPSTREAM_GDS = "layout/block/v2/cryo_char_block.gds"
 MACRO_SIZE_UM = (3048.000, 1700.000)
 
 NORTH_KELVIN_PINS = {"F1", "S1", "F2", "S2", "F3", "S3", "F4", "S4", "GUARD"}
@@ -71,21 +81,27 @@ def load_raw_bytes(raw_dir: Path, fname: str) -> bytes:
     raise FileNotFoundError(f"Missing {fname} (or .gz) under {raw_dir}")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw-dir", type=Path, required=True, help="Directory with pinned cryo_char_block v1 artifacts")
     ap.add_argument("--upstream-commit", default=UPSTREAM_COMMIT)
-    args = ap.parse_args()
+    stored_layout.add_stage_arguments(ap)
+    args = ap.parse_args(argv)
 
+    gds_asset = stored_layout.sibling_gds(args, UPSTREAM_GDS, UPSTREAM_SHA256["cryo_char_block.gds"])
     raw_bytes: dict[str, bytes] = {}
     for fname, expected in UPSTREAM_SHA256.items():
-        data = load_raw_bytes(args.raw_dir, fname)
+        if fname == "cryo_char_block.gds" and gds_asset is not None:
+            data = gds_asset.read_bytes()
+        else:
+            data = load_raw_bytes(args.raw_dir, fname)
         actual = sha256_bytes(data)
         if actual != expected:
             raise ValueError(f"SHA-256 mismatch on {fname}: expected {expected}, got {actual}")
         raw_bytes[fname] = data
 
-    out_dir = REPO_ROOT / "ip" / "cryo_char_block"
+    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/cryo_char_block") if args.check else REPO_ROOT
+    out_dir = out_root / "ip" / "cryo_char_block"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
 
@@ -164,6 +180,26 @@ def main() -> None:
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
         for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
     }
+    if args.check:
+        stored_layout.check_regenerated(REPO_ROOT, out_root, [f"ip/cryo_char_block/{rel}" for rel in outputs])
+        print("Regenerated ip/cryo_char_block matches what is recorded:", json.dumps(outputs, indent=2))
+        return
+    upstream_inputs = {f"layout/block/v2/{fname}": digest for fname, digest in UPSTREAM_SHA256.items()}
+    stored_gds = stored_layout.hold_output(
+        REPO_ROOT,
+        gds_out,
+        klayout_version=db.__version__,
+        design_revision={"repo": UPSTREAM_REPO, "commit": args.upstream_commit},
+        inputs=upstream_inputs,
+        checks={
+            "upstream_input_sha256_pins": "pass",
+            "gds_subcell_prefix": "cryo_char_block__",
+            "top_pr_bndry_um": [0.0, 0.0, *MACRO_SIZE_UM],
+            "north_kelvin_pins_carry_no_antenna": "pass",
+        },
+        command=stored_layout.command_line(__file__, argv),
+        release_asset=args.release_asset,
+    )
     prov = {
         "macro": "cryo_char_block",
         "variant": "v2",
@@ -184,6 +220,8 @@ def main() -> None:
         },
         "generated_outputs_sha256": outputs,
     }
+    if stored_gds is not None:
+        prov["stored_outputs"] = {"gds/cryo_char_block.gds": stored_gds}
     (out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
     print("Staged ip/cryo_char_block:", json.dumps(outputs, indent=2))
 

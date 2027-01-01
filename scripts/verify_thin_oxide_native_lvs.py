@@ -45,8 +45,10 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "ip"))
 import audit_macro_spice_equivalence as amse  # noqa: E402
 import stitch_whole_die_spice as swds  # noqa: E402
+import stored_layout  # noqa: E402
 
 UNOFFICIAL_MODEL = "nfet_03v3_nvt_unofficial"
 
@@ -472,7 +474,11 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    summary = run_verification(args.pdk_root, args.gds, args.spice_stub, threads=args.threads)
+    # This replay reads the layout's bytes. A layout held in the artifact store is
+    # fetched with `klt artifact get` first, after the broker reports its manifest
+    # entry ok, so the replay runs where the store is reachable.
+    gds = stored_layout.for_check(REPO_ROOT, args.gds)
+    summary = run_verification(args.pdk_root, gds, args.spice_stub, threads=args.threads)
     serialized = json.dumps(summary, indent=2, sort_keys=True) + "\n"
     for forbidden in ("/" + "Users/", "/" + "home/", "/private/var/", "/var/folders/"):
         if forbidden in serialized:

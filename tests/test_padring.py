@@ -20,6 +20,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PINMAP_SCRIPT = REPO_ROOT / "scripts" / "board_pinmap.py"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from staged_layouts import is_stored, staged_layout, stored  # noqa: E402
+
 _spec = importlib.util.spec_from_file_location("board_pinmap_for_padring", PINMAP_SCRIPT)
 board_pinmap = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = board_pinmap
@@ -121,6 +124,30 @@ def parse_gds_cell_layer_bbox_um(
     if not xs:
         return None
     return (min(xs) * dbu_um, min(ys) * dbu_um, max(xs) * dbu_um, max(ys) * dbu_um)
+
+
+def assert_staged_gds_is_prefixed(test: unittest.TestCase, macro: str) -> None:
+    """The staged GDS of `macro` is the revision its provenance names, and every subcell is prefixed.
+
+    The bytes come from the tree for a layout that stays in Git, and from the artifact
+    store, after custody, for one held there (`tests/staged_layouts.py`)."""
+    prov = json.loads((REPO_ROOT / "ip" / macro / "provenance.json").read_text(encoding="utf-8"))
+    gds_path = staged_layout(f"ip/{macro}/gds/{macro}.gds")
+    test.assertTrue(gds_path.is_file(), f"Missing staged view: {gds_path}")
+    gds_bytes = gds_path.read_bytes()
+    test.assertEqual(
+        hashlib.sha256(gds_bytes).hexdigest(),
+        prov["generated_outputs_sha256"][f"gds/{macro}.gds"],
+        f"SHA-256 drift in {gds_path}",
+    )
+    gds_structs = parse_gds_struct_names(gds_bytes)
+    test.assertIn(macro, gds_structs)
+    for sname in gds_structs:
+        if sname != macro:
+            test.assertTrue(
+                sname.startswith(f"{macro}__"),
+                f"Unprefixed subcell {sname!r} in {macro}.gds risks stream-out collision",
+            )
 
 
 class PadringRtlAndTableTest(unittest.TestCase):
@@ -426,18 +453,11 @@ class AntifuseMacroIntegrationTest(unittest.TestCase):
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
             fpath = mdir / rel_path
+            if is_stored(fpath):
+                continue  # held by manifest entry, not in the tree: read below through staged_layout()
             self.assertTrue(fpath.is_file(), f"Missing staged antifuse view: {fpath}")
             actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
             self.assertEqual(actual_sha, expected_sha, f"SHA-256 drift in {fpath}")
-
-        gds_structs = parse_gds_struct_names((mdir / "gds" / "antifuse_macro.gds").read_bytes())
-        self.assertIn("antifuse_macro", gds_structs)
-        for sname in gds_structs:
-            if sname != "antifuse_macro":
-                self.assertTrue(
-                    sname.startswith("antifuse_macro__"),
-                    f"Unprefixed subcell {sname!r} in antifuse_macro.gds risks stream-out collision",
-                )
 
         lef_text = (mdir / "lef" / "antifuse_macro.lef").read_text(encoding="utf-8")
         self.assertIn("MACRO antifuse_macro", lef_text)
@@ -447,6 +467,9 @@ class AntifuseMacroIntegrationTest(unittest.TestCase):
         macros = (REPO_ROOT / "librelane" / "macros" / "macros.yaml").read_text(encoding="utf-8")
         self.assertIn("i_chip_core.i_antifuse:", macros)
         self.assertIn("i_chip_core.i_antifuse VDD VSS VDD VSS", macros)
+
+    def test_antifuse_macro_gds_is_the_staged_revision_with_prefixed_subcells(self):
+        assert_staged_gds_is_prefixed(self, "antifuse_macro")
 
 
 class ChargePumpMacroIntegrationTest(unittest.TestCase):
@@ -502,18 +525,11 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
 
         for rel_path, expected_sha in prov["generated_outputs_sha256"].items():
             fpath = (mdir / rel_path).resolve()
+            if is_stored(fpath):
+                continue  # held by manifest entry, not in the tree: read below through staged_layout()
             self.assertTrue(fpath.is_file(), f"Missing staged rf-char view: {fpath}")
             actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
             self.assertEqual(actual_sha, expected_sha, f"SHA-256 drift in {fpath}")
-
-        gds_structs = parse_gds_struct_names((mdir / "gds" / "rf_char_block.gds").read_bytes())
-        self.assertIn("rf_char_block", gds_structs)
-        for sname in gds_structs:
-            if sname != "rf_char_block":
-                self.assertTrue(
-                    sname.startswith("rf_char_block__"),
-                    f"Unprefixed subcell {sname!r} in rf_char_block.gds risks stream-out collision",
-                )
 
         lef_text = (mdir / "lef" / "rf_char_block.lef").read_text(encoding="utf-8")
         self.assertIn("MACRO rf_char_block", lef_text)
@@ -527,6 +543,9 @@ class RfCharBlockIntegrationTest(unittest.TestCase):
         self.assertIn("i_chip_core.i_rf_char:", macros)
         self.assertIn("i_chip_core.i_rf_char VDD VSS VDD VSS", macros)
         self.assertTrue((REPO_ROOT / "src" / "rf_sel_reg.sv").is_file())
+
+    def test_rf_char_block_gds_is_the_staged_revision_with_prefixed_subcells(self):
+        assert_staged_gds_is_prefixed(self, "rf_char_block")
 
 
 class VppHvPadDw2psMacroAndConfigTest(unittest.TestCase):
@@ -652,26 +671,38 @@ class CornerSwatchAndCurrentAdcMainPinTest(unittest.TestCase):
         cryo_prov = json.loads((cryo_dir / "provenance.json").read_text(encoding="utf-8"))
         self.assertEqual(cryo_prov["upstream_commit"], "e1da1b4cdc6bb19ebc96f4bbb734d8672e587768")
         for rel_path, expected_sha in cryo_prov["generated_outputs_sha256"].items():
+            if is_stored(cryo_dir / rel_path):
+                continue  # held by manifest entry, not in the tree: read below through staged_layout()
             actual = hashlib.sha256((cryo_dir / rel_path).read_bytes()).hexdigest()
             self.assertEqual(actual, expected_sha, f"Digest mismatch for cryo_char_block/{rel_path}")
 
-        gds_files = sorted((REPO_ROOT / "ip").glob("*/gds/*.gds"))
-        self.assertGreaterEqual(len(gds_files), 17)
+        # A file at a store-held path is not the tree's to vouch for: it may be a stale revision.
+        gds_files = sorted(p for p in (REPO_ROOT / "ip").glob("*/gds/*.gds") if not is_stored(p))
+        held_gds = [rel for rel in stored() if rel.endswith(".gds")]
+        self.assertGreaterEqual(len(gds_files) + len(held_gds), 17)
         for gds_path in gds_files:
-            lef_path = gds_path.parents[1] / "lef" / f"{gds_path.stem}.lef"
-            self.assertTrue(lef_path.is_file(), f"Missing companion LEF for {gds_path}")
-            m = re.search(r"SIZE\s+([\d.]+)\s+BY\s+([\d.]+)\s*;", lef_path.read_text(encoding="utf-8"))
-            self.assertIsNotNone(m, f"Missing SIZE in {lef_path}")
-            ew, eh = float(m.group(1)), float(m.group(2))
-            bbox = parse_gds_cell_layer_bbox_um(gds_path.read_bytes(), gds_path.stem, 0, 0)
-            self.assertIsNotNone(
-                bbox,
-                f"Macro {gds_path.stem} top cell is missing PR_bndry (0/0) required by 56-magic-streamout",
-            )
-            self.assertAlmostEqual(bbox[0], 0.0, places=3, msg=gds_path.stem)
-            self.assertAlmostEqual(bbox[1], 0.0, places=3, msg=gds_path.stem)
-            self.assertAlmostEqual(bbox[2], ew, places=3, msg=gds_path.stem)
-            self.assertAlmostEqual(bbox[3], eh, places=3, msg=gds_path.stem)
+            self.assert_top_pr_bndry_matches_lef(gds_path)
+
+    def test_ip_gds_held_in_the_artifact_store_have_top_pr_bndry(self):
+        for rel in sorted(rel for rel in stored() if rel.endswith(".gds")):
+            self.assert_top_pr_bndry_matches_lef(staged_layout(rel))
+
+    def assert_top_pr_bndry_matches_lef(self, gds_path):
+        macro = gds_path.stem
+        lef_path = gds_path.parents[1] / "lef" / f"{macro}.lef"
+        self.assertTrue(lef_path.is_file(), f"Missing companion LEF for {gds_path}")
+        m = re.search(r"SIZE\s+([\d.]+)\s+BY\s+([\d.]+)\s*;", lef_path.read_text(encoding="utf-8"))
+        self.assertIsNotNone(m, f"Missing SIZE in {lef_path}")
+        ew, eh = float(m.group(1)), float(m.group(2))
+        bbox = parse_gds_cell_layer_bbox_um(gds_path.read_bytes(), macro, 0, 0)
+        self.assertIsNotNone(
+            bbox,
+            f"Macro {macro} top cell is missing PR_bndry (0/0) required by 56-magic-streamout",
+        )
+        self.assertAlmostEqual(bbox[0], 0.0, places=3, msg=macro)
+        self.assertAlmostEqual(bbox[1], 0.0, places=3, msg=macro)
+        self.assertAlmostEqual(bbox[2], ew, places=3, msg=macro)
+        self.assertAlmostEqual(bbox[3], eh, places=3, msg=macro)
 
     def test_trng_entropy_macro_views_5v_06v0_lef_obs_and_antenna_gate_areas(self):
         mdir = REPO_ROOT / "ip" / "trng_entropy_macro"

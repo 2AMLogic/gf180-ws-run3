@@ -88,35 +88,43 @@ defines:
 	$(file >>src/generated_defines.svh,`define ${SRAM_DEFINE})
 .PHONY: defines
 
-librelane: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, verification)
+# A staged layout over the 5 MB per-file limit is held in the artifact store, not in
+# Git (ip/stored_layout.py). Every flow that loads librelane/macros/macros.yaml fetches
+# it with `klt artifact get` first and stops unless the file at the macro's path hashes
+# to the digest its committed manifest entry names. With nothing stored this is a no-op.
+stored-layouts: ## Fetch every staged layout held in the artifact store, verified by sha256
+	python3 ip/stored_layout.py fetch
+.PHONY: stored-layouts
+
+librelane: clone-pdk defines stored-layouts ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane
 
-librelane-condensed: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, verification)
+librelane-condensed: clone-pdk defines stored-layouts ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane-condensed
 
-librelane-fast: clone-pdk defines ## Run condensed LibreLane flow without duplicate DRC checks (run in precheck)
+librelane-fast: clone-pdk defines stored-layouts ## Run condensed LibreLane flow without duplicate DRC checks (run in precheck)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.DRC --skip Checker.KLayoutDRC --skip KLayout.Density --skip Checker.KLayoutDensity --skip KLayout.Antenna --skip Checker.KLayoutAntenna --skip Magic.DRC --skip Checker.MagicDRC
 .PHONY: librelane-fast
 
-librelane-nodrc: clone-pdk defines ## Run LibreLane flow without DRC checks
+librelane-nodrc: clone-pdk defines stored-layouts ## Run LibreLane flow without DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.Antenna --skip KLayout.DRC --skip Magic.DRC
 .PHONY: librelane-nodrc
 
-librelane-klayoutdrc: clone-pdk defines ## Run LibreLane flow without magic DRC checks
+librelane-klayoutdrc: clone-pdk defines stored-layouts ## Run LibreLane flow without magic DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip Magic.DRC
 .PHONY: librelane-klayoutdrc
 
-librelane-magicdrc: clone-pdk defines ## Run LibreLane flow without KLayout DRC checks
+librelane-magicdrc: clone-pdk defines stored-layouts ## Run LibreLane flow without KLayout DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.DRC
 .PHONY: librelane-magicdrc
 
-librelane-openroad: clone-pdk defines ## Open the last run in OpenROAD
+librelane-openroad: clone-pdk defines stored-layouts ## Open the last run in OpenROAD
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --last-run --flow OpenInOpenROAD
 .PHONY: librelane-openroad
 
-librelane-klayout: clone-pdk defines ## Open the last run in KLayout
+librelane-klayout: clone-pdk defines stored-layouts ## Open the last run in KLayout
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --last-run --flow OpenInKLayout
 .PHONY: librelane-klayout
 
@@ -132,7 +140,7 @@ cbcm-drive-synth: clone-pdk ## Synthesize cbcm_drive and check its timing at 25 
 	librelane ${CBCM_DRIVE_CONFIG} ${LIBRELANE_OPTS}
 .PHONY: cbcm-drive-synth
 
-librelane-padring: clone-pdk defines ## Only create the padring
+librelane-padring: clone-pdk defines stored-layouts ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
 

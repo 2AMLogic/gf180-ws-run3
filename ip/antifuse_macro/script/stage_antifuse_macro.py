@@ -14,6 +14,14 @@ Safety & physical signoff invariants:
   3. Builds a self-contained behavioral simulation model (`vh/antifuse_macro_behav.v`)
      wrapping the exact upstream `antifuse_digital_top` RTL + a full 32x32 (`array_32x32`,
      1,024-cell) behavioral antifuse array for `cocotb/chip_top_tb.py`.
+
+A layout over the 5 MB per-file limit is held in the artifact store, not in Git (`ip/stored_layout.py`):
+  * When the sibling holds its GDS there, pass its published release asset with `--gds-asset`
+    and its manifest at the pinned commit with `--sibling-manifest`. The asset is accepted only
+    when its uncompressed SHA-256 equals the pin below, which equals the sibling's manifest entry.
+  * A staged GDS over the limit that is not the revision already in Git is stored with
+    `klt artifact put` and recorded by manifest and summary; `--release-asset` names its public copy.
+  * `--check` regenerates into a scratch tree and compares with what is recorded, writing nothing.
 """
 
 from __future__ import annotations
@@ -22,13 +30,18 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import klayout.db as db
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT / "ip"))
+import stored_layout  # noqa: E402
+
 UPSTREAM_REPO = "https://github.com/2AMLogic/gf180-antifuse"
 UPSTREAM_COMMIT = "834144289910e4c15a025be5702a7879d2e37ae3"
+UPSTREAM_GDS = "layout/antifuse_macro/antifuse_macro.gds"
 MACRO_SIZE_UM = (896.000, 1274.000)
 
 UPSTREAM_MACRO_SHA256 = {
@@ -50,9 +63,10 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_dir(base: Path, expected_map: dict[str, str]) -> None:
+def verify_dir(base: Path, expected_map: dict[str, str], gds_asset: Path | None = None) -> None:
+    """Hold every pinned file to its digest. `gds_asset` stands in for a GDS the sibling's tree no longer holds."""
     for fname, expected in expected_map.items():
-        fpath = base / fname
+        fpath = gds_asset if fname == "antifuse_macro.gds" and gds_asset is not None else base / fname
         if not fpath.is_file():
             raise FileNotFoundError(f"Missing required upstream file: {fpath}")
         actual = sha256_bytes(fpath.read_bytes())
@@ -178,22 +192,25 @@ endmodule
     return wrapper
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--macro-dir", type=Path, required=True, help="Directory with pinned 8d71b901 layout/antifuse_macro files")
     ap.add_argument("--rtl-dir", type=Path, required=True, help="Directory with pinned 8d71b901 rtl/*.v files")
-    args = ap.parse_args()
+    stored_layout.add_stage_arguments(ap)
+    args = ap.parse_args(argv)
 
-    verify_dir(args.macro_dir, UPSTREAM_MACRO_SHA256)
+    gds_asset = stored_layout.sibling_gds(args, UPSTREAM_GDS, UPSTREAM_MACRO_SHA256["antifuse_macro.gds"])
+    verify_dir(args.macro_dir, UPSTREAM_MACRO_SHA256, gds_asset)
     verify_dir(args.rtl_dir, UPSTREAM_RTL_SHA256)
 
-    out_dir = REPO_ROOT / "ip" / "antifuse_macro"
+    out_root = stored_layout.scratch_root(REPO_ROOT, "ip/antifuse_macro") if args.check else REPO_ROOT
+    out_dir = out_root / "ip" / "antifuse_macro"
     for sub in ("gds", "lef", "lib", "spice", "vh"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
 
     # 1. Load GDS and prefix all non-top subcells (`antifuse_macro__*`)
     ly = db.Layout()
-    ly.read(str(args.macro_dir / "antifuse_macro.gds"))
+    ly.read(str(gds_asset or args.macro_dir / "antifuse_macro.gds"))
     top = ly.cell("antifuse_macro")
     if top is None:
         raise RuntimeError("Missing top cell antifuse_macro in GDS")
@@ -231,6 +248,28 @@ def main() -> None:
         p.relative_to(out_dir).as_posix(): sha256_bytes(p.read_bytes())
         for p in (gds_out, lef_out, lib_out, vh_out, pp_out, behav_out, spice_out)
     }
+    if args.check:
+        stored_layout.check_regenerated(REPO_ROOT, out_root, [f"ip/antifuse_macro/{rel}" for rel in outputs])
+        print("Regenerated ip/antifuse_macro matches what is recorded:", json.dumps(outputs, indent=2))
+        return
+    upstream_inputs = {
+        **{f"layout/antifuse_macro/{k}": v for k, v in UPSTREAM_MACRO_SHA256.items()},
+        **{f"rtl/{k}": v for k, v in UPSTREAM_RTL_SHA256.items()},
+    }
+    stored_gds = stored_layout.hold_output(
+        REPO_ROOT,
+        gds_out,
+        klayout_version=db.__version__,
+        design_revision={"repo": UPSTREAM_REPO, "commit": UPSTREAM_COMMIT},
+        inputs=upstream_inputs,
+        checks={
+            "upstream_input_sha256_pins": "pass",
+            "gds_subcell_prefix": "antifuse_macro__",
+            "top_pr_bndry_um": [0.0, 0.0, *MACRO_SIZE_UM],
+        },
+        command=stored_layout.command_line(__file__, argv),
+        release_asset=args.release_asset,
+    )
     prov = {
         "macro": "antifuse_macro",
         "variant": "array_32x32",
@@ -248,6 +287,8 @@ def main() -> None:
         "gds_subcell_prefix": "antifuse_macro__",
         "generated_outputs_sha256": outputs,
     }
+    if stored_gds is not None:
+        prov["stored_outputs"] = {"gds/antifuse_macro.gds": stored_gds}
     (out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
     print("Staged ip/antifuse_macro:", json.dumps(outputs, indent=2))
 

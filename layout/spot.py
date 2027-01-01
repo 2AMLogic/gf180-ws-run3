@@ -34,6 +34,12 @@ committed record trees (``RECORD_EXCLUDES``): no job reads an earlier record,
 so the tarball does not grow with the evidence. Scratch never enters git: it
 all lives under ``layout/_work/``.
 
+A staged layout over the per-file limit is held in the artifact store, not in
+git (``ip/stored_layout.py``), so ``git archive`` cannot carry it. ``submit``
+fetches each one under the stage's paths with ``klt artifact get`` and adds it
+to the tarball at its tree path, in place of anything committed there; the job
+itself fetches nothing, and ``make stored-layouts`` re-hashes what it was given.
+
 A group may be submitted from one checkout and collected and recorded from
 another: the submit record ``record`` reads is then rebuilt from the collected
 shard's own ``run.json``, ``status.json`` and job summary, with the pins read
@@ -59,6 +65,8 @@ from layout import records, toolchain_pin
 
 LAYOUT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = LAYOUT_DIR.parent
+sys.path.insert(0, str(REPO_ROOT / "ip"))
+import stored_layout  # noqa: E402
 WORK_DIR = LAYOUT_DIR / "_work"
 RUNS_DIR = WORK_DIR / "runs"
 REPO_SLUG = "2AMLogic/gf180-ws-run3"
@@ -242,16 +250,39 @@ def upstream(key: str, pins: dict) -> tuple[Path, str]:
     return clone, spec["commit"]
 
 
+def stored_layouts(paths: tuple[str, ...], scratch: Path) -> dict[str, Path]:
+    """Every staged layout under ``paths`` that the tree holds by artifact-store
+    manifest, fetched with ``klt artifact get`` into ``scratch`` and verified
+    by sha256 (archive name -> file). A failed retrieval refuses the submit."""
+    fetched: dict[str, Path] = {}
+    try:
+        for name, stored in stored_layout.selected(REPO_ROOT).items():
+            if any(name == path or name.startswith(f"{path}/") for path in paths):
+                fetched[name] = stored_layout.fetch(
+                    REPO_ROOT, stored, scratch / stored.sha256 / Path(name).name
+                )
+    except stored_layout.StoredLayoutError as exc:
+        raise DriverError(f"{exc}; nothing was submitted") from exc
+    return fetched
+
+
 def stage_tarball(
-    commit: str, vendors: dict, extra: dict, dest: Path, paths: tuple[str, ...] = ARCHIVE_PATHS
+    commit: str,
+    vendors: dict,
+    extra: dict,
+    dest: Path,
+    paths: tuple[str, ...] = ARCHIVE_PATHS,
+    exclude: tuple[str, ...] = (),
 ) -> str:
-    """HEAD's ``paths`` less ``RECORD_EXCLUDES``, plus ``vendors`` (prefix ->
-    (clone, sha)) and ``extra`` (archive name -> path), gzipped to ``dest``;
-    returns its sha256."""
+    """HEAD's ``paths`` less ``RECORD_EXCLUDES`` and ``exclude``, plus
+    ``vendors`` (prefix -> (clone, sha)) and ``extra`` (archive name -> path),
+    gzipped to ``dest``; returns its sha256. ``exclude`` names the paths
+    ``extra`` replaces, so a committed copy never travels beside them."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         bare = Path(tmp) / "source.tar"
-        git("archive", "--format=tar", "-o", str(bare), commit, *paths, *RECORD_EXCLUDES)
+        excludes = (*RECORD_EXCLUDES, *(f":(exclude){path}" for path in exclude))
+        git("archive", "--format=tar", "-o", str(bare), commit, *paths, *excludes)
         if vendors or extra:
             with tarfile.open(bare, "a") as tar:
                 for prefix, (clone, sha) in vendors.items():
@@ -444,9 +475,15 @@ def cmd_submit(stage: str, args: argparse.Namespace) -> int:
     archive_paths = spec.get("paths", ARCHIVE_PATHS)
     if stage == "lvs" and getattr(args, "ip_root", ""):
         archive_paths = tuple(p for p in archive_paths if p != "ip")
+    stored = stored_layouts(archive_paths, WORK_DIR / "stored" / group)
+    extra.update(stored)
+    if stored:
+        staged["stored_layouts"] = {
+            name: records.sha256_file(path) for name, path in stored.items()
+        }
     tarball = WORK_DIR / "tarballs" / f"{group}.tar.gz"
     staged["tarball_sha256"] = stage_tarball(
-        commit, vendors, extra, tarball, paths=archive_paths
+        commit, vendors, extra, tarball, paths=archive_paths, exclude=tuple(stored)
     )
     staged["tarball_bytes"] = tarball.stat().st_size
     staged["pins"] = pins
