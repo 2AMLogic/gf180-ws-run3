@@ -59,7 +59,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
-from kicad_footprint import resolve_footprint_path  # noqa: E402
+from kicad_footprint import fmt, format_footprint_pads, resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block, find_all, parse_sexp, value, values  # noqa: E402
 from pcb_common import (  # noqa: E402
     boundary_loops,
@@ -203,13 +203,6 @@ class PcbError(Exception):
 
 def uid(key: str) -> str:
     return str(uuid.uuid5(UUID_NAMESPACE, key))
-
-
-def fmt(v: float) -> str:
-    v = round(float(v), 4)
-    if abs(v) < 1e-9:
-        v = 0.0
-    return f"{v:.4f}".rstrip("0").rstrip(".")
 
 
 def local_to_world(fp_x: float, fp_y: float, fp_rot: float, lx: float, ly: float) -> tuple[float, float]:
@@ -2735,44 +2728,15 @@ def format_placed_footprint(pc: PlacedComp, net_ids: dict[str, int]) -> str:
 
     raw = re.sub(r"\(attr\s+([^\)]+)\)", sync_attr, raw, count=1)
 
-    # Map pad net lookup
-    pad_net_by_num: dict[str, str] = {}
-    for p in pc.pads:
-        if p.num and p.net:
-            pad_net_by_num[p.num] = p.net
-
-    out = []
-    pos = 0
-    pad_idx = 0
-    for pm in re.finditer(r'\(pad\s+"([^"]*)"', raw):
-        if pm.start() < pos:
-            continue
-        out.append(raw[pos : pm.start()])
-        pblk = block(raw, pm.start())
-        pos = pm.start() + len(pblk)
-        pnum = pm.group(1)
-        pad_idx += 1
-
-        def fix_at(am):
-            px, py = am.group(1), am.group(2)
-            pa = float(am.group(3)) if am.group(3) else 0.0
-            na = (pa + pc.rot) % 360
-            return f"(at {px} {py})" if na == 0 else f"(at {px} {py} {fmt(na)})"
-
-        pblk = re.sub(r"\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fix_at, pblk, count=1)
-        pblk = re.sub(r'\s*\(uuid\s+"[^"]+"\)', "", pblk)
-        ins = ""
-        if pnum and ".Cu" in pblk and pnum in pad_net_by_num:
-            nname = pad_net_by_num[pnum]
-            nid = net_ids[nname]
-            esc_n = nname.replace('"', '\\"')
-            ins += f'\n\t\t(net {nid} "{esc_n}")'
-        puid = uid(f"pad:{m.ref}:{pnum}:{pad_idx}")
-        ins += f'\n\t\t(uuid "{puid}")'
-        pblk = pblk[:-1] + ins + "\n\t)"
-        out.append(pblk)
-    out.append(raw[pos:])
-    raw = "".join(out)
+    raw = format_footprint_pads(
+        raw,
+        ref=m.ref,
+        rot=pc.rot,
+        pad_nets={p.num: p.net for p in pc.pads if p.num and p.net},
+        net_ids=net_ids,
+        uid=uid,
+        escape_net_quotes=True,
+    )
     if m.part == "Jumper_2_Open" and ("Bench-drive" in m.function or "USB VBUS" in m.function):
         raw = raw.replace(
             "PinHeader_1x02_P2.54mm_Vertical.wrl",
