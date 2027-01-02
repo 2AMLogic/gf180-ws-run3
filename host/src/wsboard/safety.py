@@ -2512,57 +2512,41 @@ class SimulatedCalCobBench(BenchInstrumentSuite):
                 use_4w,
             )
 
-        # Box SHORT: 4-wire Kelvin short (solid-copper KELVIN_STAR across F1/S1/S2/F2)
-        if box == "SHORT" and channel in ("F1", "F2", "S1", "S2"):
-            v_ret = (
-                self.guarded_smus[ch.return_channel].voltage_v
-                if (ch.return_channel and self.guarded_smus[ch.return_channel].enabled)
-                else 0.0
-            )
-            v_diff = v_force - v_ret
-            r_2w = 2.0 * CAL_COB_SHUNT_OHMS + CAL_COB_KELVIN_STAR_OHMS + self.force_loop_ohms
-            i_raw = v_diff / r_2w
-            i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
-            use_4w_short = four_wire_sense or (
-                {sense_hi_channel, sense_lo_channel} == {"S1", "S2"}
-            )
-            v_sensed = (
-                (v_ret + i_clamped * CAL_COB_KELVIN_STAR_OHMS)
-                if use_4w_short
-                else (v_ret + i_clamped * r_2w)
-            )
-            permanent_r = CAL_COB_R1_50G_OHMS if channel in ("F1", "S1") else CAL_COB_R5_1G_OHMS
-            i_measured = self._clamp_compliance(i_clamped + v_force / permanent_r, ch.current_limit_a)
-            return GuardedSmuSample(channel, v_force, v_sensed, i_measured, guard_ok, use_4w_short)
+        # The sense leads span the copper star on SHORT and only R3 on the 1K bridge.
+        kelvin_short = box == "SHORT" and channel in ("F1", "F2", "S1", "S2")
+        kelvin_1k = box == "1K" and channel in ("F1", "F2")
+        if kelvin_short or kelvin_1k:
+            if kelvin_short:
+                r_sense = CAL_COB_KELVIN_STAR_OHMS
+                r_between_shunts = r_sense
+            else:
+                r_sense = CAL_COB_R3_KELVIN_OHMS
+                r_between_shunts = CAL_COB_R2_MUX_OHMS + r_sense + CAL_COB_R4_MUX_OHMS
+            r_loop = r_between_shunts + 2.0 * CAL_COB_SHUNT_OHMS + self.force_loop_ohms
 
-        # Box 1K: 4-wire Kelvin bridge (F1 -> R2 22R -> S1/R3 1.000k -> S2/R4 22R -> F2)
-        if box == "1K" and channel in ("F1", "F2"):
             v_ret = (
                 self.guarded_smus[ch.return_channel].voltage_v
                 if (ch.return_channel and self.guarded_smus[ch.return_channel].enabled)
                 else 0.0
             )
-            v_diff = v_force - v_ret
-            r_total = (
-                CAL_COB_R2_MUX_OHMS
-                + CAL_COB_R3_KELVIN_OHMS
-                + CAL_COB_R4_MUX_OHMS
-                + 2.0 * CAL_COB_SHUNT_OHMS
-                + self.force_loop_ohms
+            i_loop = self._clamp_compliance(
+                (v_force - v_ret) / r_loop, ch.current_limit_a
             )
-            i_raw = v_diff / r_total
-            i_clamped = self._clamp_compliance(i_raw, ch.current_limit_a)
-            use_4w_k = four_wire_sense or (
+            kelvin_4w = four_wire_sense or (
                 {sense_hi_channel, sense_lo_channel} == {"S1", "S2"}
             )
-            v_sensed = (
-                (v_ret + i_clamped * CAL_COB_R3_KELVIN_OHMS)
-                if use_4w_k
-                else (v_ret + i_clamped * r_total)
+            v_sensed = v_ret + i_loop * (r_sense if kelvin_4w else r_loop)
+
+            # R1 or R5 draws current to ground outside the Kelvin loop.
+            permanent_r = (
+                CAL_COB_R1_50G_OHMS if channel in ("F1", "S1") else CAL_COB_R5_1G_OHMS
             )
-            permanent_r = CAL_COB_R1_50G_OHMS if channel in ("F1", "S1") else CAL_COB_R5_1G_OHMS
-            i_measured = self._clamp_compliance(i_clamped + v_force / permanent_r, ch.current_limit_a)
-            return GuardedSmuSample(channel, v_force, v_sensed, i_measured, guard_ok, use_4w_k)
+            i_measured = self._clamp_compliance(
+                i_loop + v_force / permanent_r, ch.current_limit_a
+            )
+            return GuardedSmuSample(
+                channel, v_force, v_sensed, i_measured, guard_ok, kelvin_4w
+            )
 
         # Box 100PF: floating C4 = 100.0 pF C0G across F1/S1 <-> F2/S2
         if box == "100PF" and channel in ("F1", "S1", "F2", "S2"):
