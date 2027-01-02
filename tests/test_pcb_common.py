@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for the copper-contour tracer that board_pcb.py and cal_cob_pcb.py share.
+"""Tests for the copper-contour tracer and the KiCad layer table and stack-up that the
+board generators share.
 
 Run from the repository root with:
 
@@ -11,6 +12,7 @@ Only the Python standard library is used.
 from __future__ import annotations
 
 import collections
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -20,7 +22,10 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from pcb_common import boundary_loops, keyhole_polygon  # noqa: E402
+from pcb_common import boundary_loops, keyhole_polygon, kicad_layers_setup  # noqa: E402
+
+PLOTPARAMS = re.compile(r"\t\t\(pcbplotparams\n(?:.*\n)*?\t\t\)\n")
+FIXTURE_BOARDS = (("board", "signal"), ("cal_cob", "signal"), ("j1_riser", "signal"), ("smu_triax", "power"))
 
 
 class ContourError(Exception):
@@ -150,6 +155,25 @@ class ContourInvariantTest(unittest.TestCase):
             for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
                 self.assertEqual((x1 == x2) != (y1 == y2), True, (bits, polygon))
         self.assertEqual(checked, 11506)
+
+
+class LayerStackupTest(unittest.TestCase):
+    def test_every_committed_board_carries_the_shared_block(self):
+        for name, role in FIXTURE_BOARDS:
+            text = (REPO_ROOT / "board" / f"{name}.kicad_pcb").read_text(encoding="utf-8")
+            with self.subTest(board=name):
+                self.assertEqual(bool(PLOTPARAMS.search(text)), name == "board")
+                self.assertIn(kicad_layers_setup(in2_role=role), PLOTPARAMS.sub("", text))
+
+    def test_only_the_in2_role_and_the_setup_extras_vary(self):
+        signal = kicad_layers_setup(in2_role="signal")
+        self.assertEqual(
+            kicad_layers_setup(in2_role="power"), signal.replace('(2 "In2.Cu" signal)', '(2 "In2.Cu" power)')
+        )
+        self.assertEqual(
+            kicad_layers_setup(in2_role="signal", plotparams="(pcbplotparams\n\t(svgprecision 4)\n)\n"),
+            signal[:-2] + "\t\t(pcbplotparams\n\t\t\t(svgprecision 4)\n\t\t)\n\t)",
+        )
 
 
 if __name__ == "__main__":
