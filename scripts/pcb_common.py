@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Geometry helpers and the JLCPCB rotation table shared by the board generators.
+"""Geometry helpers, the KiCad layer table and stack-up, and the JLCPCB rotation
+table shared by the board generators.
 
-Used by board_pcb.py, cal_cob_pcb.py and bulkhead_plate.py. Only what is not
-specific to one board lives here; BOM and CPL writing stays in each generator.
+Used by board_pcb.py, cal_cob_pcb.py, smu_triax_pcb.py, j1_riser_pcb.py and
+bulkhead_plate.py. Only what is not specific to one board lives here; BOM and
+CPL writing stays in each generator.
 """
 
 from __future__ import annotations
@@ -202,3 +204,61 @@ def jlcpcb_rotation(pkg: str, kicad_rot: float, lcsc: str = "") -> float:
     if corr is None:
         corr = next((offset for pat, offset in JLCPCB_ROTATION_CORRECTIONS if fnmatch.fnmatch(pkg, pat)), 0.0)
     return (kicad_rot + corr) % 360.0
+
+
+def kicad_layers_setup(*, in2_role: str, plotparams: str = "") -> str:
+    """Return the ``(layers ...)`` and ``(setup ...)`` blocks of a fixture board's ``.kicad_pcb``.
+
+    Every board shares the KiCad layer table, the 4-layer 1.6 mm FR-4 ENIG stack-up and
+    the two solder-mask settings. ``in2_role`` is the role of ``In2.Cu``: ``"power"`` on the
+    SMU adapter, ``"signal"`` on the other boards. ``plotparams`` holds further
+    ``(setup ...)`` entries written as at top level and is indented to sit inside ``setup``;
+    only the motherboard passes its ``pcbplotparams``. The block ends at the closing
+    parenthesis, so a template follows it with a newline of its own.
+    """
+    extra = "".join(f"\t\t{line}\n" for line in plotparams.rstrip("\n").splitlines())
+    return f"""\t(layers
+\t\t(0 "F.Cu" signal)
+\t\t(1 "In1.Cu" power)
+\t\t(2 "In2.Cu" {in2_role})
+\t\t(31 "B.Cu" signal)
+\t\t(32 "B.Adhes" user "B.Adhesive")
+\t\t(33 "F.Adhes" user "F.Adhesive")
+\t\t(34 "B.Paste" user)
+\t\t(35 "F.Paste" user)
+\t\t(36 "B.SilkS" user "B.Silkscreen")
+\t\t(37 "F.SilkS" user "F.Silkscreen")
+\t\t(38 "B.Mask" user)
+\t\t(39 "F.Mask" user)
+\t\t(40 "Dwgs.User" user "User.Drawings")
+\t\t(41 "Cmts.User" user "User.Comments")
+\t\t(42 "Eco1.User" user "User.Eco1")
+\t\t(43 "Eco2.User" user "User.Eco2")
+\t\t(44 "Edge.Cuts" user)
+\t\t(45 "Margin" user)
+\t\t(46 "B.CrtYd" user "B.Courtyard")
+\t\t(47 "F.CrtYd" user "F.Courtyard")
+\t\t(48 "B.Fab" user)
+\t\t(49 "F.Fab" user)
+\t)
+\t(setup
+\t\t(stackup
+\t\t\t(layer "F.SilkS" (type "Top Silk Screen"))
+\t\t\t(layer "F.Paste" (type "Top Solder Paste"))
+\t\t\t(layer "F.Mask" (type "Top Solder Mask") (thickness 0.01))
+\t\t\t(layer "F.Cu" (type "copper") (thickness 0.035))
+\t\t\t(layer "dielectric 1" (type "prepreg") (thickness 0.2) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
+\t\t\t(layer "In1.Cu" (type "copper") (thickness 0.0175))
+\t\t\t(layer "dielectric 2" (type "core") (thickness 1.065) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
+\t\t\t(layer "In2.Cu" (type "copper") (thickness 0.0175))
+\t\t\t(layer "dielectric 3" (type "prepreg") (thickness 0.2) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
+\t\t\t(layer "B.Cu" (type "copper") (thickness 0.035))
+\t\t\t(layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01))
+\t\t\t(layer "B.Paste" (type "Bottom Solder Paste"))
+\t\t\t(layer "B.SilkS" (type "Bottom Silk Screen"))
+\t\t\t(copper_finish "ENIG")
+\t\t\t(dielectric_constraints no)
+\t\t)
+\t\t(pad_to_mask_clearance 0)
+\t\t(allow_soldermask_bridges_in_footprints no)
+{extra}\t)"""
