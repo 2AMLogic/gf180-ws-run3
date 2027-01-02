@@ -65,6 +65,7 @@ from wsboard.safety import (
     CAL_COB_R17_IREF_OHMS,
     CAL_COB_R18_VCLAMP_OHMS,
     CAL_COB_R19_SWD_NRST_OHMS,
+    CAL_COB_S4_BASELINE_LEAKAGE_A,
     CAL_COB_V2_SLOT_ID,
 )
 from wsboard.sweeps import DutDescriptor, GuardedDutSweepRunner, MuxNotReadyError
@@ -605,6 +606,42 @@ def test_fault_injection_two_wire_vs_four_wire_22_ohm_kelvin_lead_error():
     # Every other unrelated check on the healthy coupon still passes
     other_fails = [c.name for c in report.checks if c.status == "FAIL" and c.name != kelvin.name]
     assert other_fails == []
+
+
+@pytest.mark.parametrize("channel", ["S1", "S2"])
+@pytest.mark.parametrize(
+    ("box", "expected_a"), [("SHORT", 1e-3), ("1K", CAL_COB_S4_BASELINE_LEAKAGE_A)]
+)
+def test_kelvin_sense_channels_only_draw_leakage_on_1k(channel, box, expected_a):
+    bench = SimulatedCalCobBench(jumper_box=box)
+    with bench.create_firmware_transport():
+        bench.set_guarded_smu(channel, 0.1, 1e-3, True)
+        assert bench.measure_guarded_smu(channel).current_a == expected_a
+
+
+@pytest.mark.parametrize(
+    ("box", "loop_ohms", "sense_ohms"),
+    [("SHORT", 0.0702, 0.0002), ("1K", 1044.07, 1000.0)],
+)
+@pytest.mark.parametrize(
+    ("hi", "lo", "four_wire"),
+    [("S1", "S3", False), ("S1", "S2", True), ("S2", "S1", True)],
+)
+def test_kelvin_auto_sense_requires_the_s1_s2_pair(
+    box, loop_ohms, sense_ohms, hi, lo, four_wire
+):
+    bench = SimulatedCalCobBench(jumper_box=box)
+    with bench.create_firmware_transport():
+        bench.set_guarded_smu("F2", 0.01, 1e-3, True)
+        # Both loops reach compliance, so the voltage drop follows the limited current.
+        bench.set_guarded_smu("F1", 0.1, 50e-6, True, return_channel="F2")
+        sample = bench.measure_guarded_smu(
+            "F1", sense_hi_channel=hi, sense_lo_channel=lo
+        )
+    assert sample.four_wire_sense is four_wire
+    assert sample.current_a == 50e-6
+    expected_ohms = sense_ohms if four_wire else loop_ohms
+    assert sample.sensed_v == pytest.approx(0.01 + 50e-6 * expected_ohms, abs=1e-12)
 
 
 def test_fault_injection_reversed_71_minus_n_mezzanine_pin_mating():
