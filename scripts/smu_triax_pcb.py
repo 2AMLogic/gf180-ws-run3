@@ -65,7 +65,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kicad_fab_export import KicadCliRunner, export_pcb_fabrication  # noqa: E402
-from kicad_footprint import resolve_footprint_path  # noqa: E402
+from kicad_footprint import fmt, format_footprint_pads, resolve_footprint_path  # noqa: E402
 from kicad_sexp import SexpError, block  # noqa: E402
 
 BOARD_DIR = REPO_ROOT / "board"
@@ -123,13 +123,6 @@ class SmuTriaxError(Exception):
 
 def uid(key: str) -> str:
     return str(uuid.uuid5(UUID_NAMESPACE, key))
-
-
-def fmt(v: float) -> str:
-    v = round(float(v), 4)
-    if abs(v) < 1e-9:
-        v = 0.0
-    return f"{v:.4f}".rstrip("0").rstrip(".")
 
 
 @dataclass
@@ -262,37 +255,9 @@ def format_footprint(part: PlacedPart, net_ids: dict[str, int], cache: dict[str,
         )
         raw = raw[: pm.start()] + pblk_new + raw[pm.start() + len(pblk) :]
 
-    out = []
-    pos = 0
-    pad_idx = 0
-    for pm in re.finditer(r'\(pad\s+"([^"]*)"', raw):
-        if pm.start() < pos:
-            continue
-        out.append(raw[pos : pm.start()])
-        pblk = block(raw, pm.start())
-        pos = pm.start() + len(pblk)
-        pnum = pm.group(1)
-        pad_idx += 1
-
-        def fix_at(am: re.Match[str]) -> str:
-            px, py = am.group(1), am.group(2)
-            pa = float(am.group(3)) if am.group(3) else 0.0
-            na = (pa + part.rot) % 360
-            return f"(at {px} {py})" if na == 0 else f"(at {px} {py} {fmt(na)})"
-
-        pblk = re.sub(r"\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fix_at, pblk, count=1)
-        pblk = re.sub(r'\s*\(uuid\s+"[^"]+"\)', "", pblk)
-        ins = ""
-        if pnum and ".Cu" in pblk and pnum in part.pad_nets:
-            nname = part.pad_nets[pnum]
-            nid = net_ids[nname]
-            ins += f'\n\t\t(net {nid} "{nname}")'
-        puid = uid(f"pad:{part.ref}:{pnum}:{pad_idx}")
-        ins += f'\n\t\t(uuid "{puid}")'
-        pblk = pblk[:-1] + ins + "\n\t)"
-        out.append(pblk)
-    out.append(raw[pos:])
-    raw = "".join(out)
+    raw = format_footprint_pads(
+        raw, ref=part.ref, rot=part.rot, pad_nets=part.pad_nets, net_ids=net_ids, uid=uid
+    )
     if part.bridged_model:
         raw = raw.replace(
             "TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal.wrl",

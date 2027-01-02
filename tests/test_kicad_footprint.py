@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for scripts/kicad_footprint.py, the footprint lookup the board scripts share.
+"""Tests for the board generators' shared footprint lookup and pad formatting.
 
 Run from the repository root with:
 
@@ -29,6 +29,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import kicad_footprint  # noqa: E402
+from kicad_sexp import find_all, parse_sexp, value, values  # noqa: E402
 
 
 def _load(name: str):
@@ -189,6 +190,43 @@ class GeneratorTest(unittest.TestCase):
                 ),
             ):
                 module.footprint_path(FP_ID, self.host.lib_dir)
+
+
+class FootprintPadsTest(unittest.TestCase):
+    def test_rotation_and_uuid_index_include_unnumbered_and_non_copper_pads(self):
+        raw = """(footprint "Test"
+            (pad "" np_thru_hole circle (at -1 2 270) (layers "*.Cu"))
+            (pad "1" smd rect (at 3 4 -120) (layers "F.Paste"))
+            (pad "2" smd rect (at 5 6) (layers "F.Cu") (uuid "library-id")))"""
+        placed = kicad_footprint.format_footprint_pads(
+            raw,
+            ref="U1",
+            rot=90,
+            pad_nets={"": "unused", "1": "unused", "2": 'A"B'},
+            net_ids={'A"B': 7},
+            uid=str,
+            escape_net_quotes=True,
+        )
+        pads = find_all(parse_sexp(placed, FP_ID), "pad")
+        self.assertEqual(
+            [values(p, "at") for p in pads],
+            [["-1", "2"], ["3", "4", "330"], ["5", "6", "90"]],
+        )
+        self.assertEqual([values(p, "net") for p in pads], [[], [], ["7", 'A"B']])
+        self.assertEqual(
+            [value(p, "uuid") for p in pads],
+            ["pad:U1::1", "pad:U1:1:2", "pad:U1:2:3"],
+        )
+
+    def test_only_adapter_looks_up_explicit_empty_net_name(self):
+        raw = '(footprint "Test" (pad "1" smd rect (at 0 0) (layers "F.Cu")))'
+        args = ("J1", "Test", FP_ID, 0, 0, 0, "F.Cu", {"1": ""})
+        coupon = cc.format_footprint(cc.PlacedPart(*args), {}, {FP_ID: raw})
+        self.assertNotIn("(net ", coupon)
+        adapter = st.format_footprint(st.PlacedPart(*args), {"": 0}, {FP_ID: raw})
+        self.assertIn('(net 0 "")', adapter)
+        with self.assertRaises(KeyError):
+            st.format_footprint(st.PlacedPart(*args), {}, {FP_ID: raw})
 
 
 if __name__ == "__main__":

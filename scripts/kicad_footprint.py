@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Locate a KiCad footprint file by ``lib:name`` id for the board scripts, standard library only.
+"""Locate KiCad footprints and format their pads for the board generators.
 
 ``board_pcb.py``, ``cal_cob_pcb.py`` and ``smu_triax_pcb.py`` all resolve through
 this one module, so every generator finds a footprint on the same hosts. The
@@ -18,10 +18,11 @@ from that, so its callers and ``main()`` see the exception they always saw.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+import re
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 
-from kicad_sexp import parse_sexp, values
+from kicad_sexp import block, parse_sexp, values
 
 SYSTEM_FOOTPRINT_DIRS: tuple[Path, ...] = (
     Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"),
@@ -63,3 +64,57 @@ def footprint_pad_layers(fp_id: str, lib_dir: Path) -> Iterator[list[str]]:
         for pad in footprint:
             if isinstance(pad, list) and pad and pad[0] == "pad":
                 yield [layer for layer in values(pad, "layers") if isinstance(layer, str)]
+
+
+def fmt(v: float) -> str:
+    """Format a KiCad coordinate or angle without trailing zeros or negative zero."""
+    v = round(float(v), 4)
+    if abs(v) < 1e-9:
+        v = 0.0
+    return f"{v:.4f}".rstrip("0").rstrip(".")
+
+
+def format_footprint_pads(
+    raw: str,
+    *,
+    ref: str,
+    rot: float,
+    pad_nets: Mapping[str, str],
+    net_ids: Mapping[str, int],
+    uid: Callable[[str], str],
+    escape_net_quotes: bool = False,
+) -> str:
+    """Set pad angles, copper nets and board-specific UUIDs in a footprint."""
+
+    def rotate_at(match: re.Match[str]) -> str:
+        # KiCad stores local pad coordinates but an absolute angle.
+        x, y, angle = match.groups()
+        rotated = (float(angle or 0) + rot) % 360
+        return f"(at {x} {y})" if rotated == 0 else f"(at {x} {y} {fmt(rotated)})"
+
+    out = []
+    pos = 0
+    pad_index = 0
+    for match in re.finditer(r'\(pad\s+"([^"]*)"', raw):
+        if match.start() < pos:
+            continue
+        out.append(raw[pos : match.start()])
+        pad = block(raw, match.start())
+        pos = match.start() + len(pad)
+        number = match.group(1)
+        # Several physical pads can share a number. Count even unnumbered and non-copper pads.
+        pad_index += 1
+
+        pad = re.sub(r"\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", rotate_at, pad, count=1)
+        pad = re.sub(r'\s*\(uuid\s+"[^"]+"\)', "", pad)
+        out.append(pad[:-1])
+        if number and ".Cu" in pad and number in pad_nets:
+            name = pad_nets[number]
+            net_id = net_ids[name]
+            if escape_net_quotes:
+                name = name.replace('"', '\\"')
+            out.append(f'\n\t\t(net {net_id} "{name}")')
+        pad_uid = uid(f"pad:{ref}:{number}:{pad_index}")
+        out.append(f'\n\t\t(uuid "{pad_uid}")\n\t)')
+    out.append(raw[pos:])
+    return "".join(out)

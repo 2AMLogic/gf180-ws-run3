@@ -213,6 +213,25 @@ class SmuTriaxPcbTest(unittest.TestCase):
         self.assertEqual(gen["smu_triax.kicad_dru"], DRU_FILE.read_text(encoding="utf-8"))
         self.assertEqual(gen["smu_triax.kicad_pro"], PRO_FILE.read_text(encoding="utf-8"))
 
+    def test_cbj70_shell_pads_share_net_but_have_distinct_stable_uuids(self):
+        jack = st.PlacedPart(
+            "J2", "TRIAX_SENSE_LO", "board:Triax_Trompeter_CBJ70",
+            0, 0, 0, "F.Cu", {"3": "CHASSIS_GND"},
+        )
+
+        def shell_uuids():
+            raw = st.format_footprint(jack, {"CHASSIS_GND": 1}, {})
+            pads = [p for p in find_all(parse_sexp(raw, jack.ref), "pad") if p[1] == "3"]
+            self.assertEqual(len(pads), 4)
+            for pad in pads:
+                self.assertEqual(find_all(pad, "net"), [["net", "1", "CHASSIS_GND"]])
+            return [value(pad, "uuid") for pad in pads]
+
+        ids = shell_uuids()
+        self.assertEqual(len(set(ids)), 4)
+        self.assertEqual(ids, shell_uuids())
+        self.assertEqual(ids, [st.uid(f"pad:J2:3:{i}") for i in range(3, 7)])
+
     def test_fabrication_tables_match_board_outline(self):
         x0, y0, x1, y1 = self.pcb.edge_bbox
         for doc in ("docs/board/jlcpcb-ordering.md", "docs/scientific-goals.md"):
