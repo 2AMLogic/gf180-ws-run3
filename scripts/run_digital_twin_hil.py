@@ -71,6 +71,7 @@ from wsboard import (  # noqa: E402
     identify_die_slot,
     qualify_fixture,
 )
+from wsboard.safety import load_cal_cob_library  # noqa: E402
 
 
 class RfBlock(Block):
@@ -513,29 +514,7 @@ class CalCobPinEdgeTarget:
         lib_path = repo_root / "firmware/cal_cob/build/native/libcal_cob_fw.so"
         if not lib_path.exists():
             subprocess.run(["make", "-C", str(repo_root / "firmware"), "native"], check=True)
-        self._lib = ctypes.CDLL(str(lib_path))
-        self._lib.cal_cob_create.restype = ctypes.c_void_p
-        self._lib.cal_cob_destroy.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_reset.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_set_clock_hz.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-        self._lib.cal_cob_advance_us.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-        self._lib.cal_cob_spi_transfer.argtypes = [
-            ctypes.c_void_p,
-            ctypes.c_uint8,
-            ctypes.POINTER(ctypes.c_uint8),
-            ctypes.POINTER(ctypes.c_uint8),
-            ctypes.c_size_t,
-        ]
-        self._lib.cal_cob_ready.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_ready.restype = ctypes.c_uint8
-        self._lib.cal_cob_sel_outputs.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_sel_outputs.restype = ctypes.c_uint16
-        self._lib.cal_cob_select_change_count.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_select_change_count.restype = ctypes.c_uint32
-        self._lib.cal_cob_peek_aux.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
-        self._lib.cal_cob_peek_aux.restype = ctypes.c_uint8
-        self._lib.cal_cob_ro_out_hz.argtypes = [ctypes.c_void_p]
-        self._lib.cal_cob_ro_out_hz.restype = ctypes.c_uint32
+        self._lib = load_cal_cob_library(lib_path)
         self._handle = self._lib.cal_cob_create()
 
         self.powered = False
