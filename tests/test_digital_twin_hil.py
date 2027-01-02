@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import unittest
@@ -16,6 +17,7 @@ sys.path.insert(0, str(REPO_ROOT / "host/src"))
 
 import run_digital_twin_hil as hil  # noqa: E402
 from wsboard.protocol import ProtocolError  # noqa: E402
+from wsboard.safety import load_cal_cob_library  # noqa: E402
 
 NETLIST = REPO_ROOT / "board/build/board.net"
 
@@ -55,6 +57,28 @@ class TestDigitalTwinHil(unittest.TestCase):
             self.assertEqual(w.template_instance, inst)
             self.assertEqual(w.chip_port, port)
             self.assertEqual(w.chip_bit_index, bit)
+
+    def test_cal_cob_target_shares_host_binding_and_ignores_host_override(self) -> None:
+        missing = str(REPO_ROOT / "does-not-exist/libcal_cob_fw.so")
+        with patch.dict(os.environ, {"WSBOARD_CAL_COB_FW_LIB": missing}):
+            first = hil.CalCobPinEdgeTarget(REPO_ROOT)
+            self.addCleanup(first.close)
+            second = hil.CalCobPinEdgeTarget(REPO_ROOT)
+            self.addCleanup(second.close)
+        lib = load_cal_cob_library(
+            REPO_ROOT / "firmware/cal_cob/build/native/libcal_cob_fw.so"
+        )
+        self.assertIs(first._lib, lib)
+        self.assertIs(second._lib, lib)
+
+        # The binding is shared; each target still owns its own firmware core.
+        self.assertNotEqual(first._handle, second._handle)
+        lib.cal_cob_set_clock_hz(first._handle, 1_000_000)
+        lib.cal_cob_set_clock_hz(second._handle, 500_000)
+        self.assertEqual(lib.cal_cob_clock_hz(first._handle), 1_000_000)
+        self.assertEqual(lib.cal_cob_clock_hz(second._handle), 500_000)
+        first.close()
+        self.assertEqual(lib.cal_cob_clock_hz(second._handle), 500_000)
 
     def test_regulator_pg_cannot_release_pins_with_j7_missing(self) -> None:
         # The pin model asserts regulator PG with DIE_EN, independently of J7.
