@@ -171,12 +171,12 @@ jobs:
         if: success() || failure()
         run: python tests/run_strict.py
   board-pinmap:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     name: Board pin map
     steps:
       - uses: actions/checkout@v6
       - name: Check the generated board pin map is current
-        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+        run: python3 -m unittest discover -s tests -p "test_board_pinmap.py" -v
   host-library:
     runs-on: ubuntu-24.04
     name: Host library and firmware protocol
